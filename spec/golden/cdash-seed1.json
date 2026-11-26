@@ -1,0 +1,27 @@
+{
+  "description": "SHA-256 of the stable serialization (sorted keys) of generate(seed) for the temporary seed. Must be identical in every time zone and locale. Update with: node scripts/update-golden.ts",
+  "seed": 1,
+  "generatorVersion": 1,
+  "sha256": "1ede07a6f23bb016121fca327811758f9d7b84c3ece0a8c7fd220f6831c8ea85",
+  "records": {
+    "F01": 579,
+    "F02": 579,
+    "F03": 579,
+    "F04": 932,
+    "F05": 466,
+    "F06": 466,
+    "F07": 2128,
+    "F08": 466,
+    "F09": 1584,
+    "F10": 9070,
+    "F11": 8503,
+    "F12": 24029,
+    "F13": 2524,
+    "F14": 466,
+    "F15": 242,
+    "F16": 343,
+    "F17": 241,
+    "F18": 1123,
+    "F19": 95
+  }
+}

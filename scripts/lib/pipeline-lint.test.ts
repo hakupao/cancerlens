@@ -71,9 +71,56 @@ Object.assign(MUST_FAIL, {
   'Date.apply': 'export const x = Date.apply(null, []);',
 });
 
+// Step 3 hardening: local-time Date construction and Date -> string conversions.
+Object.assign(MUST_FAIL, {
+  'new Date(y, m, d)': 'export const x = new Date(2020, 0, 1);',
+  'new Date(y, m)': 'export const x = new Date(2020, 0);',
+  'new Date(string, no zone)': "export const x = new Date('2020-01-01T00:00');",
+  'new Date(string, seconds, no zone)': "export const x = new Date('2020-01-01T00:00:00');",
+  'new Date(date-only string)': "export const x = new Date('2020-01-01');",
+  'new Date(`template`)': 'export const x = new Date(`2020-01-01T00:00:00Z`);',
+  'Date.parse(string, no zone)': "export const x = Date.parse('2020-01-01T00:00:00');",
+  'Date.parse(variable)': 'export const f = (s: string) => Date.parse(s);',
+  'Date.parse()': 'export const x = Date.parse();',
+  'String(new Date(0))': 'export const x = String(new Date(0));',
+  '`${new Date(0)}`': 'export const x = `${new Date(0)}`;',
+  'new Date(0).toString()': 'export const x = new Date(0).toString();',
+  "new Date(0) + ''": "export const x = new Date(0) + '';",
+  "'' + new Date(0)": "export const x = '' + new Date(0);",
+  'String(d), const d = new Date(0)': 'const d = new Date(0); export const x = String(d);',
+  '`${d}`, let d = new Date(0)': 'let d = new Date(0); d = new Date(1); export const x = `${d}`;',
+  '(d: Date) => String(d)': 'export const f = (d: Date) => String(d);',
+  '(d: Date) => `${d}`': 'export const f = (d: Date) => `at ${d}`;',
+  '(d: Date) => d.toString()': 'export const f = (d: Date) => d.toString();',
+  "(d: Date | null) => d + ''": "export const f = (d: Date | null) => d + '';",
+  'function f(d: Date) { return String(d) }': 'export function f(d: Date) { return String(d); }',
+  'Date.prototype.toString': 'export const x = Date.prototype.toString.call(new Date(0));',
+  'Error = class {}': 'Error = class {} as unknown as ErrorConstructor;',
+  'Error.prepareStackTrace =': 'Error.prepareStackTrace = () => "";',
+  'Error.stackTraceLimit =': 'Error.stackTraceLimit = 0;',
+  "Error['stackTraceLimit'] =": "Error['stackTraceLimit'] = 0;",
+  'Error.captureStackTrace': 'export const f = (o: object) => Error.captureStackTrace(o);',
+  'performance.timeOrigin': 'export const x = performance.timeOrigin;',
+  "performance.mark('x')": "export const x = performance.mark('x').startTime;",
+  'performance as a value': 'export const p = [performance][0];',
+  '[].constructor.constructor (r2)': "export const x = [].constructor.constructor('return 1')();",
+  "(() => 0)['constructor']['constructor']":
+    "export const x = (() => 0)['constructor']['constructor']('return 1')();",
+  'getOwnPropertyDescriptor(Math, ...) (r6)':
+    "export const x = Object.getOwnPropertyDescriptor(Math, 'floor');",
+  'Object.getOwnPropertyNames(Date)': 'export const x = Object.getOwnPropertyNames(Date);',
+  "defineProperty(Error, 'prepareStackTrace')":
+    "Object.defineProperty(Error, 'prepareStackTrace', { value: () => '' });",
+});
+
 // Not caught by lint on purpose: the runtime trap (determinism-trap.test.ts) is the guarantee.
 const LEFT_TO_RUNTIME_TRAP: Record<string, string> = {
   "[Math][0]['ran'+'dom']()": "export const x = [Math][0]['ran' + 'dom']();",
+  // Without type information lint cannot know these values are Dates. The generator does not
+  // use Date objects at all, and the two-time-zone golden hash test is the backstop.
+  'String(x) on an untyped value': 'export const f = (x: unknown) => String(x);',
+  'obj.when.toString()': 'export const f = (o: { when: Date }) => o.when.toString();',
+  'new Date(variable string)': 'export const f = (s: string) => new Date(s);',
 };
 
 const MUST_PASS: Record<string, string> = {
@@ -87,6 +134,14 @@ const MUST_PASS: Record<string, string> = {
   'new Date(number)': 'export const x = new Date(0);',
   'new Date(string)': "export const x = new Date('2020-01-01T00:00:00Z');",
   'new Date(variable)': 'export const f = (t: number) => new Date(t);',
+  'new Date(string with +09:00)': "export const x = new Date('2020-01-01T00:00:00+09:00');",
+  'Date.parse(string with -05:00)': "export const x = Date.parse('2020-01-01T00:00:00-05:00');",
+  'new Date(0).toISOString()': 'export const x = new Date(0).toISOString();',
+  'String(number)': 'export const x = String(1);',
+  'n.toString() on a number': 'export const f = (n: number) => n.toString(16);',
+  '`${n}` on a number': 'export const f = (n: number) => `${n} mm`;',
+  "(d: Date) => d.toISOString() + ''": "export const f = (d: Date) => d.toISOString() + '';",
+  'Error as a value': "export const f = () => new Error('x');",
   'Date.UTC': 'export const x = Date.UTC(2020, 0, 1);',
   'Date.parse': "export const x = Date.parse('2020-01-01T00:00:00Z');",
   'comment mentions': '// never use Math.random, Date.now or new Date()\nexport const x = 1;',
@@ -129,6 +184,27 @@ describe('src/pipeline determinism rules', () => {
 
   it('does not apply outside src/pipeline', async () => {
     expect(await messages('export const x = Math.random();', 'src/ui/fixture.ts')).toEqual([]);
+  });
+
+  it('src/pipeline/generate may not use Date at all (integer days only)', async () => {
+    const gen = 'src/pipeline/generate/fixture.ts';
+    expect(
+      (await messages('export const x = new Date(0).toISOString();', gen)).length,
+    ).toBeGreaterThan(0);
+    expect(
+      (await messages('export const f = (d: number) => Date.UTC(2020, 0, d);', gen)).length,
+    ).toBeGreaterThan(0);
+    expect(await messages('export const x = new Date(0).toISOString();')).toEqual([]);
+    expect((await messages('export const x = Math.random();', gen)).length).toBeGreaterThan(0);
+    expect((await messages('export const x = globalThis;', gen)).length).toBeGreaterThan(0);
+    for (const code of [
+      'queueMicrotask(() => 0);',
+      'setTimeout(() => 0, 0);',
+      'export const w = new WeakRef({});',
+      'export const x = crypto.subtle;',
+    ]) {
+      expect((await messages(code, gen)).length).toBeGreaterThan(0);
+    }
   });
 
   it('also applies to .tsx files', async () => {

@@ -410,7 +410,7 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 | NACTDT | Start of first subsequent anticancer therapy | min CM SUBSEQUENT CMSTDTC | S |
 | SUBL2C / SUBL3C | Line-2 / line-3 regimen class | CM LINE 2 / LINE 3 → class lookup (§5.4); "NONE" if absent and progressed | S |
 | SUBL2SDT / SUBL2EDT / SUBL3SDT / SUBL3EDT | Line-2 / line-3 start and end dates | CM LINE 2 / LINE 3 CMSTDTC / CMENDTC; end date null when CMENRTPT = ONGOING (the swimmer bar then runs to min(DTHDT, LSTALVDT)) | S |
-| DCUTDT | Data cut-off date | Constant 2025-01-02 | S. Defined for this demo (it was not found in public ADaMIG material). It is needed because every censoring rule, the LSTALVDT cap and the A04 check refer to the cut-off, and the pipeline page shows it as a data attribute rather than a hidden constant |
+| DCUTDT | Data cut-off date | Constant 2024-12-05 | S. Defined for this demo (it was not found in public ADaMIG material). It is needed because every censoring rule, the LSTALVDT cap and the A04 check refer to the cut-off, and the pipeline page shows it as a data attribute rather than a hidden constant |
 
 **ADTTE** (BDS-TTE): 1 record per subject per parameter.
 

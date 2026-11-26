@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   assertDeterministic,
@@ -62,6 +64,9 @@ const MUST_THROW: Record<string, () => unknown> = {
   'Date() as function': () => (Date as unknown as () => string)(),
   'Date.call(null)': () => (Date as unknown as { call(t: null): string }).call(null),
   'performance.now': () => performance.now(),
+  'performance.timeOrigin': () => performance.timeOrigin,
+  "performance.mark('x')": () => performance.mark('x'),
+  'Intl.DateTimeFormat().format()': () => new Intl.DateTimeFormat('en-US').format(),
   'crypto.getRandomValues': () => crypto.getRandomValues(new Uint8Array(4)),
   'crypto.randomUUID': () => crypto.randomUUID(),
   'process.hrtime': () => process.hrtime(),
@@ -170,6 +175,12 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
     );
   });
 
+  it('passes for a clean two-file module (static import, top-level code in both)', async () => {
+    expect(await assertDeterministicModule<Mod>(fixture('clean-multi-a'), (m) => m.run())).toMatch(
+      /^[0-9a-f]{64}$/,
+    );
+  });
+
   const MUST_FAIL: Record<string, string> = {
     'const D = [Date][0] (reviewer T1 bypass)': 'capture-date',
     'const rand = Math.random at top level': 'capture-random',
@@ -183,6 +194,24 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
     'async run()': 'async-fn',
     'thenable result': 'thenable',
     'Math.random() in module top-level code': 'toplevel-random',
+    // Bypasses found in the Step 2 review: all closed in Step 3.
+    'A2: caller is a function named node_modules': 'bypass-fn-named-node-modules',
+    "B3: caller's name forged as 'x (node:x)'": 'bypass-fake-frame-name',
+    'C: Error.prepareStackTrace returns a forged stack': 'bypass-prepare-stack-trace',
+    'C2: Error.prepareStackTrace as an accessor that ignores writes': 'bypass-prepare-accessor',
+    'D: Error.stackTraceLimit = 0': 'bypass-stack-trace-limit',
+    'E: global Error replaced by a class with forged hooks': 'bypass-replace-global-error',
+    'E2: Error.captureStackTrace replaced': 'bypass-capture-stack-trace',
+    'G: structuredClone getter is Math.random': 'bypass-structured-clone',
+    'end-to-end 1: Date.now via structuredClone, stable output': 'bypass-structured-clone-now',
+    'F: new URL({ toString: Math.random })': 'bypass-url',
+    'P: URLSearchParams value with toString = Math.random': 'bypass-url-search-params',
+    'K: TextEncoder.encode({ toString: Math.random })': 'bypass-text-encoder',
+    // Step 3 review bypasses: clocks that do not go through a trapped function.
+    'performance.timeOrigin (a value, not a call)': 'bypass-time-origin',
+    'r1: performance.timeOrigin + mark().startTime, coarsened to days': 'bypass-performance-mark',
+    'r5: [].constructor.constructor -> Intl format() of "now"': 'bypass-function-ctor-intl',
+    'Intl formatToParts() without a date': 'bypass-format-to-parts',
   };
   for (const [name, file] of Object.entries(MUST_FAIL)) {
     it(`throws: ${name}`, async () => {
@@ -192,6 +221,49 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
     });
   }
 
+  // Documented limits (src/pipeline/README.md): proven here to pass, so the README stays honest.
+  const KNOWN_GAPS: Record<string, string> = {
+    'a microtask scheduled by run() executes after the trap is removed': 'gap-microtask',
+  };
+  for (const [name, file] of Object.entries(KNOWN_GAPS)) {
+    it(`known gap, not caught: ${name}`, async () => {
+      expect(await assertDeterministicModule<Mod>(fixture(file), (m) => m.run())).toMatch(
+        /^[0-9a-f]{64}$/,
+      );
+    });
+  }
+
+  it('r4: a project module inside a folder named node_modules is not tooling', async () => {
+    // Generated at test time: git ignores every node_modules folder, so it cannot be committed.
+    const dir = fileURLToPath(new URL('./fixtures/trap/.generated/node_modules/', import.meta.url));
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, 'clock.ts');
+    writeFileSync(
+      file,
+      // Top-level code: while the module is evaluated the only other frames are vitest's.
+      "const now = ([Date][0] as unknown as Record<string, () => number>)['n' + 'ow']!;\n" +
+        'const day = Math.floor(now() / 864e5);\n' +
+        'export const run = () => ({ day });\n',
+    );
+    try {
+      await expect(assertDeterministicModule<Mod>(file, (m) => m.run())).rejects.toThrow(
+        /Determinism trap/,
+      );
+    } finally {
+      rmSync(fileURLToPath(new URL('./fixtures/trap/.generated/', import.meta.url)), {
+        recursive: true,
+        force: true,
+      });
+    }
+  });
+
+  it('performance and Intl work again after the trap, and tooling may use them inside it', () => {
+    runUnderTrap(() => 1);
+    expect(performance.timeOrigin).toBeGreaterThan(0);
+    expect(typeof new Intl.DateTimeFormat('en-US').format()).toBe('string');
+    expect(globalThis.performance).toBe(performance);
+  });
+
   it('leaves the real globals intact afterwards', async () => {
     await expect(
       assertDeterministicModule<Mod>(fixture('capture-date'), (m) => m.run()),
@@ -199,5 +271,21 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
     expect(new Date().getTime()).toBeGreaterThan(0);
     expect(typeof Math.random()).toBe('number');
     expect(new (Date.prototype.constructor as DateConstructor)(0).getTime()).toBe(0);
+  });
+
+  it('restores Error after the stack-forging fixtures', async () => {
+    const before = [Error, Error.captureStackTrace, Error.stackTraceLimit] as const;
+    const proto = Object.getOwnPropertyDescriptor(Error, 'prepareStackTrace');
+    for (const f of [
+      'bypass-replace-global-error',
+      'bypass-prepare-accessor',
+      'bypass-stack-trace-limit',
+    ]) {
+      await expect(assertDeterministicModule<Mod>(fixture(f), (m) => m.run())).rejects.toThrow(
+        /Determinism trap/,
+      );
+    }
+    expect([Error, Error.captureStackTrace, Error.stackTraceLimit]).toEqual(before);
+    expect(Object.getOwnPropertyDescriptor(Error, 'prepareStackTrace')).toEqual(proto);
   });
 });

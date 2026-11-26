@@ -34,7 +34,7 @@ Companion document: [`data-spec.md`](data-spec.md) covers the CDASH → SDTM →
 | Primary endpoint | Progression-free survival (PFS), investigator-assessed, RECIST 1.1 |
 | Key secondary endpoint | Overall survival (OS), tested hierarchically only if PFS is significant |
 | Other secondary endpoints | Objective response rate (ORR), duration of response (DoR), safety (TEAEs graded by CTCAE v5.0) |
-| Data cut-off | **2025-01-02** (constant `DCUTDT`; event-driven PFS analysis). **Only one cut-off is generated** (design decision); OS is shown as an immature interim look |
+| Data cut-off | **2024-12-05** (constant `DCUTDT`; event-driven PFS analysis). **Only one cut-off is generated** (design decision); OS is shown as an immature interim look |
 | Analysis populations | ITT (all randomized, analysed by randomized arm); Safety (all who received ≥ 1 dose of any study treatment, analysed by actual treatment); Response-evaluable (ITT with measurable disease at baseline) |
 
 ### 1.1 Key eligibility (summary)
@@ -95,7 +95,7 @@ Full variable-level rules are in `data-spec.md` §5.2. In summary:
 ## 3. Statistical methods (summary)
 
 - **PFS / OS.** Kaplan–Meier estimates with Greenwood 95% CI (log-log transformation). Stratified log-rank test (the 3 stratification factors as randomized), two-sided α = 0.05. HR and 95% CI from a Cox model stratified the same way, ties handled by Efron.
-- **Hierarchy.** OS is tested only if PFS is significant. At this cut-off OS is an **interim**, immature look (≈ 23% of ITT patients have died). No efficacy boundary is claimed for it in the demo, and OS p-values are shown as descriptive.
+- **Hierarchy.** OS is tested only if PFS is significant. At this cut-off OS is an **interim**, immature look (≈ 21% of ITT patients have died). No efficacy boundary is claimed for it in the demo, and OS p-values are shown as descriptive.
 - **ORR.** Proportion with Clopper–Pearson exact 95% CI per arm. Difference with Wald 95% CI, as a descriptive measure.
 - **Subgroups (forest plot).** Unstratified Cox HR per level of: age group, sex, region, ECOG, RAS, BRAF, primary side, liver metastases, number of metastatic organ sites, backbone chemotherapy, biologic, prior adjuvant therapy. These are exploratory, with no multiplicity adjustment.
 - **Median follow-up.** Reverse Kaplan–Meier on OS: censoring is treated as the event.
@@ -127,18 +127,23 @@ Alternatives considered, with the same α:
 | 0.72 | 90% | 390 |
 | 0.75 | 85% | 434 |
 
-D = 283 keeps the trial at "a few hundred patients" while still reaching a mature PFS analysis about 2.3 years after the first randomization.
+D = 283 keeps the trial at "a few hundred patients" while still reaching a mature PFS analysis about 2.2 years after the first randomization.
 
 ### 4.2 Accrual, cut-off and N
 
 - **Accrual: 18 months**, with a ramp-up. The cumulative fraction enrolled by month t is (t/18)^1.35, so enrolment is slower in the first months while sites open (**design choice**).
 - **N = 460**, so 283 events correspond to ≈ 62% PFS maturity.
 - First randomization: **2022-09-12**. Last randomization ≈ 2024-03.
-- **Data cut-off DCUTDT = 2025-01-02**, ≈ 27.7 months after the first randomization. The cut-off is fixed as a constant. Because the data are synthetic, it is the event count that varies by seed, not the date. The target window for the observed count is given in §6.
+- **Data cut-off DCUTDT = 2024-12-05**, ≈ 26.8 months after the first randomization. The cut-off is fixed as a constant. Because the data are synthetic, it is the event count that varies by seed, not the date. The target window for the observed count is given in §6.
 
-A Monte-Carlo check gave the percentiles below. It used 300 replicates of a simplified version of the §5 time-to-event model: N = 460, 1:1 coin-flip allocation instead of stratified blocks, unstratified log-rank and Cox (Breslow ties), cut at 27.7 months. 5th / 50th / 95th percentiles:
-- PFS events: 268 / 283 / 298.
-- OS deaths: 90 / 104 / 117.
+Event counts at the cut-off, 5th / 50th / 95th percentiles. Both sources count PFS events as `data-spec.md` §5.2 rule 4 specifies (a death after latent progression and before the next scan is an event). **The generator is the reference.**
+
+| Source | PFS events | OS deaths |
+|---|---|---|
+| Generator, seeds 1–200 | 265 / 284 / 303 | 85 / 98 / 113 |
+| Simplified simulation, 300 replicates | 263 / 278 / 294 | 82 / 97 / 109 |
+
+The simplified simulation uses N = 460, 1:1 coin-flip allocation instead of stratified blocks, unstratified log-rank and Cox (Breslow ties), cut at 26.8 months. It gives about 5 fewer PFS events than the generator. This is the net of three differences: the generator randomizes ≈ 467 subjects (slight over-enrolment, §5.1), and in the generator loss to follow-up only happens after the end of treatment, both of which add events; withdrawal from the study censors some events that the simulation would count, which removes events.
 
 The script and its run command are kept with the project's process records. Run as-is, it reproduces every simulated number in this document.
 
@@ -154,14 +159,14 @@ This interval lies inside the "positive but not exaggerated" band 0.65–0.85. *
 - interval-censored progression on an 8- or 12-week scan grid;
 - censoring at new anticancer therapy.
 
-In the 300-replicate check (seeds 9000–9299):
+In the 300-replicate simplified simulation (seeds 9000–9299; cut at 26.8 months; PFS events counted per rule 4):
 - median observed HR was 0.76;
-- 39% of seeds had a p-value inside 0.001–0.04;
-- 37% met T3–T5 together;
-- 30% met all time-to-event targets T3–T11;
-- 28% met T3–T11 and the forest-plot target T13.
+- 46% of seeds had a p-value inside 0.001–0.04;
+- 40% met T3–T5 together;
+- 27% met all time-to-event targets T3–T11;
+- 26% met T3–T11 and the forest-plot target T13.
 
-**Actual power under the generator truth.** The design power of 85% assumes HR 0.70. Under the generator's true HR of 0.74, plus the attenuation described above, only **62%** of replicates reach p < 0.05. This is deliberate realism (trials often over-estimate the effect), and it is the reason for the seed-selection statement in §6. Among seeds whose p-value fell in the window, the observed HR ranged 0.673–0.785, matching the analytic interval above.
+**Actual power under the generator truth.** The design power of 85% assumes HR 0.70. Under the generator's true HR of 0.74, plus the attenuation described above, only **67%** of replicates of the simplified simulation reach p < 0.05. This is deliberate realism (trials often over-estimate the effect), and it is the reason for the seed-selection statement in §6. Among seeds whose p-value fell in the window, the observed HR ranged 0.666–0.779, matching the analytic interval above.
 
 ---
 
@@ -256,7 +261,7 @@ All AE incidences are generated per event term. Grade ≥ 3 magnitudes are ancho
 
 ### 5.5 Disposition and subsequent therapy
 
-- **End-of-treatment reasons** (multinomial, per arm): progressive disease 55–70% of discontinuations; adverse event as above; withdrawal by subject 3–7%; physician decision 3–7%; death 1–4%. 8–20% of treated subjects are still on treatment at the cut-off.
+- **End-of-treatment reasons** (multinomial, per arm): progressive disease 55–70% of discontinuations; adverse event as above; withdrawal by subject 3–7%; physician decision 3–7%; death 1–4%. 15–30% of treated subjects are still on treatment at the cut-off. These disposition shares are calibration references for the generator; they are not seed-selection targets (T18 covers §5.1 only).
 - **Subsequent anticancer therapy** after PD:
   - 55–75% of progressors receive a second line;
   - 25–45% of those receive a third line before the cut-off.
@@ -270,19 +275,19 @@ All AE incidences are generated per event term. Grade ≥ 3 magnitudes are ancho
 
 **How the published seed was chosen (disclosure).** The target intervals below were written down **before** the generator was built, and they are now **frozen**. Any change after the first seed scan must be added to the revision record at the end of this section, with the date and the reason. The published dataset uses the **first seed, in a sequential scan from a fixed starting value, that satisfies every row**. The scan range and the number of seeds tried are shown on the data-pipeline page.
 
-Readers should know what this means. Under the generator truth, the trial has about 62% power (§4.3), and the joint pass rate of all targets is low (estimated below). So the published dataset is a deliberately chosen "positive trial". It is not a random draw from the model.
+Readers should know what this means. Under the generator truth, the trial has about 67% power (§4.3, simplified simulation), and the joint pass rate of all targets is low (estimated below). So the published dataset is a deliberately chosen "positive trial". It is not a random draw from the model.
 
 The data-pipeline page lets readers regenerate the data with another seed. That demo carries the note: *"With a different seed the result may not be significant — that is sampling variability, which the published seed was selected to avoid."*
 
-**Estimated pass rates (simplified simulation):**
+**Estimated pass rates.** Time-to-event rows come from the simplified simulation (cut at 26.8 months, rule-4 event counting); T16 / T17 come from the AE simulation, which does not depend on the cut-off:
 
 | Targets | Pass rate | Replicates |
 |---|---|---|
-| T3–T5 | 37% | 300 |
-| T9 alone | 78% | 300 |
-| T3–T11 | 30% | 300 |
-| T13 alone | 87% | 300 |
-| T3–T11 and T13 | 28% | 300 |
+| T3–T5 | 40% | 300 |
+| T9 alone | 73% | 300 |
+| T3–T11 | 27% | 300 |
+| T13 alone | 88% | 300 |
+| T3–T11 and T13 | 26% | 300 |
 | T16 | 97% | 4,000 |
 | T17 | 96% | 4,000 |
 
@@ -304,7 +309,7 @@ A seed is accepted only if **every** row holds. All values are computed on the I
 | T10 | OS p (descriptive) | > 0.001 (OS must not look "more significant" than PFS) |
 | T11 | Median OS, SOC | ≥ 22 months, or not reached |
 | T12 | ORR SOC / KVR | 50–62% / 60–75%; difference 8–18 points |
-| T13 | Forest plot | ≥ 1 subgroup CI crosses 1. No subgroup HR < 0.45 or > 1.40 with n ≥ 40. Point estimates are not all within ± 0.03 of the overall HR. The biologic subgroup is largely collinear with RAS × side; it is included in the simulated pass rate (87%) and no interaction is planted |
+| T13 | Forest plot | ≥ 1 subgroup CI crosses 1. No subgroup HR < 0.45 or > 1.40 with n ≥ 40. Point estimates are not all within ± 0.03 of the overall HR. The biologic subgroup is largely collinear with RAS × side; it is included in the simulated pass rate (88%) and no interaction is planted |
 | T14 | LTFU (OS censored at last known alive date before the cut-off, alive status confirmed) | 2–8% |
 | T15 | Median follow-up (reverse KM, OS) | 13–21 months |
 | T16 | Any-grade TEAE incidence | ≥ 90% both arms; ≥ 3 terms > 20%; ≥ 40% of terms < 5% in the control arm |
@@ -319,6 +324,7 @@ A seed is accepted only if **every** row holds. All values are computed on the I
 | 2 | 2026-11-26 | T9 widened to 0.65–1.00; T16 / T17 thresholds changed; rare AE base rates lowered | Too strict for a descriptive OS HR; noise margin for rare AEs |
 | 3 | 2026-11-26 | Backbone changed to chemotherapy + biologic: T6–T8, T11, T12, T15–T17 re-derived; DCUTDT moved to 2025-01-20 | Design decision: modern first-line standard of care |
 | 4 | 2026-11-26 | Planned N 450 → 460 (T1 460–472); DCUTDT moved to 2025-01-02 so that the event target is unchanged; biologic rule adds BRAF wild-type; T13 simulated with the biologic subgroup | Design decisions; T13 now covers the collinear biologic subgroup |
+| 5 | 2026-11-27 | PFS events are counted as `data-spec.md` §5.2 rule 4 specifies (a death after latent progression and before the next scan is an event), and the sizing simulation now does the same. DCUTDT moved from 2025-01-02 to 2024-12-05 so that the expected number of PFS events stays ≈ 283; T3 unchanged. §5.5 "still on treatment at the cut-off" widened from 8–20% to 15–30%; §5.5 disposition shares are calibration references, not seed-selection targets | Found while building the generator: the first simulation censored deaths between latent progression and the next scan (≈ 6–7 fewer events per trial). Together with the generator's other differences, the expected count at the old cut-off was ≈ 294 |
 
 ### 6.1 Anti-fake rules (why the data should not look fabricated)
 

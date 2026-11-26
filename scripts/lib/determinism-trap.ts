@@ -1,16 +1,21 @@
 import { createHash } from 'node:crypto';
+import { dirname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
 
 /**
  * Runtime determinism trap: the final guarantee behind the static lint rules for src/pipeline.
  *
  * While code runs under the trap, every clock and random source below throws as soon as project
- * code calls it (calls from node_modules and Node internals, e.g. the test runner, still work), however the call was spelled (`Math['ran' + 'dom']()`, `[Math][0].random()`, ...).
+ * code calls it, however the call was spelled (`Math['ran' + 'dom']()`, `[Math][0].random()`, ...)
+ * and however it was routed (through a Node callback, a renamed function, a forged stack).
+ * Calls made by the test runner itself still work; see `calledFromTooling` for the rule.
  * Everything is restored afterwards, also when the code throws.
  *
  * Trapped: Math.random, Date.now, `new Date()` / `Date()` with no argument (with arguments
- * they work; Date.prototype.constructor is swapped too), Temporal.Now.*, performance.now,
- * crypto.getRandomValues, crypto.randomUUID, process.hrtime(.bigint).
+ * they work; Date.prototype.constructor is swapped too), Temporal.Now.*, every property of
+ * `performance` (the global is a Proxy), Intl.DateTimeFormat format() / formatToParts() without
+ * a date, crypto.getRandomValues, crypto.randomUUID, process.hrtime(.bigint).
  *
  * References taken at module top level (`const D = [Date][0]`, `const rand = Math.random`)
  * only get trapped if the module is loaded AFTER the trap is installed. So test generators
@@ -37,25 +42,87 @@ function patch(target: object, key: string, replacement: unknown): Restore {
   };
 }
 
+// Saved when this module loads, before any code under test runs. The check below uses these
+// originals, so replacing the global Error or Error.captureStackTrace later changes nothing.
+const RealError = Error;
+const realCaptureStackTrace = Error.captureStackTrace;
+const TRAP_FILE = fileURLToPath(import.meta.url);
+const PROJECT_ROOT = resolve(dirname(TRAP_FILE), '..', '..') + sep;
+// Only the project's own dependency folder counts as tooling, not any folder named node_modules.
+const TOOLING_ROOT = `${PROJECT_ROOT}node_modules${sep}`;
+
 /**
- * True when the code that called a trapped function lives in node_modules or Node itself.
- * The test runner (vitest) reads the clock while it loads modules; that must keep working,
- * whereas calls from project code (src/, scripts/, fixtures) must throw.
+ * The synchronous call stack as file names, innermost first, read through V8's CallSite API with
+ * our own prepareStackTrace and an unlimited stackTraceLimit. Returns null (fail closed) when the
+ * stack cannot be read honestly: the global Error was replaced (Node asks the current
+ * `globalThis.Error.prepareStackTrace` first, so a replacement could forge frames), or one of the
+ * two properties cannot be overridden, or our hook was never called.
+ */
+function syncStackFiles(): (string | null)[] | null {
+  if (globalThis.Error !== RealError) return null;
+  const E = RealError as unknown as Record<string, unknown>;
+  const saved = ['prepareStackTrace', 'stackTraceLimit'].map(
+    (k) => [k, Object.getOwnPropertyDescriptor(E, k)] as const,
+  );
+  let sites: NodeJS.CallSite[] | null = null;
+  const hook = (_e: unknown, s: NodeJS.CallSite[]) => {
+    sites = s;
+    return '';
+  };
+  try {
+    const own = { writable: true, configurable: true, enumerable: false };
+    Object.defineProperty(E, 'prepareStackTrace', { ...own, value: hook });
+    Object.defineProperty(E, 'stackTraceLimit', { ...own, value: Infinity });
+    const holder: { stack?: string } = {};
+    realCaptureStackTrace(holder);
+    void holder.stack; // V8 formats lazily: the hook runs on first read
+  } catch {
+    return null;
+  } finally {
+    for (const [k, d] of saved) {
+      try {
+        if (d) Object.defineProperty(E, k, d);
+        else delete E[k];
+      } catch {
+        // a non-configurable property was already caught above
+      }
+    }
+  }
+  const got = sites as NodeJS.CallSite[] | null;
+  if (!got) return null;
+  const files: (string | null)[] = [];
+  for (const site of got) {
+    if (site.isAsync()) break; // only the synchronous part: async frames are the test's own awaits
+    const f = site.getFileName() ?? null;
+    files.push(f && f.startsWith('file://') ? fileURLToPath(f) : f);
+  }
+  return files;
+}
+
+/**
+ * True when a trapped function was called by tooling: the test runner (vitest) reads the clock
+ * while it loads modules, and that must keep working. Decided by **file path**, never by frame
+ * text, so a function named `node_modules` or a forged `name` changes nothing:
+ * exempt only if the synchronous stack has at least one frame under `<project>/node_modules/` and
+ * **no** frame in any other project file (src/, scripts/, fixtures, also a nested folder that
+ * happens to be called node_modules; this file itself is skipped). `node:` internals and
+ * frames without a file neither grant nor block, so routing a call through a Node callback
+ * (structuredClone getter, URL toString, ...) still finds the project frame that started it.
  */
 function calledFromTooling(): boolean {
-  const limit = Error.stackTraceLimit;
-  Error.stackTraceLimit = 12;
-  const stack = new Error().stack ?? '';
-  Error.stackTraceLimit = limit;
-  const frame = stack
-    .split('\n')
-    .slice(1)
-    .find((line) => !line.includes('determinism-trap.ts'));
-  return frame !== undefined && (frame.includes('node_modules') || frame.includes('(node:'));
+  const files = syncStackFiles();
+  if (!files) return false;
+  let tooling = false;
+  for (const f of files) {
+    if (!f || f.startsWith('node:') || f === TRAP_FILE) continue;
+    if (f.startsWith(TOOLING_ROOT)) tooling = true;
+    else if (f.startsWith(PROJECT_ROOT)) return false;
+  }
+  return tooling;
 }
 
 function failure(name: string): Error {
-  return new Error(`Determinism trap: ${name} was called`);
+  return new RealError(`Determinism trap: ${name} was called`);
 }
 
 /** A stand-in for `real` that throws when called from project code. */
@@ -104,6 +171,49 @@ function installTrap(): Restore {
   }
 
   restores.push(patch(performance, 'now', guarded('performance.now', performance.now)));
+  // The whole performance object: timeOrigin, mark(), measure(), toJSON(), getters... are clocks
+  // too. Project code that touches any property of it throws; tooling gets the real object.
+  const realPerformance = performance;
+  const perfProxy = new Proxy(realPerformance, {
+    get(target, prop) {
+      if (!calledFromTooling()) throw failure(`performance.${String(prop)}`);
+      const v: unknown = Reflect.get(target, prop, target);
+      return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v;
+    },
+    getOwnPropertyDescriptor(target, prop) {
+      if (!calledFromTooling()) throw failure(`performance.${String(prop)}`);
+      return Reflect.getOwnPropertyDescriptor(target, prop);
+    },
+  });
+  restores.push(patch(g, 'performance', perfProxy));
+  // Intl formats "now" when no date is given: format() / formatToParts() without an argument.
+  const dtf = Intl.DateTimeFormat.prototype;
+  const formatDesc = Object.getOwnPropertyDescriptor(dtf, 'format');
+  const realFormatGetter = formatDesc?.get;
+  if (formatDesc && realFormatGetter) {
+    Object.defineProperty(dtf, 'format', {
+      ...formatDesc,
+      get(this: Intl.DateTimeFormat) {
+        const bound = realFormatGetter.call(this) as (d?: unknown) => string;
+        return (...a: unknown[]) => {
+          if (a[0] === undefined && !calledFromTooling()) {
+            throw failure('Intl.DateTimeFormat format() without a date');
+          }
+          return bound(a[0]);
+        };
+      },
+    });
+    restores.push(() => Object.defineProperty(dtf, 'format', formatDesc));
+  }
+  const realFormatToParts = dtf.formatToParts;
+  restores.push(
+    patch(dtf, 'formatToParts', function (this: Intl.DateTimeFormat, ...a: unknown[]) {
+      if (a[0] === undefined && !calledFromTooling()) {
+        throw failure('Intl.DateTimeFormat formatToParts() without a date');
+      }
+      return realFormatToParts.call(this, a[0] as Date);
+    }),
+  );
   const c = globalThis.crypto;
   restores.push(patch(c, 'getRandomValues', guarded('crypto.getRandomValues', c.getRandomValues)));
   restores.push(patch(c, 'randomUUID', guarded('crypto.randomUUID', c.randomUUID)));
