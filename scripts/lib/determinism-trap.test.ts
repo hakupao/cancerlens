@@ -76,6 +76,21 @@ const MUST_THROW: Record<string, () => unknown> = {
   'process.cpuUsage': () => process.cpuUsage(),
   'process.memoryUsage': () => process.memoryUsage(),
   'process.report.getReport': () => process.report.getReport(),
+  'new Date(0).getTimezoneOffset()': () => new Date(0).getTimezoneOffset(),
+  'new Date(0).getHours()': () => new Date(0).getHours(),
+  'new Date(0).getDate()': () => new Date(0).getDate(),
+  'String(new Date(0))': () => String(new Date(0)),
+  'template literal of a Date': () => `${new Date(0)}`,
+  'new Date(0).toLocaleString()': () => new Date(0).toLocaleString(),
+  'new Date(0).toTimeString()': () => new Date(0).toTimeString(),
+  'new Date(0).toDateString()': () => new Date(0).toDateString(),
+  'new Date(0).setHours(0)': () => new Date(0).setHours(0),
+  'process.pid': () => process.pid,
+  'process.ppid': () => process.ppid,
+  'Intl.DateTimeFormat().resolvedOptions().timeZone': () =>
+    new Intl.DateTimeFormat().resolvedOptions().timeZone,
+  'Intl.NumberFormat().resolvedOptions().locale': () =>
+    new Intl.NumberFormat().resolvedOptions().locale,
 };
 
 describe('trap fires on every clock and random source, however it is spelled', () => {
@@ -200,34 +215,39 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
     'thenable result': 'thenable',
     'Math.random() in module top-level code': 'toplevel-random',
     // Bypasses that forge or route around the stack check: each must still throw.
-    'A2: caller is a function named node_modules': 'bypass-fn-named-node-modules',
-    "B3: caller's name forged as 'x (node:x)'": 'bypass-fake-frame-name',
-    'C: Error.prepareStackTrace returns a forged stack': 'bypass-prepare-stack-trace',
-    'C2: Error.prepareStackTrace as an accessor that ignores writes': 'bypass-prepare-accessor',
-    'D: Error.stackTraceLimit = 0': 'bypass-stack-trace-limit',
-    'E: global Error replaced by a class with forged hooks': 'bypass-replace-global-error',
-    'E2: Error.captureStackTrace replaced': 'bypass-capture-stack-trace',
-    'G: structuredClone getter is Math.random': 'bypass-structured-clone',
-    'end-to-end 1: Date.now via structuredClone, stable output': 'bypass-structured-clone-now',
-    'F: new URL({ toString: Math.random })': 'bypass-url',
-    'P: URLSearchParams value with toString = Math.random': 'bypass-url-search-params',
-    'K: TextEncoder.encode({ toString: Math.random })': 'bypass-text-encoder',
+    'caller is a function named node_modules': 'bypass-fn-named-node-modules',
+    "caller's name forged as 'x (node:x)'": 'bypass-fake-frame-name',
+    'Error.prepareStackTrace returns a forged stack': 'bypass-prepare-stack-trace',
+    'Error.prepareStackTrace as an accessor that ignores writes': 'bypass-prepare-accessor',
+    'Error.stackTraceLimit = 0': 'bypass-stack-trace-limit',
+    'global Error replaced by a class with forged hooks': 'bypass-replace-global-error',
+    'Error.captureStackTrace replaced': 'bypass-capture-stack-trace',
+    'structuredClone getter is Math.random': 'bypass-structured-clone',
+    'Date.now via structuredClone, stable output': 'bypass-structured-clone-now',
+    'new URL({ toString: Math.random })': 'bypass-url',
+    'URLSearchParams value with toString = Math.random': 'bypass-url-search-params',
+    'TextEncoder.encode({ toString: Math.random })': 'bypass-text-encoder',
     // Clocks that do not go through a trapped function.
     'performance.timeOrigin (a value, not a call)': 'bypass-time-origin',
-    'r1: performance.timeOrigin + mark().startTime, coarsened to days': 'bypass-performance-mark',
-    'r5: [].constructor.constructor -> Intl format() of "now"': 'bypass-function-ctor-intl',
+    'performance.timeOrigin + mark().startTime, coarsened to days': 'bypass-performance-mark',
+    '[].constructor.constructor -> Intl format() of "now"': 'bypass-function-ctor-intl',
     'Intl formatToParts() without a date': 'bypass-format-to-parts',
     // Exits to a builtin module or a new realm, and other routes to the Function constructor.
-    'n1: (() => 0).constructor -> process.getBuiltinModule("perf_hooks")':
-      'bypass-builtin-perf-hooks',
-    'n2: (() => 0).constructor -> process.getBuiltinModule("vm").runInNewContext':
-      'bypass-builtin-vm',
+    '(() => 0).constructor -> process.getBuiltinModule("perf_hooks")': 'bypass-builtin-perf-hooks',
+    '(() => 0).constructor -> process.getBuiltinModule("vm").runInNewContext': 'bypass-builtin-vm',
     'node:vm imported statically: runInNewContext (named) and Script (default)': 'bypass-vm-import',
     'new vm.Script(...).runInNewContext()': 'bypass-vm-script',
     'getOwnPropertyDescriptor(proto, "constructor") -> process.report.getReport()':
       'bypass-descriptor-report',
     'getOwnPropertyDescriptor(proto, "constructor") -> process.uptime()':
       'bypass-descriptor-uptime',
+    "proto[['constr','uctor'].join('')] -> Intl resolvedOptions().timeZone":
+      'bypass-joined-constructor-tz',
+    "proto[['constr','uctor'].join('')] -> process.pid": 'bypass-joined-constructor-pid',
+    "proto['constr' + 'uctor'] built from a const -> new Date(0).getTimezoneOffset()":
+      'bypass-const-concat-tz',
+    'String(new Date(0)) and getHours() through the Function constructor':
+      'bypass-date-local-string',
   };
   for (const [name, file] of Object.entries(MUST_FAIL)) {
     it(`throws: ${name}`, async () => {
@@ -249,7 +269,7 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
     });
   }
 
-  it('r4: a project module inside a folder named node_modules is not tooling', async () => {
+  it('a project module inside a folder named node_modules is not tooling', async () => {
     // Generated at test time: git ignores every node_modules folder, so it cannot be committed.
     const dir = fileURLToPath(new URL('./fixtures/trap/.generated/node_modules/', import.meta.url));
     mkdirSync(dir, { recursive: true });
@@ -278,6 +298,10 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
     expect(performance.timeOrigin).toBeGreaterThan(0);
     expect(typeof new Intl.DateTimeFormat('en-US').format()).toBe('string');
     expect(globalThis.performance).toBe(performance);
+    expect(typeof new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('string');
+    expect(typeof new Date(0).getTimezoneOffset()).toBe('number');
+    expect(String(new Date(0))).toMatch(/1970|1969/);
+    expect(Object.getOwnPropertyDescriptor(process, 'pid')).toMatchObject({ value: process.pid });
   });
 
   it('leaves the real globals intact afterwards', async () => {

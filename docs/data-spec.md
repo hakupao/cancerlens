@@ -46,7 +46,7 @@ General conventions:
 - `SITEID` is a 3-digit number (101–148); `SUBJID` is a 4-digit sequence within site.
 - Dates on CRFs are collected as `DD-MON-YYYY` (CDASH recommendation). Unknown parts are written `UN`, e.g. `UN-MAR-1958`. The value is stored exactly as entered.
 - Time is never collected; all SDTM `--DTC` values are dates.
-- ADaM date variables (`*DT`) are numeric dates. Durations are in **days**; the UI converts to months as days / 30.4375.
+- ADaM date variables (`*DT`) are numeric dates: whole days since 1970-01-01 (SAS counts from 1960-01-01; the JSON uses the JavaScript epoch). Durations are in **days**; the UI converts to months as days / 30.4375. Relative days (`ADY`, `ASTDY`, `AENDY`) count from TRTSDT like SDTM `--DY` (no day 0) and are null for subjects never treated.
 
 ---
 
@@ -380,7 +380,7 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 | RANDFL | Randomized Flag | Y if DS RANDOMIZED exists | ✓2 |
 | ITTFL | Intent-To-Treat Population Flag | = RANDFL | ✓2 |
 | SAFFL | Safety Population Flag | Y if ≥ 1 EX record | ✓2 |
-| RSEVALFL | Response-Evaluable Population Flag | ITTFL = Y and ≥ 1 baseline TU TARGET record | S |
+| RSEVALFL | Response-Evaluable Population Flag | ITTFL = Y and ≥ 1 baseline TU TARGET record; N for other ITT subjects, null for screen failures | S |
 | ARM, ACTARM | Planned / actual arm | DM | ✓2 |
 | TRT01P / TRT01PN | Planned Treatment for Period 01 | ARM; KVR = 1, SOC = 2 | ✓2 |
 | TRT01A / TRT01AN | Actual Treatment for Period 01 | ACTARM (null if not treated) | ✓2 |
@@ -391,25 +391,25 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 | ECOGBL | Baseline ECOG | RS ECOG101 RSSTRESN at screening | S |
 | RASSTAT | RAS status | MUTANT if KRAS or NRAS DETECTED, else WILD-TYPE | S |
 | BRAFSTAT | BRAF V600E status | MUTANT / WILD-TYPE | S |
-| MSISTAT | MSI status | MSI-H / MSS (screened subjects) | S |
+| MSISTAT | MSI status | MSI-H / MSS from GF MICRISTB (MSI-High / MSI-Stable); null if not tested | S |
 | PRIMSITE | Primary tumour site | MH MHLOC (initial diagnosis record) | S |
 | PRIMSIDE | Primary tumour side | RIGHT if PRIMSITE ∈ {CECUM; COLON, ASCENDING; COLON, HEPATIC FLEXURE; COLON, TRANSVERSE}, else LEFT | S |
-| DIAGDT | Date of initial diagnosis | MH initial diagnosis MHSTDTC; day imputed to 15 if missing (imputation flag DIAGDTF) | S |
+| DIAGDT | Date of initial diagnosis | MH initial diagnosis MHSTDTC; day imputed to 15 if missing (imputation flag DIAGDTF = "D" when the day was imputed) | S |
 | STAGEDX | Stage at initial diagnosis | RS AJCC8STG (AJCC V8) collapsed to I / II / III / IV | S |
 | SYNMETFL | Synchronous metastases flag | Y if metastatic-diagnosis date − DIAGDT ≤ 90 days | S |
-| LIVMETFL / LIVONLFL | Liver metastases / liver-only | From baseline TU locations (target + non-target) | S |
-| METORGN / METORGGR | Number of metastatic organ sites | Distinct baseline TU TULOC; group "1" / ">=2" | S |
-| PRADJFL | Prior adjuvant chemotherapy flag | CM PRIOR ANTICANCER THERAPY exists | S |
+| LIVMETFL / LIVONLFL | Liver metastases / liver-only | From baseline TU locations (target + non-target); null when there is no baseline TU (screen failures) | S |
+| METORGN / METORGGR | Number of metastatic organ sites | Distinct baseline TU TULOC; group "1" / ">=2"; null when there is no baseline TU (screen failures) | S |
+| PRADJFL | Prior adjuvant chemotherapy flag | Y if CM PRIOR ANTICANCER THERAPY exists, else N; null for screen failures (F14 not collected) | S |
 | CHEMOBB | Chemotherapy doublet | SUPPDM CHEMOBB | S |
 | BIOLOGIC / BIOLCAT | Planned biologic / class | SUPPDM BIOLOGIC; BIOLCAT = ANTI-EGFR for cetuximab / panitumumab, ANTI-VEGF for bevacizumab. The planned value follows the rule RAS wild-type and BRAF wild-type and left-sided → anti-EGFR (checked by A32) | S |
 | BSLD | Baseline sum of diameters (mm) | ADTR SUMDIAM BASE | S |
 | SCRFREAS | Screen-failure reason | First failed IE criterion, or DS reason, for RANDFL ≠ Y | S |
-| EOTSTT / DCTREAS | End of treatment status / reason | DS STUDY TREATMENT; ONGOING if none and treated | ✓2 (SBJTSTAT C124296) |
+| EOTSTT / DCTREAS | End of treatment status / reason | DISCONTINUED with the DS STUDY TREATMENT record, ONGOING if none; null if never treated | ✓2 (SBJTSTAT C124296) |
 | EOSSTT / DCSREAS | End of study status / reason | DS STUDY PARTICIPATION; ONGOING if none | ✓2 |
 | DTHFL / DTHDT / DTHCAUS | Death flag / date / cause | DM DTHFL; DM DTHDTC; DD PRCDTH | ✓2 |
-| LSTALVDT | Date Last Known Alive | If dead: DTHDT. Otherwise the max, ≤ DCUTDT, of dates that **prove the subject was alive**: RANDDT, EX dates, TR / RS dates with a result (not NOT DONE), AE start / end dates, DS dates other than DEATH and LOST TO FOLLOW-UP, and SS dates with SSSTRESC = ALIVE. **SS = UNKNOWN contacts and SV are not used**: a failed contact attempt is not evidence of survival | ✓2 |
+| LSTALVDT | Date Last Known Alive | If dead on or before DCUTDT: DTHDT. Otherwise the max, ≤ DCUTDT, of dates that **prove the subject was alive**: RANDDT, EX dates, TR / RS dates with a result (not NOT DONE), AE start / end dates, DS dates other than DEATH and LOST TO FOLLOW-UP, and SS dates with SSSTRESC = ALIVE. **SS = UNKNOWN contacts and SV are not used**: a failed contact attempt is not evidence of survival | ✓2 |
 | NACTDT | Start of first subsequent anticancer therapy | min CM SUBSEQUENT CMSTDTC | S |
-| SUBL2C / SUBL3C | Line-2 / line-3 regimen class | CM LINE 2 / LINE 3 → class lookup (§5.4); "NONE" if absent and progressed | S |
+| SUBL2C / SUBL3C | Line-2 / line-3 regimen class | CM LINE 2 / LINE 3 → class lookup (§5.4); "NONE" if that line is absent and the subject has a PD (RS OVRLRESP = PD); null otherwise | S |
 | SUBL2SDT / SUBL2EDT / SUBL3SDT / SUBL3EDT | Line-2 / line-3 start and end dates | CM LINE 2 / LINE 3 CMSTDTC / CMENDTC; end date null when CMENRTPT = ONGOING (the swimmer bar then runs to min(DTHDT, LSTALVDT)) | S |
 | DCUTDT | Data cut-off date | Constant 2024-12-05 | S. Defined for this demo (it was not found in public ADaMIG material). It is needed because every censoring rule, the LSTALVDT cap and the A04 check refer to the cut-off, and the pipeline page shows it as a data attribute rather than a hidden constant |
 
@@ -425,6 +425,8 @@ Variables:
 - `STUDYID`, `USUBJID`, `PARAMCD`, `PARAM`, `PARAMN`: ✓2.
 - `STARTDT` (Time-to-Event Origin Date for Subject), `ADT`, `AVAL` (= ADT − STARTDT + 1), `CNSR` (0 = event, 1 = censored), `EVNTDESC`, `CNSDTDSC`, `SRCDOM`, `SRCVAR`, `SRCSEQ`: ✓2.
 - `TRTP` = TRT01P (✓2, standard BDS treatment variable), `STRAT1R`–`STRAT3R`: carried for stratified analysis.
+- `CNSDTDSC`: LAST ADEQUATE ASSESSMENT, RANDOMIZATION (PFS with no qualifying assessment), FIRST RESPONSE (DoR) or LAST KNOWN ALIVE (OS). `EVNTDESC` for an OS censoring: LAST KNOWN ALIVE.
+- T14 (study design §6) counts ITT subjects with DCSREAS = LOST TO FOLLOW-UP whose OS is censored (at LSTALVDT).
 
 **Subgroup variables are joined from ADSL by `USUBJID` at runtime** rather than duplicated (decided). ADaM convention would carry them physically into each BDS dataset. CancerLens keeps them only in ADSL to keep the static JSON small. The data table and Inspector show the joined columns with an "(from ADSL)" marker.
 
@@ -437,8 +439,9 @@ Variables:
 | CBOR | Best Overall Response (confirmed) | Derived |
 
 Variables:
+- `PARAMN` (OVR = 1, BOR = 2, CBOR = 3).
 - `AVALC` takes CR / PR / SD / PD / NE; `AVAL` = 1–5 in that order.
-- `ADT`, `ADY`, `AVISIT`, `AVISITN`, `ANL01FL` (Y for OVR records on or before the earlier of first PD and NACTDT), `SRCDOM`, `SRCSEQ`: ✓2.
+- `ADT`, `ADY`, `AVISIT`, `AVISITN`, `ANL01FL` (Y for OVR records on or before min(first PD, NACTDT, DCUTDT), the end of the BOR window), `SRCDOM`, `SRCSEQ`: ✓2.
 - `TRTP`.
 
 **ADTR** (BDS): `PARAMCD = SUMDIAM`, "Sum of Diameters of Target Lesions (mm)".
@@ -447,6 +450,7 @@ Variables:
 - `AVAL`, `BASE`, `CHG`, `PCHG`, `ABLFL`, `ADT`, `ADY`, `AVISIT`, `AVISITN`, `ANL01FL`, `DTYPE` (C81224: MINIMUM for the derived best-response record): ✓2.
 - `NADIR` (S): lowest previous AVAL, including baseline.
 - `PCHGNAD` (S): % change from nadir.
+- `CHG` / `PCHG` / `NADIR` / `PCHGNAD` only on post-baseline records; the `DTYPE = MINIMUM` record keeps the ADT of the scan it comes from and has null AVISIT.
 - `TRTP`.
 
 **ADAE** (OCCDS): 1 record per AE.
@@ -469,7 +473,7 @@ Variables:
 | M-RF other | DM | RFXSTDTC / RFXENDTC = min / max EX dates. RFICDTC = consent date. RFENDTC = end-of-study DS date, or the last contact date ≤ cut-off if ongoing; a contact attempt with SS = UNKNOWN is not a contact. RFENDTC is null for screen failures (SDTMIG DM). RFPENDTC = max of all subject dates. DTHDTC / DTHFL from DD / F19. |
 | M-ARM | DM | ARMCD / ARM from IRT. ACTARMCD: KVR if any KVR-3318 EX record, SOC if EX contains chemotherapy + biologic records but no KVR-3318 record, null with ARMNRS = "ASSIGNED, NOT TREATED" if no EX. Screen failures: ARM and ACTARM null, ARMNRS = "SCREEN FAILURE". |
 | M-AGE | DM | AGE = floor of (consent date − birth date), with the birth day imputed to the 1st for this calculation only. BRTHDTC = `YYYY-MM`. |
-| M-EPOCH | All with EPOCH | Based on `--DTC` (Findings) or `--STDTC` (Events / Interventions), per SDTMIG §4.1.3.1. **SCREENING**: consent ≤ date < RFXSTDTC (for not-treated subjects: < randomization). **TREATMENT**: RFXSTDTC ≤ date ≤ RFXENDTC. **FOLLOW-UP**: date > RFXENDTC (or > randomization for not treated). Screen failures: **SCREENING** for every date ≥ consent. By CRF structure (SDTMIG DS example 1): the DS RANDOMIZED record is always SCREENING and the end-of-treatment DS record (F16) is TREATMENT. Null before consent (prior CM), for a partial date, and for a non-DS record dated on the randomization day of a subject never dosed. |
+| M-EPOCH | All with EPOCH | Based on `--DTC` (Findings) or `--STDTC` (Events / Interventions), per SDTMIG §4.1.3.1. **SCREENING**: consent ≤ date < RFXSTDTC (for not-treated subjects: < randomization). **TREATMENT**: RFXSTDTC ≤ date ≤ RFXENDTC. **FOLLOW-UP**: date > RFXENDTC (or > randomization for not treated). Screen failures: **SCREENING** for every date ≥ consent. By CRF structure (SDTMIG DS example 1): the DS RANDOMIZED record is always SCREENING and the end-of-treatment DS record (F16) is TREATMENT. Null before consent (prior CM), for a partial date, and for any record dated on the randomization day of a subject never dosed, except the two DS records fixed by CRF structure (RANDOMIZED, end of treatment). |
 | M-TESTCD | TU, TR, RS, GF, SS, DD, IE | `--TESTCD` is looked up from the collected `--TEST` through the CT pair (e.g. "Longest Diameter" → LDIAM). CDASH collects `--TEST`, not `--TESTCD`. |
 | M-STRES | TR, RS, GF, SS, DD | `--STRESC` = standardized value; for TR LDIAM, `--STRESN` = numeric mm. RS ECOG: RSSTRESC "0"–"4" via C179944; RSSTRESN numeric. |
 | M-EX | EX | EXDOSE = numeric(EXDSTXT) when numeric, else EXDOSTXT. EXSTDTC = EXENDTC (single-day infusion; the fluorouracil infusion pump of the doublet is not modelled). One record per agent for KVR-3318 and the biologic; one record per cycle for the doublet. |
@@ -492,7 +496,7 @@ Notation:
 - **LAAD(d)**: date of the last adequate assessment on or before d.
 - **Planned assessment days** (from randomization, day 1 = RANDDT): 56, 112, 168, 224, 280, 336 (weeks 8–48), then 420, 504, 588, … (every 84 days, weeks 60, 72, 84, …).
 - **Slot of an assessment**: the planned day nearest to its study day; RANDDT is slot 0. Edge cases:
-  - **Tie**: a day exactly half-way between two planned days takes the earlier slot.
+  - **Tie**: a day exactly half-way between two planned days takes the earlier slot. (With this schedule the half-way day is always ≥ 28 days from both planned days, so the unscheduled rule below applies first; the tie rule only matters if the schedule changes.)
   - **Unscheduled assessment** (more than 14 days from every planned day): takes the slot of the **last planned day before it** (floor). It therefore never moves the gap limit later than the schedule would.
   - **Two adequate assessments in the same slot**: the slot counts once, and the later date is the LAAD.
 
@@ -503,7 +507,7 @@ Notation:
 
 | Order | Situation | ADT | CNSR | EVNTDESC / CNSDTDSC |
 |---|---|---|---|---|
-| 1 | NACTDT exists and NACTDT < min(PDDT, DTHDT) | LAAD(NACTDT − 1), or RANDDT if none | 1 | "NEW ANTICANCER THERAPY BEFORE PD" |
+| 1 | NACTDT exists and NACTDT < min(PDDT, DTHDT) | LAAD(NACTDT), or RANDDT if none (an assessment on the day new therapy starts still counts) | 1 | "NEW ANTICANCER THERAPY BEFORE PD" |
 | 2 | Event E = min(PDDT, DTHDT ≤ DCUTDT) exists and is after the gap limit | LAAD(E − 1), or RANDDT | 1 | "EVENT AFTER ≥ 2 MISSED ASSESSMENTS" |
 | 3 | PDDT exists and PDDT ≤ DTHDT (or no death) | PDDT | 0 | "DISEASE PROGRESSION" |
 | 4 | Death ≤ DCUTDT without prior PD | DTHDT | 0 | "DEATH" |
@@ -559,12 +563,14 @@ Target response, from SLD of target lesions:
 
 All target lesions are non-nodal, so the nodal short-axis rule does not apply.
 
-**BOR (unconfirmed, primary).** Consider OVR records with ADT ≤ min(PDDT, NACTDT − 1, DCUTDT):
+**BOR (unconfirmed, primary).** Consider OVR records with ADT ≤ min(PDDT, NACTDT, DCUTDT) (an assessment on the day new therapy starts still counts; the same end is used for ANL01FL, the best % change and PFS rule 1):
 1. CR if any CR;
 2. else PR if any PR;
 3. else SD if any SD with ADT − RANDDT + 1 ≥ 42;
 4. else PD if PDDT exists within the window;
 5. else NE.
+
+If the first scan is PD and new therapy starts the same day, PFS is a PD event and BOR is PD.
 
 An SD before day 42 followed only by PD gives PD; followed by nothing, NE.
 
@@ -575,11 +581,11 @@ Confirmation is not required, because this is a randomized trial with PFS as the
 **ORR** = n(BOR ∈ {CR, PR}) / n(RSEVALFL = Y), with a Clopper–Pearson exact 95% CI.
 
 **ADTR SUMDIAM.**
-- AVAL = Σ TR LDIAM of all baseline targets at a scan; null if any target is NOT DONE (then ANL01FL = N).
+- AVAL = Σ TR LDIAM of all baseline targets at a scan; null if any target is NOT DONE (then ANL01FL is null: ADaM analysis flags are Y or null).
 - New lesions are not added to the SLD.
 - ABLFL = Y on the last non-null value on or before the **same reference date as SDTM `--LOBXFL`**: TRTSDT, or RANDDT for subjects who were never treated. The generator puts first dose 0–3 days after randomization and never schedules a scan in that gap, so the screening scan is the baseline under either date (assertion A28).
 - CHG = AVAL − BASE; PCHG = 100 × CHG / BASE, rounded to 0.1.
-- **Best % change** (waterfall): one derived record per subject with `DTYPE = "MINIMUM"`. It holds the minimum PCHG over post-baseline records with ANL01FL = Y and ADT ≤ min(PDDT, NACTDT − 1).
+- **Best % change** (waterfall): one derived record per subject with `DTYPE = "MINIMUM"`. It holds the minimum PCHG over post-baseline records with ANL01FL = Y and ADT ≤ min(PDDT, NACTDT, DCUTDT).
 - No post-baseline value → no derived record (no waterfall bar).
 
 ### 5.4 SDTM → ADaM: safety, baseline and other
@@ -616,7 +622,7 @@ Confirmation is not required, because this is a randomized trial with PFS as the
 | A12 | Investigator = algorithm | RS OVRLRESP = RECIST(TR, TU) at every scan (C-RECIST) |
 | A13 | CNSR domain | CNSR ∈ {0, 1}; CNSR = 0 ⇒ EVNTDESC ∈ {DISEASE PROGRESSION, DEATH}; AVAL ≥ 1 |
 | A14 | DoR scope | DOR record ⇔ BOR ∈ {CR, PR}; DOR.STARTDT ≥ RANDDT + 42 |
-| A15 | Subsequent therapy timing | NACTDT > TRTEDT (or > RANDDT if not treated); NACTDT ≥ PDDT except for the "new therapy before PD" subjects (≈ 6% by design) |
+| A15 | Subsequent therapy timing | NACTDT > TRTEDT (or > RANDDT if not treated); NACTDT ≥ PDDT except for the "new therapy before PD" subjects (≈ 6% by design; the ADaM check fails above 10% of ITT) |
 | A16 | Populations | SAFFL = Y ⇒ ITTFL = Y; ITTFL = Y ⇔ RANDFL = Y; RSEVALFL = Y ⇒ ITTFL = Y |
 | A17 | Strata | STRAT1R–STRAT3R agree with RASSTAT / PRIMSIDE / ECOGBL for ≥ 97% of ITT (planned 1–3% mis-stratification) |
 | A18 | Biomarker exclusivity | BRAFSTAT = MUTANT ⇒ RASSTAT = WILD-TYPE; ITT ⇒ MSISTAT = MSS |
@@ -899,5 +905,5 @@ The UI dictionary keys are `term.<key>`. One-line hover definitions are written 
 
 **Still open:**
 1. **CDASH version.** CDASHIG v2.1 is the latest publicly verifiable version. If a CDISC account becomes available, re-check the forms against v2.3. GF and SS have no CDASH form in v2.1, so F07 and F18 are sponsor forms.
-2. **ADaM verification.** ADaMIG v1.3, OCCDS v1.1 and ADTTE v1.0 were verified only through public secondary sources (✓2). `DCUTDT`, `ATOXGRN`, `AOCCPIFL` / `AOCCSIFL` and the ADSL handling of screen failures remain sponsor choices, marked S.
+2. **ADaM verification.** ADaMIG v1.3, OCCDS v1.1 and ADTTE v1.0 were verified only through public secondary sources (✓2). `DCUTDT`, `ATOXGRN`, `AOCCPIFL` / `AOCCSIFL` and the ADSL handling of screen failures remain sponsor choices, marked S. No public source states the ADaMIG Core (Req / Cond / Perm) of a variable; the Core values in `spec/adam-meta.json` are unverified readings. Labels not found verbatim in public sources: RANDFL, STRAT1R–STRAT3R, EOTSTT, DCTREAS, DCSREAS. NADIR and PCHGNAD are sponsor variables whose labels follow pharmaverseadam adtr_onco (NADIR; Percent Change from NADIR).
 3. **AJCC stage result values.** The STAGE I … STAGE IVC strings and the AJCC8STG test code are sponsor values. Replace them if CDISC publishes 8th-edition codelists.

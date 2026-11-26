@@ -103,16 +103,16 @@ Object.assign(MUST_FAIL, {
   'performance.timeOrigin': 'export const x = performance.timeOrigin;',
   "performance.mark('x')": "export const x = performance.mark('x').startTime;",
   'performance as a value': 'export const p = [performance][0];',
-  '[].constructor.constructor (r2)': "export const x = [].constructor.constructor('return 1')();",
+  '[].constructor.constructor': "export const x = [].constructor.constructor('return 1')();",
   "(() => 0)['constructor']['constructor']":
     "export const x = (() => 0)['constructor']['constructor']('return 1')();",
   // Any .constructor, also a single one (an arrow function's is Function).
-  'n1: (() => 0).constructor + process.getBuiltinModule("perf_hooks")':
+  '(() => 0).constructor + process.getBuiltinModule("perf_hooks")':
     'export const x = (() => 0).constructor(\'return process.getBuiltinModule("perf_hooks").performance.timeOrigin\')();',
-  'n2: (() => 0).constructor + process.getBuiltinModule("vm")':
+  '(() => 0).constructor + process.getBuiltinModule("vm")':
     'export const x = (() => 0).constructor(\'return process.getBuiltinModule("vm").runInNewContext("Date.now()")\')();',
   "(() => 0)['constructor']": "export const F = (() => 0)['constructor'];",
-  'm1: getOwnPropertyDescriptor(proto, "constructor") + process.report':
+  'getOwnPropertyDescriptor(proto, "constructor") + process.report':
     "export const F = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(() => 0), 'constructor')!.value;",
   'getOwnPropertyDescriptor of anything':
     'export const d = (o: object) => Object.getOwnPropertyDescriptors(o);',
@@ -122,9 +122,18 @@ Object.assign(MUST_FAIL, {
   '(() => 0)[`constructor`]': 'export const F = (() => 0)[`constructor`];',
   'new Date(0).constructor': 'export const D = new Date(0).constructor;',
   'const { constructor } = ...': 'const { constructor: F } = () => 0; export const x = F;',
-  'getOwnPropertyDescriptor(Math, ...) (r6)':
+  'getOwnPropertyDescriptor(Math, ...)':
     "export const x = Object.getOwnPropertyDescriptor(Math, 'floor');",
   'Object.getOwnPropertyNames(Date)': 'export const x = Object.getOwnPropertyNames(Date);',
+  // A string that only adds up to 'constructor' once evaluated.
+  "[['constr','uctor'].join('')] -> Intl resolvedOptions().timeZone":
+    "export const F = (Object.getPrototypeOf(() => 0))[['constr', 'uctor'].join('')];",
+  "'constr' + 'uctor'": "export const F = (() => 0)['constr' + 'uctor'];",
+  "('con' + 'str') + 'uctor'": "const k = ('con' + 'str') + 'uctor'; export const x = k;",
+  '`constr${"uctor"}`': "export const F = (() => 0)[`constr${'uctor'}`];",
+  "['c','o','nstructor'].join('')": "export const k = ['c', 'o', 'nstructor'].join('');",
+  "'constr'.concat('uctor')": "export const k = 'constr'.concat('uctor');",
+  "['constructor'].join()": "export const k = ['constructor'].join();",
   "defineProperty(Error, 'prepareStackTrace')":
     "Object.defineProperty(Error, 'prepareStackTrace', { value: () => '' });",
 });
@@ -165,6 +174,8 @@ const MUST_PASS: Record<string, string> = {
   'string mentions': "export const x = 'Math.random() and Date.now()';",
   'template string mentions': 'export const x = `new Date()`;',
   'Math.floor': 'export const x = Math.floor(1.5);',
+  'join and + of other strings': "export const k = ['a', 'b'].join('-') + 'c' + `d${'e'}`;",
+  "'constructor' only with a run-time part": 'export const f = (x: string) => `constr${x}`;',
   'a class constructor (not a .constructor access)':
     'export class R { s: number; constructor(s: number) { this.s = s; } }',
 };

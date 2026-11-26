@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { generate, type CdashData } from '../../src/pipeline/generate/index.ts';
+import { toAdam, type AdamData } from '../../src/pipeline/adam/index.ts';
 import { toSdtm, type SdtmData } from '../../src/pipeline/sdtm/index.ts';
 import { hashOf } from './determinism-trap.ts';
 
@@ -10,6 +11,9 @@ export const GOLDEN_PATH = fileURLToPath(
 );
 export const SDTM_GOLDEN_PATH = fileURLToPath(
   new URL('../../spec/golden/sdtm-seed1.json', import.meta.url),
+);
+export const ADAM_GOLDEN_PATH = fileURLToPath(
+  new URL('../../spec/golden/adam-seed1.json', import.meta.url),
 );
 export const GOLDEN_SEED = 1;
 
@@ -50,6 +54,24 @@ export function sdtmGoldenOf(cdash: CdashData, sdtm: SdtmData): SdtmGolden {
   };
 }
 
+export interface AdamGolden extends SdtmGolden {
+  adamSpecVersion: number;
+}
+
+export function adamGoldenOf(cdash: CdashData, sdtm: SdtmData, adam: AdamData): AdamGolden {
+  return {
+    description:
+      'SHA-256 of the stable serialization (sorted keys) of toAdam(toSdtm(generate(seed))) for the ' +
+      'temporary seed. Must be identical in every time zone and locale. Update with: node scripts/update-golden.ts',
+    seed: cdash.meta.seed,
+    generatorVersion: cdash.meta.generatorVersion,
+    specVersion: sdtm.meta.specVersion,
+    adamSpecVersion: adam.meta.specVersion,
+    sha256: hashOf(adam),
+    records: Object.fromEntries(Object.entries(adam.datasets).map(([k, v]) => [k, v.length])),
+  };
+}
+
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
 export const readGolden = (): Golden => readJson<Golden>(GOLDEN_PATH);
 export const readSdtmGolden = (): SdtmGolden => readJson<SdtmGolden>(SDTM_GOLDEN_PATH);
@@ -57,4 +79,10 @@ export const currentGolden = (): Golden => goldenOf(generate(GOLDEN_SEED));
 export const currentSdtmGolden = (): SdtmGolden => {
   const cdash = generate(GOLDEN_SEED);
   return sdtmGoldenOf(cdash, toSdtm(cdash));
+};
+export const readAdamGolden = (): AdamGolden => readJson<AdamGolden>(ADAM_GOLDEN_PATH);
+export const currentAdamGolden = (): AdamGolden => {
+  const cdash = generate(GOLDEN_SEED);
+  const sdtm = toSdtm(cdash);
+  return adamGoldenOf(cdash, sdtm, toAdam(sdtm));
 };

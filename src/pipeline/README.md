@@ -12,7 +12,9 @@ in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
    globals (`no-global-assign`, e.g. `Error = ...`) and any use of `Error.prepareStackTrace`,
    `Error.stackTraceLimit` and `Error.captureStackTrace`, which control the stack the trap reads.
    Any `.constructor` access is blocked too (`(() => 0).constructor` is already the Function
-   constructor), as are the string `'constructor'` and `Object.getOwnPropertyDescriptor(s)`. It cannot catch every obfuscation, for example `[Math][0]['ran' + 'dom']()`.
+   constructor), as are the string `'constructor'`, a string that only adds up to it
+   (`'constr' + 'uctor'`, `['constr', 'uctor'].join('')`, a template, `.concat`) and
+   `Object.getOwnPropertyDescriptor(s)`. It cannot catch every obfuscation, for example `[Math][0]['ran' + 'dom']()`.
    Those are left to the runtime trap.
 2. **Runtime trap** (`scripts/lib/determinism-trap.ts`) is the real guarantee. **Every generator
    stage must be tested with `assertDeterministicModule(absolutePathToModule, (m) => m.run(seed))`.**
@@ -21,11 +23,15 @@ in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
    the trap. It runs twice and requires identical output hashes. `assertDeterministic(fn)` is for
    plain helpers only: it cannot see references a module captured when it was loaded.
    Trapped: `Math.random`, `Date.now`, `new Date()` / `Date()` without arguments (also through
-   `Date.prototype.constructor`), `Temporal.Now.*`, **every property of `performance`** (`now`,
+   `Date.prototype.constructor`), every local-time / locale method of `Date.prototype`
+   (`getTimezoneOffset`, `getHours`, `setDate`, `toString`, `toLocale*`, ...: a Date built from a
+   number is allowed, reading it in local time is not), `Temporal.Now.*`, **every property of `performance`** (`now`,
    `timeOrigin`, `mark`, `measure`, `toJSON`, ...: the global is a Proxy while the trap is on),
    `Intl.DateTimeFormat` `format()` / `formatToParts()` without a date, `crypto.getRandomValues`,
    `crypto.randomUUID`, `process.hrtime`, `process.uptime` / `cpuUsage` / `memoryUsage` /
-   `resourceUsage`, `process.report.getReport` (its header has a time stamp), and the exits to
+   `resourceUsage`, `process.report.getReport` (its header has a time stamp), the environment
+   values `process.pid` / `process.ppid` and `resolvedOptions()` of every Intl service (time
+   zone, locale), and the exits to
    code the trap cannot see:
    `process.getBuiltinModule` / `process.binding` (a builtin fetched at run time) and the `node:vm`
    entry points (`runInNewContext`, `runInContext`, `runInThisContext`, `createContext`,
@@ -77,7 +83,7 @@ Lint enforces the parts it can:
   variable initialised with one, a parameter or variable annotated `Date`): `String(d)`,
   `` `${d}` ``, `d.toString()`, `d + ''`, `Date.prototype.toString`. Without type information an
   untyped value (`String(x)`, `obj.when.toString()`) cannot be judged;
-- in `src/pipeline/generate/**` and `src/pipeline/sdtm/**` the global `Date` is not allowed at all.
+- in `src/pipeline/generate/**`, `src/pipeline/sdtm/**`, `src/pipeline/adam/**` and `run.ts` the global `Date` is not allowed at all.
 
 The generator needs none of this: it never creates a Date. Dates are integers (days since
 1970-01-01, `generate/dates.ts`, integer-only civil-from-days), numbers are fixed-point before
@@ -92,15 +98,19 @@ time zone / locale pairs: UTC + en_US, Asia/Tokyo + ja_JP, America/Los_Angeles +
 The golden hash of the SDTM output (`spec/golden/sdtm-seed1.json`) runs in the same three
 environments. The SDTM mapping also works in whole days without Date objects (lint enforces it).
 
-**Not yet covered.** The ADaM layer must add its own golden hash to `pnpm test:golden`; if it
-allows `Date`, lint cannot see every local-time spelling (`new D(y, m, d)` after a type cast, a
-date string built by `join`, `[date].join()`, `''.concat(date)`). It must also compare
-percentages as integers or after rounding to 0.1 as data-spec says (`0.7 * 90` is
-`62.99999999999999`). The browser-side reproduction (re-running a seed in the browser and comparing hashes) needs a serializer and SHA-256 without
-`node:crypto` (SubtleCrypto); the static `public/data/cdash.json` is 12 MB, so the site should
-generate in the browser and offer the JSON only as a download. Measured on seed 1 (Node, the
-minified ES bundle of `src/pipeline/index.ts`): 147 KB (32 KB gzip, of which the mapping
-specification is 84 KB / 14 KB), `generate` about 30 ms, `toSdtm` about 100 ms.
+The ADaM layer (`adam/`) follows the same rules: whole days, no Date objects (lint enforces it
+for `adam/` too), percentages computed in integers and rounded to 0.1 there (`adam/tte.ts`
+`percent`, never `-0`), so `0.7 * 90 = 62.99999999999999` cannot reach a comparison. Its golden
+hash (`spec/golden/adam-seed1.json`) runs in the same three environments.
+
+**Browser-side chain.** `runPipeline(seed)` (`run.ts`) runs generate -> toSdtm -> toAdam in one
+call. The reproduction demo (re-running a seed in the browser and comparing hashes) still needs a
+serializer and SHA-256 without `node:crypto` (SubtleCrypto); the static `public/data/cdash.json`
+is 12 MB, so the site should generate in the browser and offer the JSON only as a download.
+Measured on seed 1 (`node scripts/measure-pipeline.ts <outDir>`: Node, median of 7 runs; the
+minified ES bundle of `src/pipeline/index.ts`): `generate` about 30 ms, `toSdtm` about 115 ms,
+`toAdam` about 70 ms; bundle 241 KB (50 KB gzip), of which the two specifications are 85 KB /
+15 KB (SDTM) and 57 KB / 10 KB (ADaM).
 
 ## Things lint blocks that are actually fine
 
@@ -200,3 +210,34 @@ code, every CDASH field mapped or listed in `unmapped`), `sdtm-assertions.test.t
 SDTM-level §5.5 assertions and structural checks on seeds 1-3, each with a data break that must
 make it fail), `sdtm-determinism.test.ts` (the trap over generate -> toSdtm) and
 `sdtm-golden.test.ts`.
+
+## The ADaM derivation (`adam/`)
+
+`toAdam(sdtm)` derives ADSL, ADRS, ADTR, ADTTE and ADAE (data-spec §5.0) by the rules of
+§5.2-§5.4. The rules are data: `spec/adam.json` (shape: `spec/adam.schema.json`). Each rule is one
+ADaM variable: `{ dataset, variable, label, type, core, op, source, params, when, byKind, rule,
+description }`. `source` lists where the value comes from, as SDTM variables (`{ domain,
+variable }`) or ADaM variables (`{ dataset, variable }`: the same record or the subject's ADSL
+record); a test requires every reference to name a real variable of `spec/sdtm.json` or
+`spec/adam.json`, which is what the pipeline page and the Inspector trace.
+
+- `op` is one of `const`, `copy`, `lookup`, `date` (ISO -> numeric date), `day` (relative day),
+  `param` (the dataset's parameter table) or `derive:<name>`; `datasets[].records.builder` names
+  what one record is (one per subject, per RS overall response, per scan, per parameter, per AE).
+  Builders and derives are named pure functions in `adam/derive.ts`; the time-to-event, response
+  and rounding algorithms are plain functions of numbers in `adam/tte.ts`.
+- `byKind` overrides a rule for one kind of record (BOR / CBOR in ADRS, the best-change record
+  in ADTR); `when` makes a value null unless a variable of the same record has one of the listed
+  values (e.g. PRADJFL only for randomized subjects).
+- Numeric dates are whole days since 1970-01-01. Datasets are derived in spec order, each may
+  read the ones before it.
+
+`spec/adam-meta.json` holds the order, label, type and Core of every ADaM variable, with the
+public secondary sources where each label and type was found (the ADaMIG text itself needs a
+login). Tests: `adam-rules.test.ts` (one test per rule group, op, derive and builder on the
+hand-written SDTM fragment `scripts/lib/adam-fixture.ts`, including the worked examples A-D of
+data-spec §5.2), `adam-spec.test.ts` (schema, meta, source references, spec <-> code),
+`adam-assertions.test.ts` (the ADaM-level §5.5 assertions on seeds 1-3, each with a break that
+must make it fail), `adam-oracle.test.ts` (an independent plain implementation of OS, PFS and BOR
+reading only SDTM, compared row by row on seeds 1-20), `adam-determinism.test.ts` (the trap over
+the whole chain) and `adam-golden.test.ts`.

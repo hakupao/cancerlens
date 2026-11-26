@@ -196,7 +196,7 @@ describe('SDTM consistency assertions (data-spec §5.5, SDTM level)', () => {
 });
 
 describe('information-level findings', () => {
-  it('RACE / ETHNIC: reported as INFO (retired codelists), not as A05 errors', () => {
+  it('RACE / ETHNIC: the retired codelist is INFO; a value outside its frozen list is an A05 error', () => {
     const data = toSdtm(generate(1));
     const info = (
       SDTM_INFO['values bound to a codelist that the current CT package has retired'] as {
@@ -208,14 +208,17 @@ describe('information-level findings', () => {
       /^INFO DM\.RACE: codelist C74457 \(CT 2025-09-26\) retired in CT 2026-03-27; 579 values, 0 outside it$/,
     );
     expect(info[1]).toMatch(/^INFO DM\.ETHNIC: codelist C66790 /);
-    // A value outside the retired list is still only information, not an A05 error.
-    const broken = structuredClone(data);
-    (broken.domains['DM'] as Row[])[0]!['RACE'] = 'MULTIPLE';
     const a05 =
       SDTM_CHECKS[
         'CT-controlled values are in the subset of data-spec §7 (or a documented sponsor list)'
       ]!;
-    expect(a05.check(broken, SDTM_SPEC)).toEqual([]);
+    expect(a05.check(data, SDTM_SPEC)).toEqual([]);
+    // A value outside the frozen CT 2025-09-26 list fails A05 (so pnpm verify fails), and the
+    // retired-codelist note is still given.
+    const broken = structuredClone(data);
+    (broken.domains['DM'] as Row[])[0]!['RACE'] = 'MULTIPLE';
+    (broken.domains['DM'] as Row[])[1]!['ETHNIC'] = 'UNKNOWN';
+    expect(a05.check(broken, SDTM_SPEC)).toEqual(['DM.RACE = MULTIPLE', 'DM.ETHNIC = UNKNOWN']);
     const info2 = SDTM_INFO[
       'values bound to a codelist that the current CT package has retired'
     ]!.check(broken, SDTM_SPEC);

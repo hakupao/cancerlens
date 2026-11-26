@@ -465,7 +465,7 @@ export const CHECKS: Record<string, { ref: string; check: Check }> = {
           }));
         const bor = bestOverallResponse(ovr, s.randDate, nact);
         const pd = ovr.find((o) => o.res === 'PD')?.date ?? Infinity;
-        const lim = Math.min(pd, nact === null ? Infinity : nact - 1);
+        const lim = Math.min(pd, nact === null ? Infinity : nact);
         const pchg = ovr
           .filter((o) => o.sum !== null && o.date <= lim)
           .map((o) => ({ ...o, p: (100 * ((o.sum as number) - base)) / base }));

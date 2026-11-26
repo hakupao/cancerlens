@@ -144,8 +144,8 @@ export const SDTM_CHECKS: Record<string, { ref: string; check: SdtmCheck }> = {
       const out: string[] = [];
       for (const rule of spec.rules) {
         if (!rule.ct) continue;
-        // A codelist retired in the current CT package is reported at information level only.
-        if (rule.ct.every((c) => spec.ct[c]?.retired)) continue;
+        // A retired codelist (RACE, ETHNIC) is still checked against its frozen value list; that it
+        // is retired is reported separately, at information level (SDTM_INFO).
         const allowed = new Set(rule.ct.flatMap((c) => spec.ct[c]?.values ?? []));
         for (const r of D(data, rule.domain)) {
           const v = r[rule.variable];

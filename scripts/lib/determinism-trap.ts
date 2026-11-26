@@ -15,10 +15,12 @@ import { vi } from 'vitest';
  * Everything is restored afterwards, also when the code throws.
  *
  * Trapped: Math.random, Date.now, `new Date()` / `Date()` with no argument (with arguments
- * they work; Date.prototype.constructor is swapped too), Temporal.Now.*, every property of
+ * they work; Date.prototype.constructor is swapped too), every local-time / locale method of
+ * Date.prototype (getTimezoneOffset, getHours, setDate, toString, toLocale*, ...), Temporal.Now.*, every property of
  * `performance` (the global is a Proxy), Intl.DateTimeFormat format() / formatToParts() without
  * a date, crypto.getRandomValues, crypto.randomUUID, process.hrtime(.bigint), process.uptime /
- * cpuUsage / memoryUsage / resourceUsage, process.report.getReport; and the two exits
+ * cpuUsage / memoryUsage / resourceUsage, process.report.getReport, process.pid / ppid,
+ * `resolvedOptions()` of every Intl service (time zone, locale); and the two exits
  * to an untrapped realm or module: process.getBuiltinModule / process.binding, and the `node:vm`
  * entry points (runInNewContext, runInContext, runInThisContext, createContext, compileFunction,
  * Script, measureMemory).
@@ -142,6 +144,33 @@ function guarded<F extends (...args: never[]) => unknown>(name: string, real: F)
   } as F;
 }
 
+const LOCAL_TIME_METHODS = [
+  'getTimezoneOffset',
+  'getYear',
+  'getFullYear',
+  'getMonth',
+  'getDate',
+  'getDay',
+  'getHours',
+  'getMinutes',
+  'getSeconds',
+  'getMilliseconds',
+  'setYear',
+  'setFullYear',
+  'setMonth',
+  'setDate',
+  'setHours',
+  'setMinutes',
+  'setSeconds',
+  'setMilliseconds',
+  'toString',
+  'toDateString',
+  'toTimeString',
+  'toLocaleString',
+  'toLocaleDateString',
+  'toLocaleTimeString',
+];
+
 function installTrap(): Restore {
   const restores: Restore[] = [];
   const g = globalThis as unknown as Record<string, unknown>;
@@ -161,6 +190,21 @@ function installTrap(): Restore {
     },
   });
   restores.push(patch(g, 'Date', TrapDate));
+  // Every Date method that reads the visitor's local time zone or locale. With an explicit time
+  // value `new Date(t)` is allowed, so these are what would turn it into a time-zone leak
+  // (`String(d)` and template literals go through toString).
+  for (const key of LOCAL_TIME_METHODS) {
+    const real = (RealDate.prototype as unknown as Record<string, unknown>)[key];
+    if (typeof real === 'function') {
+      restores.push(
+        patch(
+          RealDate.prototype,
+          key,
+          guarded(`Date.prototype.${key}`, real as (...a: never[]) => unknown),
+        ),
+      );
+    }
+  }
   restores.push(patch(RealDate.prototype, 'constructor', TrapDate));
 
   const temporalNow = (g['Temporal'] as { Now?: Record<string, unknown> } | undefined)?.Now;
@@ -223,6 +267,36 @@ function installTrap(): Restore {
       return realFormatToParts.call(this, a[0] as Date);
     }),
   );
+  // The environment, not a clock, but just as visitor-dependent: the time zone and locale that
+  // resolvedOptions() reports (on every Intl service that has it), and the process ids.
+  const intl = Intl as unknown as Record<string, { prototype?: Record<string, unknown> }>;
+  for (const name of Object.getOwnPropertyNames(Intl)) {
+    const proto = intl[name]?.prototype;
+    const real = proto?.['resolvedOptions'];
+    if (proto && typeof real === 'function') {
+      restores.push(
+        patch(
+          proto,
+          'resolvedOptions',
+          guarded(`Intl.${name} resolvedOptions()`, real as (...a: never[]) => unknown),
+        ),
+      );
+    }
+  }
+  for (const key of ['pid', 'ppid']) {
+    const original = Object.getOwnPropertyDescriptor(process, key);
+    if (!original?.configurable) continue;
+    const real = (process as unknown as Record<string, unknown>)[key];
+    Object.defineProperty(process, key, {
+      configurable: true,
+      enumerable: original.enumerable ?? true,
+      get() {
+        if (calledFromTooling()) return real;
+        throw failure(`process.${key}`);
+      },
+    });
+    restores.push(() => Object.defineProperty(process, key, original));
+  }
   const c = globalThis.crypto;
   restores.push(patch(c, 'getRandomValues', guarded('crypto.getRandomValues', c.getRandomValues)));
   restores.push(patch(c, 'randomUUID', guarded('crypto.randomUUID', c.randomUUID)));

@@ -50,7 +50,7 @@ export function bestOverallResponse(
   nact: number | null,
 ): string {
   const pd = ovr.find((o) => o.res === 'PD')?.date ?? null;
-  const limit = Math.min(pd ?? Infinity, nact === null ? Infinity : nact - 1);
+  const limit = Math.min(pd ?? Infinity, nact === null ? Infinity : nact);
   const win = ovr.filter((o) => o.date <= limit);
   if (win.some((o) => o.res === 'CR')) return 'CR';
   if (win.some((o) => o.res === 'PR')) return 'PR';

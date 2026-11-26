@@ -128,7 +128,80 @@ const noLocalDateString: Rule.RuleModule = {
   },
 };
 
-const pipelinePlugin: ESLint.Plugin = { rules: { 'no-local-date-string': noLocalDateString } };
+/** The value of a string expression lint can work out without running it: a literal, a template
+ * whose parts are all such strings, `a + b`, `[...].join(sep)` and `s.concat(...)`. Else null. */
+function staticString(n: Node): string | null {
+  if (n.type === 'Literal') return typeof n.value === 'string' ? n.value : null;
+  if (n.type === 'TemplateLiteral') {
+    let out = n.quasis[0]?.value.cooked ?? '';
+    for (let i = 0; i < n.expressions.length; i += 1) {
+      const e = staticString(n.expressions[i] as Node);
+      if (e === null) return null;
+      out += e + (n.quasis[i + 1]?.value.cooked ?? '');
+    }
+    return out;
+  }
+  if (n.type === 'BinaryExpression' && n.operator === '+') {
+    const l = staticString(n.left as Node);
+    const r = staticString(n.right as Node);
+    return l === null || r === null ? null : l + r;
+  }
+  if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression') {
+    const c = n.callee;
+    const name =
+      c.property.type === 'Identifier' && !c.computed
+        ? c.property.name
+        : c.property.type === 'Literal'
+          ? c.property.value
+          : null;
+    const args = n.arguments.map((a) =>
+      a.type === 'SpreadElement' ? null : staticString(a as Node),
+    );
+    if (args.some((a) => a === null)) return null;
+    if (name === 'join' && c.object.type === 'ArrayExpression' && args.length <= 1) {
+      const parts = c.object.elements.map((e) =>
+        e && e.type !== 'SpreadElement' ? staticString(e as Node) : null,
+      );
+      return parts.some((x) => x === null)
+        ? null
+        : parts.join((args[0] as string | undefined) ?? ',');
+    }
+    if (name === 'concat') {
+      const base = staticString(c.object as Node);
+      return base === null ? null : base.concat(...(args as string[]));
+    }
+  }
+  return null;
+}
+
+/** A string that adds up to 'constructor' (`'constr' + 'uctor'`, `['constr', 'uctor'].join('')`,
+ * a template, `.concat`): the same Function-constructor exit as the literal, which
+ * no-restricted-syntax already blocks. */
+const noBuiltConstructorString: Rule.RuleModule = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    const check = (node: Node) => {
+      const parent = (node as { parent?: Node }).parent;
+      // Report the outermost expression once; a plain literal is the other rule's job.
+      if (parent && staticString(parent) !== null) return;
+      if (node.type !== 'Literal' && staticString(node) === 'constructor') {
+        context.report({
+          node,
+          message:
+            "A string built to spell 'constructor' reaches the Function constructor (eval): not allowed in the pipeline.",
+        });
+      }
+    };
+    return { TemplateLiteral: check, BinaryExpression: check, CallExpression: check };
+  },
+};
+
+const pipelinePlugin: ESLint.Plugin = {
+  rules: {
+    'no-local-date-string': noLocalDateString,
+    'no-built-constructor-string': noBuiltConstructorString,
+  },
+};
 
 const RESTRICTED_GLOBALS = [
   ...['globalThis', 'window', 'self'].map((name) => ({
@@ -148,6 +221,7 @@ export const pipelineDeterminismConfig: Linter.Config = {
   plugins: { cancerlens: pipelinePlugin },
   rules: {
     'cancerlens/no-local-date-string': 'error',
+    'cancerlens/no-built-constructor-string': 'error',
     // `Error = class {...}` would let code forge the stack the runtime trap reads.
     'no-global-assign': 'error',
     'no-eval': 'error',
@@ -268,12 +342,14 @@ export const pipelineDeterminismConfig: Linter.Config = {
   },
 };
 
-/** The generator and the SDTM mapping work in integer days only (generate/dates.ts), so they may
+/** The generator, the SDTM mapping and the ADaM derivation work in integer days only (generate/dates.ts), so they may
  * not touch Date at all: no time zone can leak in. */
 export const generatorNoDateConfig: Linter.Config = {
   files: [
     'src/pipeline/generate/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
     'src/pipeline/sdtm/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+    'src/pipeline/adam/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+    'src/pipeline/run.ts',
   ],
   rules: {
     'no-restricted-globals': [
@@ -282,7 +358,7 @@ export const generatorNoDateConfig: Linter.Config = {
       {
         name: 'Date',
         message:
-          'generate/ and sdtm/ use integer days (generate/dates.ts), never Date objects: no time zone can leak in.',
+          'generate/, sdtm/ and adam/ use integer days (generate/dates.ts), never Date objects: no time zone can leak in.',
       },
       ...[
         'crypto',

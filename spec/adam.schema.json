@@ -1,0 +1,225 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cancerlens.invalid/spec/adam.schema.json",
+  "title": "CancerLens SDTM -> ADaM derivation specification",
+  "description": "Shape of spec/adam.json. Checked by pnpm verify (scripts/tests/adam-spec.test.ts). Every rule is a declarative object with its sources; complex logic is a named derive function.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "standard",
+    "specVersion",
+    "source",
+    "notes",
+    "constants",
+    "dates",
+    "schedule",
+    "ops",
+    "lookups",
+    "datasets",
+    "rules"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "title": { "$ref": "#/definitions/text" },
+    "standard": { "$ref": "#/definitions/text" },
+    "specVersion": { "type": "integer", "minimum": 1 },
+    "source": { "$ref": "#/definitions/text" },
+    "notes": { "type": "array", "items": { "$ref": "#/definitions/text" } },
+    "constants": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["DCUTDT", "description"],
+      "properties": {
+        "DCUTDT": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\d$" },
+        "description": { "$ref": "#/definitions/text" }
+      }
+    },
+    "dates": { "$ref": "#/definitions/text" },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "firstDays", "thenEvery", "window", "unscheduled"],
+      "properties": {
+        "description": { "$ref": "#/definitions/text" },
+        "firstDays": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 2 }
+        },
+        "thenEvery": { "type": "integer", "minimum": 1 },
+        "window": { "type": "integer", "minimum": 0 },
+        "unscheduled": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ops": {
+      "description": "One human-readable sentence per op (shown on the pipeline page).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["const", "copy", "lookup", "date", "day", "param", "derive"],
+      "properties": {
+        "const": { "$ref": "#/definitions/text" },
+        "copy": { "$ref": "#/definitions/text" },
+        "lookup": { "$ref": "#/definitions/text" },
+        "date": { "$ref": "#/definitions/text" },
+        "day": { "$ref": "#/definitions/text" },
+        "param": { "$ref": "#/definitions/text" },
+        "derive": { "$ref": "#/definitions/text" }
+      }
+    },
+    "lookups": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "map"],
+        "properties": {
+          "description": { "$ref": "#/definitions/text" },
+          "map": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": { "type": ["string", "number", "null"] }
+          }
+        }
+      }
+    },
+    "datasets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dataset", "label", "class", "structure", "records", "keys", "sortBy"],
+        "properties": {
+          "dataset": { "$ref": "#/definitions/dataset" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "class": { "$ref": "#/definitions/text" },
+          "structure": { "$ref": "#/definitions/text" },
+          "records": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["builder", "description", "source"],
+            "properties": {
+              "builder": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+              "description": { "$ref": "#/definitions/text" },
+              "source": { "$ref": "#/definitions/refs" },
+              "params": { "type": "object" }
+            }
+          },
+          "parameters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["PARAMCD", "PARAM", "PARAMN", "kind", "records"],
+              "properties": {
+                "PARAMCD": { "$ref": "#/definitions/name" },
+                "PARAM": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "PARAMN": { "type": "integer", "minimum": 1 },
+                "kind": { "$ref": "#/definitions/name" },
+                "records": { "$ref": "#/definitions/text" }
+              }
+            }
+          },
+          "keys": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/name" } },
+          "sortBy": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/name" } }
+        }
+      }
+    },
+    "rules": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/rule" } }
+  },
+  "definitions": {
+    "text": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9]{0,7}$" },
+    "dataset": { "type": "string", "pattern": "^AD[A-Z]{2,6}$" },
+    "op": {
+      "type": "string",
+      "pattern": "^(const|copy|lookup|date|day|param|derive:[a-z][A-Za-z0-9]*)$"
+    },
+    "ref": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["domain", "variable"],
+          "properties": {
+            "domain": { "type": "string", "pattern": "^([A-Z]{2}|SUPP[A-Z]{2})$" },
+            "variable": { "$ref": "#/definitions/name" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dataset", "variable"],
+          "properties": {
+            "dataset": { "$ref": "#/definitions/dataset" },
+            "variable": { "$ref": "#/definitions/name" }
+          }
+        }
+      ]
+    },
+    "refs": { "type": "array", "items": { "$ref": "#/definitions/ref" } },
+    "override": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "op": { "$ref": "#/definitions/op" },
+        "source": { "$ref": "#/definitions/refs" },
+        "params": { "type": "object" }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataset",
+        "variable",
+        "label",
+        "type",
+        "core",
+        "op",
+        "source",
+        "rule",
+        "description"
+      ],
+      "properties": {
+        "dataset": { "$ref": "#/definitions/dataset" },
+        "variable": { "$ref": "#/definitions/name" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "type": { "enum": ["Char", "Num"] },
+        "core": { "enum": ["Req", "Cond", "Perm"] },
+        "op": { "$ref": "#/definitions/op" },
+        "source": { "$ref": "#/definitions/refs" },
+        "params": { "type": "object" },
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["variable", "in"],
+          "properties": {
+            "variable": { "$ref": "#/definitions/name" },
+            "in": { "type": "array", "minItems": 1, "items": { "type": ["string", "null"] } }
+          }
+        },
+        "byKind": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/definitions/override" }
+        },
+        "rule": { "type": ["string", "null"], "pattern": "^[A-Z]+(-[A-Z0-9]+)+$" },
+        "description": { "$ref": "#/definitions/text" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "op": { "const": "date" } } },
+          "then": { "properties": { "type": { "const": "Num" } } }
+        },
+        {
+          "if": { "properties": { "op": { "const": "day" } } },
+          "then": { "properties": { "type": { "const": "Num" } } }
+        }
+      ]
+    }
+  }
+}

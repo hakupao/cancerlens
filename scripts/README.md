@@ -10,10 +10,14 @@ Build-time and verification scripts, run with Node's built-in TypeScript support
 - `lib/determinism-trap.ts`: runtime trap (`assertDeterministicModule`) that makes clock and random sources throw; the final
   guarantee that `src/pipeline` is deterministic (see `src/pipeline/README.md`)
 - `build-data.ts`: writes `public/data/cdash.json` for the current seed (`prebuild`; not committed)
-- `update-golden.ts`: rewrites `spec/golden/cdash-seed1.json` and `sdtm-seed1.json` (hash and record counts of the temporary seed)
+- `update-golden.ts`: rewrites `spec/golden/cdash-seed1.json`, `sdtm-seed1.json` and `adam-seed1.json` (hash and record counts of the temporary seed)
+- `measure-pipeline.ts <outDir> [seed]`: times generate / toSdtm / toAdam and measures the minified pipeline bundle
 - `report-distribution.ts [seed]`: prints the CDASH distribution table against study-design §5.1 / §6
 - `lib/cdash-checks.ts`: CDASH-level consistency assertions (data-spec §5.5 subset), each with a guard test
 - `lib/sdtm-checks.ts`: SDTM-level consistency assertions (data-spec §5.5 subset plus structure), each with a guard test
 - `lib/sdtm-fixture.ts`: the hand-written CDASH fragment for the SDTM rule tests
+- `lib/adam-checks.ts`: ADaM-level consistency assertions (data-spec §5.5 subset), each with a guard test
+- `lib/adam-fixture.ts`: hand-written SDTM fragments for the ADaM rule tests
+- `lib/adam-oracle.ts`: an independent plain implementation of OS, PFS and BOR, compared with the ADaM derivation
 - `lib/cdash-stats.ts`: the distribution table; `lib/golden.ts`: golden hash helpers
-- `tests/`: generator and SDTM mapping tests (unit, rules, spec <-> code, determinism trap, golden hash, assertions and their guards)
+- `tests/`: generator, SDTM mapping and ADaM derivation tests (unit, rules, spec <-> code, determinism trap, golden hash, assertions and their guards)

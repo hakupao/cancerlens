@@ -18,7 +18,7 @@
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:golden": "TZ=UTC LC_ALL=en_US.UTF-8 EXPECT_TZ_OFFSET=0 EXPECT_LOCALE=en-US vitest run scripts/tests/cdash-golden.test.ts scripts/tests/sdtm-golden.test.ts && TZ=Asia/Tokyo LC_ALL=ja_JP.UTF-8 EXPECT_TZ_OFFSET=-540 EXPECT_LOCALE=ja-JP vitest run scripts/tests/cdash-golden.test.ts scripts/tests/sdtm-golden.test.ts && TZ=America/Los_Angeles LC_ALL=tr_TR.UTF-8 EXPECT_TZ_OFFSET=480 EXPECT_LOCALE=tr-TR vitest run scripts/tests/cdash-golden.test.ts scripts/tests/sdtm-golden.test.ts",
+    "test:golden": "TZ=UTC LC_ALL=en_US.UTF-8 EXPECT_TZ_OFFSET=0 EXPECT_LOCALE=en-US vitest run scripts/tests/cdash-golden.test.ts scripts/tests/sdtm-golden.test.ts scripts/tests/adam-golden.test.ts && TZ=Asia/Tokyo LC_ALL=ja_JP.UTF-8 EXPECT_TZ_OFFSET=-540 EXPECT_LOCALE=ja-JP vitest run scripts/tests/cdash-golden.test.ts scripts/tests/sdtm-golden.test.ts scripts/tests/adam-golden.test.ts && TZ=America/Los_Angeles LC_ALL=tr_TR.UTF-8 EXPECT_TZ_OFFSET=480 EXPECT_LOCALE=tr-TR vitest run scripts/tests/cdash-golden.test.ts scripts/tests/sdtm-golden.test.ts scripts/tests/adam-golden.test.ts",
     "check:deps": "depcruise src scripts --config .dependency-cruiser.mjs",
     "scan:denylist": "node scripts/scan-denylist.mjs --all",
     "verify:i18n": "node scripts/verify-i18n-keys.ts",

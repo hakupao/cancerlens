@@ -2,3 +2,5 @@
 // Every stage needs an assertDeterministicModule() test (scripts/tests/).
 export { generate, type CdashData, type GenerateOptions } from './generate/index.ts';
 export { SDTM_SPEC, toSdtm, type SdtmData } from './sdtm/index.ts';
+export { ADAM_SPEC, toAdam, type AdamData } from './adam/index.ts';
+export { runPipeline, type PipelineResult } from './run.ts';

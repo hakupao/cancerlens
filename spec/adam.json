@@ -1,0 +1,3852 @@
+{
+  "$schema": "./adam.schema.json",
+  "title": "ORVANTA-301 derivation specification: SDTM -> ADaM",
+  "standard": "ADaMIG v1.3 / ADaM OCCDS v1.1 / ADaM BDS for Time-to-Event v1.0",
+  "specVersion": 1,
+  "source": "docs/data-spec.md §5.0 (datasets and variables), §5.2 (time to event), §5.3 (response), §5.4 (safety, baseline and other)",
+  "notes": [
+    "Synthetic data for a fictional trial. Every rule names the data-spec rule group it implements (rule), says in one sentence what it does (description), and lists where its value comes from (source): SDTM variables ({domain, variable}) or ADaM variables ({dataset, variable}: the same record, or the subject's ADSL record).",
+    "Datasets are derived in the order listed; each may read the ones before it (ADRS and ADTR read ADSL, ADTTE reads ADSL and ADRS).",
+    "Variables are listed in the order of spec/adam-meta.json, which holds the label, type, Core and order of every variable and where the label was checked.",
+    "Subgroup variables stay in ADSL and are joined by USUBJID at run time (data-spec §5.0), except TRTP / TRTA and the strata needed by every analysis."
+  ],
+  "constants": {
+    "DCUTDT": "2024-12-05",
+    "description": "Data cut-off date (study-design §1): a constant of the study, not of the seed."
+  },
+  "dates": "Numeric dates (ADaM *DT) are whole days since 1970-01-01 (the pipeline's day count; SAS counts from 1960-01-01). Durations are days.",
+  "schedule": {
+    "description": "Planned tumour assessments for the PFS gap rule (data-spec §5.2): days from randomization (day 1), every 56 days to day 336 (week 48), then every 84 days. An assessment takes the slot of the nearest planned day (a tie: the earlier); one more than 14 days from every planned day takes the last planned day before it. The window is 7 days.",
+    "firstDays": [56, 112, 168, 224, 280, 336],
+    "thenEvery": 84,
+    "window": 7,
+    "unscheduled": 14
+  },
+  "ops": {
+    "const": "A fixed value (params.value).",
+    "copy": "The value of the source variable, unchanged: an SDTM variable of the record's own SDTM row, a variable of the same ADaM record, or of the subject's ADSL record.",
+    "lookup": "Exact lookup of the source value in a table (params.lookup); a value missing from the table is an error.",
+    "date": "A complete ISO 8601 date as a numeric date (whole days); null for a partial or missing date.",
+    "day": "Relative day of the first source date to the second (reference) date: date - ref + 1 on or after it, date - ref before it; no day 0.",
+    "param": "A column (params.field) of the dataset's parameter table for this record's parameter.",
+    "derive": "A named, pure function in src/pipeline/adam/derive.ts (derive:<name>); the description says what it does."
+  },
+  "lookups": {
+    "region": {
+      "description": "Country (DM.COUNTRY) -> region (study-design §5.1).",
+      "map": {
+        "USA": "NORTH AMERICA",
+        "CAN": "NORTH AMERICA",
+        "DEU": "EUROPE",
+        "ESP": "EUROPE",
+        "FRA": "EUROPE",
+        "GBR": "EUROPE",
+        "ITA": "EUROPE",
+        "AUS": "ASIA-PACIFIC",
+        "JPN": "ASIA-PACIFIC",
+        "KOR": "ASIA-PACIFIC"
+      }
+    },
+    "treatmentNumber": {
+      "description": "Arm -> treatment number.",
+      "map": {
+        "KVR-3318 + Chemotherapy + Biologic": 1,
+        "Chemotherapy + Biologic": 2
+      }
+    },
+    "side": {
+      "description": "Primary site (MHLOC) -> side: right colon up to the transverse colon, left from the splenic flexure on (study-design §5.1).",
+      "map": {
+        "CECUM": "RIGHT",
+        "COLON, ASCENDING": "RIGHT",
+        "COLON, HEPATIC FLEXURE": "RIGHT",
+        "COLON, TRANSVERSE": "RIGHT",
+        "COLON, SPLENIC FLEXURE": "LEFT",
+        "COLON, DESCENDING": "LEFT",
+        "COLON, SIGMOID": "LEFT",
+        "RECTOSIGMOID JUNCTION": "LEFT",
+        "RECTUM": "LEFT"
+      }
+    },
+    "msi": {
+      "description": "GF MICRISTB result -> MSI status.",
+      "map": {
+        "MSI-High": "MSI-H",
+        "MSI-Stable": "MSS"
+      }
+    },
+    "stage": {
+      "description": "AJCC V8 stage group -> stage I-IV.",
+      "map": {
+        "STAGE I": "I",
+        "STAGE IIA": "II",
+        "STAGE IIB": "II",
+        "STAGE IIC": "II",
+        "STAGE IIIA": "III",
+        "STAGE IIIB": "III",
+        "STAGE IIIC": "III",
+        "STAGE IVA": "IV",
+        "STAGE IVB": "IV",
+        "STAGE IVC": "IV"
+      }
+    },
+    "biologicClass": {
+      "description": "Planned biologic -> class.",
+      "map": {
+        "BEVACIZUMAB": "ANTI-VEGF",
+        "CETUXIMAB": "ANTI-EGFR",
+        "PANITUMUMAB": "ANTI-EGFR"
+      }
+    },
+    "regimenClass": {
+      "description": "Subsequent regimen (CMTRT, generic names) -> class (data-spec §5.4).",
+      "map": {
+        "FOLFOX": "DOUBLET CHEMOTHERAPY ± ANTI-VEGF",
+        "FOLFIRI": "DOUBLET CHEMOTHERAPY ± ANTI-VEGF",
+        "FOLFOX + BEVACIZUMAB": "DOUBLET CHEMOTHERAPY ± ANTI-VEGF",
+        "FOLFIRI + BEVACIZUMAB": "DOUBLET CHEMOTHERAPY ± ANTI-VEGF",
+        "CAPOX + BEVACIZUMAB": "DOUBLET CHEMOTHERAPY ± ANTI-VEGF",
+        "FOLFIRI + CETUXIMAB": "ANTI-EGFR-CONTAINING",
+        "FOLFIRI + PANITUMUMAB": "ANTI-EGFR-CONTAINING",
+        "IRINOTECAN + CETUXIMAB": "ANTI-EGFR-CONTAINING",
+        "IRINOTECAN + PANITUMUMAB": "ANTI-EGFR-CONTAINING",
+        "TRIFLURIDINE/TIPIRACIL": "ORAL LATER-LINE AGENT",
+        "REGORAFENIB": "ORAL LATER-LINE AGENT",
+        "INVESTIGATIONAL AGENT": "CLINICAL TRIAL"
+      }
+    },
+    "responseNumber": {
+      "description": "Response -> number (RECIST 1.1 order).",
+      "map": {
+        "CR": 1,
+        "PR": 2,
+        "SD": 3,
+        "PD": 4,
+        "NE": 5
+      }
+    }
+  },
+  "datasets": [
+    {
+      "dataset": "ADSL",
+      "label": "Subject-Level Analysis Dataset",
+      "class": "SUBJECT LEVEL ANALYSIS DATASET",
+      "structure": "One record per screened subject",
+      "records": {
+        "builder": "subjects",
+        "description": "One record per DM record (every screened subject).",
+        "source": [
+          {
+            "domain": "DM",
+            "variable": "USUBJID"
+          }
+        ]
+      },
+      "keys": ["USUBJID"],
+      "sortBy": ["USUBJID"]
+    },
+    {
+      "dataset": "ADRS",
+      "label": "Response Analysis Dataset",
+      "class": "BASIC DATA STRUCTURE",
+      "structure": "One record per subject per parameter per assessment",
+      "records": {
+        "builder": "responses",
+        "description": "One OVR record per RS overall response (RECIST 1.1); one BOR and one CBOR record per response-evaluable subject (ADSL.RSEVALFL = Y).",
+        "source": [
+          {
+            "domain": "RS",
+            "variable": "RSTESTCD"
+          },
+          {
+            "domain": "RS",
+            "variable": "RSCAT"
+          },
+          {
+            "dataset": "ADSL",
+            "variable": "RSEVALFL"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "PARAMCD": "OVR",
+          "PARAM": "Overall Response by Investigator",
+          "PARAMN": 1,
+          "kind": "OVR",
+          "records": "RS OVRLRESP, 1 record per scan"
+        },
+        {
+          "PARAMCD": "BOR",
+          "PARAM": "Best Overall Response (unconfirmed)",
+          "PARAMN": 2,
+          "kind": "BOR",
+          "records": "1 per response-evaluable subject"
+        },
+        {
+          "PARAMCD": "CBOR",
+          "PARAM": "Best Overall Response (confirmed)",
+          "PARAMN": 3,
+          "kind": "CBOR",
+          "records": "1 per response-evaluable subject"
+        }
+      ],
+      "keys": ["USUBJID", "PARAMCD", "ADT", "AVISITN"],
+      "sortBy": ["USUBJID", "PARAMN", "ADT", "AVISITN"]
+    },
+    {
+      "dataset": "ADTR",
+      "label": "Tumor Results Analysis Dataset",
+      "class": "BASIC DATA STRUCTURE",
+      "structure": "One record per subject per scan, plus one best-change record",
+      "records": {
+        "builder": "sumOfDiameters",
+        "description": "One SUMDIAM record per scan with target-lesion measurements (TR LDIAM of the TU TARGET lesions, by TRLNKGRP), plus one DTYPE = MINIMUM record per subject with a post-baseline value.",
+        "source": [
+          {
+            "domain": "TR",
+            "variable": "TRLNKGRP"
+          },
+          {
+            "domain": "TR",
+            "variable": "TRTESTCD"
+          },
+          {
+            "domain": "TU",
+            "variable": "TUORRES"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "PARAMCD", "ADT", "DTYPE"],
+      "sortBy": ["USUBJID", "ADT", "DTYPE"]
+    },
+    {
+      "dataset": "ADTTE",
+      "label": "Time-to-Event Analysis Dataset",
+      "class": "BASIC DATA STRUCTURE",
+      "structure": "One record per subject per parameter",
+      "records": {
+        "builder": "parameters",
+        "description": "One record per parameter for the subjects it applies to: PFS and OS for ITT subjects (ADSL.ITTFL = Y), DOR for subjects whose BOR (ADRS) is CR or PR.",
+        "source": [
+          {
+            "dataset": "ADSL",
+            "variable": "ITTFL"
+          },
+          {
+            "dataset": "ADRS",
+            "variable": "AVALC"
+          }
+        ],
+        "params": {
+          "PFS": {
+            "dataset": "ADSL",
+            "variable": "ITTFL",
+            "in": ["Y"]
+          },
+          "OS": {
+            "dataset": "ADSL",
+            "variable": "ITTFL",
+            "in": ["Y"]
+          },
+          "DOR": {
+            "dataset": "ADRS",
+            "paramcd": "BOR",
+            "variable": "AVALC",
+            "in": ["CR", "PR"]
+          }
+        }
+      },
+      "parameters": [
+        {
+          "PARAMCD": "PFS",
+          "PARAM": "Progression-Free Survival (days)",
+          "PARAMN": 1,
+          "kind": "PFS",
+          "records": "ITT"
+        },
+        {
+          "PARAMCD": "OS",
+          "PARAM": "Overall Survival (days)",
+          "PARAMN": 2,
+          "kind": "OS",
+          "records": "ITT"
+        },
+        {
+          "PARAMCD": "DOR",
+          "PARAM": "Duration of Response (days)",
+          "PARAMN": 3,
+          "kind": "DOR",
+          "records": "BOR CR or PR"
+        }
+      ],
+      "keys": ["USUBJID", "PARAMCD"],
+      "sortBy": ["USUBJID", "PARAMN"]
+    },
+    {
+      "dataset": "ADAE",
+      "label": "Adverse Events Analysis Dataset",
+      "class": "OCCURRENCE DATA STRUCTURE",
+      "structure": "One record per adverse event",
+      "records": {
+        "builder": "adverseEvents",
+        "description": "One record per AE record.",
+        "source": [
+          {
+            "domain": "AE",
+            "variable": "AESEQ"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "AESEQ"],
+      "sortBy": ["USUBJID", "AESEQ"]
+    }
+  ],
+  "rules": [
+    {
+      "dataset": "ADSL",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "STUDYID"
+        }
+      ],
+      "rule": "ADSL-ID",
+      "description": "Study identifier, from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "USUBJID"
+        }
+      ],
+      "rule": "ADSL-ID",
+      "description": "Unique subject ID, from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SUBJID",
+      "label": "Subject Identifier for the Study",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "SUBJID"
+        }
+      ],
+      "rule": "ADSL-ID",
+      "description": "Subject number within the site, from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SITEID",
+      "label": "Study Site Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "SITEID"
+        }
+      ],
+      "rule": "ADSL-ID",
+      "description": "Site number, from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "COUNTRY",
+      "label": "Country",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "COUNTRY"
+        }
+      ],
+      "rule": "ADSL-ID",
+      "description": "Country of the site (ISO 3166 alpha-3), from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "REGION1",
+      "label": "Geographic Region 1",
+      "type": "Char",
+      "core": "Perm",
+      "op": "lookup",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "COUNTRY"
+        }
+      ],
+      "params": {
+        "lookup": "region"
+      },
+      "rule": "ADSL-ID",
+      "description": "Region of the country: NORTH AMERICA, EUROPE or ASIA-PACIFIC (lookup \"region\")."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "AGE",
+      "label": "Age",
+      "type": "Num",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "AGE"
+        }
+      ],
+      "rule": "ADSL-ID",
+      "description": "Age in whole years at consent, from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "AGEU",
+      "label": "Age Units",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "AGEU"
+        }
+      ],
+      "rule": "ADSL-ID",
+      "description": "YEARS, from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "AGEGR1",
+      "label": "Pooled Age Group 1",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:cutPoints",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "AGE"
+        }
+      ],
+      "params": {
+        "cuts": [65],
+        "labels": ["<65", ">=65"]
+      },
+      "rule": "ADSL-ID",
+      "description": "Age group: \"<65\" below 65 years, \">=65\" from 65 on."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "AGEGR1N",
+      "label": "Pooled Age Group 1 (N)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:cutPoints",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "AGE"
+        }
+      ],
+      "params": {
+        "cuts": [65],
+        "labels": [1, 2]
+      },
+      "rule": "ADSL-ID",
+      "description": "Age group as a number: 1 = \"<65\", 2 = \">=65\"."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SEX",
+      "label": "Sex",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "SEX"
+        }
+      ],
+      "rule": "ADSL-ID",
+      "description": "Sex, from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "RACE",
+      "label": "Race",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "RACE"
+        }
+      ],
+      "rule": "ADSL-ID",
+      "description": "Race, from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "ETHNIC",
+      "label": "Ethnicity",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "ETHNIC"
+        }
+      ],
+      "rule": "ADSL-ID",
+      "description": "Ethnicity, from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "RANDFL",
+      "label": "Randomized Population Flag",
+      "type": "Char",
+      "core": "Cond",
+      "op": "derive:exists",
+      "source": [
+        {
+          "domain": "DS",
+          "variable": "DSDECOD"
+        }
+      ],
+      "params": {
+        "domain": "DS",
+        "where": {
+          "DSDECOD": "RANDOMIZED"
+        },
+        "yes": "Y",
+        "no": "N"
+      },
+      "rule": "ADSL-POP",
+      "description": "Y if the subject has a DS RANDOMIZED record, else N."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "ITTFL",
+      "label": "Intent-To-Treat Population Flag",
+      "type": "Char",
+      "core": "Cond",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "RANDFL"
+        }
+      ],
+      "rule": "ADSL-POP",
+      "description": "ITT population: everyone randomized (= RANDFL), analysed by randomized arm."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SAFFL",
+      "label": "Safety Population Flag",
+      "type": "Char",
+      "core": "Cond",
+      "op": "derive:exists",
+      "source": [
+        {
+          "domain": "EX",
+          "variable": "EXTRT"
+        }
+      ],
+      "params": {
+        "domain": "EX",
+        "yes": "Y",
+        "no": "N"
+      },
+      "rule": "ADSL-POP",
+      "description": "Safety population: Y if the subject has at least one EX record (any dose of any study treatment), else N."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "RSEVALFL",
+      "label": "Response-Evaluable Population Flag",
+      "type": "Char",
+      "core": "Cond",
+      "op": "derive:exists",
+      "source": [
+        {
+          "domain": "TU",
+          "variable": "TUORRES"
+        },
+        {
+          "domain": "TU",
+          "variable": "TULOBXFL"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "ITTFL"
+        }
+      ],
+      "when": {
+        "variable": "ITTFL",
+        "in": ["Y"]
+      },
+      "params": {
+        "domain": "TU",
+        "where": {
+          "TUORRES": "TARGET",
+          "TULOBXFL": "Y"
+        },
+        "yes": "Y",
+        "no": "N"
+      },
+      "rule": "ADSL-POP",
+      "description": "Response-evaluable: ITT subjects with at least one baseline target lesion (TU TARGET, TULOBXFL = Y); N for other ITT subjects, null for screen failures."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "ARM",
+      "label": "Description of Planned Arm",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "ARM"
+        }
+      ],
+      "rule": "ADSL-TRT",
+      "description": "Planned arm, from DM (null for screen failures)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "ACTARM",
+      "label": "Description of Actual Arm",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "ACTARM"
+        }
+      ],
+      "rule": "ADSL-TRT",
+      "description": "Actual arm, from DM (null if never treated)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "TRT01P",
+      "label": "Planned Treatment for Period 01",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "ARM"
+        }
+      ],
+      "rule": "ADSL-TRT",
+      "description": "Planned treatment = ARM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "TRT01PN",
+      "label": "Planned Treatment for Period 01 (N)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "lookup",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "TRT01P"
+        }
+      ],
+      "params": {
+        "lookup": "treatmentNumber"
+      },
+      "rule": "ADSL-TRT",
+      "description": "Planned treatment as a number: KVR-3318 arm = 1, control = 2."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "TRT01A",
+      "label": "Actual Treatment for Period 01",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "ACTARM"
+        }
+      ],
+      "rule": "ADSL-TRT",
+      "description": "Actual treatment = ACTARM (null if never treated)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "TRT01AN",
+      "label": "Actual Treatment for Period 01 (N)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "lookup",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "TRT01A"
+        }
+      ],
+      "params": {
+        "lookup": "treatmentNumber"
+      },
+      "rule": "ADSL-TRT",
+      "description": "Actual treatment as a number: KVR-3318 arm = 1, control = 2."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "RANDDT",
+      "label": "Date of Randomization",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "DS",
+          "variable": "DSSTDTC"
+        },
+        {
+          "domain": "DS",
+          "variable": "DSDECOD"
+        }
+      ],
+      "params": {
+        "domain": "DS",
+        "where": {
+          "DSDECOD": "RANDOMIZED"
+        },
+        "variable": "DSSTDTC",
+        "as": "date"
+      },
+      "rule": "ADSL-DATES",
+      "description": "Date of the DS RANDOMIZED record."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "TRTSDT",
+      "label": "Date of First Exposure to Treatment",
+      "type": "Num",
+      "core": "Cond",
+      "op": "derive:minDate",
+      "source": [
+        {
+          "domain": "EX",
+          "variable": "EXSTDTC"
+        }
+      ],
+      "params": {
+        "domain": "EX",
+        "variables": ["EXSTDTC"]
+      },
+      "rule": "ADSL-DATES",
+      "description": "Earliest EXSTDTC (null if never treated)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "TRTEDT",
+      "label": "Date of Last Exposure to Treatment",
+      "type": "Num",
+      "core": "Cond",
+      "op": "derive:maxDate",
+      "source": [
+        {
+          "domain": "EX",
+          "variable": "EXENDTC"
+        }
+      ],
+      "params": {
+        "domain": "EX",
+        "variables": ["EXENDTC"]
+      },
+      "rule": "ADSL-DATES",
+      "description": "Latest EXENDTC (null if never treated)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "TRTDURD",
+      "label": "Total Treatment Duration (Days)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:duration",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "TRTSDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "TRTEDT"
+        }
+      ],
+      "rule": "ADSL-DATES",
+      "description": "TRTEDT - TRTSDT + 1."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "STRAT1R",
+      "label": "Strat Factor 1 Value Used for Rand",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "SUPPDM",
+          "variable": "QVAL"
+        },
+        {
+          "domain": "SUPPDM",
+          "variable": "QNAM"
+        }
+      ],
+      "params": {
+        "domain": "SUPPDM",
+        "where": {
+          "QNAM": "STRATRAS"
+        },
+        "variable": "QVAL"
+      },
+      "rule": "ADSL-STRAT",
+      "description": "RAS stratum as entered in the IRT at randomization (SUPPDM QNAM = STRATRAS)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "STRAT2R",
+      "label": "Strat Factor 2 Value Used for Rand",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "SUPPDM",
+          "variable": "QVAL"
+        },
+        {
+          "domain": "SUPPDM",
+          "variable": "QNAM"
+        }
+      ],
+      "params": {
+        "domain": "SUPPDM",
+        "where": {
+          "QNAM": "STRATSID"
+        },
+        "variable": "QVAL"
+      },
+      "rule": "ADSL-STRAT",
+      "description": "Primary tumour side stratum as entered in the IRT (SUPPDM QNAM = STRATSID)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "STRAT3R",
+      "label": "Strat Factor 3 Value Used for Rand",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "SUPPDM",
+          "variable": "QVAL"
+        },
+        {
+          "domain": "SUPPDM",
+          "variable": "QNAM"
+        }
+      ],
+      "params": {
+        "domain": "SUPPDM",
+        "where": {
+          "QNAM": "STRATECO"
+        },
+        "variable": "QVAL"
+      },
+      "rule": "ADSL-STRAT",
+      "description": "ECOG stratum as entered in the IRT (SUPPDM QNAM = STRATECO)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "ECOGBL",
+      "label": "Baseline ECOG Performance Status",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "RS",
+          "variable": "RSSTRESN"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSTESTCD"
+        }
+      ],
+      "params": {
+        "domain": "RS",
+        "where": {
+          "RSTESTCD": "ECOG101",
+          "VISITNUM": 10
+        },
+        "variable": "RSSTRESN"
+      },
+      "rule": "ADSL-BASE",
+      "description": "ECOG score (0-4) at screening: RS ECOG101 RSSTRESN."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "RASSTAT",
+      "label": "RAS Mutation Status",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:geneStatus",
+      "source": [
+        {
+          "domain": "GF",
+          "variable": "GFSTRESC"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFSYM"
+        }
+      ],
+      "params": {
+        "genes": ["KRAS", "NRAS"]
+      },
+      "rule": "ADSL-BASE",
+      "description": "MUTANT if KRAS or NRAS is DETECTED (GF SNV), WILD-TYPE if both were tested NOT DETECTED."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "BRAFSTAT",
+      "label": "BRAF V600E Mutation Status",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:geneStatus",
+      "source": [
+        {
+          "domain": "GF",
+          "variable": "GFSTRESC"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFSYM"
+        }
+      ],
+      "params": {
+        "genes": ["BRAF"]
+      },
+      "rule": "ADSL-BASE",
+      "description": "MUTANT if BRAF V600E is DETECTED (GF SNV), WILD-TYPE if tested NOT DETECTED."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "MSISTAT",
+      "label": "Microsatellite Instability Status",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "GF",
+          "variable": "GFSTRESC"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFTESTCD"
+        }
+      ],
+      "params": {
+        "domain": "GF",
+        "where": {
+          "GFTESTCD": "MICRISTB"
+        },
+        "variable": "GFSTRESC",
+        "lookup": "msi"
+      },
+      "rule": "ADSL-BASE",
+      "description": "MSI-H or MSS from the GF MICRISTB result (lookup \"msi\")."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "PRIMSITE",
+      "label": "Primary Tumor Site",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "MH",
+          "variable": "MHLOC"
+        },
+        {
+          "domain": "MH",
+          "variable": "MHEVDTYP"
+        }
+      ],
+      "params": {
+        "domain": "MH",
+        "where": {
+          "MHEVDTYP": "INITIAL DIAGNOSIS"
+        },
+        "variable": "MHLOC"
+      },
+      "rule": "ADSL-BASE",
+      "description": "Location of the primary tumour: MHLOC of the MH initial-diagnosis record."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "PRIMSIDE",
+      "label": "Primary Tumor Side",
+      "type": "Char",
+      "core": "Perm",
+      "op": "lookup",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "PRIMSITE"
+        }
+      ],
+      "params": {
+        "lookup": "side"
+      },
+      "rule": "ADSL-BASE",
+      "description": "RIGHT for cecum, ascending colon, hepatic flexure and transverse colon; LEFT otherwise (lookup \"side\")."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "DIAGDT",
+      "label": "Date of Initial Diagnosis",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:imputedDate",
+      "source": [
+        {
+          "domain": "MH",
+          "variable": "MHSTDTC"
+        },
+        {
+          "domain": "MH",
+          "variable": "MHEVDTYP"
+        }
+      ],
+      "params": {
+        "domain": "MH",
+        "where": {
+          "MHEVDTYP": "INITIAL DIAGNOSIS"
+        },
+        "variable": "MHSTDTC",
+        "day": 15
+      },
+      "rule": "ADSL-BASE",
+      "description": "MHSTDTC of the MH initial-diagnosis record; a missing day is imputed to the 15th (see DIAGDTF)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "DIAGDTF",
+      "label": "Date of Initial Diagnosis Imput. Flag",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:imputedDate",
+      "source": [
+        {
+          "domain": "MH",
+          "variable": "MHSTDTC"
+        },
+        {
+          "domain": "MH",
+          "variable": "MHEVDTYP"
+        }
+      ],
+      "params": {
+        "domain": "MH",
+        "where": {
+          "MHEVDTYP": "INITIAL DIAGNOSIS"
+        },
+        "variable": "MHSTDTC",
+        "day": 15,
+        "flag": true
+      },
+      "rule": "ADSL-BASE",
+      "description": "\"D\" when the day of DIAGDT was imputed, else null."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "STAGEDX",
+      "label": "Stage at Initial Diagnosis",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSTESTCD"
+        }
+      ],
+      "params": {
+        "domain": "RS",
+        "where": {
+          "RSTESTCD": "AJCC8STG"
+        },
+        "variable": "RSSTRESC",
+        "lookup": "stage"
+      },
+      "rule": "ADSL-BASE",
+      "description": "AJCC V8 stage group (RS AJCC8STG) collapsed to I, II, III or IV (lookup \"stage\")."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SYNMETFL",
+      "label": "Synchronous Metastases Flag",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:synchronous",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "DIAGDT"
+        },
+        {
+          "domain": "MH",
+          "variable": "MHSTDTC"
+        },
+        {
+          "domain": "MH",
+          "variable": "MHEVDTYP"
+        }
+      ],
+      "params": {
+        "domain": "MH",
+        "where": {
+          "MHEVDTYP": "DIAGNOSIS"
+        },
+        "variable": "MHSTDTC",
+        "day": 15,
+        "days": 90
+      },
+      "rule": "ADSL-BASE",
+      "description": "Y if the metastatic diagnosis (MH DIAGNOSIS, day imputed to the 15th) is at most 90 days after DIAGDT, else N."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "LIVMETFL",
+      "label": "Liver Metastases Flag",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:baselineSites",
+      "source": [
+        {
+          "domain": "TU",
+          "variable": "TULOC"
+        },
+        {
+          "domain": "TU",
+          "variable": "TULOBXFL"
+        }
+      ],
+      "params": {
+        "mode": "any",
+        "location": "LIVER"
+      },
+      "rule": "ADSL-BASE",
+      "description": "Y if any baseline lesion (TU target or non-target, TULOBXFL = Y) is in the LIVER, else N."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "LIVONLFL",
+      "label": "Liver-Only Metastases Flag",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:baselineSites",
+      "source": [
+        {
+          "domain": "TU",
+          "variable": "TULOC"
+        },
+        {
+          "domain": "TU",
+          "variable": "TULOBXFL"
+        }
+      ],
+      "params": {
+        "mode": "only",
+        "location": "LIVER"
+      },
+      "rule": "ADSL-BASE",
+      "description": "Y if every baseline lesion is in the LIVER, else N."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "METORGN",
+      "label": "Number of Metastatic Organ Sites",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:baselineSites",
+      "source": [
+        {
+          "domain": "TU",
+          "variable": "TULOC"
+        },
+        {
+          "domain": "TU",
+          "variable": "TULOBXFL"
+        }
+      ],
+      "params": {
+        "mode": "count"
+      },
+      "rule": "ADSL-BASE",
+      "description": "Number of distinct TULOC values over the baseline lesions."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "METORGGR",
+      "label": "Metastatic Organ Sites Group",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:cutPoints",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "METORGN"
+        }
+      ],
+      "params": {
+        "cuts": [2],
+        "labels": ["1", ">=2"]
+      },
+      "rule": "ADSL-BASE",
+      "description": "\"1\" for one organ site, \">=2\" for two or more."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "PRADJFL",
+      "label": "Prior Adjuvant Chemotherapy Flag",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:exists",
+      "source": [
+        {
+          "domain": "CM",
+          "variable": "CMCAT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "RANDFL"
+        }
+      ],
+      "when": {
+        "variable": "RANDFL",
+        "in": ["Y"]
+      },
+      "params": {
+        "domain": "CM",
+        "where": {
+          "CMCAT": "PRIOR ANTICANCER THERAPY"
+        },
+        "yes": "Y",
+        "no": "N"
+      },
+      "rule": "ADSL-BASE",
+      "description": "Y if a CM PRIOR ANTICANCER THERAPY record exists, else N; null for screen failures (the form is not collected)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "CHEMOBB",
+      "label": "Planned Chemotherapy Doublet",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "SUPPDM",
+          "variable": "QVAL"
+        },
+        {
+          "domain": "SUPPDM",
+          "variable": "QNAM"
+        }
+      ],
+      "params": {
+        "domain": "SUPPDM",
+        "where": {
+          "QNAM": "CHEMOBB"
+        },
+        "variable": "QVAL"
+      },
+      "rule": "ADSL-BASE",
+      "description": "FOLFOX or FOLFIRI, as planned at randomization (SUPPDM QNAM = CHEMOBB)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "BIOLOGIC",
+      "label": "Planned Biologic",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "SUPPDM",
+          "variable": "QVAL"
+        },
+        {
+          "domain": "SUPPDM",
+          "variable": "QNAM"
+        }
+      ],
+      "params": {
+        "domain": "SUPPDM",
+        "where": {
+          "QNAM": "BIOLOGIC"
+        },
+        "variable": "QVAL"
+      },
+      "rule": "ADSL-BASE",
+      "description": "Biologic as planned at randomization (SUPPDM QNAM = BIOLOGIC)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "BIOLCAT",
+      "label": "Planned Biologic Class",
+      "type": "Char",
+      "core": "Perm",
+      "op": "lookup",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "BIOLOGIC"
+        }
+      ],
+      "params": {
+        "lookup": "biologicClass"
+      },
+      "rule": "ADSL-BASE",
+      "description": "ANTI-EGFR for cetuximab or panitumumab, ANTI-VEGF for bevacizumab (lookup \"biologicClass\")."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "BSLD",
+      "label": "Baseline Sum of Diameters (mm)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:baselineSld",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRSTRESN"
+        },
+        {
+          "domain": "TR",
+          "variable": "TRLOBXFL"
+        },
+        {
+          "domain": "TU",
+          "variable": "TUORRES"
+        }
+      ],
+      "rule": "ADSL-BASE",
+      "description": "Sum of the baseline longest diameters (TR LDIAM, TRLOBXFL = Y) of the target lesions; equals ADTR SUMDIAM BASE (checked)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SCRFREAS",
+      "label": "Screen Failure Reason",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:screenFailReason",
+      "source": [
+        {
+          "domain": "IE",
+          "variable": "IETEST"
+        },
+        {
+          "domain": "IE",
+          "variable": "IESEQ"
+        },
+        {
+          "domain": "DS",
+          "variable": "DSTERM"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "RANDFL"
+        }
+      ],
+      "when": {
+        "variable": "RANDFL",
+        "in": ["N"]
+      },
+      "rule": "ADSL-DISP",
+      "description": "For subjects not randomized: the first criterion not met (IE, lowest IESEQ), else the end-of-study disposition term."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "EOTSTT",
+      "label": "End of Treatment Status",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:disposition",
+      "source": [
+        {
+          "domain": "DS",
+          "variable": "DSSCAT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "SAFFL"
+        }
+      ],
+      "when": {
+        "variable": "SAFFL",
+        "in": ["Y"]
+      },
+      "params": {
+        "scat": "STUDY TREATMENT",
+        "field": "status"
+      },
+      "rule": "ADSL-DISP",
+      "description": "Treated subjects: DISCONTINUED if there is a DS STUDY TREATMENT disposition record, else ONGOING."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "DCTREAS",
+      "label": "Reason for Discontinuation of Treatment",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:disposition",
+      "source": [
+        {
+          "domain": "DS",
+          "variable": "DSDECOD"
+        },
+        {
+          "domain": "DS",
+          "variable": "DSSCAT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "SAFFL"
+        }
+      ],
+      "when": {
+        "variable": "SAFFL",
+        "in": ["Y"]
+      },
+      "params": {
+        "scat": "STUDY TREATMENT",
+        "field": "reason"
+      },
+      "rule": "ADSL-DISP",
+      "description": "DSDECOD of the DS STUDY TREATMENT disposition record."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "EOSSTT",
+      "label": "End of Study Status",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:disposition",
+      "source": [
+        {
+          "domain": "DS",
+          "variable": "DSSCAT"
+        }
+      ],
+      "params": {
+        "scat": "STUDY PARTICIPATION",
+        "field": "status"
+      },
+      "rule": "ADSL-DISP",
+      "description": "DISCONTINUED if there is a DS STUDY PARTICIPATION disposition record, else ONGOING."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "DCSREAS",
+      "label": "Reason for Discontinuation from Study",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:disposition",
+      "source": [
+        {
+          "domain": "DS",
+          "variable": "DSDECOD"
+        },
+        {
+          "domain": "DS",
+          "variable": "DSSCAT"
+        }
+      ],
+      "params": {
+        "scat": "STUDY PARTICIPATION",
+        "field": "reason"
+      },
+      "rule": "ADSL-DISP",
+      "description": "DSDECOD of the DS STUDY PARTICIPATION disposition record."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "DTHFL",
+      "label": "Subject Death Flag",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "DTHFL"
+        }
+      ],
+      "rule": "ADSL-DEATH",
+      "description": "Y if the subject died, from DM."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "DTHDT",
+      "label": "Date of Death",
+      "type": "Num",
+      "core": "Perm",
+      "op": "date",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "DTHDTC"
+        }
+      ],
+      "rule": "ADSL-DEATH",
+      "description": "DM.DTHDTC as a date."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "DTHCAUS",
+      "label": "Cause of Death",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "DD",
+          "variable": "DDSTRESC"
+        },
+        {
+          "domain": "DD",
+          "variable": "DDTESTCD"
+        }
+      ],
+      "params": {
+        "domain": "DD",
+        "where": {
+          "DDTESTCD": "PRCDTH"
+        },
+        "variable": "DDSTRESC"
+      },
+      "rule": "ADSL-DEATH",
+      "description": "Primary cause of death (DD PRCDTH)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "LSTALVDT",
+      "label": "Date Last Known Alive",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:lastKnownAlive",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "DTHDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "RANDDT"
+        },
+        {
+          "domain": "EX",
+          "variable": "EXSTDTC"
+        },
+        {
+          "domain": "EX",
+          "variable": "EXENDTC"
+        },
+        {
+          "domain": "TR",
+          "variable": "TRDTC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSDTC"
+        },
+        {
+          "domain": "AE",
+          "variable": "AESTDTC"
+        },
+        {
+          "domain": "AE",
+          "variable": "AEENDTC"
+        },
+        {
+          "domain": "DS",
+          "variable": "DSSTDTC"
+        },
+        {
+          "domain": "SS",
+          "variable": "SSDTC"
+        },
+        {
+          "domain": "SS",
+          "variable": "SSSTRESC"
+        }
+      ],
+      "params": {
+        "alive": [
+          {
+            "domain": "EX",
+            "variables": ["EXSTDTC", "EXENDTC"]
+          },
+          {
+            "domain": "TR",
+            "variables": ["TRDTC"],
+            "exclude": {
+              "TRSTAT": "NOT DONE"
+            }
+          },
+          {
+            "domain": "RS",
+            "variables": ["RSDTC"],
+            "exclude": {
+              "RSORRES": null
+            }
+          },
+          {
+            "domain": "AE",
+            "variables": ["AESTDTC", "AEENDTC"]
+          },
+          {
+            "domain": "DS",
+            "variables": ["DSSTDTC"],
+            "exclude": {
+              "DSDECOD": ["DEATH", "LOST TO FOLLOW-UP"]
+            }
+          },
+          {
+            "domain": "SS",
+            "variables": ["SSDTC"],
+            "where": {
+              "SSSTRESC": "ALIVE"
+            }
+          }
+        ]
+      },
+      "rule": "ADSL-DEATH",
+      "description": "If dead on or before DCUTDT: DTHDT. Otherwise the latest date, on or before DCUTDT, that proves the subject was alive: RANDDT, EX dates, TR / RS dates with a result, AE dates, DS dates other than DEATH and LOST TO FOLLOW-UP, SS dates with ALIVE. A contact with SS = UNKNOWN and SV are not used."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "NACTDT",
+      "label": "Date of New Anticancer Therapy",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:minDate",
+      "source": [
+        {
+          "domain": "CM",
+          "variable": "CMSTDTC"
+        },
+        {
+          "domain": "CM",
+          "variable": "CMCAT"
+        }
+      ],
+      "params": {
+        "domain": "CM",
+        "where": {
+          "CMCAT": "SUBSEQUENT ANTICANCER THERAPY"
+        },
+        "variables": ["CMSTDTC"]
+      },
+      "rule": "ADSL-LINES",
+      "description": "Earliest CMSTDTC of CM SUBSEQUENT ANTICANCER THERAPY."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SUBL2C",
+      "label": "Line 2 Regimen Class",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:lineClass",
+      "source": [
+        {
+          "domain": "CM",
+          "variable": "CMTRT"
+        },
+        {
+          "domain": "CM",
+          "variable": "CMSCAT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        }
+      ],
+      "params": {
+        "line": "LINE 2",
+        "lookup": "regimenClass"
+      },
+      "rule": "ADSL-LINES",
+      "description": "Class of the LINE 2 regimen (lookup \"regimenClass\"); NONE if there is no LINE 2 and the subject progressed."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SUBL2SDT",
+      "label": "Line 2 Start Date",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "CM",
+          "variable": "CMSTDTC"
+        },
+        {
+          "domain": "CM",
+          "variable": "CMSCAT"
+        }
+      ],
+      "params": {
+        "domain": "CM",
+        "where": {
+          "CMCAT": "SUBSEQUENT ANTICANCER THERAPY",
+          "CMSCAT": "LINE 2"
+        },
+        "variable": "CMSTDTC",
+        "as": "date"
+      },
+      "rule": "ADSL-LINES",
+      "description": "CMSTDTC of the LINE 2 record."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SUBL2EDT",
+      "label": "Line 2 End Date",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "CM",
+          "variable": "CMENDTC"
+        },
+        {
+          "domain": "CM",
+          "variable": "CMSCAT"
+        }
+      ],
+      "params": {
+        "domain": "CM",
+        "where": {
+          "CMCAT": "SUBSEQUENT ANTICANCER THERAPY",
+          "CMSCAT": "LINE 2"
+        },
+        "variable": "CMENDTC",
+        "as": "date"
+      },
+      "rule": "ADSL-LINES",
+      "description": "CMENDTC of the LINE 2 record; null while ongoing (CMENRTPT = ONGOING)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SUBL3C",
+      "label": "Line 3 Regimen Class",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:lineClass",
+      "source": [
+        {
+          "domain": "CM",
+          "variable": "CMTRT"
+        },
+        {
+          "domain": "CM",
+          "variable": "CMSCAT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        }
+      ],
+      "params": {
+        "line": "LINE 3",
+        "lookup": "regimenClass"
+      },
+      "rule": "ADSL-LINES",
+      "description": "Class of the LINE 3 regimen (lookup \"regimenClass\"); NONE if there is no LINE 3 and the subject progressed."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SUBL3SDT",
+      "label": "Line 3 Start Date",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "CM",
+          "variable": "CMSTDTC"
+        },
+        {
+          "domain": "CM",
+          "variable": "CMSCAT"
+        }
+      ],
+      "params": {
+        "domain": "CM",
+        "where": {
+          "CMCAT": "SUBSEQUENT ANTICANCER THERAPY",
+          "CMSCAT": "LINE 3"
+        },
+        "variable": "CMSTDTC",
+        "as": "date"
+      },
+      "rule": "ADSL-LINES",
+      "description": "CMSTDTC of the LINE 3 record."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "SUBL3EDT",
+      "label": "Line 3 End Date",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "CM",
+          "variable": "CMENDTC"
+        },
+        {
+          "domain": "CM",
+          "variable": "CMSCAT"
+        }
+      ],
+      "params": {
+        "domain": "CM",
+        "where": {
+          "CMCAT": "SUBSEQUENT ANTICANCER THERAPY",
+          "CMSCAT": "LINE 3"
+        },
+        "variable": "CMENDTC",
+        "as": "date"
+      },
+      "rule": "ADSL-LINES",
+      "description": "CMENDTC of the LINE 3 record; null while ongoing (CMENRTPT = ONGOING)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "DCUTDT",
+      "label": "Data Cut-off Date",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:cutoff",
+      "source": [],
+      "rule": "ADSL-DCUT",
+      "description": "The data cut-off date, a constant of the study (constants.DCUTDT)."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "STUDYID"
+        }
+      ],
+      "rule": "RS-OVR",
+      "description": "From ADSL."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "USUBJID"
+        }
+      ],
+      "rule": "RS-OVR",
+      "description": "From ADSL."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "TRTP",
+      "label": "Planned Treatment",
+      "type": "Char",
+      "core": "Cond",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "TRT01P"
+        }
+      ],
+      "rule": "RS-OVR",
+      "description": "= ADSL.TRT01P."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "PARAMCD",
+      "label": "Parameter Code",
+      "type": "Char",
+      "core": "Req",
+      "op": "param",
+      "source": [],
+      "params": {
+        "field": "PARAMCD"
+      },
+      "rule": "RS-OVR",
+      "description": "OVR, BOR or CBOR (table \"parameters\")."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "PARAM",
+      "label": "Parameter",
+      "type": "Char",
+      "core": "Req",
+      "op": "param",
+      "source": [],
+      "params": {
+        "field": "PARAM"
+      },
+      "rule": "RS-OVR",
+      "description": "Parameter name (table \"parameters\")."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "PARAMN",
+      "label": "Parameter (N)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "param",
+      "source": [],
+      "params": {
+        "field": "PARAMN"
+      },
+      "rule": "RS-OVR",
+      "description": "Parameter number (table \"parameters\")."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "AVISIT",
+      "label": "Analysis Visit",
+      "type": "Char",
+      "core": "Cond",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "RS",
+          "variable": "VISIT"
+        }
+      ],
+      "byKind": {
+        "BOR": {
+          "op": "const",
+          "params": {
+            "value": null
+          }
+        },
+        "CBOR": {
+          "op": "const",
+          "params": {
+            "value": null
+          }
+        }
+      },
+      "rule": "RS-OVR",
+      "description": "OVR: the RS visit. BOR / CBOR: null (derived over visits)."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "AVISITN",
+      "label": "Analysis Visit (N)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "RS",
+          "variable": "VISITNUM"
+        }
+      ],
+      "byKind": {
+        "BOR": {
+          "op": "const",
+          "params": {
+            "value": null
+          }
+        },
+        "CBOR": {
+          "op": "const",
+          "params": {
+            "value": null
+          }
+        }
+      },
+      "rule": "RS-OVR",
+      "description": "OVR: the RS visit number. BOR / CBOR: null."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "ADT",
+      "label": "Analysis Date",
+      "type": "Num",
+      "core": "Cond",
+      "op": "date",
+      "source": [
+        {
+          "domain": "RS",
+          "variable": "RSDTC"
+        }
+      ],
+      "byKind": {
+        "BOR": {
+          "op": "derive:bestResponse",
+          "source": [
+            {
+              "domain": "RS",
+              "variable": "RSDTC"
+            },
+            {
+              "domain": "RS",
+              "variable": "RSSTRESC"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "RANDDT"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "NACTDT"
+            }
+          ],
+          "params": {
+            "field": "ADT",
+            "confirmed": false,
+            "sdMinDays": 42,
+            "confirmDays": 28
+          }
+        },
+        "CBOR": {
+          "op": "derive:bestResponse",
+          "source": [
+            {
+              "domain": "RS",
+              "variable": "RSDTC"
+            },
+            {
+              "domain": "RS",
+              "variable": "RSSTRESC"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "RANDDT"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "NACTDT"
+            }
+          ],
+          "params": {
+            "field": "ADT",
+            "confirmed": true,
+            "sdMinDays": 42,
+            "confirmDays": 28
+          }
+        }
+      },
+      "rule": "RS-OVR",
+      "description": "OVR: RSDTC. BOR / CBOR: the date of the response that set the best response (null for NE)."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "ADY",
+      "label": "Analysis Relative Day",
+      "type": "Num",
+      "core": "Perm",
+      "op": "day",
+      "source": [
+        {
+          "dataset": "ADRS",
+          "variable": "ADT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "TRTSDT"
+        }
+      ],
+      "rule": "RS-OVR",
+      "description": "ADT - TRTSDT + 1 on or after the first dose, ADT - TRTSDT before it; null if never treated."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "AVALC",
+      "label": "Analysis Value (C)",
+      "type": "Char",
+      "core": "Cond",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        }
+      ],
+      "byKind": {
+        "BOR": {
+          "op": "derive:bestResponse",
+          "source": [
+            {
+              "domain": "RS",
+              "variable": "RSDTC"
+            },
+            {
+              "domain": "RS",
+              "variable": "RSSTRESC"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "RANDDT"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "NACTDT"
+            }
+          ],
+          "params": {
+            "field": "AVALC",
+            "confirmed": false,
+            "sdMinDays": 42,
+            "confirmDays": 28
+          }
+        },
+        "CBOR": {
+          "op": "derive:bestResponse",
+          "source": [
+            {
+              "domain": "RS",
+              "variable": "RSDTC"
+            },
+            {
+              "domain": "RS",
+              "variable": "RSSTRESC"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "RANDDT"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "NACTDT"
+            }
+          ],
+          "params": {
+            "field": "AVALC",
+            "confirmed": true,
+            "sdMinDays": 42,
+            "confirmDays": 28
+          }
+        }
+      },
+      "rule": "RS-BOR",
+      "description": "OVR: the investigator response. BOR (unconfirmed): over the responses up to min(first PD, NACTDT, DCUTDT) (an assessment on the day new therapy starts still counts): CR if any CR, else PR if any PR, else SD if an SD at least 42 days from randomization (day 1 = RANDDT), else PD if PD is in the window, else NE. CBOR: the same, but a CR (PR) counts only when a later CR (CR or PR) at least 28 days later confirms it; an unconfirmed CR / PR counts as SD when the SD minimum is met (RECIST 1.1)."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "AVAL",
+      "label": "Analysis Value",
+      "type": "Num",
+      "core": "Cond",
+      "op": "lookup",
+      "source": [
+        {
+          "dataset": "ADRS",
+          "variable": "AVALC"
+        }
+      ],
+      "params": {
+        "lookup": "responseNumber"
+      },
+      "rule": "RS-OVR",
+      "description": "AVALC as a number: CR = 1, PR = 2, SD = 3, PD = 4, NE = 5 (lookup \"responseNumber\")."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "ANL01FL",
+      "label": "Analysis Flag 01",
+      "type": "Char",
+      "core": "Cond",
+      "op": "derive:beforePdOrNewTherapy",
+      "source": [
+        {
+          "dataset": "ADRS",
+          "variable": "ADT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "NACTDT"
+        }
+      ],
+      "byKind": {
+        "BOR": {
+          "op": "const",
+          "params": {
+            "value": null
+          }
+        },
+        "CBOR": {
+          "op": "const",
+          "params": {
+            "value": null
+          }
+        }
+      },
+      "rule": "RS-ANL",
+      "description": "OVR: Y on records dated on or before min(first PD, NACTDT, DCUTDT), the same end as the BOR window, else null. BOR / CBOR: null."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "SRCDOM",
+      "label": "Source Data",
+      "type": "Char",
+      "core": "Perm",
+      "op": "const",
+      "source": [],
+      "params": {
+        "value": "RS"
+      },
+      "byKind": {
+        "BOR": {
+          "op": "derive:bestResponse",
+          "source": [
+            {
+              "domain": "RS",
+              "variable": "RSDTC"
+            },
+            {
+              "domain": "RS",
+              "variable": "RSSTRESC"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "RANDDT"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "NACTDT"
+            }
+          ],
+          "params": {
+            "field": "SRCDOM",
+            "confirmed": false,
+            "sdMinDays": 42,
+            "confirmDays": 28
+          }
+        },
+        "CBOR": {
+          "op": "derive:bestResponse",
+          "source": [
+            {
+              "domain": "RS",
+              "variable": "RSDTC"
+            },
+            {
+              "domain": "RS",
+              "variable": "RSSTRESC"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "RANDDT"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "NACTDT"
+            }
+          ],
+          "params": {
+            "field": "SRCDOM",
+            "confirmed": true,
+            "sdMinDays": 42,
+            "confirmDays": 28
+          }
+        }
+      },
+      "rule": "RS-OVR",
+      "description": "RS for OVR; for BOR / CBOR, RS when the value comes from one response record (null for NE)."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "SRCVAR",
+      "label": "Source Variable",
+      "type": "Char",
+      "core": "Perm",
+      "op": "const",
+      "source": [],
+      "params": {
+        "value": "RSSTRESC"
+      },
+      "byKind": {
+        "BOR": {
+          "op": "derive:bestResponse",
+          "source": [
+            {
+              "domain": "RS",
+              "variable": "RSDTC"
+            },
+            {
+              "domain": "RS",
+              "variable": "RSSTRESC"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "RANDDT"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "NACTDT"
+            }
+          ],
+          "params": {
+            "field": "SRCVAR",
+            "confirmed": false,
+            "sdMinDays": 42,
+            "confirmDays": 28
+          }
+        },
+        "CBOR": {
+          "op": "derive:bestResponse",
+          "source": [
+            {
+              "domain": "RS",
+              "variable": "RSDTC"
+            },
+            {
+              "domain": "RS",
+              "variable": "RSSTRESC"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "RANDDT"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "NACTDT"
+            }
+          ],
+          "params": {
+            "field": "SRCVAR",
+            "confirmed": true,
+            "sdMinDays": 42,
+            "confirmDays": 28
+          }
+        }
+      },
+      "rule": "RS-OVR",
+      "description": "RSSTRESC (null for an NE best response)."
+    },
+    {
+      "dataset": "ADRS",
+      "variable": "SRCSEQ",
+      "label": "Source Sequence Number",
+      "type": "Num",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "RS",
+          "variable": "RSSEQ"
+        }
+      ],
+      "byKind": {
+        "BOR": {
+          "op": "derive:bestResponse",
+          "source": [
+            {
+              "domain": "RS",
+              "variable": "RSDTC"
+            },
+            {
+              "domain": "RS",
+              "variable": "RSSTRESC"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "RANDDT"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "NACTDT"
+            }
+          ],
+          "params": {
+            "field": "SRCSEQ",
+            "confirmed": false,
+            "sdMinDays": 42,
+            "confirmDays": 28
+          }
+        },
+        "CBOR": {
+          "op": "derive:bestResponse",
+          "source": [
+            {
+              "domain": "RS",
+              "variable": "RSDTC"
+            },
+            {
+              "domain": "RS",
+              "variable": "RSSTRESC"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "RANDDT"
+            },
+            {
+              "dataset": "ADSL",
+              "variable": "NACTDT"
+            }
+          ],
+          "params": {
+            "field": "SRCSEQ",
+            "confirmed": true,
+            "sdMinDays": 42,
+            "confirmDays": 28
+          }
+        }
+      },
+      "rule": "RS-OVR",
+      "description": "RSSEQ of the response record."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "STUDYID"
+        }
+      ],
+      "rule": "TR-SLD",
+      "description": "From ADSL."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "USUBJID"
+        }
+      ],
+      "rule": "TR-SLD",
+      "description": "From ADSL."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "TRTP",
+      "label": "Planned Treatment",
+      "type": "Char",
+      "core": "Cond",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "TRT01P"
+        }
+      ],
+      "rule": "TR-SLD",
+      "description": "= ADSL.TRT01P."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "PARAMCD",
+      "label": "Parameter Code",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "source": [],
+      "params": {
+        "value": "SUMDIAM"
+      },
+      "rule": "TR-SLD",
+      "description": "SUMDIAM."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "PARAM",
+      "label": "Parameter",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "source": [],
+      "params": {
+        "value": "Sum of Diameters of Target Lesions (mm)"
+      },
+      "rule": "TR-SLD",
+      "description": "Sum of Diameters of Target Lesions (mm)."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "AVISIT",
+      "label": "Analysis Visit",
+      "type": "Char",
+      "core": "Cond",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "VISIT"
+        }
+      ],
+      "rule": "TR-SLD",
+      "description": "The TR visit of the scan; null on the best-change record."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "AVISITN",
+      "label": "Analysis Visit (N)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "VISITNUM"
+        }
+      ],
+      "rule": "TR-SLD",
+      "description": "The TR visit number; null on the best-change record."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "ADT",
+      "label": "Analysis Date",
+      "type": "Num",
+      "core": "Cond",
+      "op": "derive:sumOfDiameters",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRDTC"
+        }
+      ],
+      "params": {
+        "field": "ADT"
+      },
+      "rule": "TR-SLD",
+      "description": "TRDTC of the scan (on the best-change record: the date of the scan it comes from)."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "ADY",
+      "label": "Analysis Relative Day",
+      "type": "Num",
+      "core": "Perm",
+      "op": "day",
+      "source": [
+        {
+          "dataset": "ADTR",
+          "variable": "ADT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "TRTSDT"
+        }
+      ],
+      "rule": "TR-SLD",
+      "description": "ADT - TRTSDT + 1 on or after the first dose, ADT - TRTSDT before it; null if never treated."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "AVAL",
+      "label": "Analysis Value",
+      "type": "Num",
+      "core": "Cond",
+      "op": "derive:sumOfDiameters",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRSTRESN"
+        },
+        {
+          "domain": "TR",
+          "variable": "TRLNKGRP"
+        },
+        {
+          "domain": "TU",
+          "variable": "TUORRES"
+        }
+      ],
+      "params": {
+        "field": "AVAL"
+      },
+      "rule": "TR-SLD",
+      "description": "Sum of TR LDIAM (TRSTRESN) of all target lesions at the scan; null if any target is NOT DONE. New lesions are not added."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "BASE",
+      "label": "Baseline Value",
+      "type": "Num",
+      "core": "Cond",
+      "op": "derive:sumOfDiameters",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRSTRESN"
+        },
+        {
+          "domain": "TR",
+          "variable": "TRLNKGRP"
+        },
+        {
+          "domain": "TU",
+          "variable": "TUORRES"
+        }
+      ],
+      "params": {
+        "field": "BASE"
+      },
+      "rule": "TR-BASE",
+      "description": "AVAL of the baseline record (ABLFL = Y)."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "CHG",
+      "label": "Change from Baseline",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:sumOfDiameters",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRSTRESN"
+        },
+        {
+          "domain": "TR",
+          "variable": "TRLNKGRP"
+        },
+        {
+          "domain": "TU",
+          "variable": "TUORRES"
+        }
+      ],
+      "params": {
+        "field": "CHG"
+      },
+      "rule": "TR-CHG",
+      "description": "AVAL - BASE, on post-baseline records."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "PCHG",
+      "label": "Percent Change from Baseline",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:sumOfDiameters",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRSTRESN"
+        },
+        {
+          "domain": "TR",
+          "variable": "TRLNKGRP"
+        },
+        {
+          "domain": "TU",
+          "variable": "TUORRES"
+        }
+      ],
+      "params": {
+        "field": "PCHG"
+      },
+      "rule": "TR-CHG",
+      "description": "100 * CHG / BASE, rounded to 0.1 (halves away from zero), on post-baseline records."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "NADIR",
+      "label": "NADIR",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:sumOfDiameters",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRSTRESN"
+        },
+        {
+          "domain": "TR",
+          "variable": "TRLNKGRP"
+        },
+        {
+          "domain": "TU",
+          "variable": "TUORRES"
+        }
+      ],
+      "params": {
+        "field": "NADIR"
+      },
+      "rule": "TR-NADIR",
+      "description": "Lowest AVAL before this post-baseline scan, baseline included."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "PCHGNAD",
+      "label": "Percent Change from NADIR",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:sumOfDiameters",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRSTRESN"
+        },
+        {
+          "domain": "TR",
+          "variable": "TRLNKGRP"
+        },
+        {
+          "domain": "TU",
+          "variable": "TUORRES"
+        }
+      ],
+      "params": {
+        "field": "PCHGNAD"
+      },
+      "rule": "TR-NADIR",
+      "description": "100 * (AVAL - NADIR) / NADIR, rounded to 0.1; null when NADIR is 0."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "ABLFL",
+      "label": "Baseline Record Flag",
+      "type": "Char",
+      "core": "Cond",
+      "op": "derive:sumOfDiameters",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRDTC"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "TRTSDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "RANDDT"
+        }
+      ],
+      "params": {
+        "field": "ABLFL"
+      },
+      "rule": "TR-BASE",
+      "description": "Y on the last non-null AVAL on or before TRTSDT (RANDDT if never treated): the same reference date as SDTM TRLOBXFL."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "ANL01FL",
+      "label": "Analysis Flag 01",
+      "type": "Char",
+      "core": "Cond",
+      "op": "derive:sumOfDiameters",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRSTRESN"
+        },
+        {
+          "domain": "TR",
+          "variable": "TRLNKGRP"
+        },
+        {
+          "domain": "TU",
+          "variable": "TUORRES"
+        }
+      ],
+      "params": {
+        "field": "ANL01FL"
+      },
+      "rule": "TR-SLD",
+      "description": "Y on scan records with a value (AVAL not null), else null."
+    },
+    {
+      "dataset": "ADTR",
+      "variable": "DTYPE",
+      "label": "Derivation Type",
+      "type": "Char",
+      "core": "Cond",
+      "op": "derive:sumOfDiameters",
+      "source": [
+        {
+          "domain": "TR",
+          "variable": "TRDTC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "NACTDT"
+        }
+      ],
+      "params": {
+        "field": "DTYPE"
+      },
+      "rule": "TR-BEST",
+      "description": "MINIMUM on the one derived record per subject (waterfall): the post-baseline record with the lowest PCHG among ANL01FL = Y records dated up to min(first PD, NACTDT, DCUTDT) (the earliest on a tie); its AVAL, CHG, PCHG and ADT are copied. No post-baseline value: no record."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "STUDYID"
+        }
+      ],
+      "rule": "TTE-COMMON",
+      "description": "From ADSL."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "USUBJID"
+        }
+      ],
+      "rule": "TTE-COMMON",
+      "description": "From ADSL."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "TRTP",
+      "label": "Planned Treatment",
+      "type": "Char",
+      "core": "Cond",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "TRT01P"
+        }
+      ],
+      "rule": "TTE-COMMON",
+      "description": "= ADSL.TRT01P."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "STRAT1R",
+      "label": "Strat Factor 1 Value Used for Rand",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "STRAT1R"
+        }
+      ],
+      "rule": "TTE-COMMON",
+      "description": "= ADSL.STRAT1R, for the stratified analysis."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "STRAT2R",
+      "label": "Strat Factor 2 Value Used for Rand",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "STRAT2R"
+        }
+      ],
+      "rule": "TTE-COMMON",
+      "description": "= ADSL.STRAT2R, for the stratified analysis."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "STRAT3R",
+      "label": "Strat Factor 3 Value Used for Rand",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "STRAT3R"
+        }
+      ],
+      "rule": "TTE-COMMON",
+      "description": "= ADSL.STRAT3R, for the stratified analysis."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "PARAMCD",
+      "label": "Parameter Code",
+      "type": "Char",
+      "core": "Req",
+      "op": "param",
+      "source": [],
+      "params": {
+        "field": "PARAMCD"
+      },
+      "rule": "TTE-COMMON",
+      "description": "PFS, OS or DOR (table \"parameters\")."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "PARAM",
+      "label": "Parameter",
+      "type": "Char",
+      "core": "Req",
+      "op": "param",
+      "source": [],
+      "params": {
+        "field": "PARAM"
+      },
+      "rule": "TTE-COMMON",
+      "description": "Parameter name (table \"parameters\")."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "PARAMN",
+      "label": "Parameter (N)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "param",
+      "source": [],
+      "params": {
+        "field": "PARAMN"
+      },
+      "rule": "TTE-COMMON",
+      "description": "Parameter number (table \"parameters\")."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "STARTDT",
+      "label": "Time-to-Event Origin Date for Subject",
+      "type": "Num",
+      "core": "Cond",
+      "op": "derive:timeToEvent",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "RANDDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DTHDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "NACTDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "LSTALVDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DCUTDT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSDTC"
+        },
+        {
+          "domain": "DD",
+          "variable": "DDSEQ"
+        }
+      ],
+      "params": {
+        "field": "STARTDT"
+      },
+      "rule": "TTE-COMMON",
+      "description": "RANDDT for PFS and OS; the date of the first CR / PR (RS) for DOR."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "ADT",
+      "label": "Analysis Date",
+      "type": "Num",
+      "core": "Cond",
+      "op": "derive:timeToEvent",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "RANDDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DTHDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "NACTDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "LSTALVDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DCUTDT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSDTC"
+        },
+        {
+          "domain": "DD",
+          "variable": "DDSEQ"
+        }
+      ],
+      "params": {
+        "field": "ADT"
+      },
+      "rule": "TTE-PFS",
+      "description": "Event or censoring date. PFS (rules 1-6, first that fits): 1 new anticancer therapy before PD or death: censored at the last adequate assessment on or before its start; 2 PD or death after >= 2 missed scheduled assessments (slot of the last adequate assessment + 2, + 7 days, on the protocol schedule): censored at that assessment; 3 PD: event; 4 death without PD: event; 5 no event: censored at the last adequate assessment; 6 none: censored at randomization. OS: death on or before DCUTDT is an event, otherwise censored at LSTALVDT. DOR: from the first CR / PR, PFS rules 1-5."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "AVAL",
+      "label": "Analysis Value",
+      "type": "Num",
+      "core": "Cond",
+      "op": "derive:duration",
+      "source": [
+        {
+          "dataset": "ADTTE",
+          "variable": "STARTDT"
+        },
+        {
+          "dataset": "ADTTE",
+          "variable": "ADT"
+        }
+      ],
+      "rule": "TTE-COMMON",
+      "description": "ADT - STARTDT + 1 (days; always >= 1)."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "CNSR",
+      "label": "Censor",
+      "type": "Num",
+      "core": "Cond",
+      "op": "derive:timeToEvent",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "RANDDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DTHDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "NACTDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "LSTALVDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DCUTDT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSDTC"
+        },
+        {
+          "domain": "DD",
+          "variable": "DDSEQ"
+        }
+      ],
+      "params": {
+        "field": "CNSR"
+      },
+      "rule": "TTE-PFS",
+      "description": "0 = event, 1 = censored (rules as for ADT)."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "EVNTDESC",
+      "label": "Event or Censoring Description",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:timeToEvent",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "RANDDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DTHDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "NACTDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "LSTALVDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DCUTDT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSDTC"
+        },
+        {
+          "domain": "DD",
+          "variable": "DDSEQ"
+        }
+      ],
+      "params": {
+        "field": "EVNTDESC"
+      },
+      "rule": "TTE-PFS",
+      "description": "Which rule decided: DISEASE PROGRESSION, DEATH, NEW ANTICANCER THERAPY BEFORE PD, EVENT AFTER >= 2 MISSED ASSESSMENTS, LAST ADEQUATE ASSESSMENT, NO POST-BASELINE ASSESSMENT, LAST KNOWN ALIVE."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "CNSDTDSC",
+      "label": "Censor Date Description",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:timeToEvent",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "RANDDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DTHDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "NACTDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "LSTALVDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DCUTDT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSDTC"
+        },
+        {
+          "domain": "DD",
+          "variable": "DDSEQ"
+        }
+      ],
+      "params": {
+        "field": "CNSDTDSC"
+      },
+      "rule": "TTE-OS",
+      "description": "What the censoring date is: LAST ADEQUATE ASSESSMENT, RANDOMIZATION, FIRST RESPONSE or LAST KNOWN ALIVE; null for events."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "SRCDOM",
+      "label": "Source Data",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:timeToEvent",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "RANDDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DTHDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "NACTDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "LSTALVDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DCUTDT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSDTC"
+        },
+        {
+          "domain": "DD",
+          "variable": "DDSEQ"
+        }
+      ],
+      "params": {
+        "field": "SRCDOM"
+      },
+      "rule": "TTE-DOR",
+      "description": "Dataset of the record behind ADT: RS (an assessment), DD (death) or ADSL (RANDDT, LSTALVDT)."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "SRCVAR",
+      "label": "Source Variable",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:timeToEvent",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "RANDDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DTHDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "NACTDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "LSTALVDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DCUTDT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSDTC"
+        },
+        {
+          "domain": "DD",
+          "variable": "DDSEQ"
+        }
+      ],
+      "params": {
+        "field": "SRCVAR"
+      },
+      "rule": "TTE-DOR",
+      "description": "Variable behind ADT: RSDTC, DDDTC, RANDDT or LSTALVDT."
+    },
+    {
+      "dataset": "ADTTE",
+      "variable": "SRCSEQ",
+      "label": "Source Sequence Number",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:timeToEvent",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "RANDDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DTHDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "NACTDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "LSTALVDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "DCUTDT"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSSTRESC"
+        },
+        {
+          "domain": "RS",
+          "variable": "RSDTC"
+        },
+        {
+          "domain": "DD",
+          "variable": "DDSEQ"
+        }
+      ],
+      "params": {
+        "field": "SRCSEQ"
+      },
+      "rule": "TTE-DOR",
+      "description": "RSSEQ or DDSEQ of that record; null for an ADSL date."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "STUDYID"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "USUBJID"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AESEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AESEQ"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE (the record key)."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "TRTA",
+      "label": "Actual Treatment",
+      "type": "Char",
+      "core": "Cond",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "TRT01A"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "= ADSL.TRT01A."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AETERM",
+      "label": "Reported Term for the Adverse Event",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AETERM"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE.AETERM."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AEDECOD",
+      "label": "Dictionary-Derived Term",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AEDECOD"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE.AEDECOD (CancerLens demo dictionary, not MedDRA)."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AEBODSYS",
+      "label": "Body System or Organ Class",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AEBODSYS"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE.AEBODSYS (CancerLens demo dictionary, not MedDRA)."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AESER",
+      "label": "Serious Event",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AESER"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE.AESER."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AEACN",
+      "label": "Action Taken with Study Treatment",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AEACN"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE.AEACN."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AEREL",
+      "label": "Causality",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AEREL"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE.AEREL."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AEOUT",
+      "label": "Outcome of Adverse Event",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AEOUT"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE.AEOUT."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AESDTH",
+      "label": "Results in Death",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AESDTH"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE.AESDTH."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AETOXGR",
+      "label": "Standard Toxicity Grade",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AETOXGR"
+        }
+      ],
+      "rule": "AE-COPY",
+      "description": "From AE.AETOXGR."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "ATOXGR",
+      "label": "Analysis Toxicity Grade",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AETOXGR"
+        }
+      ],
+      "rule": "AE-GRADE",
+      "description": "= AETOXGR (CTCAE v5.0 grade 1-5)."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "ATOXGRN",
+      "label": "Analysis Toxicity Grade (N)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:toNumber",
+      "source": [
+        {
+          "dataset": "ADAE",
+          "variable": "ATOXGR"
+        }
+      ],
+      "rule": "AE-GRADE",
+      "description": "ATOXGR as a number, for \"grade >= 3\" and worst-grade comparisons."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "ASTDT",
+      "label": "Analysis Start Date",
+      "type": "Num",
+      "core": "Cond",
+      "op": "date",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AESTDTC"
+        }
+      ],
+      "rule": "AE-DATES",
+      "description": "AESTDTC as a date (the data have full dates, so no imputation)."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "ASTDY",
+      "label": "Analysis Start Relative Day",
+      "type": "Num",
+      "core": "Perm",
+      "op": "day",
+      "source": [
+        {
+          "dataset": "ADAE",
+          "variable": "ASTDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "TRTSDT"
+        }
+      ],
+      "rule": "AE-DATES",
+      "description": "ASTDT - TRTSDT + 1 on or after the first dose, ASTDT - TRTSDT before it."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AENDT",
+      "label": "Analysis End Date",
+      "type": "Num",
+      "core": "Cond",
+      "op": "date",
+      "source": [
+        {
+          "domain": "AE",
+          "variable": "AEENDTC"
+        }
+      ],
+      "rule": "AE-DATES",
+      "description": "AEENDTC as a date; null while ongoing."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AENDY",
+      "label": "Analysis End Relative Day",
+      "type": "Num",
+      "core": "Perm",
+      "op": "day",
+      "source": [
+        {
+          "dataset": "ADAE",
+          "variable": "AENDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "TRTSDT"
+        }
+      ],
+      "rule": "AE-DATES",
+      "description": "AENDT - TRTSDT + 1 on or after the first dose."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "ADURN",
+      "label": "Analysis Duration (N)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:duration",
+      "source": [
+        {
+          "dataset": "ADAE",
+          "variable": "ASTDT"
+        },
+        {
+          "dataset": "ADAE",
+          "variable": "AENDT"
+        }
+      ],
+      "rule": "AE-DATES",
+      "description": "AENDT - ASTDT + 1 (days); null while ongoing."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "ADURU",
+      "label": "Analysis Duration Units",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:unitIfValue",
+      "source": [
+        {
+          "dataset": "ADAE",
+          "variable": "ADURN"
+        }
+      ],
+      "params": {
+        "value": "DAYS"
+      },
+      "rule": "AE-DATES",
+      "description": "DAYS when ADURN has a value."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "TRTEMFL",
+      "label": "Treatment Emergent Analysis Flag",
+      "type": "Char",
+      "core": "Cond",
+      "op": "derive:treatmentEmergent",
+      "source": [
+        {
+          "dataset": "ADAE",
+          "variable": "ASTDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "SAFFL"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "TRTSDT"
+        },
+        {
+          "dataset": "ADSL",
+          "variable": "TRTEDT"
+        }
+      ],
+      "params": {
+        "days": 30
+      },
+      "rule": "AE-TEAE",
+      "description": "Y if SAFFL = Y and TRTSDT <= ASTDT <= TRTEDT + 30, else null."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AOCCIFL",
+      "label": "1st Max Sev./Int. Occurrence Flag",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:firstMaxOccurrence",
+      "source": [
+        {
+          "dataset": "ADAE",
+          "variable": "ATOXGRN"
+        },
+        {
+          "dataset": "ADAE",
+          "variable": "TRTEMFL"
+        },
+        {
+          "dataset": "ADAE",
+          "variable": "ASTDT"
+        }
+      ],
+      "params": {
+        "by": []
+      },
+      "rule": "AE-OCC",
+      "description": "Y on the first treatment-emergent record (by ASTDT, then AESEQ) with the subject's worst grade."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AOCCPIFL",
+      "label": "1st Max Grade Occur Within Term Flag",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:firstMaxOccurrence",
+      "source": [
+        {
+          "dataset": "ADAE",
+          "variable": "ATOXGRN"
+        },
+        {
+          "dataset": "ADAE",
+          "variable": "TRTEMFL"
+        },
+        {
+          "dataset": "ADAE",
+          "variable": "AEDECOD"
+        }
+      ],
+      "params": {
+        "by": ["AEDECOD"]
+      },
+      "rule": "AE-OCC",
+      "description": "The same per event term (AEDECOD): counts each subject once per term at the worst grade."
+    },
+    {
+      "dataset": "ADAE",
+      "variable": "AOCCSIFL",
+      "label": "1st Max Grade Occur Within Group Flag",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:firstMaxOccurrence",
+      "source": [
+        {
+          "dataset": "ADAE",
+          "variable": "ATOXGRN"
+        },
+        {
+          "dataset": "ADAE",
+          "variable": "TRTEMFL"
+        },
+        {
+          "dataset": "ADAE",
+          "variable": "AEBODSYS"
+        }
+      ],
+      "params": {
+        "by": ["AEBODSYS"]
+      },
+      "rule": "AE-OCC",
+      "description": "The same per organ-system group (AEBODSYS)."
+    }
+  ]
+}

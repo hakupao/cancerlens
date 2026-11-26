@@ -1,0 +1,15 @@
+{
+  "description": "SHA-256 of the stable serialization (sorted keys) of toAdam(toSdtm(generate(seed))) for the temporary seed. Must be identical in every time zone and locale. Update with: node scripts/update-golden.ts",
+  "seed": 1,
+  "generatorVersion": 2,
+  "specVersion": 3,
+  "adamSpecVersion": 1,
+  "sha256": "82408353fa737e9615818f2bc5bf118c0c7783d23ee32d7a7e4283a1de96700d",
+  "records": {
+    "ADSL": 579,
+    "ADRS": 3283,
+    "ADTR": 3267,
+    "ADTTE": 1212,
+    "ADAE": 2524
+  }
+}
