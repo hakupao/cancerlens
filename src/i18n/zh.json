@@ -1,0 +1,16 @@
+{
+  "common": {
+    "siteName": "CancerLens",
+    "syntheticData": "合成数据",
+    "placeholder": "本页为占位页，内容将在后续步骤中补充。"
+  },
+  "pages": {
+    "home": "首页",
+    "data": "数据",
+    "explore": "探索",
+    "charts": "图表",
+    "analysis": "分析",
+    "dashboard": "看板",
+    "pipeline": "数据流水线"
+  }
+}

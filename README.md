@@ -12,3 +12,15 @@ generating a cohort, aggregating it, turning it into charts, and composing those
 ## Status
 
 Under construction.
+
+### How to run
+
+Requires Node 26.x (26.13 or newer) and pnpm 12.x (12.16 or newer), pinned in `package.json`.
+
+```sh
+git config core.hooksPath .githooks   # once after cloning: enables the pre-commit scans
+pnpm install
+pnpm dev       # local dev server
+pnpm verify    # typecheck, lint, format, tests, dependency rules, denylist scan, determinism and i18n checks
+pnpm build     # static site into out/
+```

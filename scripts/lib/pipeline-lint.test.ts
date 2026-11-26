@@ -1,0 +1,138 @@
+import { ESLint } from 'eslint';
+import { describe, expect, it } from 'vitest';
+
+// Lint fixtures with the project's real eslint.config.mjs, as if they lived in src/pipeline.
+const eslint = new ESLint({ overrideConfigFile: 'eslint.config.mjs' });
+
+async function messages(code: string, filePath = 'src/pipeline/fixture.ts') {
+  const [result] = await eslint.lintText(code, { filePath });
+  return result?.messages.filter((m) => m.severity === 2) ?? [];
+}
+
+const MUST_FAIL: Record<string, string> = {
+  'Math.random': 'export const x = Math.random();',
+  "Math['random']": "export const x = Math['random']();",
+  'Math["random"]': 'export const x = Math["random"]();',
+  'template-literal key': 'export const x = Math[`random`]();',
+  'dynamic key': "const k = 'random'; export const x = Math[k]();",
+  'destructure from Math': 'const { random } = Math; export const x = random();',
+  'destructure with rename': 'const { random: r } = Math; export const x = r();',
+  'alias Math': 'const M = Math; export const x = M.random();',
+  'assign alias': 'let M; M = Math; export const x = M;',
+  'globalThis.Math.random': 'export const x = globalThis.Math.random();',
+  'window.crypto': 'export const x = window.crypto;',
+  'Date.now': 'export const x = Date.now();',
+  "Date['now']": "export const x = Date['now']();",
+  'alias Date': 'const D = Date; export const x = D.now();',
+  'new Date()': 'export const x = new Date();',
+  'new Date (no parens)': 'export const x = new Date;',
+  'new Date( ) spaced': 'export const x = new Date( );',
+  'new Date(/* c */)': 'export const x = new Date(/* c */);',
+  'new Date(\\n)': 'export const x = new Date(\n);',
+  'Date() as function': 'export const x = Date();',
+  'Date(x) as function': 'export const x = Date(0);',
+  'globalThis.Date()': 'export const x = new globalThis.Date();',
+  'performance.now': 'export const x = performance.now();',
+  'crypto.getRandomValues': 'export const x = crypto.getRandomValues(new Uint8Array(1));',
+  'crypto.randomUUID': 'export const x = crypto.randomUUID();',
+  'process.hrtime': 'export const x = process.hrtime();',
+  'process["hrtime"]': "export const x = process['hrtime']();",
+  'eslint-disable cannot bypass':
+    '// eslint-disable-next-line no-restricted-syntax\nexport const x = Math.random();',
+};
+
+Object.assign(MUST_FAIL, {
+  getFullYear: 'export const f = (d: Date) => d.getFullYear();',
+  getHours: 'export const f = (d: Date) => d.getHours();',
+  getDay: 'export const f = (d: Date) => d.getDay();',
+  getTimezoneOffset: 'export const f = (d: Date) => d.getTimezoneOffset();',
+  setDate: 'export const f = (d: Date) => d.setDate(1);',
+  setHours: 'export const f = (d: Date) => d.setHours(0);',
+  toLocaleString: 'export const f = (d: Date) => d.toLocaleString();',
+  toLocaleDateString: "export const f = (d: Date) => d.toLocaleDateString('en');",
+  toLocaleString_number: 'export const f = (n: number) => n.toLocaleString();',
+  "d['getHours']": "export const f = (d: Date) => d['getHours']();",
+  localeCompare: 'export const f = (a: string, b: string) => a.localeCompare(b);',
+  "a['localeCompare']": "export const f = (a: string, b: string) => a['localeCompare'](b);",
+  eval: "export const x = eval('1');",
+  'new Function': "export const x = new Function('return 1')();",
+  'Function()': "export const x = Function('return 1')();",
+  'setTimeout string': "setTimeout('1', 0);",
+  'Reflect.get': "export const x = Reflect.get(Math, 'random');",
+  'Reflect.construct': 'export const x = Reflect.construct(Date, []);',
+  'import(variable)': "const p = '../ui'; export const x = import(p);",
+  'import(template with expr)': 'const p = 1; export const x = import(`../${p}`);',
+  'Intl.DateTimeFormat': 'export const x = new Intl.DateTimeFormat().format();',
+  'Temporal.Now': 'export const x = Temporal.Now.instant();',
+  'process.uptime': 'export const x = process.uptime();',
+  'process.env': 'export const x = process.env;',
+  'new Date(...[])': 'export const x = new Date(...[]);',
+  'Date.call': 'export const x = Date.call(null);',
+  'Date.apply': 'export const x = Date.apply(null, []);',
+});
+
+// Not caught by lint on purpose: the runtime trap (determinism-trap.test.ts) is the guarantee.
+const LEFT_TO_RUNTIME_TRAP: Record<string, string> = {
+  "[Math][0]['ran'+'dom']()": "export const x = [Math][0]['ran' + 'dom']();",
+};
+
+const MUST_PASS: Record<string, string> = {
+  getUTCFullYear: 'export const f = (d: Date) => d.getUTCFullYear();',
+  getUTCHours: 'export const f = (d: Date) => d.getUTCHours();',
+  setUTCDate: 'export const f = (d: Date) => d.setUTCDate(1);',
+  toISOString: 'export const f = (d: Date) => d.toISOString();',
+  getTime: 'export const f = (d: Date) => d.getTime();',
+  'explicit comparison function':
+    'export const f = (a: string[]) => a.sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));',
+  'new Date(number)': 'export const x = new Date(0);',
+  'new Date(string)': "export const x = new Date('2020-01-01T00:00:00Z');",
+  'new Date(variable)': 'export const f = (t: number) => new Date(t);',
+  'Date.UTC': 'export const x = Date.UTC(2020, 0, 1);',
+  'Date.parse': "export const x = Date.parse('2020-01-01T00:00:00Z');",
+  'comment mentions': '// never use Math.random, Date.now or new Date()\nexport const x = 1;',
+  'block comment mentions': '/* performance.now() crypto.randomUUID() */\nexport const x = 1;',
+  'string mentions': "export const x = 'Math.random() and Date.now()';",
+  'template string mentions': 'export const x = `new Date()`;',
+  'Math.floor': 'export const x = Math.floor(1.5);',
+};
+
+describe('src/pipeline determinism rules', () => {
+  for (const [name, code] of Object.entries(MUST_FAIL)) {
+    it(`blocks: ${name}`, async () => {
+      expect((await messages(code)).length).toBeGreaterThan(0);
+    });
+  }
+
+  for (const [name, code] of Object.entries(MUST_PASS)) {
+    it(`allows: ${name}`, async () => {
+      expect(await messages(code)).toEqual([]);
+    });
+  }
+
+  for (const [name, code] of Object.entries(LEFT_TO_RUNTIME_TRAP)) {
+    it(`documented gap (runtime trap covers it): ${name}`, async () => {
+      expect(await messages(code)).toEqual([]);
+    });
+  }
+
+  it('rejects import(variable) in src/engine too', async () => {
+    const m = await messages("const p = '../ui'; export const x = import(p);", 'src/engine/f.ts');
+    expect(m.length).toBeGreaterThan(0);
+  });
+
+  it('allows import("literal") and import with a template in src/i18n', async () => {
+    expect(await messages("export const x = import('./a.json');", 'src/engine/f.ts')).toEqual([]);
+    expect(
+      await messages('const l = 1; export const x = import(`./${l}.json`);', 'src/i18n/f.ts'),
+    ).toEqual([]);
+  });
+
+  it('does not apply outside src/pipeline', async () => {
+    expect(await messages('export const x = Math.random();', 'src/ui/fixture.ts')).toEqual([]);
+  });
+
+  it('also applies to .tsx files', async () => {
+    const m = await messages('export const x = Math.random();', 'src/pipeline/fixture.tsx');
+    expect(m.length).toBeGreaterThan(0);
+  });
+});

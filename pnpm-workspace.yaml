@@ -1,0 +1,12 @@
+# Fail install on a Node/pnpm version outside package.json "engines" (pnpm 12 ignores .npmrc engine-strict).
+engineStrict: true
+minimumReleaseAgeExclude:
+  - '@types/node@26.6.11'
+  - '@types/react@19.3.3'
+  - '@vitest/mocker@5.1.2'
+  - '@vitest/spy@5.1.2'
+  - vitest@5.1.2
+# next-intl's optional message-extraction deps ship install scripts we do not use.
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false

@@ -1,0 +1,16 @@
+{
+  "common": {
+    "siteName": "CancerLens",
+    "syntheticData": "合成データ",
+    "placeholder": "このページは仮置きです。内容は後続のステップで追加します。"
+  },
+  "pages": {
+    "home": "ホーム",
+    "data": "データ",
+    "explore": "探索",
+    "charts": "チャート",
+    "analysis": "解析",
+    "dashboard": "ダッシュボード",
+    "pipeline": "パイプライン"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "common": {
+    "siteName": "CancerLens",
+    "syntheticData": "Synthetic data",
+    "placeholder": "This page is a placeholder. Content arrives in later steps."
+  },
+  "pages": {
+    "home": "Home",
+    "data": "Data",
+    "explore": "Explore",
+    "charts": "Charts",
+    "analysis": "Analysis",
+    "dashboard": "Dashboard",
+    "pipeline": "Pipeline"
+  }
+}

@@ -1,0 +1,244 @@
+import { createHash } from 'node:crypto';
+import { vi } from 'vitest';
+
+/**
+ * Runtime determinism trap: the final guarantee behind the static lint rules for src/pipeline.
+ *
+ * While code runs under the trap, every clock and random source below throws as soon as project
+ * code calls it (calls from node_modules and Node internals, e.g. the test runner, still work), however the call was spelled (`Math['ran' + 'dom']()`, `[Math][0].random()`, ...).
+ * Everything is restored afterwards, also when the code throws.
+ *
+ * Trapped: Math.random, Date.now, `new Date()` / `Date()` with no argument (with arguments
+ * they work; Date.prototype.constructor is swapped too), Temporal.Now.*, performance.now,
+ * crypto.getRandomValues, crypto.randomUUID, process.hrtime(.bigint).
+ *
+ * References taken at module top level (`const D = [Date][0]`, `const rand = Math.random`)
+ * only get trapped if the module is loaded AFTER the trap is installed. So test generators
+ * with `assertDeterministicModule`, which installs the trap, resets the module registry and
+ * imports the module fresh for every run. `assertDeterministic` (function only) cannot see
+ * references the module captured at load time; use it for plain helpers only.
+ *
+ * Generators must be synchronous and return plain JSON data (see `stableSerialize`).
+ */
+
+type Restore = () => void;
+
+function patch(target: object, key: string, replacement: unknown): Restore {
+  const original = Object.getOwnPropertyDescriptor(target, key);
+  Object.defineProperty(target, key, {
+    value: replacement,
+    writable: true,
+    configurable: true,
+    enumerable: original?.enumerable ?? true,
+  });
+  return () => {
+    if (original) Object.defineProperty(target, key, original);
+    else Reflect.deleteProperty(target, key);
+  };
+}
+
+/**
+ * True when the code that called a trapped function lives in node_modules or Node itself.
+ * The test runner (vitest) reads the clock while it loads modules; that must keep working,
+ * whereas calls from project code (src/, scripts/, fixtures) must throw.
+ */
+function calledFromTooling(): boolean {
+  const limit = Error.stackTraceLimit;
+  Error.stackTraceLimit = 12;
+  const stack = new Error().stack ?? '';
+  Error.stackTraceLimit = limit;
+  const frame = stack
+    .split('\n')
+    .slice(1)
+    .find((line) => !line.includes('determinism-trap.ts'));
+  return frame !== undefined && (frame.includes('node_modules') || frame.includes('(node:'));
+}
+
+function failure(name: string): Error {
+  return new Error(`Determinism trap: ${name} was called`);
+}
+
+/** A stand-in for `real` that throws when called from project code. */
+function guarded<F extends (...args: never[]) => unknown>(name: string, real: F): F {
+  return function (this: unknown, ...args: never[]) {
+    if (calledFromTooling()) return real.apply(this, args);
+    throw failure(name);
+  } as F;
+}
+
+function installTrap(): Restore {
+  const restores: Restore[] = [];
+  const g = globalThis as unknown as Record<string, unknown>;
+
+  restores.push(patch(Math, 'random', guarded('Math.random', Math.random)));
+
+  const RealDate = Date;
+  restores.push(patch(RealDate, 'now', guarded('Date.now', RealDate.now)));
+  const TrapDate: DateConstructor = new Proxy(RealDate, {
+    construct(target, args, newTarget): object {
+      if (args.length === 0 && !calledFromTooling()) throw failure('new Date() with no argument');
+      return Reflect.construct(target, args, newTarget === TrapDate ? target : newTarget);
+    },
+    apply(target, thisArg, args) {
+      if (calledFromTooling()) return Reflect.apply(target, thisArg, args);
+      throw failure('Date() called as a function');
+    },
+  });
+  restores.push(patch(g, 'Date', TrapDate));
+  restores.push(patch(RealDate.prototype, 'constructor', TrapDate));
+
+  const temporalNow = (g['Temporal'] as { Now?: Record<string, unknown> } | undefined)?.Now;
+  if (temporalNow) {
+    for (const key of Object.getOwnPropertyNames(temporalNow)) {
+      const real = temporalNow[key];
+      if (typeof real === 'function') {
+        restores.push(
+          patch(
+            temporalNow,
+            key,
+            guarded(`Temporal.Now.${key}`, real as (...a: never[]) => unknown),
+          ),
+        );
+      }
+    }
+  }
+
+  restores.push(patch(performance, 'now', guarded('performance.now', performance.now)));
+  const c = globalThis.crypto;
+  restores.push(patch(c, 'getRandomValues', guarded('crypto.getRandomValues', c.getRandomValues)));
+  restores.push(patch(c, 'randomUUID', guarded('crypto.randomUUID', c.randomUUID)));
+  const hrtime = Object.assign(guarded('process.hrtime', process.hrtime), {
+    bigint: guarded('process.hrtime.bigint', process.hrtime.bigint),
+  });
+  restores.push(patch(process, 'hrtime', hrtime));
+
+  return () => restores.reverse().forEach((r) => r());
+}
+
+function isThenable(v: unknown): boolean {
+  return (
+    (typeof v === 'object' || typeof v === 'function') &&
+    v !== null &&
+    typeof (v as { then?: unknown }).then === 'function'
+  );
+}
+
+/** Run `fn` with the traps installed. `fn` must be synchronous: a Promise result is an error. */
+export function runUnderTrap<T>(fn: () => T): T {
+  const restore = installTrap();
+  try {
+    const result = fn();
+    if (isThenable(result)) {
+      throw new Error(
+        'Determinism trap: the function returned a Promise; pipeline code must be synchronous',
+      );
+    }
+    return result;
+  } finally {
+    restore();
+  }
+}
+
+/**
+ * Serialize plain JSON data with sorted keys. Anything JSON cannot express faithfully throws
+ * instead of being written as `{}` or a sentinel: Map, Set, Date, class instances, functions,
+ * undefined, symbol, bigint, NaN, Infinity, -0, and circular references.
+ */
+export function stableSerialize(value: unknown): string {
+  const stack: object[] = [];
+  const walk = (v: unknown, path: string): string => {
+    const fail = (what: string): never => {
+      throw new Error(`stableSerialize: ${what} at ${path || '<root>'}`);
+    };
+    if (v === null) return 'null';
+    switch (typeof v) {
+      case 'boolean':
+        return v ? 'true' : 'false';
+      case 'string':
+        return JSON.stringify(v);
+      case 'number':
+        if (!Number.isFinite(v)) return fail(`non-finite number (${String(v)})`);
+        if (Object.is(v, -0)) return fail('negative zero');
+        return JSON.stringify(v);
+      case 'undefined':
+        return fail('undefined');
+      case 'bigint':
+        return fail('bigint');
+      case 'symbol':
+        return fail('symbol');
+      case 'function':
+        return fail('function');
+    }
+    const obj = v as object;
+    if (stack.includes(obj)) return fail('circular reference');
+    stack.push(obj);
+    try {
+      if (Array.isArray(obj)) {
+        const items: string[] = [];
+        for (let i = 0; i < obj.length; i += 1) items.push(walk(obj[i], `${path}[${i}]`));
+        return `[${items.join(',')}]`;
+      }
+      const proto = Object.getPrototypeOf(obj);
+      if (proto !== Object.prototype && proto !== null) {
+        return fail(`non-plain object (${Object.prototype.toString.call(obj)})`);
+      }
+      if (Object.getOwnPropertySymbols(obj).length > 0) return fail('symbol key');
+      const keys = Object.keys(obj).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      const entries = keys.map(
+        (k) => `${JSON.stringify(k)}:${walk((obj as Record<string, unknown>)[k], `${path}.${k}`)}`,
+      );
+      return `{${entries.join(',')}}`;
+    } finally {
+      stack.pop();
+    }
+  };
+  return walk(value, '');
+}
+
+export function hashOf(value: unknown): string {
+  return createHash('sha256').update(stableSerialize(value)).digest('hex');
+}
+
+function sameOrThrow(first: string, second: string): string {
+  if (first !== second) {
+    throw new Error(`Not deterministic: output hash differs between runs (${first} vs ${second})`);
+  }
+  return first;
+}
+
+/** Run `fn` twice under the trap and require identical output. Returns the output hash. */
+export function assertDeterministic(fn: () => unknown): string {
+  return sameOrThrow(hashOf(runUnderTrap(fn)), hashOf(runUnderTrap(fn)));
+}
+
+/**
+ * The test every generator stage must use. For each of two runs: install the trap, reset the
+ * module registry, import `modulePath` fresh (so its top-level code runs under the trap), call
+ * `run(module)`, remove the trap. The two output hashes must match. Returns the hash.
+ * `modulePath` must be absolute (or a file URL).
+ */
+export async function assertDeterministicModule<M>(
+  modulePath: string,
+  run: (mod: M) => unknown,
+): Promise<string> {
+  const once = async (): Promise<string> => {
+    const restore = installTrap();
+    try {
+      vi.resetModules();
+      const mod = (await import(/* @vite-ignore */ modulePath)) as M;
+      const result = run(mod);
+      if (isThenable(result)) {
+        throw new Error(
+          'Determinism trap: the function returned a Promise; pipeline code must be synchronous',
+        );
+      }
+      return hashOf(result);
+    } finally {
+      restore();
+      vi.resetModules();
+    }
+  };
+  const first = await once();
+  const second = await once();
+  return sameOrThrow(first, second);
+}

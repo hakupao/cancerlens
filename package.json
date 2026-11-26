@@ -1,0 +1,53 @@
+{
+  "name": "cancerlens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cancer data, from raw records to interactive dashboards. Synthetic data only.",
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=26.13.0 <27",
+    "pnpm": ">=12.16.1 <13"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "check:deps": "depcruise src scripts --config .dependency-cruiser.mjs",
+    "scan:denylist": "node scripts/scan-denylist.mjs --all",
+    "verify:i18n": "node scripts/verify-i18n-keys.ts",
+    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:deps && pnpm scan:denylist && pnpm verify:i18n && pnpm verify:spec",
+    "verify:spec": "node scripts/verify-spec-data-only.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-table": "9.3.1",
+    "@tanstack/react-virtual": "3.14.28",
+    "echarts": "6.1.0",
+    "next": "16.4.6",
+    "next-intl": "4.16.2",
+    "radix-ui": "1.8.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-grid-layout": "2.3.0",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.15.0",
+    "eslint-config-next": "16.4.6",
+    "prettier": "3.10.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.3.8",
+    "vitest": "5.1.2"
+  }
+}

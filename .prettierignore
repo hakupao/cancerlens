@@ -1,0 +1,11 @@
+.next/
+out/
+coverage/
+node_modules/
+pnpm-lock.yaml
+private/
+next-env.d.ts
+# finalized documents, not reformatted
+docs/study-design.md
+docs/data-spec.md
+scripts/scan-denylist.mjs
