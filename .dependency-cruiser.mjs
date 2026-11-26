@@ -10,7 +10,7 @@
  *
  * Anything under src/ that is not one of those five layers (a file at the src/ root, a new
  * src/lib/ ...) cannot be imported by anyone, so it cannot be used to launder a forbidden
- * import. When engine needs a statistics library (Step 10), add it to ENGINE_NPM_ALLOWED.
+ * import. When engine needs a statistics library, add it to ENGINE_NPM_ALLOWED.
  */
 const LAYERS = 'pipeline|engine|ui|app|i18n';
 const NPM_TYPES = [

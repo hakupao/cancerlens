@@ -71,6 +71,11 @@ const MUST_THROW: Record<string, () => unknown> = {
   'crypto.randomUUID': () => crypto.randomUUID(),
   'process.hrtime': () => process.hrtime(),
   'process.hrtime.bigint': () => process.hrtime.bigint(),
+  'process.getBuiltinModule': () => process.getBuiltinModule('node:perf_hooks'),
+  'process.uptime': () => process.uptime(),
+  'process.cpuUsage': () => process.cpuUsage(),
+  'process.memoryUsage': () => process.memoryUsage(),
+  'process.report.getReport': () => process.report.getReport(),
 };
 
 describe('trap fires on every clock and random source, however it is spelled', () => {
@@ -182,7 +187,7 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
   });
 
   const MUST_FAIL: Record<string, string> = {
-    'const D = [Date][0] (reviewer T1 bypass)': 'capture-date',
+    'const D = [Date][0] (captured at top level)': 'capture-date',
     'const rand = Math.random at top level': 'capture-random',
     'const now = Date.now at top level': 'capture-now',
     'performance.now.bind(performance) at top level': 'capture-perf',
@@ -194,7 +199,7 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
     'async run()': 'async-fn',
     'thenable result': 'thenable',
     'Math.random() in module top-level code': 'toplevel-random',
-    // Bypasses found in the Step 2 review: all closed in Step 3.
+    // Bypasses that forge or route around the stack check: each must still throw.
     'A2: caller is a function named node_modules': 'bypass-fn-named-node-modules',
     "B3: caller's name forged as 'x (node:x)'": 'bypass-fake-frame-name',
     'C: Error.prepareStackTrace returns a forged stack': 'bypass-prepare-stack-trace',
@@ -207,11 +212,22 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
     'F: new URL({ toString: Math.random })': 'bypass-url',
     'P: URLSearchParams value with toString = Math.random': 'bypass-url-search-params',
     'K: TextEncoder.encode({ toString: Math.random })': 'bypass-text-encoder',
-    // Step 3 review bypasses: clocks that do not go through a trapped function.
+    // Clocks that do not go through a trapped function.
     'performance.timeOrigin (a value, not a call)': 'bypass-time-origin',
     'r1: performance.timeOrigin + mark().startTime, coarsened to days': 'bypass-performance-mark',
     'r5: [].constructor.constructor -> Intl format() of "now"': 'bypass-function-ctor-intl',
     'Intl formatToParts() without a date': 'bypass-format-to-parts',
+    // Exits to a builtin module or a new realm, and other routes to the Function constructor.
+    'n1: (() => 0).constructor -> process.getBuiltinModule("perf_hooks")':
+      'bypass-builtin-perf-hooks',
+    'n2: (() => 0).constructor -> process.getBuiltinModule("vm").runInNewContext':
+      'bypass-builtin-vm',
+    'node:vm imported statically: runInNewContext (named) and Script (default)': 'bypass-vm-import',
+    'new vm.Script(...).runInNewContext()': 'bypass-vm-script',
+    'getOwnPropertyDescriptor(proto, "constructor") -> process.report.getReport()':
+      'bypass-descriptor-report',
+    'getOwnPropertyDescriptor(proto, "constructor") -> process.uptime()':
+      'bypass-descriptor-uptime',
   };
   for (const [name, file] of Object.entries(MUST_FAIL)) {
     it(`throws: ${name}`, async () => {

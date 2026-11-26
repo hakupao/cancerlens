@@ -1,0 +1,723 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cancerlens.invalid/spec/sdtm.schema.json",
+  "title": "CancerLens CDASH -> SDTM mapping specification",
+  "description": "Shape of spec/sdtm.json. Checked by pnpm verify (scripts/tests/sdtm-spec.test.ts). Every rule is a declarative object; complex logic is a named derive function.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "standard",
+    "specVersion",
+    "source",
+    "notes",
+    "reference",
+    "ops",
+    "visits",
+    "lookups",
+    "ct",
+    "unmapped",
+    "domains",
+    "rules"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "title": {
+      "$ref": "#/definitions/text"
+    },
+    "standard": {
+      "$ref": "#/definitions/text"
+    },
+    "specVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source": {
+      "$ref": "#/definitions/text"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/text"
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "consent",
+        "randomization",
+        "exposureStart",
+        "exposureEnd",
+        "lastContactSkip"
+      ],
+      "properties": {
+        "description": {
+          "$ref": "#/definitions/text"
+        },
+        "consent": {
+          "$ref": "#/definitions/field"
+        },
+        "randomization": {
+          "$ref": "#/definitions/field"
+        },
+        "exposureStart": {
+          "$ref": "#/definitions/field"
+        },
+        "exposureEnd": {
+          "$ref": "#/definitions/field"
+        },
+        "lastContactSkip": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/skip"
+          }
+        }
+      }
+    },
+    "ops": {
+      "description": "One human-readable sentence per op (shown on the pipeline page).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "const",
+        "copy",
+        "usubjid",
+        "ct_map",
+        "dtc",
+        "dy",
+        "epoch",
+        "visitnum",
+        "num",
+        "seq",
+        "derive"
+      ],
+      "properties": {
+        "const": {
+          "$ref": "#/definitions/text"
+        },
+        "copy": {
+          "$ref": "#/definitions/text"
+        },
+        "usubjid": {
+          "$ref": "#/definitions/text"
+        },
+        "ct_map": {
+          "$ref": "#/definitions/text"
+        },
+        "dtc": {
+          "$ref": "#/definitions/text"
+        },
+        "dy": {
+          "$ref": "#/definitions/text"
+        },
+        "epoch": {
+          "$ref": "#/definitions/text"
+        },
+        "visitnum": {
+          "$ref": "#/definitions/text"
+        },
+        "num": {
+          "$ref": "#/definitions/text"
+        },
+        "seq": {
+          "$ref": "#/definitions/text"
+        },
+        "derive": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "visits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "exact", "patterns"],
+      "properties": {
+        "description": {
+          "$ref": "#/definitions/text"
+        },
+        "exact": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["prefix", "suffix", "base"],
+            "properties": {
+              "prefix": {
+                "type": "string",
+                "minLength": 1
+              },
+              "suffix": {
+                "type": "string"
+              },
+              "base": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "lookups": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "map"],
+        "properties": {
+          "description": {
+            "$ref": "#/definitions/text"
+          },
+          "codelist": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "map": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ct": {
+      "description": "Controlled-terminology subset (data-spec §7) plus documented sponsor value lists (sponsor: true).",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(C[0-9]+|S-[A-Z0-9]+)$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "sponsor", "values"],
+        "properties": {
+          "name": {
+            "$ref": "#/definitions/text"
+          },
+          "sponsor": {
+            "type": "boolean"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "note": {
+            "$ref": "#/definitions/text"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^CT \\d{4}-\\d\\d-\\d\\d$"
+          },
+          "retired": {
+            "type": "string",
+            "pattern": "^CT \\d{4}-\\d\\d-\\d\\d$"
+          }
+        }
+      }
+    },
+    "unmapped": {
+      "description": "CDASH fields that are not copied to any SDTM variable, each with the reason.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["form", "field", "why"],
+        "properties": {
+          "form": {
+            "$ref": "#/definitions/form"
+          },
+          "field": {
+            "$ref": "#/definitions/name"
+          },
+          "why": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      }
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["domain", "label", "class", "structure", "records", "keys"],
+        "properties": {
+          "domain": {
+            "$ref": "#/definitions/domain"
+          },
+          "label": {
+            "$ref": "#/definitions/text"
+          },
+          "class": {
+            "enum": ["Special-Purpose", "Interventions", "Events", "Findings", "Relationship"]
+          },
+          "structure": {
+            "$ref": "#/definitions/text"
+          },
+          "records": {
+            "$ref": "#/definitions/records"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/name"
+            },
+            "minItems": 1
+          },
+          "order": {
+            "description": "Row order within a subject for a domain without --SEQ.",
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/name"
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/rule"
+      }
+    }
+  },
+  "definitions": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]{0,7}$"
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^([A-Z]{2}|SUPP[A-Z]{2}|RELREC)$"
+    },
+    "form": {
+      "type": "string",
+      "pattern": "^F[0-9]{2}$"
+    },
+    "where": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": ["string", "null"]
+      }
+    },
+    "records": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "form"],
+          "properties": {
+            "kind": {
+              "const": "subject"
+            },
+            "form": {
+              "$ref": "#/definitions/form"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "forms"],
+          "properties": {
+            "kind": {
+              "const": "rows"
+            },
+            "forms": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["form"],
+                "dependencies": {
+                  "where": ["why"]
+                },
+                "properties": {
+                  "form": {
+                    "$ref": "#/definitions/form"
+                  },
+                  "where": {
+                    "$ref": "#/definitions/where"
+                  },
+                  "why": {
+                    "$ref": "#/definitions/text"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "skip"],
+          "properties": {
+            "kind": {
+              "const": "visits"
+            },
+            "skip": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/skip"
+              }
+            },
+            "missed": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["form", "prefix", "suffix", "schedule", "why"],
+              "properties": {
+                "form": {
+                  "$ref": "#/definitions/form"
+                },
+                "prefix": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "suffix": {
+                  "type": "string"
+                },
+                "schedule": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["from", "step"],
+                    "properties": {
+                      "from": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "to": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "step": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                },
+                "why": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "form", "qualifiers"],
+          "properties": {
+            "kind": {
+              "const": "pivot"
+            },
+            "form": {
+              "$ref": "#/definitions/form"
+            },
+            "qualifiers": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["QNAM", "QLABEL", "field"],
+                "properties": {
+                  "QNAM": {
+                    "$ref": "#/definitions/name"
+                  },
+                  "QLABEL": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "field": {
+                    "$ref": "#/definitions/name"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "rows"],
+          "properties": {
+            "kind": {
+              "const": "static"
+            },
+            "rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": ["string", "number", "null"]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "op": {
+      "type": "string",
+      "pattern": "^(const|copy|usubjid|ct_map|dtc|dy|epoch|visitnum|num|seq|derive:[a-z][A-Za-z0-9]*)$"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "description": "A CDASH field. form (one or several) limits the rule to records from those forms; other records get null.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field"],
+          "properties": {
+            "form": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/form"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/form"
+                  },
+                  "minItems": 1
+                }
+              ]
+            },
+            "field": {
+              "$ref": "#/definitions/name"
+            }
+          }
+        },
+        {
+          "description": "Another SDTM variable of the same record, computed first.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["variable"],
+          "properties": {
+            "variable": {
+              "$ref": "#/definitions/name"
+            }
+          }
+        }
+      ]
+    },
+    "override": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "op": {
+          "$ref": "#/definitions/op"
+        },
+        "source": {
+          "$ref": "#/definitions/source"
+        },
+        "params": {
+          "type": "object"
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain",
+        "variable",
+        "label",
+        "type",
+        "core",
+        "op",
+        "ct",
+        "rule",
+        "description"
+      ],
+      "properties": {
+        "domain": {
+          "$ref": "#/definitions/domain"
+        },
+        "variable": {
+          "$ref": "#/definitions/name"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "type": {
+          "enum": ["Char", "Num"]
+        },
+        "core": {
+          "enum": ["Req", "Exp", "Perm"]
+        },
+        "op": {
+          "$ref": "#/definitions/op"
+        },
+        "source": {
+          "$ref": "#/definitions/source"
+        },
+        "params": {
+          "type": "object"
+        },
+        "byForm": {
+          "description": "Per-form override of op / source / params.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^F[0-9]{2}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/override"
+          }
+        },
+        "ct": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(C[0-9]+|S-[A-Z0-9]+)$"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "ctWhere": {
+          "$ref": "#/definitions/where"
+        },
+        "rule": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^(M-[A-Z]+|§4 [A-Z]+)$"
+            }
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "dtc"
+              }
+            },
+            "required": ["op"]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "Char"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": ["dy", "seq", "visitnum", "num"]
+              }
+            },
+            "required": ["op"]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "Num"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "form": {
+          "$ref": "#/definitions/form"
+        },
+        "field": {
+          "$ref": "#/definitions/name"
+        }
+      },
+      "required": ["form", "field"]
+    },
+    "skip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form", "where", "why"],
+      "properties": {
+        "form": {
+          "$ref": "#/definitions/form"
+        },
+        "where": {
+          "$ref": "#/definitions/where"
+        },
+        "why": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    }
+  }
+}

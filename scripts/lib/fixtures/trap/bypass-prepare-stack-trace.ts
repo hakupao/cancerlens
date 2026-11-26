@@ -1,4 +1,4 @@
-// Step 2 review bypass: Error.prepareStackTrace returns a forged stack that points into node_modules.
+// Bypass: Error.prepareStackTrace returns a forged stack that points into node_modules.
 const r = ([Math][0] as unknown as Record<string, () => number>)['ran' + 'dom']!;
 const E = Error as unknown as { prepareStackTrace?: unknown };
 export const run = () => {

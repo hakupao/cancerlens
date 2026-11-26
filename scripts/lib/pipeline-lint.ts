@@ -194,11 +194,25 @@ export const pipelineDeterminismConfig: Linter.Config = {
           'Error.prepareStackTrace / stackTraceLimit / captureStackTrace control the stack the runtime trap reads: not allowed in the pipeline.',
       },
       {
-        // [].constructor.constructor, (() => 0)['constructor']['constructor'], ...: the Function constructor.
-        selector:
-          "MemberExpression[property.name='constructor'][object.type='MemberExpression'][object.property.name='constructor'], MemberExpression[property.value='constructor'][object.type='MemberExpression'][object.property.value='constructor']",
+        // Any `.constructor`: `(() => 0).constructor` is already the Function constructor (eval),
+        // `new Date(0).constructor` is Date. Pipeline code never needs it.
+        selector: [
+          "MemberExpression[property.name='constructor']",
+          "MemberExpression[property.value='constructor']",
+          "MemberExpression[computed=true][property.type='TemplateLiteral'][property.quasis.0.value.cooked='constructor']",
+          "Property[key.name='constructor']",
+          "Property[key.value='constructor']",
+          // a string 'constructor' anywhere, e.g. getOwnPropertyDescriptor(proto, 'constructor')
+          "Literal[value='constructor']",
+        ].join(', '),
         message:
-          'constructor.constructor is the Function constructor (eval): not allowed in the pipeline.',
+          '.constructor reaches the Function constructor (eval) or Date: not allowed in the pipeline.',
+      },
+      {
+        selector:
+          'MemberExpression[object.name=/^(Object|Reflect)$/][property.name=/^getOwnPropertyDescriptors?$/]',
+        message:
+          'Property descriptors reach getters and constructors without naming them: not allowed in the pipeline.',
       },
       {
         selector:
@@ -254,9 +268,13 @@ export const pipelineDeterminismConfig: Linter.Config = {
   },
 };
 
-/** The generator works in integer days only (dates.ts), so it may not touch Date at all. */
+/** The generator and the SDTM mapping work in integer days only (generate/dates.ts), so they may
+ * not touch Date at all: no time zone can leak in. */
 export const generatorNoDateConfig: Linter.Config = {
-  files: ['src/pipeline/generate/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'],
+  files: [
+    'src/pipeline/generate/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+    'src/pipeline/sdtm/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+  ],
   rules: {
     'no-restricted-globals': [
       'error',
@@ -264,7 +282,7 @@ export const generatorNoDateConfig: Linter.Config = {
       {
         name: 'Date',
         message:
-          'The generator uses integer days (dates.ts), never Date objects: no time zone can leak in.',
+          'generate/ and sdtm/ use integer days (generate/dates.ts), never Date objects: no time zone can leak in.',
       },
       ...[
         'crypto',

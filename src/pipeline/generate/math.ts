@@ -6,7 +6,7 @@
  * the seed-1 hash (measured), while engines differ by a few ulp at most. A permanent test
  * (scripts/tests/cdash-ulp.test.ts) checks +-64 ulp. Snapping to a 2^-30 grid adds no measurable
  * margin on top of that; it is kept only so that all four functions share one entry point.
- * The real cross-engine proof is the browser hash comparison (D4).
+ * The real cross-engine proof is re-running a seed in the browser and comparing hashes.
  */
 const GRID = 2 ** 30;
 const snap = (x: number): number => Math.round(x * GRID) / GRID + 0;

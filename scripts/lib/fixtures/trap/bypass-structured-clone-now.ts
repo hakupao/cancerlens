@@ -1,4 +1,4 @@
-// Step 2 review bypass: Date.now read through a structuredClone getter, reduced to a value that
+// Bypass: Date.now read through a structuredClone getter, reduced to a value that
 // is the same on both runs, so the two-run hash comparison alone could not see it.
 const now = ([Date][0] as unknown as Record<string, () => number>)['n' + 'ow']!;
 export const run = () => {

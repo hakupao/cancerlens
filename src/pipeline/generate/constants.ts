@@ -3,12 +3,13 @@ import { daysFromCivil } from './dates.ts';
 /** Fixed study constants (study-design.md §1, §4.2). */
 export const STUDYID = 'ORVANTA-301';
 export const FIRST_RANDOMIZATION = daysFromCivil(2022, 9, 12);
-// Moved from 2025-01-02 to 2024-12-05 in Step 3 (decision D21: PFS events counted by data-spec
-// §5.2 rule 4, median back to ~283; study-design §4.2 / §6 revision v5).
+// Moved from 2025-01-02 to 2024-12-05: with PFS events counted by data-spec §5.2 rule 4 the
+// median event count is back to ~283 (study-design §4.2 / §6 revision v5).
 export const DCUTDT = daysFromCivil(2024, 12, 5);
 export const PLANNED_N = 460;
 export const MONTH = 30.4375; // days per month (data-spec §1)
-export const GENERATOR_VERSION = 1;
+// Bump on every intended change to the generated data (2: DCUTDT moved to 2024-12-05).
+export const GENERATOR_VERSION = 2;
 
 /** Sites 101-148 in 10 countries and 3 regions (study-design §5.1; design choice). */
 const COUNTRY_SITES: readonly (readonly [country: string, region: string, sites: number])[] = [

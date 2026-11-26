@@ -1,0 +1,4640 @@
+{
+  "$schema": "./sdtm.schema.json",
+  "title": "ORVANTA-301 mapping specification: CDASH -> SDTM",
+  "standard": "SDTM v2.0 / SDTMIG v3.4",
+  "specVersion": 3,
+  "source": "docs/data-spec.md §4 (domains) and §5.1 (rules)",
+  "notes": [
+    "Synthetic data for a fictional trial. Every rule names the data-spec rule it implements (rule) and says in one sentence what it does (description).",
+    "Variables are listed in SDTMIG v3.4 order within each domain; domains in the order of the SDTMIG v3.4 dataset table (special-purpose, interventions, events, findings, relationship). spec/sdtmig-meta.json holds the SDTMIG order, label, type and Core of every variable used, and the tests check this file and the output against it.",
+    "RELREC holds two dataset-to-dataset relationships (SDTMIG §8.3, TR assumptions 1-2, RS assumption 4): TU.TULNKID (ONE) to TR.TRLNKID (MANY), and TR.TRLNKGRP to RS.RSLNKGRP (MANY to MANY: every scan has several measurements and several responses).",
+    "Dates are handled as whole days; no clock or time zone is involved."
+  ],
+  "reference": {
+    "description": "Where the per-subject reference dates come from. They drive RFSTDTC, --DY and EPOCH.",
+    "consent": {
+      "form": "F02",
+      "field": "DSSTDAT"
+    },
+    "randomization": {
+      "form": "F08",
+      "field": "DSSTDAT"
+    },
+    "exposureStart": {
+      "form": "F12",
+      "field": "EXSTDAT"
+    },
+    "exposureEnd": {
+      "form": "F12",
+      "field": "EXENDAT"
+    },
+    "lastContactSkip": [
+      {
+        "form": "F18",
+        "where": {
+          "SSORRES": "UNKNOWN"
+        },
+        "why": "An attempted contact that did not reach the subject is not a contact (RFENDTC)."
+      }
+    ]
+  },
+  "ops": {
+    "const": "A fixed value (params.value), the same on every record; null for a column that is kept empty.",
+    "copy": "The collected value, unchanged.",
+    "usubjid": "STUDYID, SITEID and SUBJID joined with \"-\" (M-USUBJID).",
+    "ct_map": "Exact lookup of the collected value in a table (params.lookup); a value missing from the table is an error.",
+    "dtc": "CRF date DD-MON-YYYY to ISO 8601. UN-MON-YYYY -> YYYY-MM, UN-UNK-YYYY -> YYYY, DD-UNK-YYYY -> YYYY---DD (SDTMIG §4.4.2). No imputation. Text that is not a valid CRF date is passed through unchanged, so the conformance check reports it (M-DTC: invalid dates are not silently fixed).",
+    "dy": "Study day of a date (M-DY): date - RFSTDTC + 1 on or after RFSTDTC, date - RFSTDTC before it. Null when either date is partial or missing (RFSTDTC is null for subjects never dosed).",
+    "epoch": "Epoch of a date (M-EPOCH).",
+    "visitnum": "Visit number from the visit name (table \"visits\").",
+    "num": "The value as a number when it is a decimal number, otherwise null.",
+    "seq": "Sequence number 1..n within the subject after sorting (params.sortBy, nulls last, ties in CRF order).",
+    "derive": "A named, pure function in src/pipeline/sdtm/derive.ts (derive:<name>); the description says what it does."
+  },
+  "visits": {
+    "description": "Visit numbering (data-spec §4). Exact names first, then the numbered patterns; n is the number in the visit name.",
+    "exact": {
+      "SCREENING": 10,
+      "END OF TREATMENT": 8000,
+      "SAFETY FOLLOW-UP": 8100
+    },
+    "patterns": [
+      {
+        "prefix": "CYCLE ",
+        "suffix": " DAY 1",
+        "base": 100
+      },
+      {
+        "prefix": "WEEK ",
+        "suffix": " TUMOR ASSESSMENT",
+        "base": 1000
+      },
+      {
+        "prefix": "SURVIVAL FOLLOW-UP ",
+        "suffix": "",
+        "base": 9000
+      }
+    ]
+  },
+  "lookups": {
+    "arm": {
+      "description": "Arm code to arm description (study-design §1).",
+      "map": {
+        "KVR": "KVR-3318 + Chemotherapy + Biologic",
+        "SOC": "Chemotherapy + Biologic"
+      }
+    },
+    "ongoing": {
+      "description": "Ongoing flag to SDTM end-relative-to-time-point (C66728).",
+      "codelist": "C66728",
+      "map": {
+        "Y": "ONGOING",
+        "N": null
+      }
+    },
+    "mhEventDateType": {
+      "description": "Which diagnosis the date belongs to (C124301).",
+      "codelist": "C124301",
+      "map": {
+        "ADENOCARCINOMA OF THE COLON": "INITIAL DIAGNOSIS",
+        "ADENOCARCINOMA OF THE RECTUM": "INITIAL DIAGNOSIS",
+        "METASTATIC COLORECTAL ADENOCARCINOMA": "DIAGNOSIS"
+      }
+    },
+    "ddTestcd": {
+      "description": "Death detail test name (C116107) to test code (C116108).",
+      "codelist": "C116108",
+      "map": {
+        "Primary Cause of Death": "PRCDTH"
+      }
+    },
+    "gfTestcd": {
+      "description": "Genomic test name (C181179) to test code (C181178).",
+      "codelist": "C181178",
+      "map": {
+        "Single Nucleotide Variation": "SNV",
+        "Microsatellite Instability": "MICRISTB"
+      }
+    },
+    "gfTestDetail": {
+      "description": "Genomic test name to test detail (C181180).",
+      "codelist": "C181180",
+      "map": {
+        "Single Nucleotide Variation": "DETECTION",
+        "Microsatellite Instability": "MICROSATELLITE INSTABILITY OVERALL STATUS"
+      }
+    },
+    "gfSubRegion": {
+      "description": "Gene to the sub-region tested (data-spec M-GF; sponsor values).",
+      "map": {
+        "KRAS": "EXONS 2-4",
+        "NRAS": "EXONS 2-4",
+        "BRAF": "V600"
+      }
+    },
+    "rsTestcd": {
+      "description": "Response / classification test name to test code (C96781 -> C96782; ECOG1TN -> ECOG1TC; AJCC V8 sponsor-defined).",
+      "codelist": "C96782",
+      "map": {
+        "Target Response": "TRGRESP",
+        "Non-target Response": "NTRGRESP",
+        "New Lesion Indicator": "NEWLIND",
+        "Overall Response": "OVRLRESP",
+        "ECOG1-Performance Status": "ECOG101",
+        "AJCC V8 Anatomic Stage Group": "AJCC8STG"
+      }
+    },
+    "ecogScore": {
+      "description": "ECOG101 descriptor (C179943) to score (C179944); checked against NCI EVS CT 2026-09-25.",
+      "codelist": "C179944",
+      "map": {
+        "Fully active, able to carry on all pre-disease performance without restriction": "0",
+        "Restricted in physically strenuous activity but ambulatory and able to carry out work of a light or sedentary nature, e.g., light house work, office work": "1",
+        "Ambulatory and capable of all selfcare but unable to carry out any work activities. Up and about more than 50% of waking hours": "2",
+        "Capable of only limited selfcare, confined to bed or chair more than 50% of waking hours": "3",
+        "Completely disabled. Cannot carry on any selfcare. Totally confined to bed or chair": "4"
+      }
+    },
+    "ssTestcd": {
+      "description": "Subject status test name (C124306) to test code (C124305).",
+      "codelist": "C124305",
+      "map": {
+        "Survival Status": "SURVSTAT"
+      }
+    },
+    "trTestcd": {
+      "description": "Tumour result test name (C96778) to test code (C96779).",
+      "codelist": "C96779",
+      "map": {
+        "Longest Diameter": "LDIAM",
+        "Tumor State": "TUMSTATE"
+      }
+    },
+    "tuTestcd": {
+      "description": "Tumour identification test name (C96783) to test code (C96784).",
+      "codelist": "C96784",
+      "map": {
+        "Tumor Identification": "TUMIDENT"
+      }
+    },
+    "aeDictionary": {
+      "description": "CancerLens demo AE dictionary (data-spec §6.2), not MedDRA: reported term to term and group.",
+      "columns": ["code", "decod", "bodsys"],
+      "map": {
+        "Diarrhoea": {
+          "code": "ORV-AE-001",
+          "decod": "Diarrhoea",
+          "bodsys": "Digestive system"
+        },
+        "Nausea": {
+          "code": "ORV-AE-002",
+          "decod": "Nausea",
+          "bodsys": "Digestive system"
+        },
+        "Vomiting": {
+          "code": "ORV-AE-003",
+          "decod": "Vomiting",
+          "bodsys": "Digestive system"
+        },
+        "Constipation": {
+          "code": "ORV-AE-004",
+          "decod": "Constipation",
+          "bodsys": "Digestive system"
+        },
+        "Mouth sores": {
+          "code": "ORV-AE-005",
+          "decod": "Mouth sores",
+          "bodsys": "Digestive system"
+        },
+        "Abdominal pain": {
+          "code": "ORV-AE-006",
+          "decod": "Abdominal pain",
+          "bodsys": "Digestive system"
+        },
+        "Low neutrophil count": {
+          "code": "ORV-AE-007",
+          "decod": "Low neutrophil count",
+          "bodsys": "Blood counts"
+        },
+        "Low neutrophil count with fever": {
+          "code": "ORV-AE-008",
+          "decod": "Low neutrophil count with fever",
+          "bodsys": "Blood counts"
+        },
+        "Low platelet count": {
+          "code": "ORV-AE-009",
+          "decod": "Low platelet count",
+          "bodsys": "Blood counts"
+        },
+        "Anaemia": {
+          "code": "ORV-AE-010",
+          "decod": "Anaemia",
+          "bodsys": "Blood counts"
+        },
+        "Tiredness": {
+          "code": "ORV-AE-011",
+          "decod": "Tiredness",
+          "bodsys": "Whole body"
+        },
+        "Fever": {
+          "code": "ORV-AE-012",
+          "decod": "Fever",
+          "bodsys": "Whole body"
+        },
+        "Swelling of the legs or arms": {
+          "code": "ORV-AE-013",
+          "decod": "Swelling of the legs or arms",
+          "bodsys": "Whole body"
+        },
+        "Tingling or numbness in hands and feet": {
+          "code": "ORV-AE-014",
+          "decod": "Tingling or numbness in hands and feet",
+          "bodsys": "Nerves"
+        },
+        "Change in taste": {
+          "code": "ORV-AE-015",
+          "decod": "Change in taste",
+          "bodsys": "Nerves"
+        },
+        "Headache": {
+          "code": "ORV-AE-016",
+          "decod": "Headache",
+          "bodsys": "Nerves"
+        },
+        "Skin rash (other)": {
+          "code": "ORV-AE-017",
+          "decod": "Skin rash (other)",
+          "bodsys": "Skin and hair"
+        },
+        "Hair loss": {
+          "code": "ORV-AE-018",
+          "decod": "Hair loss",
+          "bodsys": "Skin and hair"
+        },
+        "Hand–foot skin reaction": {
+          "code": "ORV-AE-019",
+          "decod": "Hand–foot skin reaction",
+          "bodsys": "Skin and hair"
+        },
+        "Decreased appetite": {
+          "code": "ORV-AE-020",
+          "decod": "Decreased appetite",
+          "bodsys": "Appetite and metabolism"
+        },
+        "Weight loss": {
+          "code": "ORV-AE-021",
+          "decod": "Weight loss",
+          "bodsys": "Appetite and metabolism"
+        },
+        "Low blood potassium": {
+          "code": "ORV-AE-022",
+          "decod": "Low blood potassium",
+          "bodsys": "Appetite and metabolism"
+        },
+        "Infection": {
+          "code": "ORV-AE-023",
+          "decod": "Infection",
+          "bodsys": "Infections"
+        },
+        "Urinary infection": {
+          "code": "ORV-AE-024",
+          "decod": "Urinary infection",
+          "bodsys": "Infections"
+        },
+        "Raised liver enzyme (ALT)": {
+          "code": "ORV-AE-025",
+          "decod": "Raised liver enzyme (ALT)",
+          "bodsys": "Liver tests"
+        },
+        "High blood pressure": {
+          "code": "ORV-AE-026",
+          "decod": "High blood pressure",
+          "bodsys": "Heart and blood vessels"
+        },
+        "Blood clot in a vein": {
+          "code": "ORV-AE-027",
+          "decod": "Blood clot in a vein",
+          "bodsys": "Heart and blood vessels"
+        },
+        "Shortness of breath": {
+          "code": "ORV-AE-028",
+          "decod": "Shortness of breath",
+          "bodsys": "Breathing"
+        },
+        "Nosebleed": {
+          "code": "ORV-AE-029",
+          "decod": "Nosebleed",
+          "bodsys": "Breathing"
+        },
+        "Cough": {
+          "code": "ORV-AE-030",
+          "decod": "Cough",
+          "bodsys": "Breathing"
+        },
+        "Back pain": {
+          "code": "ORV-AE-031",
+          "decod": "Back pain",
+          "bodsys": "Muscles and joints"
+        },
+        "Joint pain": {
+          "code": "ORV-AE-032",
+          "decod": "Joint pain",
+          "bodsys": "Muscles and joints"
+        },
+        "Acne-like rash": {
+          "code": "ORV-AE-033",
+          "decod": "Acne-like rash",
+          "bodsys": "Skin and hair"
+        },
+        "Inflamed skin around the nails": {
+          "code": "ORV-AE-034",
+          "decod": "Inflamed skin around the nails",
+          "bodsys": "Skin and hair"
+        },
+        "Low blood magnesium": {
+          "code": "ORV-AE-035",
+          "decod": "Low blood magnesium",
+          "bodsys": "Appetite and metabolism"
+        },
+        "Dry, itchy skin": {
+          "code": "ORV-AE-036",
+          "decod": "Dry, itchy skin",
+          "bodsys": "Skin and hair"
+        },
+        "Protein in urine": {
+          "code": "ORV-AE-037",
+          "decod": "Protein in urine",
+          "bodsys": "Kidney and urine"
+        },
+        "Infusion reaction": {
+          "code": "ORV-AE-038",
+          "decod": "Infusion reaction",
+          "bodsys": "Whole body"
+        }
+      }
+    }
+  },
+  "ct": {
+    "C66742": {
+      "name": "No Yes Response",
+      "sponsor": false,
+      "values": ["N", "Y"]
+    },
+    "C66731": {
+      "name": "Sex",
+      "sponsor": false,
+      "values": ["F", "M"]
+    },
+    "C74457": {
+      "name": "Race",
+      "sponsor": false,
+      "values": ["ASIAN", "BLACK OR AFRICAN AMERICAN", "WHITE", "OTHER", "NOT REPORTED"],
+      "version": "CT 2025-09-26",
+      "retired": "CT 2026-03-27",
+      "note": "CT 2025-09-26 (retired in CT 2026-03-27). Cited by the SDTMIG v3.4 DM table; the codelist is being removed from the DM table in SDTMIG v4.0. Conformance reports it at information level."
+    },
+    "C66790": {
+      "name": "Ethnic Group",
+      "sponsor": false,
+      "values": ["HISPANIC OR LATINO", "NOT HISPANIC OR LATINO", "NOT REPORTED"],
+      "version": "CT 2025-09-26",
+      "retired": "CT 2026-03-27",
+      "note": "CT 2025-09-26 (retired in CT 2026-03-27). Cited by the SDTMIG v3.4 DM table; the codelist is being removed from the DM table in SDTMIG v4.0. Conformance reports it at information level."
+    },
+    "C66781": {
+      "name": "Age Unit",
+      "sponsor": false,
+      "values": ["YEARS"]
+    },
+    "C142179": {
+      "name": "Arm Null Reason",
+      "sponsor": false,
+      "values": ["SCREEN FAILURE", "ASSIGNED, NOT TREATED"]
+    },
+    "C74558": {
+      "name": "Category of Disposition Event",
+      "sponsor": false,
+      "values": ["DISPOSITION EVENT", "PROTOCOL MILESTONE"]
+    },
+    "C170443": {
+      "name": "Subcategory for Disposition Event",
+      "sponsor": false,
+      "values": ["STUDY PARTICIPATION", "STUDY TREATMENT"]
+    },
+    "C114118": {
+      "name": "Protocol Milestone",
+      "sponsor": false,
+      "values": ["INFORMED CONSENT OBTAINED", "RANDOMIZED"]
+    },
+    "C66727": {
+      "name": "Completion/Reason for Non-Completion",
+      "sponsor": false,
+      "values": [
+        "ADVERSE EVENT",
+        "DEATH",
+        "LOST TO FOLLOW-UP",
+        "PHYSICIAN DECISION",
+        "PROGRESSIVE DISEASE",
+        "SCREEN FAILURE",
+        "WITHDRAWAL BY SUBJECT"
+      ]
+    },
+    "C66797": {
+      "name": "Category of Inclusion/Exclusion",
+      "sponsor": false,
+      "values": ["INCLUSION", "EXCLUSION"]
+    },
+    "C99079": {
+      "name": "Epoch",
+      "sponsor": false,
+      "values": ["SCREENING", "TREATMENT", "FOLLOW-UP"]
+    },
+    "C124301": {
+      "name": "Medical History Event Date Type",
+      "sponsor": false,
+      "values": ["INITIAL DIAGNOSIS", "DIAGNOSIS"]
+    },
+    "C74456": {
+      "name": "Anatomical Location",
+      "sponsor": false,
+      "values": [
+        "CECUM",
+        "COLON, ASCENDING",
+        "COLON, HEPATIC FLEXURE",
+        "COLON, TRANSVERSE",
+        "COLON, SPLENIC FLEXURE",
+        "COLON, DESCENDING",
+        "COLON, SIGMOID",
+        "RECTOSIGMOID JUNCTION",
+        "RECTUM",
+        "LIVER",
+        "LUNG",
+        "PERITONEUM",
+        "LYMPH NODE",
+        "BONE",
+        "ADRENAL GLAND"
+      ]
+    },
+    "C118971": {
+      "name": "Category of Clinical Classification",
+      "sponsor": false,
+      "values": ["ECOG", "AJCC V8"]
+    },
+    "C101815": {
+      "name": "ECOG1 Test Code",
+      "sponsor": false,
+      "values": ["ECOG101"]
+    },
+    "C101816": {
+      "name": "ECOG1 Test Name",
+      "sponsor": false,
+      "values": ["ECOG1-Performance Status"]
+    },
+    "C179943": {
+      "name": "ECOG101 ORRES",
+      "sponsor": false,
+      "values": [
+        "Fully active, able to carry on all pre-disease performance without restriction",
+        "Restricted in physically strenuous activity but ambulatory and able to carry out work of a light or sedentary nature, e.g., light house work, office work",
+        "Ambulatory and capable of all selfcare but unable to carry out any work activities. Up and about more than 50% of waking hours",
+        "Capable of only limited selfcare, confined to bed or chair more than 50% of waking hours",
+        "Completely disabled. Cannot carry on any selfcare. Totally confined to bed or chair"
+      ]
+    },
+    "C179944": {
+      "name": "ECOG101 STRESC",
+      "sponsor": false,
+      "values": ["0", "1", "2", "3", "4"]
+    },
+    "C124298": {
+      "name": "Category of Oncology Response Assessment",
+      "sponsor": false,
+      "values": ["RECIST 1.1"]
+    },
+    "C96782": {
+      "name": "Oncology Response Assessment Test Code",
+      "sponsor": false,
+      "values": ["TRGRESP", "NTRGRESP", "NEWLIND", "OVRLRESP"]
+    },
+    "C96781": {
+      "name": "Oncology Response Assessment Test Name",
+      "sponsor": false,
+      "values": [
+        "Target Response",
+        "Non-target Response",
+        "New Lesion Indicator",
+        "Overall Response"
+      ]
+    },
+    "C96785": {
+      "name": "Oncology Response Assessment Result",
+      "sponsor": false,
+      "values": ["CR", "PR", "SD", "PD", "NE", "NON-CR/NON-PD"]
+    },
+    "C96784": {
+      "name": "Tumor or Lesion Identification Test Code",
+      "sponsor": false,
+      "values": ["TUMIDENT"]
+    },
+    "C96783": {
+      "name": "Tumor or Lesion Identification Test Name",
+      "sponsor": false,
+      "values": ["Tumor Identification"]
+    },
+    "C123650": {
+      "name": "Tumor or Lesion Identification Test Results",
+      "sponsor": false,
+      "values": ["TARGET", "NON-TARGET", "NEW"]
+    },
+    "C96779": {
+      "name": "Tumor or Lesion Properties Test Code",
+      "sponsor": false,
+      "values": ["LDIAM", "TUMSTATE"]
+    },
+    "C96778": {
+      "name": "Tumor or Lesion Properties Test Name",
+      "sponsor": false,
+      "values": ["Longest Diameter", "Tumor State"]
+    },
+    "C124309": {
+      "name": "Tumor or Lesion Properties Test Result",
+      "sponsor": false,
+      "values": ["PRESENT", "ABSENT", "UNEQUIVOCAL"]
+    },
+    "C85492": {
+      "name": "Method",
+      "sponsor": false,
+      "values": ["CT SCAN", "MRI", "TARGETED GENOME SEQUENCING"]
+    },
+    "C78735": {
+      "name": "Evaluator",
+      "sponsor": false,
+      "values": ["INVESTIGATOR"]
+    },
+    "C181178": {
+      "name": "Genomic Findings Test Code",
+      "sponsor": false,
+      "values": ["SNV", "MICRISTB"]
+    },
+    "C181179": {
+      "name": "Genomic Findings Test Name",
+      "sponsor": false,
+      "values": ["Single Nucleotide Variation", "Microsatellite Instability"]
+    },
+    "C181180": {
+      "name": "Genomic Findings Test Detail",
+      "sponsor": false,
+      "values": ["DETECTION", "MICROSATELLITE INSTABILITY OVERALL STATUS"]
+    },
+    "C111114": {
+      "name": "Genetic Sample Type",
+      "sponsor": false,
+      "values": ["DNA"]
+    },
+    "C71620": {
+      "name": "Unit",
+      "sponsor": false,
+      "values": ["mm", "mg/kg", "mg/m2", "%"]
+    },
+    "C66726": {
+      "name": "Pharmaceutical Dosage Form",
+      "sponsor": false,
+      "values": ["INJECTION, SOLUTION"]
+    },
+    "C66729": {
+      "name": "Route of Administration",
+      "sponsor": false,
+      "values": ["INTRAVENOUS"]
+    },
+    "C66767": {
+      "name": "Action Taken with Study Treatment",
+      "sponsor": false,
+      "values": [
+        "DOSE NOT CHANGED",
+        "DOSE REDUCED",
+        "DRUG INTERRUPTED",
+        "DRUG WITHDRAWN",
+        "NOT APPLICABLE"
+      ]
+    },
+    "C66768": {
+      "name": "Outcome of Event",
+      "sponsor": false,
+      "values": [
+        "RECOVERED/RESOLVED",
+        "RECOVERING/RESOLVING",
+        "NOT RECOVERED/NOT RESOLVED",
+        "RECOVERED/RESOLVED WITH SEQUELAE",
+        "FATAL"
+      ]
+    },
+    "C66728": {
+      "name": "Relation to Reference Period",
+      "sponsor": false,
+      "values": ["ONGOING"]
+    },
+    "C124305": {
+      "name": "Subject Status Test Code",
+      "sponsor": false,
+      "values": ["SURVSTAT"]
+    },
+    "C124306": {
+      "name": "Subject Status Test Name",
+      "sponsor": false,
+      "values": ["Survival Status"],
+      "note": "Test name half of C124305; checked against NCI EVS CT 2026-09-25."
+    },
+    "C124304": {
+      "name": "Subject Status Response",
+      "sponsor": false,
+      "values": ["ALIVE", "DEAD", "UNKNOWN"]
+    },
+    "C116108": {
+      "name": "Death Details Test Code",
+      "sponsor": false,
+      "values": ["PRCDTH"]
+    },
+    "C116107": {
+      "name": "Death Details Test Name",
+      "sponsor": false,
+      "values": ["Primary Cause of Death"],
+      "note": "Test name half of C116108; checked against NCI EVS CT 2026-09-25."
+    },
+    "C66789": {
+      "name": "Not Done",
+      "sponsor": false,
+      "values": ["NOT DONE"]
+    },
+    "C66734": {
+      "name": "SDTM Domain Abbreviation",
+      "sponsor": false,
+      "values": ["DM", "RS", "TR", "TU"],
+      "note": "Used by SUPPDM.RDOMAIN and RELREC.RDOMAIN; checked against NCI EVS CT 2026-09-25."
+    },
+    "C78737": {
+      "name": "Relationship Type",
+      "sponsor": false,
+      "values": ["ONE", "MANY"],
+      "note": "Used by RELREC.RELTYPE; checked against NCI EVS CT 2026-09-25."
+    },
+    "S-ARMCD": {
+      "name": "Sponsor-defined arm codes (study-design §1)",
+      "sponsor": true,
+      "values": ["KVR", "SOC"]
+    },
+    "S-AEREL": {
+      "name": "Sponsor-defined causality values (data-spec F13)",
+      "sponsor": true,
+      "values": ["RELATED", "NOT RELATED"]
+    },
+    "S-AETOXGR": {
+      "name": "CTCAE v5.0 grade scale (data-spec F13)",
+      "sponsor": true,
+      "values": ["1", "2", "3", "4", "5"]
+    },
+    "S-GFRES": {
+      "name": "Sponsor-defined genomic results (data-spec F07)",
+      "sponsor": true,
+      "values": ["DETECTED", "NOT DETECTED", "MSI-High", "MSI-Stable"]
+    },
+    "S-AJCC8TC": {
+      "name": "Sponsor extension: AJCC 8th edition stage test code (data-spec F05)",
+      "sponsor": true,
+      "values": ["AJCC8STG"]
+    },
+    "S-AJCC8TN": {
+      "name": "Sponsor extension: AJCC 8th edition stage test name (data-spec F05)",
+      "sponsor": true,
+      "values": ["AJCC V8 Anatomic Stage Group"]
+    },
+    "S-AJCC8RES": {
+      "name": "Sponsor extension: AJCC 8th edition stage groups (data-spec F05)",
+      "sponsor": true,
+      "values": [
+        "STAGE I",
+        "STAGE IIA",
+        "STAGE IIB",
+        "STAGE IIC",
+        "STAGE IIIA",
+        "STAGE IIIB",
+        "STAGE IIIC",
+        "STAGE IVA",
+        "STAGE IVB",
+        "STAGE IVC"
+      ]
+    }
+  },
+  "unmapped": [
+    {
+      "form": "F01",
+      "field": "BRTHMO",
+      "why": "Read together with BRTHYY for BRTHDTC and AGE (rule params.monthField)."
+    },
+    {
+      "form": "F03",
+      "field": "IEYN",
+      "why": "Record filter: only IEYN = Y rows become IE records."
+    },
+    {
+      "form": "F12",
+      "field": "EXDOSADJ",
+      "why": "CDASH-only question (Y / N); SDTM has no such variable. EXADJ carries the reason when the dose was adjusted."
+    },
+    {
+      "form": "F13",
+      "field": "AEYN",
+      "why": "Record filter: only AEYN = Y rows become AE records."
+    },
+    {
+      "form": "F14",
+      "field": "CMYN",
+      "why": "Record filter: only CMYN = Y rows become CM records."
+    }
+  ],
+  "domains": [
+    {
+      "domain": "DM",
+      "label": "Demographics",
+      "class": "Special-Purpose",
+      "structure": "One record per subject (all screened)",
+      "records": {
+        "kind": "subject",
+        "form": "F01"
+      },
+      "keys": ["USUBJID"]
+    },
+    {
+      "domain": "SV",
+      "label": "Subject Visits",
+      "class": "Special-Purpose",
+      "structure": "One record per planned visit: each visit that took place, and each skipped tumour assessment",
+      "records": {
+        "kind": "visits",
+        "skip": [
+          {
+            "form": "F18",
+            "where": {
+              "SSORRES": "UNKNOWN"
+            },
+            "why": "A survival contact that was attempted but not reached is not a visit (M-SV)."
+          }
+        ],
+        "missed": {
+          "form": "F10",
+          "prefix": "WEEK ",
+          "suffix": " TUMOR ASSESSMENT",
+          "schedule": [
+            {
+              "from": 8,
+              "to": 48,
+              "step": 8
+            },
+            {
+              "from": 60,
+              "step": 12
+            }
+          ],
+          "why": "A planned scan missing between two scans that took place was skipped: one SV record with SVOCCUR = N and no date. A miss after the last scan cannot be told apart from the end of follow-up, so it is not reported."
+        }
+      },
+      "keys": ["USUBJID", "VISITNUM"],
+      "order": ["VISITNUM", "SVSTDTC"]
+    },
+    {
+      "domain": "CM",
+      "label": "Concomitant/Prior Medications",
+      "class": "Interventions",
+      "structure": "One record per therapy",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F14",
+            "where": {
+              "CMYN": "Y"
+            },
+            "why": "CMYN = N (no prior therapy) is a placeholder row with no therapy: no record."
+          },
+          {
+            "form": "F15"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "CMSEQ"]
+    },
+    {
+      "domain": "EX",
+      "label": "Exposure",
+      "class": "Interventions",
+      "structure": "One record per agent per cycle",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F12"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "EXSEQ"]
+    },
+    {
+      "domain": "AE",
+      "label": "Adverse Events",
+      "class": "Events",
+      "structure": "One record per event",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F13",
+            "where": {
+              "AEYN": "Y"
+            },
+            "why": "AEYN = N (no adverse events) is a placeholder row: no record."
+          }
+        ]
+      },
+      "keys": ["USUBJID", "AESEQ"]
+    },
+    {
+      "domain": "DS",
+      "label": "Disposition",
+      "class": "Events",
+      "structure": "One record per milestone or disposition event",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F02"
+          },
+          {
+            "form": "F08"
+          },
+          {
+            "form": "F16"
+          },
+          {
+            "form": "F17"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "DSSEQ"]
+    },
+    {
+      "domain": "MH",
+      "label": "Medical History",
+      "class": "Events",
+      "structure": "Two records per randomized subject",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F04"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "MHSEQ"]
+    },
+    {
+      "domain": "DD",
+      "label": "Death Details",
+      "class": "Findings",
+      "structure": "One record per death",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F19"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "DDSEQ"]
+    },
+    {
+      "domain": "GF",
+      "label": "Genomics Findings",
+      "class": "Findings",
+      "structure": "One record per gene per test",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F07"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "GFSEQ"]
+    },
+    {
+      "domain": "IE",
+      "label": "Inclusion/Exclusion Criteria Not Met",
+      "class": "Findings",
+      "structure": "One record per criterion not met",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F03",
+            "where": {
+              "IEYN": "Y"
+            },
+            "why": "IEYN = N (all criteria met) is a placeholder row: no record."
+          }
+        ]
+      },
+      "keys": ["USUBJID", "IESEQ"]
+    },
+    {
+      "domain": "RS",
+      "label": "Disease Response and Clin Classification",
+      "class": "Findings",
+      "structure": "One record per assessment per time point",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F05"
+          },
+          {
+            "form": "F06"
+          },
+          {
+            "form": "F11"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "RSSEQ"]
+    },
+    {
+      "domain": "SS",
+      "label": "Subject Status",
+      "class": "Findings",
+      "structure": "One record per survival contact",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F18"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "SSSEQ"]
+    },
+    {
+      "domain": "TR",
+      "label": "Tumor/Lesion Results",
+      "class": "Findings",
+      "structure": "One record per lesion per scan",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F10"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "TRSEQ"]
+    },
+    {
+      "domain": "TU",
+      "label": "Tumor/Lesion Identification",
+      "class": "Findings",
+      "structure": "One record per lesion",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F09"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "TUSEQ"]
+    },
+    {
+      "domain": "RELREC",
+      "label": "Related Records",
+      "class": "Relationship",
+      "structure": "One record per dataset per relationship (dataset-to-dataset)",
+      "records": {
+        "kind": "static",
+        "rows": [
+          {
+            "RDOMAIN": "TU",
+            "IDVAR": "TULNKID",
+            "RELTYPE": "ONE",
+            "RELID": "TU-TR"
+          },
+          {
+            "RDOMAIN": "TR",
+            "IDVAR": "TRLNKID",
+            "RELTYPE": "MANY",
+            "RELID": "TU-TR"
+          },
+          {
+            "RDOMAIN": "TR",
+            "IDVAR": "TRLNKGRP",
+            "RELTYPE": "MANY",
+            "RELID": "TR-RS"
+          },
+          {
+            "RDOMAIN": "RS",
+            "IDVAR": "RSLNKGRP",
+            "RELTYPE": "MANY",
+            "RELID": "TR-RS"
+          }
+        ]
+      },
+      "keys": ["RELID", "RDOMAIN"]
+    },
+    {
+      "domain": "SUPPDM",
+      "label": "Supplemental Qualifiers for DM",
+      "class": "Relationship",
+      "structure": "One record per randomized subject per qualifier",
+      "records": {
+        "kind": "pivot",
+        "form": "F08",
+        "qualifiers": [
+          {
+            "QNAM": "STRATRAS",
+            "QLABEL": "Stratum: RAS Status at Randomization",
+            "field": "STRATRAS"
+          },
+          {
+            "QNAM": "STRATSID",
+            "QLABEL": "Stratum: Primary Tumor Side at Rand",
+            "field": "STRATSID"
+          },
+          {
+            "QNAM": "STRATECO",
+            "QLABEL": "Stratum: ECOG at Randomization",
+            "field": "STRATECO"
+          },
+          {
+            "QNAM": "CHEMOBB",
+            "QLABEL": "Planned Chemotherapy Doublet",
+            "field": "CHEMOBB"
+          },
+          {
+            "QNAM": "BIOLOGIC",
+            "QLABEL": "Planned Biologic",
+            "field": "BIOLOGIC"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "QNAM"]
+    }
+  ],
+  "rules": [
+    {
+      "domain": "DM",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "DM",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "DM"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"DM\"."
+    },
+    {
+      "domain": "DM",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "DM",
+      "variable": "SUBJID",
+      "label": "Subject Identifier for the Study",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "form": "F01",
+        "field": "SUBJID"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Subject number within the site, as on the CRF."
+    },
+    {
+      "domain": "DM",
+      "variable": "RFSTDTC",
+      "label": "Subject Reference Start Date/Time",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:referenceStart",
+      "ct": null,
+      "rule": "M-RFSTDTC",
+      "description": "First dose date (= RFXSTDTC). Null for a subject never dosed, randomized or not (SDTMIG DM assumption 9), so their study days are null too."
+    },
+    {
+      "domain": "DM",
+      "variable": "RFENDTC",
+      "label": "Subject Reference End Date/Time",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:referenceEnd",
+      "source": {
+        "form": "F17",
+        "field": "DSSTDAT"
+      },
+      "ct": null,
+      "rule": "M-RF",
+      "description": "End-of-study disposition date; if the subject is still in the study, the last contact date on or before the cut-off (a contact attempt with survival status UNKNOWN is not a contact). Null for screen failures (SDTMIG DM)."
+    },
+    {
+      "domain": "DM",
+      "variable": "RFXSTDTC",
+      "label": "Date/Time of First Study Treatment",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:firstExposure",
+      "source": {
+        "form": "F12",
+        "field": "EXSTDAT"
+      },
+      "ct": null,
+      "rule": "M-RF",
+      "description": "Earliest study-treatment date in EX. Null if never dosed."
+    },
+    {
+      "domain": "DM",
+      "variable": "RFXENDTC",
+      "label": "Date/Time of Last Study Treatment",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:lastExposure",
+      "source": {
+        "form": "F12",
+        "field": "EXENDAT"
+      },
+      "ct": null,
+      "rule": "M-RF",
+      "description": "Latest study-treatment date in EX. Null if never dosed."
+    },
+    {
+      "domain": "DM",
+      "variable": "RFICDTC",
+      "label": "Date/Time of Informed Consent",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "form": "F02",
+        "field": "DSSTDAT"
+      },
+      "ct": null,
+      "rule": "M-RF",
+      "description": "Informed consent date (F02): the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "DM",
+      "variable": "RFPENDTC",
+      "label": "Date/Time of End of Participation",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:lastSubjectDate",
+      "ct": null,
+      "rule": "M-RF",
+      "description": "Latest complete date recorded for the subject on any form (end of participation)."
+    },
+    {
+      "domain": "DM",
+      "variable": "DTHDTC",
+      "label": "Date/Time of Death",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "form": "F19",
+        "field": "DTHDAT"
+      },
+      "ct": null,
+      "rule": "M-RF",
+      "description": "Date of death (F19): the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "DM",
+      "variable": "DTHFL",
+      "label": "Subject Death Flag",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:deathFlag",
+      "source": {
+        "form": "F19",
+        "field": "DTHDAT"
+      },
+      "ct": ["C66742"],
+      "rule": "M-RF",
+      "description": "\"Y\" when a death form (F19) exists, otherwise null."
+    },
+    {
+      "domain": "DM",
+      "variable": "SITEID",
+      "label": "Study Site Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "form": "F01",
+        "field": "SITEID"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Site number, as on the CRF."
+    },
+    {
+      "domain": "DM",
+      "variable": "BRTHDTC",
+      "label": "Date/Time of Birth",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:birthYearMonth",
+      "source": {
+        "form": "F01",
+        "field": "BRTHYY"
+      },
+      "params": {
+        "monthField": "BRTHMO"
+      },
+      "ct": null,
+      "rule": "M-AGE",
+      "description": "Birth year and month as YYYY-MM (the day is not collected)."
+    },
+    {
+      "domain": "DM",
+      "variable": "AGE",
+      "label": "Age",
+      "type": "Num",
+      "core": "Exp",
+      "op": "derive:ageAtConsent",
+      "source": {
+        "form": "F01",
+        "field": "BRTHYY"
+      },
+      "params": {
+        "monthField": "BRTHMO"
+      },
+      "ct": null,
+      "rule": "M-AGE",
+      "description": "Age in whole years at informed consent, counting the birth day as the 1st of the month (for this calculation only)."
+    },
+    {
+      "domain": "DM",
+      "variable": "AGEU",
+      "label": "Age Units",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": "YEARS"
+      },
+      "ct": ["C66781"],
+      "rule": "M-AGE",
+      "description": "Unit of AGE: YEARS."
+    },
+    {
+      "domain": "DM",
+      "variable": "SEX",
+      "label": "Sex",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "form": "F01",
+        "field": "SEX"
+      },
+      "ct": ["C66731"],
+      "rule": null,
+      "description": "Sex as collected."
+    },
+    {
+      "domain": "DM",
+      "variable": "RACE",
+      "label": "Race",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "form": "F01",
+        "field": "RACE"
+      },
+      "ct": ["C74457"],
+      "rule": null,
+      "description": "Race as collected."
+    },
+    {
+      "domain": "DM",
+      "variable": "ETHNIC",
+      "label": "Ethnicity",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "form": "F01",
+        "field": "ETHNIC"
+      },
+      "ct": ["C66790"],
+      "rule": null,
+      "description": "Ethnicity as collected."
+    },
+    {
+      "domain": "DM",
+      "variable": "ARMCD",
+      "label": "Planned Arm Code",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "form": "F08",
+        "field": "ARMCD"
+      },
+      "ct": ["S-ARMCD"],
+      "rule": "M-ARM",
+      "description": "Arm assigned by the randomization system (IRT). Null for screen failures."
+    },
+    {
+      "domain": "DM",
+      "variable": "ARM",
+      "label": "Description of Planned Arm",
+      "type": "Char",
+      "core": "Exp",
+      "op": "ct_map",
+      "source": {
+        "form": "F08",
+        "field": "ARMCD"
+      },
+      "params": {
+        "lookup": "arm"
+      },
+      "ct": null,
+      "rule": "M-ARM",
+      "description": "Description of the assigned arm."
+    },
+    {
+      "domain": "DM",
+      "variable": "ACTARMCD",
+      "label": "Actual Arm Code",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:actualArm",
+      "source": {
+        "form": "F12",
+        "field": "EXTRT"
+      },
+      "params": {
+        "KVR": ["KVR-3318"],
+        "chemotherapy": ["FOLFOX", "FOLFIRI"],
+        "biologic": ["BEVACIZUMAB", "CETUXIMAB", "PANITUMUMAB"]
+      },
+      "ct": ["S-ARMCD"],
+      "rule": "M-ARM",
+      "description": "Arm actually received: KVR if any KVR-3318 dose, SOC if chemotherapy and biologic doses but no KVR-3318, null if never dosed."
+    },
+    {
+      "domain": "DM",
+      "variable": "ACTARM",
+      "label": "Description of Actual Arm",
+      "type": "Char",
+      "core": "Exp",
+      "op": "ct_map",
+      "source": {
+        "variable": "ACTARMCD"
+      },
+      "params": {
+        "lookup": "arm"
+      },
+      "ct": null,
+      "rule": "M-ARM",
+      "description": "Description of the actual arm."
+    },
+    {
+      "domain": "DM",
+      "variable": "ARMNRS",
+      "label": "Reason Arm and/or Actual Arm is Null",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:armNullReason",
+      "ct": ["C142179"],
+      "rule": "M-ARM",
+      "description": "Why ARM / ACTARM is null: SCREEN FAILURE (not randomized) or ASSIGNED, NOT TREATED (randomized, never dosed)."
+    },
+    {
+      "domain": "DM",
+      "variable": "ACTARMUD",
+      "label": "Description of Unplanned Actual Arm",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Expected by SDTMIG but not collected: kept as a null column (SDTMIG §4.1.5)."
+    },
+    {
+      "domain": "DM",
+      "variable": "COUNTRY",
+      "label": "Country",
+      "type": "Char",
+      "core": "Req",
+      "op": "derive:siteCountry",
+      "source": {
+        "form": "F01",
+        "field": "SITEID"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Country of the site, from the site table (not a CRF field)."
+    },
+    {
+      "domain": "DM",
+      "variable": "DMDTC",
+      "label": "Date/Time of Collection",
+      "type": "Char",
+      "core": "Perm",
+      "op": "dtc",
+      "source": {
+        "form": "F01",
+        "field": "DMDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Demographics collection date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "DM",
+      "variable": "DMDY",
+      "label": "Study Day of Collection",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "DMDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of DMDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "SV",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "SV",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "SV"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"SV\"."
+    },
+    {
+      "domain": "SV",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "SV",
+      "variable": "VISITNUM",
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "visitnum",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": "M-SV",
+      "description": "Visit number from the visit name (visit numbering table)."
+    },
+    {
+      "domain": "SV",
+      "variable": "VISIT",
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Visit name as collected."
+    },
+    {
+      "domain": "SV",
+      "variable": "SVPRESP",
+      "label": "Pre-specified",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": "Y"
+      },
+      "ct": ["C66742"],
+      "rule": "M-SV",
+      "description": "Y: every visit of this study is a planned visit of the schedule of assessments."
+    },
+    {
+      "domain": "SV",
+      "variable": "SVOCCUR",
+      "label": "Occurrence",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "OCCUR"
+      },
+      "ct": ["C66742"],
+      "rule": "M-SV",
+      "description": "Y when the visit took place; N for a planned tumour assessment that was skipped between two that took place."
+    },
+    {
+      "domain": "SV",
+      "variable": "SVSTDTC",
+      "label": "Start Date/Time of Observation",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "VISDAT"
+      },
+      "ct": null,
+      "rule": "M-SV",
+      "description": "Visit date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "SV",
+      "variable": "SVENDTC",
+      "label": "End Date/Time of Observation",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "VISDAT"
+      },
+      "ct": null,
+      "rule": "M-SV",
+      "description": "Visit date (a visit is one day): the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "SV",
+      "variable": "SVSTDY",
+      "label": "Study Day of Start of Observation",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "SVSTDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of SVSTDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "SV",
+      "variable": "SVENDY",
+      "label": "Study Day of End of Observation",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "SVENDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of SVENDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "CM",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "CM",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "CM"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"CM\"."
+    },
+    {
+      "domain": "CM",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "CM",
+      "variable": "CMSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["CMSTDTC", "CMTRT"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by CMSTDTC, CMTRT. Ties keep CRF order."
+    },
+    {
+      "domain": "CM",
+      "variable": "CMTRT",
+      "label": "Reported Name of Drug, Med, or Therapy",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "CMTRT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Regimen as collected (generic names; no drug dictionary is used)."
+    },
+    {
+      "domain": "CM",
+      "variable": "CMCAT",
+      "label": "Category for Medication",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "CMCAT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "PRIOR or SUBSEQUENT ANTICANCER THERAPY."
+    },
+    {
+      "domain": "CM",
+      "variable": "CMSCAT",
+      "label": "Subcategory for Medication",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "form": ["F15"],
+        "field": "CMSCAT"
+      },
+      "ct": null,
+      "rule": "M-CM",
+      "description": "Line of subsequent therapy (LINE 2, LINE 3). Null for prior therapy."
+    },
+    {
+      "domain": "CM",
+      "variable": "EPOCH",
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm",
+      "op": "epoch",
+      "source": {
+        "variable": "CMSTDTC"
+      },
+      "ct": ["C99079"],
+      "rule": "M-EPOCH",
+      "description": "Trial epoch of CMSTDTC: SCREENING from consent to before the first dose, TREATMENT from first to last dose, FOLLOW-UP after the last dose. Never dosed: SCREENING before randomization, FOLLOW-UP after it. Screen failures: SCREENING from consent on. Null before consent, for a partial date, and on the randomization day of a subject never dosed."
+    },
+    {
+      "domain": "CM",
+      "variable": "CMSTDTC",
+      "label": "Start Date/Time of Medication",
+      "type": "Char",
+      "core": "Perm",
+      "op": "dtc",
+      "source": {
+        "field": "CMSTDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Start date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "CM",
+      "variable": "CMENDTC",
+      "label": "End Date/Time of Medication",
+      "type": "Char",
+      "core": "Perm",
+      "op": "dtc",
+      "source": {
+        "field": "CMENDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "End date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "CM",
+      "variable": "CMENRTPT",
+      "label": "End Relative to Reference Time Point",
+      "type": "Char",
+      "core": "Perm",
+      "op": "ct_map",
+      "source": {
+        "form": ["F15"],
+        "field": "CMONGO"
+      },
+      "params": {
+        "lookup": "ongoing"
+      },
+      "ct": ["C66728"],
+      "rule": "M-CM",
+      "description": "ONGOING when the therapy was ongoing at the cut-off (CMONGO = Y), otherwise null."
+    },
+    {
+      "domain": "CM",
+      "variable": "CMENTPT",
+      "label": "End Reference Time Point",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:cutoffIfOngoing",
+      "source": {
+        "form": ["F15"],
+        "field": "CMONGO"
+      },
+      "ct": null,
+      "rule": "M-CM",
+      "description": "Reference time point for CMENRTPT: the data cut-off date when ongoing."
+    },
+    {
+      "domain": "EX",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "EX",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "EX"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"EX\"."
+    },
+    {
+      "domain": "EX",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["EXSTDTC", "EXTRT"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by EXSTDTC, EXTRT. Agents given on the same day sort by name."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXTRT",
+      "label": "Name of Treatment",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "EXTRT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Study treatment: KVR-3318, the chemotherapy doublet, or the biologic."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXDOSE",
+      "label": "Dose",
+      "type": "Num",
+      "core": "Exp",
+      "op": "num",
+      "source": {
+        "field": "EXDSTXT"
+      },
+      "ct": null,
+      "rule": "M-EX",
+      "description": "Dose as a number when the collected dose text is numeric; null for the doublet (\"1 CYCLE\")."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXDOSTXT",
+      "label": "Dose Description",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:textIfNotNumeric",
+      "source": {
+        "field": "EXDSTXT"
+      },
+      "ct": null,
+      "rule": "M-EX",
+      "description": "Dose text when it is not a number (\"1 CYCLE\" for the doublet), otherwise null."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXDOSU",
+      "label": "Dose Units",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "EXDOSU"
+      },
+      "ct": ["C71620"],
+      "rule": null,
+      "description": "Dose unit (mg/kg or mg/m2); null for the doublet."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXDOSFRM",
+      "label": "Dose Form",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "EXDOSFRM"
+      },
+      "ct": ["C66726"],
+      "rule": null,
+      "description": "Dose form as collected."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXROUTE",
+      "label": "Route of Administration",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "EXROUTE"
+      },
+      "ct": ["C66729"],
+      "rule": null,
+      "description": "Route of administration."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXADJ",
+      "label": "Reason for Dose Adjustment",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "EXADJ"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Reason the dose was adjusted (only when it was)."
+    },
+    {
+      "domain": "EX",
+      "variable": "EPOCH",
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm",
+      "op": "epoch",
+      "source": {
+        "variable": "EXSTDTC"
+      },
+      "ct": ["C99079"],
+      "rule": "M-EPOCH",
+      "description": "Trial epoch of EXSTDTC: SCREENING from consent to before the first dose, TREATMENT from first to last dose, FOLLOW-UP after the last dose. Never dosed: SCREENING before randomization, FOLLOW-UP after it. Screen failures: SCREENING from consent on. Null before consent, for a partial date, and on the randomization day of a subject never dosed."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXSTDTC",
+      "label": "Start Date/Time of Treatment",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "EXSTDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Administration date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXENDTC",
+      "label": "End Date/Time of Treatment",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "EXENDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Administration end date (same day: single-day infusion): the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXSTDY",
+      "label": "Study Day of Start of Treatment",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "EXSTDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of EXSTDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "EX",
+      "variable": "EXENDY",
+      "label": "Study Day of End of Treatment",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "EXENDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of EXENDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "AE",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "AE",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "AE"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"AE\"."
+    },
+    {
+      "domain": "AE",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "AE",
+      "variable": "AESEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["AESTDTC", "AETERM"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by AESTDTC, AETERM. Events starting the same day sort by term."
+    },
+    {
+      "domain": "AE",
+      "variable": "AETERM",
+      "label": "Reported Term for the Adverse Event",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "AETERM"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Adverse event term as reported (a term of the demo dictionary)."
+    },
+    {
+      "domain": "AE",
+      "variable": "AELLT",
+      "label": "Lowest Level Term",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "MedDRA lowest level term: MedDRA is not used (licence). Null column."
+    },
+    {
+      "domain": "AE",
+      "variable": "AELLTCD",
+      "label": "Lowest Level Term Code",
+      "type": "Num",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "MedDRA code: not used (licence). Null column."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEDECOD",
+      "label": "Dictionary-Derived Term",
+      "type": "Char",
+      "core": "Req",
+      "op": "ct_map",
+      "source": {
+        "field": "AETERM"
+      },
+      "params": {
+        "lookup": "aeDictionary",
+        "column": "decod"
+      },
+      "ct": null,
+      "rule": "M-AE",
+      "description": "Dictionary-derived term from the CancerLens demo AE dictionary (not MedDRA): exact lookup of AETERM."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEPTCD",
+      "label": "Preferred Term Code",
+      "type": "Num",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "MedDRA code: not used (licence). Null column."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEHLT",
+      "label": "High Level Term",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "MedDRA high level term: not used (licence). Null column."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEHLTCD",
+      "label": "High Level Term Code",
+      "type": "Num",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "MedDRA code: not used (licence). Null column."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEHLGT",
+      "label": "High Level Group Term",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "MedDRA high level group term: not used (licence). Null column."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEHLGTCD",
+      "label": "High Level Group Term Code",
+      "type": "Num",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "MedDRA code: not used (licence). Null column."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEBODSYS",
+      "label": "Body System or Organ Class",
+      "type": "Char",
+      "core": "Exp",
+      "op": "ct_map",
+      "source": {
+        "field": "AETERM"
+      },
+      "params": {
+        "lookup": "aeDictionary",
+        "column": "bodsys"
+      },
+      "ct": null,
+      "rule": "M-AE",
+      "description": "Organ-system group of the demo AE dictionary (not a MedDRA SOC)."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEBDSYCD",
+      "label": "Body System or Organ Class Code",
+      "type": "Num",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "MedDRA code: not used (licence). Null column."
+    },
+    {
+      "domain": "AE",
+      "variable": "AESOC",
+      "label": "Primary System Organ Class",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "MedDRA SOC: not used (licence). Null column."
+    },
+    {
+      "domain": "AE",
+      "variable": "AESOCCD",
+      "label": "Primary System Organ Class Code",
+      "type": "Num",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "MedDRA code: not used (licence). Null column."
+    },
+    {
+      "domain": "AE",
+      "variable": "AESER",
+      "label": "Serious Event",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "AESER"
+      },
+      "ct": ["C66742"],
+      "rule": null,
+      "description": "Serious event (Y / N)."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEACN",
+      "label": "Action Taken with Study Treatment",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "AEACN"
+      },
+      "ct": ["C66767"],
+      "rule": null,
+      "description": "Action taken with study treatment."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEREL",
+      "label": "Causality",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "AEREL"
+      },
+      "ct": ["S-AEREL"],
+      "rule": null,
+      "description": "Related to study treatment (sponsor values RELATED / NOT RELATED)."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEOUT",
+      "label": "Outcome of Adverse Event",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "AEOUT"
+      },
+      "ct": ["C66768"],
+      "rule": null,
+      "description": "Outcome of the event."
+    },
+    {
+      "domain": "AE",
+      "variable": "AESDTH",
+      "label": "Results in Death",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "AESDTH"
+      },
+      "ct": ["C66742"],
+      "rule": null,
+      "description": "Results in death (Y / N)."
+    },
+    {
+      "domain": "AE",
+      "variable": "AETOXGR",
+      "label": "Standard Toxicity Grade",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "AETOXGR"
+      },
+      "ct": ["S-AETOXGR"],
+      "rule": null,
+      "description": "Toxicity grade 1-5 on the CTCAE v5.0 scale."
+    },
+    {
+      "domain": "AE",
+      "variable": "EPOCH",
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm",
+      "op": "epoch",
+      "source": {
+        "variable": "AESTDTC"
+      },
+      "ct": ["C99079"],
+      "rule": "M-EPOCH",
+      "description": "Trial epoch of AESTDTC: SCREENING from consent to before the first dose, TREATMENT from first to last dose, FOLLOW-UP after the last dose. Never dosed: SCREENING before randomization, FOLLOW-UP after it. Screen failures: SCREENING from consent on. Null before consent, for a partial date, and on the randomization day of a subject never dosed."
+    },
+    {
+      "domain": "AE",
+      "variable": "AESTDTC",
+      "label": "Start Date/Time of Adverse Event",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "AESTDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Start date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEENDTC",
+      "label": "End Date/Time of Adverse Event",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "AEENDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "End date; null while ongoing: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "AE",
+      "variable": "AESTDY",
+      "label": "Study Day of Start of Adverse Event",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "AESTDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of AESTDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEENDY",
+      "label": "Study Day of End of Adverse Event",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "AEENDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of AEENDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEENRTPT",
+      "label": "End Relative to Reference Time Point",
+      "type": "Char",
+      "core": "Perm",
+      "op": "ct_map",
+      "source": {
+        "field": "AEONGO"
+      },
+      "params": {
+        "lookup": "ongoing"
+      },
+      "ct": ["C66728"],
+      "rule": "M-AE",
+      "description": "ONGOING when the event had not ended at the cut-off (AEONGO = Y), otherwise null."
+    },
+    {
+      "domain": "AE",
+      "variable": "AEENTPT",
+      "label": "End Reference Time Point",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:cutoffIfOngoing",
+      "source": {
+        "field": "AEONGO"
+      },
+      "ct": null,
+      "rule": "M-AE",
+      "description": "Reference time point for AEENRTPT: the data cut-off date when ongoing."
+    },
+    {
+      "domain": "DS",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "DS",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "DS"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"DS\"."
+    },
+    {
+      "domain": "DS",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "DS",
+      "variable": "DSSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["DSSTDTC", "DSCAT"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by DSSTDTC, DSCAT. When treatment and study end on the same day, CRF order keeps end of treatment (F16) before end of study (F17)."
+    },
+    {
+      "domain": "DS",
+      "variable": "DSTERM",
+      "label": "Reported Term for the Disposition Event",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "DSTERM"
+      },
+      "byForm": {
+        "F02": {
+          "source": {
+            "field": "DSDECOD"
+          }
+        },
+        "F08": {
+          "source": {
+            "field": "DSDECOD"
+          }
+        }
+      },
+      "ct": null,
+      "rule": "M-DSTERM",
+      "description": "Verbatim disposition term. For consent (F02) and randomization (F08) the CRF collects only a date, so the standard term is used."
+    },
+    {
+      "domain": "DS",
+      "variable": "DSDECOD",
+      "label": "Standardized Disposition Term",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "DSDECOD"
+      },
+      "ct": ["C66727", "C114118"],
+      "rule": null,
+      "description": "Standardized disposition term."
+    },
+    {
+      "domain": "DS",
+      "variable": "DSCAT",
+      "label": "Category for Disposition Event",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "DSCAT"
+      },
+      "byForm": {
+        "F08": {
+          "op": "const",
+          "params": {
+            "value": "PROTOCOL MILESTONE"
+          }
+        }
+      },
+      "ct": ["C74558"],
+      "rule": null,
+      "description": "PROTOCOL MILESTONE (consent, randomization) or DISPOSITION EVENT (end of treatment / study)."
+    },
+    {
+      "domain": "DS",
+      "variable": "DSSCAT",
+      "label": "Subcategory for Disposition Event",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "form": ["F16", "F17"],
+        "field": "DSSCAT"
+      },
+      "ct": ["C170443"],
+      "rule": null,
+      "description": "STUDY TREATMENT (end of treatment) or STUDY PARTICIPATION (end of study); null for milestones."
+    },
+    {
+      "domain": "DS",
+      "variable": "EPOCH",
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm",
+      "op": "epoch",
+      "source": {
+        "variable": "DSSTDTC"
+      },
+      "byForm": {
+        "F08": {
+          "op": "const",
+          "params": {
+            "value": "SCREENING"
+          }
+        },
+        "F16": {
+          "op": "const",
+          "params": {
+            "value": "TREATMENT"
+          }
+        }
+      },
+      "ct": ["C99079"],
+      "rule": "M-EPOCH",
+      "description": "Trial epoch of DSSTDTC: SCREENING from consent to before the first dose, TREATMENT from first to last dose, FOLLOW-UP after the last dose. Never dosed: SCREENING before randomization, FOLLOW-UP after it. Screen failures: SCREENING from consent on. Null before consent, for a partial date, and on the randomization day of a subject never dosed. By CRF structure (SDTMIG DS example 1): randomization is always SCREENING and end of treatment is TREATMENT."
+    },
+    {
+      "domain": "DS",
+      "variable": "DSSTDTC",
+      "label": "Start Date/Time of Disposition Event",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "DSSTDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Date of the milestone or disposition event: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "DS",
+      "variable": "DSSTDY",
+      "label": "Study Day of Start of Disposition Event",
+      "type": "Num",
+      "core": "Exp",
+      "op": "dy",
+      "source": {
+        "variable": "DSSTDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of DSSTDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "MH",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "MH",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "MH"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"MH\"."
+    },
+    {
+      "domain": "MH",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "MH",
+      "variable": "MHSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["MHSTDTC", "MHTERM"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by MHSTDTC, MHTERM. "
+    },
+    {
+      "domain": "MH",
+      "variable": "MHTERM",
+      "label": "Reported Term for the Medical History",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "MHTERM"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Diagnosis as reported."
+    },
+    {
+      "domain": "MH",
+      "variable": "MHEVDTYP",
+      "label": "Medical History Event Date Type",
+      "type": "Char",
+      "core": "Perm",
+      "op": "ct_map",
+      "source": {
+        "field": "MHTERM"
+      },
+      "params": {
+        "lookup": "mhEventDateType"
+      },
+      "ct": ["C124301"],
+      "rule": "M-MH",
+      "description": "INITIAL DIAGNOSIS for the primary cancer, DIAGNOSIS for the metastatic disease."
+    },
+    {
+      "domain": "MH",
+      "variable": "MHCAT",
+      "label": "Category for Medical History",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "MHCAT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "PRIMARY DIAGNOSIS."
+    },
+    {
+      "domain": "MH",
+      "variable": "MHLOC",
+      "label": "Location of Event",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "MHLOC"
+      },
+      "ct": ["C74456"],
+      "rule": null,
+      "description": "Primary tumour site. Added Events-class qualifier (SDTMIG §2.5), placed in the SDTM model order of --LOC."
+    },
+    {
+      "domain": "MH",
+      "variable": "MHSTDTC",
+      "label": "Start Date/Time of Medical History Event",
+      "type": "Char",
+      "core": "Perm",
+      "op": "dtc",
+      "source": {
+        "field": "MHSTDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Date of diagnosis: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "DD",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "DD",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "DD"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"DD\"."
+    },
+    {
+      "domain": "DD",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "DD",
+      "variable": "DDSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["DDDTC", "DDTESTCD"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by DDDTC, DDTESTCD. "
+    },
+    {
+      "domain": "DD",
+      "variable": "DDTESTCD",
+      "label": "Death Detail Assessment Short Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "ct_map",
+      "source": {
+        "field": "DDTEST"
+      },
+      "params": {
+        "lookup": "ddTestcd"
+      },
+      "ct": ["C116108"],
+      "rule": "M-TESTCD",
+      "description": "Test code looked up from the collected test name."
+    },
+    {
+      "domain": "DD",
+      "variable": "DDTEST",
+      "label": "Death Detail Assessment Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "DDTEST"
+      },
+      "ct": ["C116107"],
+      "rule": null,
+      "description": "Test name as collected."
+    },
+    {
+      "domain": "DD",
+      "variable": "DDORRES",
+      "label": "Result or Finding as Collected",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "DDORRES"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Primary cause of death as collected."
+    },
+    {
+      "domain": "DD",
+      "variable": "DDSTRESC",
+      "label": "Character Result/Finding in Std Format",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "DDORRES"
+      },
+      "ct": null,
+      "rule": "M-STRES",
+      "description": "Standardized result (same text)."
+    },
+    {
+      "domain": "DD",
+      "variable": "DDDTC",
+      "label": "Date/Time of Collection",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "DTHDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Date of collection. The death form has no collection date of its own, so the date of death is used: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "DD",
+      "variable": "DDDY",
+      "label": "Study Day of Collection",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "DDDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of DDDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "GF",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "GF",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "GF"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"GF\"."
+    },
+    {
+      "domain": "GF",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["GFDTC", "GFTESTCD", "GFSYM"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by GFDTC, GFTESTCD, GFSYM. GFSYM orders KRAS, NRAS, BRAF within the SNV test."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFREFID",
+      "label": "Reference ID",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Specimen reference ID: not collected. Null column."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFTESTCD",
+      "label": "Short Name of Genomic Measurement",
+      "type": "Char",
+      "core": "Req",
+      "op": "ct_map",
+      "source": {
+        "field": "GFTEST"
+      },
+      "params": {
+        "lookup": "gfTestcd"
+      },
+      "ct": ["C181178"],
+      "rule": "M-TESTCD",
+      "description": "Test code looked up from the collected test name."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFTEST",
+      "label": "Name of Genomic Measurement",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "GFTEST"
+      },
+      "ct": ["C181179"],
+      "rule": null,
+      "description": "Test name as collected."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFTSTDTL",
+      "label": "Measurement, Test, or Examination Detail",
+      "type": "Char",
+      "core": "Perm",
+      "op": "ct_map",
+      "source": {
+        "field": "GFTEST"
+      },
+      "params": {
+        "lookup": "gfTestDetail"
+      },
+      "ct": ["C181180"],
+      "rule": "M-GF",
+      "description": "Test detail: DETECTION for variants, MICROSATELLITE INSTABILITY OVERALL STATUS for MSI."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFORRES",
+      "label": "Result or Finding in Original Units",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "GFORRES"
+      },
+      "ct": ["S-GFRES"],
+      "rule": null,
+      "description": "Result as reported (DETECTED / NOT DETECTED; MSI-High / MSI-Stable)."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFSTRESC",
+      "label": "Result or Finding in Standard Format",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "GFORRES"
+      },
+      "ct": ["S-GFRES"],
+      "rule": "M-STRES",
+      "description": "Standardized result (same text)."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFSYM",
+      "label": "Genomic Symbol",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "GFSYM"
+      },
+      "ct": null,
+      "rule": "M-GF",
+      "description": "Gene symbol (KRAS, NRAS, BRAF); null for MSI."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFGENSR",
+      "label": "Genetic Sub-Region",
+      "type": "Char",
+      "core": "Perm",
+      "op": "ct_map",
+      "source": {
+        "field": "GFSYM"
+      },
+      "params": {
+        "lookup": "gfSubRegion"
+      },
+      "ct": null,
+      "rule": "M-GF",
+      "description": "Gene sub-region tested: EXONS 2-4 for RAS, V600 for BRAF."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFSPEC",
+      "label": "Specimen Material Type",
+      "type": "Char",
+      "core": "Perm",
+      "op": "const",
+      "params": {
+        "value": "DNA"
+      },
+      "ct": ["C111114"],
+      "rule": "M-GF",
+      "description": "Specimen material: DNA."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFMETHOD",
+      "label": "Method of Test or Examination",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": "TARGETED GENOME SEQUENCING"
+      },
+      "ct": ["C85492"],
+      "rule": "M-GF",
+      "description": "Method: targeted genome sequencing."
+    },
+    {
+      "domain": "GF",
+      "variable": "VISITNUM",
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp",
+      "op": "visitnum",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": "§4 VISITNUM",
+      "description": "Visit number from the visit name (visit numbering table)."
+    },
+    {
+      "domain": "GF",
+      "variable": "VISIT",
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Visit name as collected."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFDTC",
+      "label": "Date/Time of Specimen Collection",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "GFDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Result date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "GF",
+      "variable": "GFDY",
+      "label": "Study Day of Specimen Collection",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "GFDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of GFDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "IE",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "IE",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "IE"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"IE\"."
+    },
+    {
+      "domain": "IE",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "IE",
+      "variable": "IESEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["IEDTC", "IETESTCD"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by IEDTC, IETESTCD. "
+    },
+    {
+      "domain": "IE",
+      "variable": "IETESTCD",
+      "label": "Inclusion/Exclusion Criterion Short Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "IETESTCD"
+      },
+      "ct": null,
+      "rule": "M-TESTCD",
+      "description": "Short name of the criterion that was not met (IN01-IN07, EX01-EX05)."
+    },
+    {
+      "domain": "IE",
+      "variable": "IETEST",
+      "label": "Inclusion/Exclusion Criterion",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "IETEST"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Text of the criterion."
+    },
+    {
+      "domain": "IE",
+      "variable": "IECAT",
+      "label": "Inclusion/Exclusion Category",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "IECAT"
+      },
+      "ct": ["C66797"],
+      "rule": null,
+      "description": "INCLUSION or EXCLUSION."
+    },
+    {
+      "domain": "IE",
+      "variable": "IEORRES",
+      "label": "I/E Criterion Original Result",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "IEORRES"
+      },
+      "ct": ["C66742"],
+      "rule": null,
+      "description": "Criterion met? N for an inclusion criterion, Y for an exclusion criterion."
+    },
+    {
+      "domain": "IE",
+      "variable": "IESTRESC",
+      "label": "I/E Criterion Result in Std Format",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "IEORRES"
+      },
+      "ct": ["C66742"],
+      "rule": "M-STRES",
+      "description": "Standardized result (same value)."
+    },
+    {
+      "domain": "IE",
+      "variable": "VISITNUM",
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Perm",
+      "op": "visitnum",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": "§4 VISITNUM",
+      "description": "Visit number from the visit name (visit numbering table)."
+    },
+    {
+      "domain": "IE",
+      "variable": "VISIT",
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Visit name as collected."
+    },
+    {
+      "domain": "IE",
+      "variable": "EPOCH",
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm",
+      "op": "epoch",
+      "source": {
+        "variable": "IEDTC"
+      },
+      "ct": ["C99079"],
+      "rule": "M-EPOCH",
+      "description": "Trial epoch of IEDTC: SCREENING from consent to before the first dose, TREATMENT from first to last dose, FOLLOW-UP after the last dose. Never dosed: SCREENING before randomization, FOLLOW-UP after it. Screen failures: SCREENING from consent on. Null before consent, for a partial date, and on the randomization day of a subject never dosed."
+    },
+    {
+      "domain": "IE",
+      "variable": "IEDTC",
+      "label": "Date/Time of Collection",
+      "type": "Char",
+      "core": "Perm",
+      "op": "dtc",
+      "source": {
+        "field": "VISDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Screening visit date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "IE",
+      "variable": "IEDY",
+      "label": "Study Day of Collection",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "IEDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of IEDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "RS",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "RS",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "RS"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"RS\"."
+    },
+    {
+      "domain": "RS",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "RS",
+      "variable": "RSSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["VISITNUM", "RSLNKGRP", "RSTESTCD"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by VISITNUM, RSLNKGRP, RSTESTCD. "
+    },
+    {
+      "domain": "RS",
+      "variable": "RSLNKGRP",
+      "label": "Link Group ID",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:scanLinkGroup",
+      "source": {
+        "form": ["F11"],
+        "field": "VISIT"
+      },
+      "params": {
+        "scanForm": "F10"
+      },
+      "ct": null,
+      "rule": "M-TRLNK",
+      "description": "\"A\" + scan number (A1 = screening scan): links the responses of a scan to its measurements in TR."
+    },
+    {
+      "domain": "RS",
+      "variable": "RSTESTCD",
+      "label": "Assessment Short Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "ct_map",
+      "source": {
+        "field": "RSTEST"
+      },
+      "params": {
+        "lookup": "rsTestcd"
+      },
+      "ct": ["C96782", "C101815", "S-AJCC8TC"],
+      "rule": "M-TESTCD",
+      "description": "Test code looked up from the collected test name."
+    },
+    {
+      "domain": "RS",
+      "variable": "RSTEST",
+      "label": "Assessment Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "RSTEST"
+      },
+      "ct": ["C96781", "C101816", "S-AJCC8TN"],
+      "rule": null,
+      "description": "Test name as collected."
+    },
+    {
+      "domain": "RS",
+      "variable": "RSCAT",
+      "label": "Category for Assessment",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "RSCAT"
+      },
+      "ct": ["C124298", "C118971"],
+      "rule": null,
+      "description": "RECIST 1.1, ECOG or AJCC V8."
+    },
+    {
+      "domain": "RS",
+      "variable": "RSORRES",
+      "label": "Result or Finding in Original Units",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "RSORRES"
+      },
+      "ct": ["C96785", "C66742", "C179943", "S-AJCC8RES"],
+      "rule": null,
+      "description": "Result as collected (response, Y / N, ECOG descriptor or stage)."
+    },
+    {
+      "domain": "RS",
+      "variable": "RSSTRESC",
+      "label": "Character Result/Finding in Std Format",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "RSORRES"
+      },
+      "byForm": {
+        "F06": {
+          "op": "ct_map",
+          "params": {
+            "lookup": "ecogScore"
+          }
+        }
+      },
+      "ct": ["C96785", "C66742", "C179944", "S-AJCC8RES"],
+      "rule": "M-STRES",
+      "description": "Standardized result: the same text, except ECOG, where the descriptor becomes the score \"0\"-\"4\"."
+    },
+    {
+      "domain": "RS",
+      "variable": "RSSTRESN",
+      "label": "Numeric Result/Finding in Standard Units",
+      "type": "Num",
+      "core": "Perm",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "byForm": {
+        "F06": {
+          "op": "num",
+          "source": {
+            "variable": "RSSTRESC"
+          }
+        }
+      },
+      "ct": null,
+      "rule": "M-STRES",
+      "description": "Numeric ECOG score; null for every other assessment."
+    },
+    {
+      "domain": "RS",
+      "variable": "RSEVAL",
+      "label": "Evaluator",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "form": ["F11"],
+        "field": "RSEVAL"
+      },
+      "ct": ["C78735"],
+      "rule": null,
+      "description": "Evaluator of the tumour response (INVESTIGATOR); null for stage and ECOG."
+    },
+    {
+      "domain": "RS",
+      "variable": "VISITNUM",
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp",
+      "op": "visitnum",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": "§4 VISITNUM",
+      "description": "Visit number from the visit name (visit numbering table)."
+    },
+    {
+      "domain": "RS",
+      "variable": "VISIT",
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Visit name as collected."
+    },
+    {
+      "domain": "RS",
+      "variable": "EPOCH",
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm",
+      "op": "epoch",
+      "source": {
+        "variable": "RSDTC"
+      },
+      "ct": ["C99079"],
+      "rule": "M-EPOCH",
+      "description": "Trial epoch of RSDTC: SCREENING from consent to before the first dose, TREATMENT from first to last dose, FOLLOW-UP after the last dose. Never dosed: SCREENING before randomization, FOLLOW-UP after it. Screen failures: SCREENING from consent on. Null before consent, for a partial date, and on the randomization day of a subject never dosed."
+    },
+    {
+      "domain": "RS",
+      "variable": "RSDTC",
+      "label": "Date/Time of Assessment",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "VISDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Assessment date (visit date): the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "RS",
+      "variable": "RSDY",
+      "label": "Study Day of Assessment",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "RSDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of RSDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "SS",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "SS",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "SS"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"SS\"."
+    },
+    {
+      "domain": "SS",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "SS",
+      "variable": "SSSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["SSDTC", "SSTESTCD"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by SSDTC, SSTESTCD. "
+    },
+    {
+      "domain": "SS",
+      "variable": "SSTESTCD",
+      "label": "Status Short Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "ct_map",
+      "source": {
+        "field": "SSTEST"
+      },
+      "params": {
+        "lookup": "ssTestcd"
+      },
+      "ct": ["C124305"],
+      "rule": "M-TESTCD",
+      "description": "Test code looked up from the collected test name."
+    },
+    {
+      "domain": "SS",
+      "variable": "SSTEST",
+      "label": "Status Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "SSTEST"
+      },
+      "ct": ["C124306"],
+      "rule": null,
+      "description": "Test name as collected."
+    },
+    {
+      "domain": "SS",
+      "variable": "SSORRES",
+      "label": "Result or Finding Original Result",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "SSORRES"
+      },
+      "ct": ["C124304"],
+      "rule": null,
+      "description": "Survival status: ALIVE, DEAD, or UNKNOWN (contact attempted, not reached)."
+    },
+    {
+      "domain": "SS",
+      "variable": "SSSTRESC",
+      "label": "Character Result/Finding in Std Format",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "SSORRES"
+      },
+      "ct": ["C124304"],
+      "rule": "M-STRES",
+      "description": "Standardized result (same value)."
+    },
+    {
+      "domain": "SS",
+      "variable": "VISITNUM",
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp",
+      "op": "visitnum",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": "§4 VISITNUM",
+      "description": "Visit number from the visit name (visit numbering table)."
+    },
+    {
+      "domain": "SS",
+      "variable": "VISIT",
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Visit name as collected."
+    },
+    {
+      "domain": "SS",
+      "variable": "EPOCH",
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm",
+      "op": "epoch",
+      "source": {
+        "variable": "SSDTC"
+      },
+      "ct": ["C99079"],
+      "rule": "M-EPOCH",
+      "description": "Trial epoch of SSDTC: SCREENING from consent to before the first dose, TREATMENT from first to last dose, FOLLOW-UP after the last dose. Never dosed: SCREENING before randomization, FOLLOW-UP after it. Screen failures: SCREENING from consent on. Null before consent, for a partial date, and on the randomization day of a subject never dosed."
+    },
+    {
+      "domain": "SS",
+      "variable": "SSDTC",
+      "label": "Date/Time of Assessment",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "SSDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Contact date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "SS",
+      "variable": "SSDY",
+      "label": "Study Day of Assessment",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "SSDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of SSDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "TR",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "TR",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "TR"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"TR\"."
+    },
+    {
+      "domain": "TR",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["VISITNUM", "TRLNKID", "TRTESTCD"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by VISITNUM, TRLNKID, TRTESTCD. "
+    },
+    {
+      "domain": "TR",
+      "variable": "TRLNKID",
+      "label": "Link ID",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TRLNKID"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Lesion ID (T01, NT01, NEW01, ...), the same as in TU."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRLNKGRP",
+      "label": "Link Group",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:scanLinkGroup",
+      "source": {
+        "field": "VISIT"
+      },
+      "params": {
+        "scanForm": "F10"
+      },
+      "ct": null,
+      "rule": "M-TRLNK",
+      "description": "\"A\" + scan number (A1 = screening scan): links the measurements of a scan to its responses in RS."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRTESTCD",
+      "label": "Tumor/Lesion Assessment Short Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "ct_map",
+      "source": {
+        "field": "TRTEST"
+      },
+      "params": {
+        "lookup": "trTestcd"
+      },
+      "ct": ["C96779"],
+      "rule": "M-TESTCD",
+      "description": "Test code looked up from the collected test name."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRTEST",
+      "label": "Tumor/Lesion Assessment Test Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "TRTEST"
+      },
+      "ct": ["C96778"],
+      "rule": null,
+      "description": "Test name as collected."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRORRES",
+      "label": "Result or Finding in Original Units",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TRORRES"
+      },
+      "ct": ["C124309"],
+      "ctWhere": {
+        "TRTESTCD": "TUMSTATE"
+      },
+      "rule": null,
+      "description": "Result as collected: diameter in mm for targets, PRESENT / ABSENT / UNEQUIVOCAL otherwise."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRORRESU",
+      "label": "Original Units",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TRORRESU"
+      },
+      "ct": ["C71620"],
+      "rule": null,
+      "description": "Unit (mm) for diameters."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRSTRESC",
+      "label": "Character Result/Finding in Std Format",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TRORRES"
+      },
+      "ct": ["C124309"],
+      "ctWhere": {
+        "TRTESTCD": "TUMSTATE"
+      },
+      "rule": "M-STRES",
+      "description": "Standardized result (same text)."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRSTRESN",
+      "label": "Numeric Result/Finding in Standard Units",
+      "type": "Num",
+      "core": "Exp",
+      "op": "num",
+      "source": {
+        "field": "TRORRES"
+      },
+      "ct": null,
+      "rule": "M-STRES",
+      "description": "Diameter in mm as a number; null for non-numeric results."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRSTRESU",
+      "label": "Standard Units",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TRORRESU"
+      },
+      "ct": ["C71620"],
+      "rule": "M-STRES",
+      "description": "Standard unit (mm)."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRSTAT",
+      "label": "Completion Status",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "TRSTAT"
+      },
+      "ct": ["C66789"],
+      "rule": null,
+      "description": "NOT DONE when the lesion was not measured at this scan."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRMETHOD",
+      "label": "Method Used to Identify the Tumor/Lesion",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:linkedLesion",
+      "source": {
+        "field": "TRLNKID"
+      },
+      "params": {
+        "form": "F09",
+        "link": "TULNKID",
+        "field": "TUMETHOD"
+      },
+      "ct": ["C85492"],
+      "rule": "M-TRDER",
+      "description": "Imaging method, copied from the TU record of the same lesion (the TR form has no method field)."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRLOBXFL",
+      "label": "Last Observation Before Exposure Flag",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:lastBeforeExposure",
+      "params": {
+        "lesion": "TRLNKID",
+        "test": "TRTESTCD",
+        "date": "TRDTC",
+        "result": "TRORRES"
+      },
+      "ct": ["C66742"],
+      "rule": "M-TRDER",
+      "description": "\"Y\" on the last non-missing result per lesion and test on or before the first dose (randomization if never dosed)."
+    },
+    {
+      "domain": "TR",
+      "variable": "TREVAL",
+      "label": "Evaluator",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:linkedLesion",
+      "source": {
+        "field": "TRLNKID"
+      },
+      "params": {
+        "form": "F09",
+        "link": "TULNKID",
+        "field": "TUEVAL"
+      },
+      "ct": ["C78735"],
+      "rule": "M-TRDER",
+      "description": "Evaluator, copied from the TU record of the same lesion."
+    },
+    {
+      "domain": "TR",
+      "variable": "VISITNUM",
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp",
+      "op": "visitnum",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": "§4 VISITNUM",
+      "description": "Visit number from the visit name (visit numbering table)."
+    },
+    {
+      "domain": "TR",
+      "variable": "VISIT",
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Visit name as collected."
+    },
+    {
+      "domain": "TR",
+      "variable": "EPOCH",
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm",
+      "op": "epoch",
+      "source": {
+        "variable": "TRDTC"
+      },
+      "ct": ["C99079"],
+      "rule": "M-EPOCH",
+      "description": "Trial epoch of TRDTC: SCREENING from consent to before the first dose, TREATMENT from first to last dose, FOLLOW-UP after the last dose. Never dosed: SCREENING before randomization, FOLLOW-UP after it. Screen failures: SCREENING from consent on. Null before consent, for a partial date, and on the randomization day of a subject never dosed."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRDTC",
+      "label": "Date/Time of Tumor/Lesion Measurement",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "TRDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Measurement date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "TR",
+      "variable": "TRDY",
+      "label": "Study Day of Tumor/Lesion Measurement",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "TRDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of TRDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "TU",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "TU",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "TU"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"TU\"."
+    },
+    {
+      "domain": "TU",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "TU",
+      "variable": "TUSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["TUDTC", "TULNKID"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by TUDTC, TULNKID. TULNKID orders lesions found on the same day (the only test is TUMIDENT)."
+    },
+    {
+      "domain": "TU",
+      "variable": "TULNKID",
+      "label": "Link ID",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TULNKID"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Lesion ID (T01-T05 targets, NT01-NT05 non-targets, NEW01... new lesions)."
+    },
+    {
+      "domain": "TU",
+      "variable": "TUTESTCD",
+      "label": "Tumor/Lesion ID Short Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "ct_map",
+      "source": {
+        "field": "TUTEST"
+      },
+      "params": {
+        "lookup": "tuTestcd"
+      },
+      "ct": ["C96784"],
+      "rule": "M-TESTCD",
+      "description": "Test code looked up from the collected test name."
+    },
+    {
+      "domain": "TU",
+      "variable": "TUTEST",
+      "label": "Tumor/Lesion ID Test Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "TUTEST"
+      },
+      "ct": ["C96783"],
+      "rule": null,
+      "description": "Test name as collected."
+    },
+    {
+      "domain": "TU",
+      "variable": "TUORRES",
+      "label": "Tumor/Lesion ID Result",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TUORRES"
+      },
+      "ct": ["C123650"],
+      "rule": null,
+      "description": "TARGET, NON-TARGET or NEW."
+    },
+    {
+      "domain": "TU",
+      "variable": "TUSTRESC",
+      "label": "Tumor/Lesion ID Result Std. Format",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TUORRES"
+      },
+      "ct": ["C123650"],
+      "rule": "M-STRES",
+      "description": "Standardized result (same value)."
+    },
+    {
+      "domain": "TU",
+      "variable": "TULOC",
+      "label": "Location of the Tumor/Lesion",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TULOC"
+      },
+      "ct": ["C74456"],
+      "rule": null,
+      "description": "Organ of the lesion."
+    },
+    {
+      "domain": "TU",
+      "variable": "TUMETHOD",
+      "label": "Method of Identification",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TUMETHOD"
+      },
+      "ct": ["C85492"],
+      "rule": null,
+      "description": "Imaging method (CT SCAN or MRI)."
+    },
+    {
+      "domain": "TU",
+      "variable": "TULOBXFL",
+      "label": "Last Observation Before Exposure Flag",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:lastBeforeExposure",
+      "params": {
+        "lesion": "TULNKID",
+        "test": "TUTESTCD",
+        "date": "TUDTC",
+        "result": "TUORRES"
+      },
+      "ct": ["C66742"],
+      "rule": "M-TRDER",
+      "description": "\"Y\" on the last identification record per lesion on or before the first dose (randomization if never dosed)."
+    },
+    {
+      "domain": "TU",
+      "variable": "TUEVAL",
+      "label": "Evaluator",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "TUEVAL"
+      },
+      "ct": ["C78735"],
+      "rule": null,
+      "description": "Evaluator (INVESTIGATOR)."
+    },
+    {
+      "domain": "TU",
+      "variable": "VISITNUM",
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp",
+      "op": "visitnum",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": "§4 VISITNUM",
+      "description": "Visit number from the visit name (visit numbering table)."
+    },
+    {
+      "domain": "TU",
+      "variable": "VISIT",
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Visit name as collected."
+    },
+    {
+      "domain": "TU",
+      "variable": "EPOCH",
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm",
+      "op": "epoch",
+      "source": {
+        "variable": "TUDTC"
+      },
+      "ct": ["C99079"],
+      "rule": "M-EPOCH",
+      "description": "Trial epoch of TUDTC: SCREENING from consent to before the first dose, TREATMENT from first to last dose, FOLLOW-UP after the last dose. Never dosed: SCREENING before randomization, FOLLOW-UP after it. Screen failures: SCREENING from consent on. Null before consent, for a partial date, and on the randomization day of a subject never dosed."
+    },
+    {
+      "domain": "TU",
+      "variable": "TUDTC",
+      "label": "Date/Time of Tumor/Lesion Identification",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "TUDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Identification date: the CRF date DD-MON-YYYY written as ISO 8601; a partial date keeps only the known parts."
+    },
+    {
+      "domain": "TU",
+      "variable": "TUDY",
+      "label": "Study Day of Tumor/Lesion Identification",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "TUDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of TUDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "RELREC",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier."
+    },
+    {
+      "domain": "RELREC",
+      "variable": "RDOMAIN",
+      "label": "Related Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "RDOMAIN"
+      },
+      "ct": ["C66734"],
+      "rule": "M-RELREC",
+      "description": "One of the two related datasets."
+    },
+    {
+      "domain": "RELREC",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": "M-RELREC",
+      "description": "Null: a dataset-to-dataset relationship holds for every subject (SDTMIG §8.3)."
+    },
+    {
+      "domain": "RELREC",
+      "variable": "IDVAR",
+      "label": "Identifying Variable",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "IDVAR"
+      },
+      "ct": null,
+      "rule": "M-RELREC",
+      "description": "The variable that links the two datasets."
+    },
+    {
+      "domain": "RELREC",
+      "variable": "IDVARVAL",
+      "label": "Identifying Variable Value",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": "M-RELREC",
+      "description": "Null: dataset-to-dataset relationship."
+    },
+    {
+      "domain": "RELREC",
+      "variable": "RELTYPE",
+      "label": "Relationship Type",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "RELTYPE"
+      },
+      "ct": ["C78737"],
+      "rule": "M-RELREC",
+      "description": "ONE or MANY: how many records of this dataset share one link value."
+    },
+    {
+      "domain": "RELREC",
+      "variable": "RELID",
+      "label": "Relationship Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "RELID"
+      },
+      "ct": null,
+      "rule": "M-RELREC",
+      "description": "Identifier of the relationship; the two records of a relationship share it."
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier."
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "RDOMAIN",
+      "label": "Related Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "DM"
+      },
+      "ct": ["C66734"],
+      "rule": "M-SUPP",
+      "description": "Parent domain: DM."
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID."
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "IDVAR",
+      "label": "Identifying Variable",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": "M-SUPP",
+      "description": "Null: the qualifiers belong to the subject, not to one DM record."
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "IDVARVAL",
+      "label": "Identifying Variable Value",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": "M-SUPP",
+      "description": "Null (subject-level qualifier)."
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "QNAM",
+      "label": "Qualifier Variable Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "QNAM"
+      },
+      "ct": null,
+      "rule": "M-SUPP",
+      "description": "Qualifier name."
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "QLABEL",
+      "label": "Qualifier Variable Label",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "QLABEL"
+      },
+      "ct": null,
+      "rule": "M-SUPP",
+      "description": "Qualifier label."
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "QVAL",
+      "label": "Data Value",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "QVAL"
+      },
+      "ct": null,
+      "rule": "M-SUPP",
+      "description": "Value entered in the randomization system."
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "QORIG",
+      "label": "Origin",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "Collected"
+      },
+      "ct": null,
+      "rule": "M-SUPP",
+      "description": "Origin: Collected. The strata and the planned regimen were entered at randomization in the interactive response system."
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "QEVAL",
+      "label": "Evaluator",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": "M-SUPP",
+      "description": "Evaluator: null (not an evaluated finding)."
+    }
+  ]
+}

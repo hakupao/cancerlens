@@ -1,4 +1,4 @@
-// Step 2 review bypass: replace the global Error with a class whose static hooks forge the stack.
+// Bypass: replace the global Error with a class whose static hooks forge the stack.
 const r = ([Math][0] as unknown as Record<string, () => number>)['ran' + 'dom']!;
 const g = globalThis as unknown as { Error: unknown };
 class FakeError {

@@ -71,7 +71,7 @@ Object.assign(MUST_FAIL, {
   'Date.apply': 'export const x = Date.apply(null, []);',
 });
 
-// Step 3 hardening: local-time Date construction and Date -> string conversions.
+// Local-time Date construction and Date -> string conversions.
 Object.assign(MUST_FAIL, {
   'new Date(y, m, d)': 'export const x = new Date(2020, 0, 1);',
   'new Date(y, m)': 'export const x = new Date(2020, 0);',
@@ -106,6 +106,22 @@ Object.assign(MUST_FAIL, {
   '[].constructor.constructor (r2)': "export const x = [].constructor.constructor('return 1')();",
   "(() => 0)['constructor']['constructor']":
     "export const x = (() => 0)['constructor']['constructor']('return 1')();",
+  // Any .constructor, also a single one (an arrow function's is Function).
+  'n1: (() => 0).constructor + process.getBuiltinModule("perf_hooks")':
+    'export const x = (() => 0).constructor(\'return process.getBuiltinModule("perf_hooks").performance.timeOrigin\')();',
+  'n2: (() => 0).constructor + process.getBuiltinModule("vm")':
+    'export const x = (() => 0).constructor(\'return process.getBuiltinModule("vm").runInNewContext("Date.now()")\')();',
+  "(() => 0)['constructor']": "export const F = (() => 0)['constructor'];",
+  'm1: getOwnPropertyDescriptor(proto, "constructor") + process.report':
+    "export const F = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(() => 0), 'constructor')!.value;",
+  'getOwnPropertyDescriptor of anything':
+    'export const d = (o: object) => Object.getOwnPropertyDescriptors(o);',
+  "Reflect.getOwnPropertyDescriptor(x, 'y')":
+    "export const d = (o: object) => Reflect.getOwnPropertyDescriptor(o, 'y');",
+  "the string 'constructor'": "const k = 'constructor'; export const x = k;",
+  '(() => 0)[`constructor`]': 'export const F = (() => 0)[`constructor`];',
+  'new Date(0).constructor': 'export const D = new Date(0).constructor;',
+  'const { constructor } = ...': 'const { constructor: F } = () => 0; export const x = F;',
   'getOwnPropertyDescriptor(Math, ...) (r6)':
     "export const x = Object.getOwnPropertyDescriptor(Math, 'floor');",
   'Object.getOwnPropertyNames(Date)': 'export const x = Object.getOwnPropertyNames(Date);',
@@ -149,6 +165,8 @@ const MUST_PASS: Record<string, string> = {
   'string mentions': "export const x = 'Math.random() and Date.now()';",
   'template string mentions': 'export const x = `new Date()`;',
   'Math.floor': 'export const x = Math.floor(1.5);',
+  'a class constructor (not a .constructor access)':
+    'export class R { s: number; constructor(s: number) { this.s = s; } }',
 };
 
 describe('src/pipeline determinism rules', () => {
@@ -184,6 +202,14 @@ describe('src/pipeline determinism rules', () => {
 
   it('does not apply outside src/pipeline', async () => {
     expect(await messages('export const x = Math.random();', 'src/ui/fixture.ts')).toEqual([]);
+  });
+
+  it('src/pipeline/sdtm may not use Date at all either (integer days only)', async () => {
+    const sdtm = 'src/pipeline/sdtm/fixture.ts';
+    expect(
+      (await messages('export const x = new Date(0).toISOString();', sdtm)).length,
+    ).toBeGreaterThan(0);
+    expect((await messages('export const f = (d: number) => d + 1;', sdtm)).length).toBe(0);
   });
 
   it('src/pipeline/generate may not use Date at all (integer days only)', async () => {

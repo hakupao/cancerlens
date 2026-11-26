@@ -1,0 +1,1993 @@
+{
+  "source": "CDISC SDTMIG v3.4: domain specification tables (order, label, type, Core) and the §3.2.1 dataset table (dataset order). Only the datasets and variables this study uses.",
+  "domainOrder": [
+    "DM",
+    "SV",
+    "CM",
+    "EX",
+    "AE",
+    "DS",
+    "MH",
+    "DD",
+    "GF",
+    "IE",
+    "RS",
+    "SS",
+    "TR",
+    "TU",
+    "RELREC",
+    "SUPPDM"
+  ],
+  "variables": [
+    {
+      "domain": "DM",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DM",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DM",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DM",
+      "variable": "SUBJID",
+      "order": 4,
+      "label": "Subject Identifier for the Study",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DM",
+      "variable": "RFSTDTC",
+      "order": 5,
+      "label": "Subject Reference Start Date/Time",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "RFENDTC",
+      "order": 6,
+      "label": "Subject Reference End Date/Time",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "RFXSTDTC",
+      "order": 7,
+      "label": "Date/Time of First Study Treatment",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "RFXENDTC",
+      "order": 8,
+      "label": "Date/Time of Last Study Treatment",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "RFICDTC",
+      "order": 11,
+      "label": "Date/Time of Informed Consent",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "RFPENDTC",
+      "order": 12,
+      "label": "Date/Time of End of Participation",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "DTHDTC",
+      "order": 13,
+      "label": "Date/Time of Death",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "DTHFL",
+      "order": 14,
+      "label": "Subject Death Flag",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "SITEID",
+      "order": 15,
+      "label": "Study Site Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DM",
+      "variable": "BRTHDTC",
+      "order": 18,
+      "label": "Date/Time of Birth",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "DM",
+      "variable": "AGE",
+      "order": 19,
+      "label": "Age",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "AGEU",
+      "order": 20,
+      "label": "Age Units",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "SEX",
+      "order": 21,
+      "label": "Sex",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DM",
+      "variable": "RACE",
+      "order": 22,
+      "label": "Race",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "ETHNIC",
+      "order": 23,
+      "label": "Ethnicity",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "DM",
+      "variable": "ARMCD",
+      "order": 24,
+      "label": "Planned Arm Code",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "ARM",
+      "order": 25,
+      "label": "Description of Planned Arm",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "ACTARMCD",
+      "order": 26,
+      "label": "Actual Arm Code",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "ACTARM",
+      "order": 27,
+      "label": "Description of Actual Arm",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "ARMNRS",
+      "order": 28,
+      "label": "Reason Arm and/or Actual Arm is Null",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "ACTARMUD",
+      "order": 29,
+      "label": "Description of Unplanned Actual Arm",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DM",
+      "variable": "COUNTRY",
+      "order": 30,
+      "label": "Country",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DM",
+      "variable": "DMDTC",
+      "order": 31,
+      "label": "Date/Time of Collection",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "DM",
+      "variable": "DMDY",
+      "order": 32,
+      "label": "Study Day of Collection",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "SV",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SV",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SV",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SV",
+      "variable": "VISITNUM",
+      "order": 4,
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "SV",
+      "variable": "VISIT",
+      "order": 5,
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "SV",
+      "variable": "SVPRESP",
+      "order": 6,
+      "label": "Pre-specified",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "SV",
+      "variable": "SVOCCUR",
+      "order": 7,
+      "label": "Occurrence",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "SV",
+      "variable": "SVSTDTC",
+      "order": 12,
+      "label": "Start Date/Time of Observation",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "SV",
+      "variable": "SVENDTC",
+      "order": 13,
+      "label": "End Date/Time of Observation",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "SV",
+      "variable": "SVSTDY",
+      "order": 14,
+      "label": "Study Day of Start of Observation",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "SV",
+      "variable": "SVENDY",
+      "order": 15,
+      "label": "Study Day of End of Observation",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "CM",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "CM",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "CM",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "CM",
+      "variable": "CMSEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "CM",
+      "variable": "CMTRT",
+      "order": 7,
+      "label": "Reported Name of Drug, Med, or Therapy",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "CM",
+      "variable": "CMCAT",
+      "order": 10,
+      "label": "Category for Medication",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "CM",
+      "variable": "CMSCAT",
+      "order": 11,
+      "label": "Subcategory for Medication",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "CM",
+      "variable": "EPOCH",
+      "order": 30,
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "CM",
+      "variable": "CMSTDTC",
+      "order": 31,
+      "label": "Start Date/Time of Medication",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "CM",
+      "variable": "CMENDTC",
+      "order": 32,
+      "label": "End Date/Time of Medication",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "CM",
+      "variable": "CMENRTPT",
+      "order": 40,
+      "label": "End Relative to Reference Time Point",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "CM",
+      "variable": "CMENTPT",
+      "order": 41,
+      "label": "End Reference Time Point",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "EX",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "EX",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "EX",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXSEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXTRT",
+      "order": 10,
+      "label": "Name of Treatment",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXDOSE",
+      "order": 13,
+      "label": "Dose",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXDOSTXT",
+      "order": 14,
+      "label": "Dose Description",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXDOSU",
+      "order": 15,
+      "label": "Dose Units",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXDOSFRM",
+      "order": 16,
+      "label": "Dose Form",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXROUTE",
+      "order": 19,
+      "label": "Route of Administration",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXADJ",
+      "order": 25,
+      "label": "Reason for Dose Adjustment",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "EX",
+      "variable": "EPOCH",
+      "order": 27,
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXSTDTC",
+      "order": 28,
+      "label": "Start Date/Time of Treatment",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXENDTC",
+      "order": 29,
+      "label": "End Date/Time of Treatment",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXSTDY",
+      "order": 30,
+      "label": "Study Day of Start of Treatment",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "EX",
+      "variable": "EXENDY",
+      "order": 31,
+      "label": "Study Day of End of Treatment",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "AE",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "AE",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "AE",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "AE",
+      "variable": "AESEQ",
+      "order": 5,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "AE",
+      "variable": "AETERM",
+      "order": 9,
+      "label": "Reported Term for the Adverse Event",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "AE",
+      "variable": "AELLT",
+      "order": 11,
+      "label": "Lowest Level Term",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AELLTCD",
+      "order": 12,
+      "label": "Lowest Level Term Code",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEDECOD",
+      "order": 13,
+      "label": "Dictionary-Derived Term",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEPTCD",
+      "order": 14,
+      "label": "Preferred Term Code",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEHLT",
+      "order": 15,
+      "label": "High Level Term",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEHLTCD",
+      "order": 16,
+      "label": "High Level Term Code",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEHLGT",
+      "order": 17,
+      "label": "High Level Group Term",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEHLGTCD",
+      "order": 18,
+      "label": "High Level Group Term Code",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEBODSYS",
+      "order": 22,
+      "label": "Body System or Organ Class",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEBDSYCD",
+      "order": 23,
+      "label": "Body System or Organ Class Code",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AESOC",
+      "order": 24,
+      "label": "Primary System Organ Class",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AESOCCD",
+      "order": 25,
+      "label": "Primary System Organ Class Code",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AESER",
+      "order": 28,
+      "label": "Serious Event",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEACN",
+      "order": 29,
+      "label": "Action Taken with Study Treatment",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEREL",
+      "order": 32,
+      "label": "Causality",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEOUT",
+      "order": 36,
+      "label": "Outcome of Adverse Event",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "AE",
+      "variable": "AESDTH",
+      "order": 40,
+      "label": "Results in Death",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "AE",
+      "variable": "AETOXGR",
+      "order": 50,
+      "label": "Standard Toxicity Grade",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "AE",
+      "variable": "EPOCH",
+      "order": 52,
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "AE",
+      "variable": "AESTDTC",
+      "order": 53,
+      "label": "Start Date/Time of Adverse Event",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEENDTC",
+      "order": 54,
+      "label": "End Date/Time of Adverse Event",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "AE",
+      "variable": "AESTDY",
+      "order": 55,
+      "label": "Study Day of Start of Adverse Event",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEENDY",
+      "order": 56,
+      "label": "Study Day of End of Adverse Event",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEENRTPT",
+      "order": 59,
+      "label": "End Relative to Reference Time Point",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "AE",
+      "variable": "AEENTPT",
+      "order": 60,
+      "label": "End Reference Time Point",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "DS",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DS",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DS",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DS",
+      "variable": "DSSEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "DS",
+      "variable": "DSTERM",
+      "order": 8,
+      "label": "Reported Term for the Disposition Event",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DS",
+      "variable": "DSDECOD",
+      "order": 9,
+      "label": "Standardized Disposition Term",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DS",
+      "variable": "DSCAT",
+      "order": 10,
+      "label": "Category for Disposition Event",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DS",
+      "variable": "DSSCAT",
+      "order": 11,
+      "label": "Subcategory for Disposition Event",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "DS",
+      "variable": "EPOCH",
+      "order": 12,
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "DS",
+      "variable": "DSSTDTC",
+      "order": 14,
+      "label": "Start Date/Time of Disposition Event",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DS",
+      "variable": "DSSTDY",
+      "order": 16,
+      "label": "Study Day of Start of Disposition Event",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "MH",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "MH",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "MH",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "MH",
+      "variable": "MHSEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "MH",
+      "variable": "MHTERM",
+      "order": 8,
+      "label": "Reported Term for the Medical History",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "MH",
+      "variable": "MHEVDTYP",
+      "order": 11,
+      "label": "Medical History Event Date Type",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "MH",
+      "variable": "MHCAT",
+      "order": 12,
+      "label": "Category for Medical History",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "MH",
+      "variable": "MHLOC",
+      "order": null,
+      "after": "MHCAT",
+      "label": "Location of Event",
+      "type": "Char",
+      "core": "Perm",
+      "note": "Not in the SDTMIG v3.4 MH table: an Events-class qualifier added under SDTMIG §2.5, placed by the SDTM v2.0 Events order of --LOC (after --BODSYS and before the timing variables)."
+    },
+    {
+      "domain": "MH",
+      "variable": "MHSTDTC",
+      "order": 22,
+      "label": "Start Date/Time of Medical History Event",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "DD",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DD",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DD",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DD",
+      "variable": "DDSEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "DD",
+      "variable": "DDTESTCD",
+      "order": 5,
+      "label": "Death Detail Assessment Short Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DD",
+      "variable": "DDTEST",
+      "order": 6,
+      "label": "Death Detail Assessment Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "DD",
+      "variable": "DDORRES",
+      "order": 7,
+      "label": "Result or Finding as Collected",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DD",
+      "variable": "DDSTRESC",
+      "order": 8,
+      "label": "Character Result/Finding in Std Format",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DD",
+      "variable": "DDDTC",
+      "order": 11,
+      "label": "Date/Time of Collection",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "DD",
+      "variable": "DDDY",
+      "order": 12,
+      "label": "Study Day of Collection",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "GF",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "GF",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "GF",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFSEQ",
+      "order": 6,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFREFID",
+      "order": 8,
+      "label": "Reference ID",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFTESTCD",
+      "order": 12,
+      "label": "Short Name of Genomic Measurement",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFTEST",
+      "order": 13,
+      "label": "Name of Genomic Measurement",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFTSTDTL",
+      "order": 14,
+      "label": "Measurement, Test, or Examination Detail",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFORRES",
+      "order": 17,
+      "label": "Result or Finding in Original Units",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFSTRESC",
+      "order": 20,
+      "label": "Result or Finding in Standard Format",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFSYM",
+      "order": 29,
+      "label": "Genomic Symbol",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFGENSR",
+      "order": 32,
+      "label": "Genetic Sub-Region",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFSPEC",
+      "order": 40,
+      "label": "Specimen Material Type",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFMETHOD",
+      "order": 41,
+      "label": "Method of Test or Examination",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "GF",
+      "variable": "VISITNUM",
+      "order": 48,
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "GF",
+      "variable": "VISIT",
+      "order": 49,
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFDTC",
+      "order": 51,
+      "label": "Date/Time of Specimen Collection",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "GF",
+      "variable": "GFDY",
+      "order": 52,
+      "label": "Study Day of Specimen Collection",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "IE",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "IE",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "IE",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "IE",
+      "variable": "IESEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "IE",
+      "variable": "IETESTCD",
+      "order": 6,
+      "label": "Inclusion/Exclusion Criterion Short Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "IE",
+      "variable": "IETEST",
+      "order": 7,
+      "label": "Inclusion/Exclusion Criterion",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "IE",
+      "variable": "IECAT",
+      "order": 8,
+      "label": "Inclusion/Exclusion Category",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "IE",
+      "variable": "IEORRES",
+      "order": 10,
+      "label": "I/E Criterion Original Result",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "IE",
+      "variable": "IESTRESC",
+      "order": 11,
+      "label": "I/E Criterion Result in Std Format",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "IE",
+      "variable": "VISITNUM",
+      "order": 12,
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "IE",
+      "variable": "VISIT",
+      "order": 13,
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "IE",
+      "variable": "EPOCH",
+      "order": 16,
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "IE",
+      "variable": "IEDTC",
+      "order": 17,
+      "label": "Date/Time of Collection",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "IE",
+      "variable": "IEDY",
+      "order": 18,
+      "label": "Study Day of Collection",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "RS",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "RS",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "RS",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSSEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSLNKGRP",
+      "order": 9,
+      "label": "Link Group ID",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSTESTCD",
+      "order": 10,
+      "label": "Assessment Short Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSTEST",
+      "order": 11,
+      "label": "Assessment Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSCAT",
+      "order": 12,
+      "label": "Category for Assessment",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSORRES",
+      "order": 14,
+      "label": "Result or Finding in Original Units",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSSTRESC",
+      "order": 16,
+      "label": "Character Result/Finding in Std Format",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSSTRESN",
+      "order": 17,
+      "label": "Numeric Result/Finding in Standard Units",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSEVAL",
+      "order": 26,
+      "label": "Evaluator",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "RS",
+      "variable": "VISITNUM",
+      "order": 29,
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "RS",
+      "variable": "VISIT",
+      "order": 30,
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "RS",
+      "variable": "EPOCH",
+      "order": 33,
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSDTC",
+      "order": 34,
+      "label": "Date/Time of Assessment",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "RS",
+      "variable": "RSDY",
+      "order": 35,
+      "label": "Study Day of Assessment",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "SS",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SS",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SS",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SS",
+      "variable": "SSSEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "SS",
+      "variable": "SSTESTCD",
+      "order": 7,
+      "label": "Status Short Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SS",
+      "variable": "SSTEST",
+      "order": 8,
+      "label": "Status Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SS",
+      "variable": "SSORRES",
+      "order": 11,
+      "label": "Result or Finding Original Result",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "SS",
+      "variable": "SSSTRESC",
+      "order": 12,
+      "label": "Character Result/Finding in Std Format",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "SS",
+      "variable": "VISITNUM",
+      "order": 16,
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "SS",
+      "variable": "VISIT",
+      "order": 17,
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "SS",
+      "variable": "EPOCH",
+      "order": 20,
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "SS",
+      "variable": "SSDTC",
+      "order": 21,
+      "label": "Date/Time of Assessment",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "SS",
+      "variable": "SSDY",
+      "order": 22,
+      "label": "Study Day of Assessment",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "TR",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "TR",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "TR",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRSEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRLNKID",
+      "order": 8,
+      "label": "Link ID",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRLNKGRP",
+      "order": 9,
+      "label": "Link Group",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRTESTCD",
+      "order": 10,
+      "label": "Tumor/Lesion Assessment Short Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRTEST",
+      "order": 11,
+      "label": "Tumor/Lesion Assessment Test Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRORRES",
+      "order": 12,
+      "label": "Result or Finding in Original Units",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRORRESU",
+      "order": 13,
+      "label": "Original Units",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRSTRESC",
+      "order": 14,
+      "label": "Character Result/Finding in Std Format",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRSTRESN",
+      "order": 15,
+      "label": "Numeric Result/Finding in Standard Units",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRSTRESU",
+      "order": 16,
+      "label": "Standard Units",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRSTAT",
+      "order": 17,
+      "label": "Completion Status",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRMETHOD",
+      "order": 20,
+      "label": "Method Used to Identify the Tumor/Lesion",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRLOBXFL",
+      "order": 21,
+      "label": "Last Observation Before Exposure Flag",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "TREVAL",
+      "order": 23,
+      "label": "Evaluator",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "VISITNUM",
+      "order": 26,
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "VISIT",
+      "order": 27,
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "TR",
+      "variable": "EPOCH",
+      "order": 30,
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRDTC",
+      "order": 31,
+      "label": "Date/Time of Tumor/Lesion Measurement",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TR",
+      "variable": "TRDY",
+      "order": 32,
+      "label": "Study Day of Tumor/Lesion Measurement",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "TU",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "TU",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "TU",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "TU",
+      "variable": "TUSEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "TU",
+      "variable": "TULNKID",
+      "order": 8,
+      "label": "Link ID",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TU",
+      "variable": "TUTESTCD",
+      "order": 10,
+      "label": "Tumor/Lesion ID Short Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "TU",
+      "variable": "TUTEST",
+      "order": 11,
+      "label": "Tumor/Lesion ID Test Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "TU",
+      "variable": "TUORRES",
+      "order": 12,
+      "label": "Tumor/Lesion ID Result",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TU",
+      "variable": "TUSTRESC",
+      "order": 13,
+      "label": "Tumor/Lesion ID Result Std. Format",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TU",
+      "variable": "TULOC",
+      "order": 15,
+      "label": "Location of the Tumor/Lesion",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TU",
+      "variable": "TUMETHOD",
+      "order": 19,
+      "label": "Method of Identification",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TU",
+      "variable": "TULOBXFL",
+      "order": 20,
+      "label": "Last Observation Before Exposure Flag",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TU",
+      "variable": "TUEVAL",
+      "order": 22,
+      "label": "Evaluator",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TU",
+      "variable": "VISITNUM",
+      "order": 25,
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "TU",
+      "variable": "VISIT",
+      "order": 26,
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "TU",
+      "variable": "EPOCH",
+      "order": 29,
+      "label": "Epoch",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "TU",
+      "variable": "TUDTC",
+      "order": 30,
+      "label": "Date/Time of Tumor/Lesion Identification",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "TU",
+      "variable": "TUDY",
+      "order": 31,
+      "label": "Study Day of Tumor/Lesion Identification",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "RELREC",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "RELREC",
+      "variable": "RDOMAIN",
+      "order": 2,
+      "label": "Related Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "RELREC",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "RELREC",
+      "variable": "IDVAR",
+      "order": 4,
+      "label": "Identifying Variable",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "RELREC",
+      "variable": "IDVARVAL",
+      "order": 5,
+      "label": "Identifying Variable Value",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "RELREC",
+      "variable": "RELTYPE",
+      "order": 6,
+      "label": "Relationship Type",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "RELREC",
+      "variable": "RELID",
+      "order": 7,
+      "label": "Relationship Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "RDOMAIN",
+      "order": 2,
+      "label": "Related Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "IDVAR",
+      "order": 4,
+      "label": "Identifying Variable",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "IDVARVAL",
+      "order": 5,
+      "label": "Identifying Variable Value",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "QNAM",
+      "order": 6,
+      "label": "Qualifier Variable Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "QLABEL",
+      "order": 7,
+      "label": "Qualifier Variable Label",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "QVAL",
+      "order": 8,
+      "label": "Data Value",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "QORIG",
+      "order": 9,
+      "label": "Origin",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "SUPPDM",
+      "variable": "QEVAL",
+      "order": 10,
+      "label": "Evaluator",
+      "type": "Char",
+      "core": "Exp"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import type { CdashData } from '../../src/pipeline/generate/index.ts';
  * Distribution check of a generated CDASH dataset against the targets of study-design §5.1 and
  * §6 that can be measured on raw CDASH records. Everything is recomputed from the forms; nothing
  * is read from the generator's internal state. Quantities that need the ADaM derivations or the
- * statistics engine (HR, p, medians, PFS censoring rules) are listed as "Step 10b".
+ * statistics engine (HR, p, medians, PFS censoring rules) are listed as "needs ADaM / statistics engine".
  */
 type Row = Record<string, string | number | null>;
 export interface StatRow {
@@ -290,7 +290,7 @@ export function distribution(data: CdashData): StatRow[] {
   });
   add('A17', 'Mis-stratified (% ITT)', pct(misStrat.length, n), '1–3 (planned)', 1, 3);
 
-  // Response (approximate BOR from investigator OVR; final BOR is derived in ADaM, Step 5).
+  // Response (approximate BOR from investigator OVR; final BOR is derived in ADaM).
   const rs = groupBy((F['F11'] as Row[]).filter((r) => r['RSTEST'] === 'Overall Response'));
   const sub = groupBy(F['F15'] as Row[]);
   const nact = (k: string) => {
@@ -341,7 +341,7 @@ export function distribution(data: CdashData): StatRow[] {
       T[0] as string,
       T[1] as number,
       T[2] as number,
-      'BOR rule of data-spec §5.3 applied to investigator OVR; final value from ADRS (Step 5)',
+      'BOR rule of data-spec §5.3 applied to investigator OVR; final value from ADRS (ADaM)',
     );
     add(
       '5.3',
@@ -483,7 +483,7 @@ export function distribution(data: CdashData): StatRow[] {
     '5.5',
     'Still on treatment at cut-off (% treated)',
     pct(treated.filter((k) => !eotKeys.has(k)).length, treated.length),
-    '15–30 (D21; was 8–20)',
+    '15–30 (study-design v5; was 8–20)',
     15,
     30,
   );
@@ -533,7 +533,7 @@ export function distribution(data: CdashData): StatRow[] {
     '265–305',
     265,
     305,
-    'before the censoring rules of data-spec §5.2 (new therapy, missed scans); final value Step 10b',
+    'before the censoring rules of data-spec §5.2 (new therapy, missed scans); final value needs ADaM / statistics engine',
   );
   const ltfu = (F['F17'] as Row[]).filter((r) => r['DSDECOD'] === 'LOST TO FOLLOW-UP').length;
   add(
@@ -543,7 +543,7 @@ export function distribution(data: CdashData): StatRow[] {
     '2–8',
     2,
     8,
-    'final definition uses LSTALVDT (Step 5)',
+    'final definition uses LSTALVDT (ADaM)',
   );
   for (const t of [
     'T4 PFS HR',
@@ -562,7 +562,7 @@ export function distribution(data: CdashData): StatRow[] {
       value: '—',
       target: 'study-design §6',
       pass: null,
-      note: 'Step 10b (needs ADaM + statistics engine)',
+      note: 'needs ADaM / statistics engine',
     });
   }
   return rows;

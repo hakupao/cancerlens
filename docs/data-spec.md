@@ -80,31 +80,31 @@ General conventions:
 
 ● = the view reads this dataset or domain directly. ○ = it reads it only indirectly, via derived variables or provenance.
 
-| View | ADSL | ADTTE | ADRS | ADTR | ADAE | DM | SUPPDM | IE | DS | EX | AE | CM | MH | RS | TU | TR | GF | SS | DD | SV |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| V1 CONSORT | ● | | | | | ○ | | ○ | ○ | ○ | | | | | | | | | | |
-| V2 Table 1 | ● | | | | | ○ | ○ | | | | | ○ | ○ | ○ | ○ | ○ | ○ | | | |
-| V3 KM | ● | ● | | | | | | | ○ | | | ○ | | ○ | | | | ○ | ○ | ○ |
-| V4 TTE table | ● | ● | | | | | ○ | | ○ | | | ○ | | ○ | | | | ○ | ○ | |
-| V5 Forest | ● | ● | | | | | | | | | | | | | | | | | | |
-| V6 ORR table | ● | | ● | | | | | | | | | | | ○ | ○ | ○ | | | | |
-| V7 Response bar | ● | | ● | | | | | | | | | | | ○ | | | | | | |
-| V8 Waterfall | | | ● | ● | | | | | | | | | | | ○ | ○ | | | | |
-| V9 Spider | ● | | | ● | | | | | | | | | | | | ○ | | | | |
-| V10 Swimmer | ● | ● | ● | | | | | | ○ | ○ | | ○ | | ○ | | | | ○ | ○ | |
-| V11 AE table | ● | | | | ● | | | | | | ○ | | | | | | | | | |
-| V12 AE butterfly | ● | | | | ● | | | | | | ○ | | | | | | | | | |
-| V13 Sankey | ● | | | | | | | | | | | ○ | | | | | | | | |
-| V14 KPI | ● | ● | ● | | | | | | | | | | | | | | | | | |
-| V15 Distributions | ● | | | | | | | | | | | | ○ | ○ | | | ○ | | | |
-| V16 Data table | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| V17 Explore | ● | | ● | | ● | | | | | | | | | | | | | | | |
-| V18 Drawer | ● | ● | ● | ● | ● | ● | | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| V19 Pipeline | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| View | ADSL | ADTTE | ADRS | ADTR | ADAE | DM | SUPPDM | IE | DS | EX | AE | CM | MH | RS | TU | TR | GF | SS | DD | SV | RELREC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| V1 CONSORT | ● | | | | | ○ | | ○ | ○ | ○ | | | | | | | | | | | |
+| V2 Table 1 | ● | | | | | ○ | ○ | | | | | ○ | ○ | ○ | ○ | ○ | ○ | | | | |
+| V3 KM | ● | ● | | | | | | | ○ | | | ○ | | ○ | | | | ○ | ○ | ○ | |
+| V4 TTE table | ● | ● | | | | | ○ | | ○ | | | ○ | | ○ | | | | ○ | ○ | | |
+| V5 Forest | ● | ● | | | | | | | | | | | | | | | | | | | |
+| V6 ORR table | ● | | ● | | | | | | | | | | | ○ | ○ | ○ | | | | | ○ |
+| V7 Response bar | ● | | ● | | | | | | | | | | | ○ | | | | | | | |
+| V8 Waterfall | | | ● | ● | | | | | | | | | | | ○ | ○ | | | | | ○ |
+| V9 Spider | ● | | | ● | | | | | | | | | | | | ○ | | | | | |
+| V10 Swimmer | ● | ● | ● | | | | | | ○ | ○ | | ○ | | ○ | | | | ○ | ○ | | |
+| V11 AE table | ● | | | | ● | | | | | | ○ | | | | | | | | | | |
+| V12 AE butterfly | ● | | | | ● | | | | | | ○ | | | | | | | | | | |
+| V13 Sankey | ● | | | | | | | | | | | ○ | | | | | | | | | |
+| V14 KPI | ● | ● | ● | | | | | | | | | | | | | | | | | | |
+| V15 Distributions | ● | | | | | | | | | | | | ○ | ○ | | | ○ | | | | |
+| V16 Data table | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| V17 Explore | ● | | ● | | ● | | | | | | | | | | | | | | | | |
+| V18 Drawer | ● | ● | ● | ● | ● | ● | | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| V19 Pipeline | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 
 **Completeness check.** Every dataset and domain column except SV has at least one entry in V1–V15, the analytical views. SV has no independent content: it is derived from the visit dates already collected on the other forms (rule M-SV). It is kept because it is the visit backbone for the subject drawer (V18) and the CRF-by-visit view. Every CDASH field in §3 lists at least one consumer in its "Used by" column.
 
-No trial-design domains (TA, TE, TV, TS) are generated. EPOCH is assigned by date rule M-EPOCH.
+No trial-design domains (TA, TE, TV, TS) are generated. EPOCH is assigned by rule M-EPOCH: by date, with CRF-structure exceptions for the randomization and end-of-treatment DS records. RELREC carries only dataset-level relationships (TU – TR – RS link variables; rule M-RELREC).
 
 Not generated, because no view needs them:
 - vital signs (VS), labs (LB), ECG (EG), questionnaires (QS);
@@ -335,10 +335,10 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 | Domain | Structure | Variables populated (Core) | CT | Null Exp |
 |---|---|---|---|---|
 | **DM** | 1 record / subject (all screened) | SUBJID (Req), RFSTDTC (Exp), RFENDTC (Exp), RFXSTDTC (Exp), RFXENDTC (Exp), RFICDTC (Exp), RFPENDTC (Exp), DTHDTC (Exp), DTHFL (Exp), SITEID (Req), BRTHDTC (Perm), AGE (Exp), AGEU (Exp), SEX (Req), RACE (Exp), ETHNIC (Perm), ARMCD (Exp), ARM (Exp), ACTARMCD (Exp), ACTARM (Exp), ARMNRS (Exp), COUNTRY (Req), DMDTC (Perm), DMDY (Perm) | DTHFL C66742; AGEU C66781 (YEARS); SEX C66731; RACE C74457; ETHNIC C66790; ARMNRS C142179 (SCREEN FAILURE; ASSIGNED, NOT TREATED) | ACTARMUD |
-| **SUPPDM** | 1 record / subject / QNAM | RDOMAIN (Req) = DM, IDVAR (Exp, null at subject level), IDVARVAL (Exp, null), QNAM (Req): `STRATRAS`, `STRATSID`, `STRATECO`, `CHEMOBB`, `BIOLOGIC` (S), QLABEL (Req), QVAL (Req), QORIG (Req) = ASSIGNED, QEVAL (Exp, null) | RDOMAIN C66734 | — |
+| **SUPPDM** | 1 record / subject / QNAM | RDOMAIN (Req) = DM, IDVAR (Exp, null at subject level), IDVARVAL (Exp, null), QNAM (Req) / QLABEL (Req) (S): `STRATRAS` "Stratum: RAS Status at Randomization", `STRATSID` "Stratum: Primary Tumor Side at Rand", `STRATECO` "Stratum: ECOG at Randomization", `CHEMOBB` "Planned Chemotherapy Doublet", `BIOLOGIC` "Planned Biologic"; QVAL (Req; no record when empty), QORIG (Req) = Collected (entered in the IRT at randomization), QEVAL (Exp, null) | RDOMAIN C66734 | — |
 | **IE** | 1 record / criterion not met | IESEQ (Req), IETESTCD (Req), IETEST (Req), IECAT (Req), IEORRES (Req), IESTRESC (Req), VISITNUM (Perm), VISIT (Perm), EPOCH (Perm), IEDTC (Perm), IEDY (Perm) | IECAT C66797; IEORRES / IESTRESC C66742 | — |
 | **DS** | 1 record / milestone or disposition event | DSSEQ (Req), DSTERM (Req), DSDECOD (Req), DSCAT (Exp), DSSCAT (Perm), EPOCH (Perm), DSSTDTC (Exp), DSSTDY (Exp) | DSDECOD C66727 / C114118; DSCAT C74558; DSSCAT C170443; EPOCH C99079 | — |
-| **MH** | 2 records / subject | MHSEQ (Req), MHTERM (Req), MHCAT (Perm), MHEVDTYP (Perm), MHLOC (added Events-class qualifier, permitted by SDTMIG §2.5), MHSTDTC (Perm) | MHEVDTYP C124301 (INITIAL DIAGNOSIS; DIAGNOSIS); MHLOC C74456 | — |
+| **MH** | 2 records / subject | MHSEQ (Req), MHTERM (Req), MHCAT (Perm), MHEVDTYP (Perm), MHLOC (added Events-class qualifier, permitted by SDTMIG §2.5; placed after MHCAT, before the timing variables, by the SDTM v2.0 Events order of --LOC; on both records it is the primary tumour site), MHSTDTC (Perm) | MHEVDTYP C124301 (INITIAL DIAGNOSIS; DIAGNOSIS); MHLOC C74456 | — |
 | **RS** | 1 record / assessment / time point | RSSEQ (Req), RSLNKGRP (Perm), RSTESTCD (Req), RSTEST (Req), RSCAT (Exp), RSORRES (Exp), RSSTRESC (Exp), RSSTRESN (Perm, ECOG only), RSEVAL (Perm), VISITNUM (Exp), VISIT (Perm), EPOCH (Perm), RSDTC (Exp), RSDY (Perm) | RSTESTCD C96782 (TRGRESP, NTRGRESP, NEWLIND, OVRLRESP) / ECOG101 (ECOG1TC) / AJCC8STG (sponsor-defined, see F05); RSCAT C124298 (RECIST 1.1) / C118971 (ECOG, AJCC V8); RSSTRESC C96785 / C179944 | — |
 | **GF** | 1 record / gene / test | GFSEQ (Req), GFTESTCD (Req), GFTEST (Req), GFTSTDTL (Perm), GFORRES (Exp), GFSTRESC (Exp), GFSYM (Perm), GFGENSR (Perm), GFSPEC (Perm), GFMETHOD (Exp), VISITNUM (Exp), VISIT (Perm), GFDTC (Exp), GFDY (Perm) | GFTESTCD C181178 (SNV, MICRISTB); GFTSTDTL C181180 (DETECTION; MICROSATELLITE INSTABILITY OVERALL STATUS); GFSPEC C111114 Genetic Sample Type (DNA); GFMETHOD C85492 | GFREFID |
 | **TU** | 1 record / lesion | TUSEQ (Req), TULNKID (Exp), TUTESTCD (Req), TUTEST (Req), TUORRES (Exp), TUSTRESC (Exp), TULOC (Exp), TUMETHOD (Exp), TULOBXFL (Exp), TUEVAL (Exp), VISITNUM (Exp), VISIT (Perm), EPOCH (Perm), TUDTC (Exp), TUDY (Perm) | TUTESTCD C96784 (TUMIDENT); TUSTRESC C123650; TULOC C74456; TUMETHOD C85492; TUEVAL C78735 | — |
@@ -347,8 +347,9 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 | **AE** | 1 record / event | AESEQ (Req), AETERM (Req), AEDECOD (Req), AEBODSYS (Exp), AESER (Exp), AEACN (Exp), AEREL (Exp), AEOUT (Perm), AESDTH (Perm), AETOXGR (Perm), EPOCH (Perm), AESTDTC (Exp), AEENDTC (Exp), AESTDY (Perm), AEENDY (Perm), AEENRTPT (Perm), AEENTPT (Perm) | AESER / AESDTH C66742; AEACN C66767; AEOUT C66768; AEENRTPT C66728; **AEDECOD / AEBODSYS: demo dictionary (§6), not MedDRA** | AELLT, AELLTCD, AEPTCD, AEHLT, AEHLTCD, AEHLGT, AEHLGTCD, AEBDSYCD, AESOC, AESOCCD |
 | **CM** | 1 record / therapy | CMSEQ (Req), CMTRT (Req), CMCAT (Perm), CMSCAT (Perm), EPOCH (Perm), CMSTDTC (Perm), CMENDTC (Perm), CMENRTPT (Perm), CMENTPT (Perm) | CMENRTPT C66728; CMDECOD **not populated** (no WHODrug); CMPRESP / CMOCCUR not used (no pre-specified list) | — |
 | **SS** | 1 record / survival contact | SSSEQ (Req), SSTESTCD (Req), SSTEST (Req), SSORRES (Exp), SSSTRESC (Exp), VISITNUM (Exp), VISIT (Perm), EPOCH (Perm), SSDTC (Exp), SSDY (Perm) | SSTESTCD C124305 (SURVSTAT); SSSTRESC C124304 | — |
-| **DD** | 1 record / death | DDSEQ (Req), DDTESTCD (Req), DDTEST (Req), DDORRES (Exp), DDSTRESC (Exp), DDDTC (Exp), DDDY (Perm) | DDTESTCD C116108 (PRCDTH) | — |
-| **SV** | 1 record / visit that occurred | VISITNUM (Req), VISIT (Perm), SVSTDTC (Exp), SVENDTC (Exp), SVSTDY (Perm), SVENDY (Perm) | — | SVPRESP, SVOCCUR (planned-visit flags not used) |
+| **DD** | 1 record / death | DDSEQ (Req), DDTESTCD (Req), DDTEST (Req), DDORRES (Exp), DDSTRESC (Exp), DDDTC (Exp; F19 has no collection date of its own, so the date of death is used), DDDY (Perm) | DDTESTCD C116108 (PRCDTH) | — |
+| **SV** | 1 record / planned visit: each visit that took place, and each planned tumour assessment skipped between two that took place | VISITNUM (Req), VISIT (Perm), SVPRESP (Exp), SVOCCUR (Exp), SVSTDTC (Exp), SVENDTC (Exp), SVSTDY (Perm), SVENDY (Perm) | SVPRESP / SVOCCUR C66742 | — |
+| **RELREC** | 1 record / dataset / relationship (dataset-to-dataset) | RDOMAIN (Req), USUBJID (Exp, null), IDVAR (Req), IDVARVAL (Exp, null), RELTYPE (Exp), RELID (Req): TU.TULNKID ONE ↔ TR.TRLNKID MANY (RELID TU-TR); TR.TRLNKGRP MANY ↔ RS.RSLNKGRP MANY (RELID TR-RS) | RDOMAIN C66734; RELTYPE C78737 | — |
 
 **Visit numbering (S).**
 
@@ -460,15 +461,15 @@ Variables:
 
 | Rule | Applies to | Specification |
 |---|---|---|
-| M-DTC | All `--DAT` → `--DTC` | `DD-MON-YYYY` → ISO 8601 `YYYY-MM-DD`. Partial: `UN-MON-YYYY` → `YYYY-MM`; `UN-UNK-YYYY` → `YYYY`. **No imputation in SDTM.** Invalid dates are a conformance failure, not silently fixed. |
+| M-DTC | All `--DAT` → `--DTC` | `DD-MON-YYYY` → ISO 8601 `YYYY-MM-DD`. Partial: `UN-MON-YYYY` → `YYYY-MM`; `UN-UNK-YYYY` → `YYYY`; `DD-UNK-YYYY` → `YYYY---DD` (SDTMIG §4.4.2); `UN-UNK-UNKN` → null. **No imputation in SDTM.** Invalid dates are a conformance failure, not silently fixed: the collected text is kept, so the ISO 8601 check (A04) reports it. |
 | M-USUBJID | All | `STUDYID-SITEID-SUBJID` |
-| M-SEQ | All general-observation domains | `--SEQ` = 1..n within USUBJID after sorting by the domain key: DS (DSSTDTC, DSCAT); EX (EXSTDTC, EXTRT); AE (AESTDTC, AETERM); TR / RS (VISITNUM, link ID, test code); others (date, topic). Contiguous, no gaps. |
+| M-SEQ | All general-observation domains | `--SEQ` = 1..n within USUBJID after sorting by the domain key: DS (DSSTDTC, DSCAT; end of treatment before end of study on the same day); EX (EXSTDTC, EXTRT); AE (AESTDTC, AETERM); TR (VISITNUM, TRLNKID, TRTESTCD); RS (VISITNUM, RSLNKGRP, RSTESTCD); GF (GFDTC, GFTESTCD, GFSYM); TU (TUDTC, TULNKID); others (date, test code or topic). Nulls sort last; remaining ties keep CRF order. Contiguous, no gaps. |
 | M-DY | All `--DY`, `--STDY`, `--ENDY` | SDTMIG §4.4.4: date − RFSTDTC + 1 if on or after RFSTDTC, else date − RFSTDTC. No day 0. Null if the date is partial or RFSTDTC is null. |
-| M-RFSTDTC | DM | RFSTDTC = RFXSTDTC (first dose). For randomized-but-not-treated subjects, RFSTDTC = randomization date (sponsor definition, documented in define). Null for screen failures. |
-| M-RF other | DM | RFXSTDTC / RFXENDTC = min / max EX dates. RFICDTC = consent date. RFENDTC = end-of-study DS date, or the last contact date ≤ cut-off if ongoing. RFPENDTC = max of all subject dates. DTHDTC / DTHFL from DD / F19. |
+| M-RFSTDTC | DM | RFSTDTC = RFXSTDTC (first dose). Null for subjects never dosed, randomized or not (SDTMIG DM assumption 9); their `--DY` values are therefore null as well. |
+| M-RF other | DM | RFXSTDTC / RFXENDTC = min / max EX dates. RFICDTC = consent date. RFENDTC = end-of-study DS date, or the last contact date ≤ cut-off if ongoing; a contact attempt with SS = UNKNOWN is not a contact. RFENDTC is null for screen failures (SDTMIG DM). RFPENDTC = max of all subject dates. DTHDTC / DTHFL from DD / F19. |
 | M-ARM | DM | ARMCD / ARM from IRT. ACTARMCD: KVR if any KVR-3318 EX record, SOC if EX contains chemotherapy + biologic records but no KVR-3318 record, null with ARMNRS = "ASSIGNED, NOT TREATED" if no EX. Screen failures: ARM and ACTARM null, ARMNRS = "SCREEN FAILURE". |
 | M-AGE | DM | AGE = floor of (consent date − birth date), with the birth day imputed to the 1st for this calculation only. BRTHDTC = `YYYY-MM`. |
-| M-EPOCH | All with EPOCH | Based on `--DTC` (Findings) or `--STDTC` (Events / Interventions), per SDTMIG §4.1.3.1. **SCREENING**: consent ≤ date < RFXSTDTC (for not-treated subjects: < randomization). **TREATMENT**: RFXSTDTC ≤ date ≤ RFXENDTC. **FOLLOW-UP**: date > RFXENDTC (or > randomization for not treated). Null for pre-consent MH and prior CM. |
+| M-EPOCH | All with EPOCH | Based on `--DTC` (Findings) or `--STDTC` (Events / Interventions), per SDTMIG §4.1.3.1. **SCREENING**: consent ≤ date < RFXSTDTC (for not-treated subjects: < randomization). **TREATMENT**: RFXSTDTC ≤ date ≤ RFXENDTC. **FOLLOW-UP**: date > RFXENDTC (or > randomization for not treated). Screen failures: **SCREENING** for every date ≥ consent. By CRF structure (SDTMIG DS example 1): the DS RANDOMIZED record is always SCREENING and the end-of-treatment DS record (F16) is TREATMENT. Null before consent (prior CM), for a partial date, and for a non-DS record dated on the randomization day of a subject never dosed. |
 | M-TESTCD | TU, TR, RS, GF, SS, DD, IE | `--TESTCD` is looked up from the collected `--TEST` through the CT pair (e.g. "Longest Diameter" → LDIAM). CDASH collects `--TEST`, not `--TESTCD`. |
 | M-STRES | TR, RS, GF, SS, DD | `--STRESC` = standardized value; for TR LDIAM, `--STRESN` = numeric mm. RS ECOG: RSSTRESC "0"–"4" via C179944; RSSTRESN numeric. |
 | M-EX | EX | EXDOSE = numeric(EXDSTXT) when numeric, else EXDOSTXT. EXSTDTC = EXENDTC (single-day infusion; the fluorouracil infusion pump of the doublet is not modelled). One record per agent for KVR-3318 and the biologic; one record per cycle for the doublet. |
@@ -476,10 +477,11 @@ Variables:
 | M-CM | CM | CMSCAT from line (F15). CMONGO = Y → CMENRTPT = "ONGOING", CMENTPT = DCUTDT. |
 | M-MH | MH | MHEVDTYP = INITIAL DIAGNOSIS (primary) / DIAGNOSIS (metastatic). |
 | M-GF | GF | Variant tests: GFTESTCD = SNV, GFTSTDTL = DETECTION, GFSYM = gene, GFGENSR = "EXONS 2-4" (RAS) or "V600" (BRAF). MSI: GFTESTCD = MICRISTB, GFTSTDTL = MICROSATELLITE INSTABILITY OVERALL STATUS. GFSPEC = DNA; GFMETHOD = TARGETED GENOME SEQUENCING. |
-| M-TRLNK | TR, RS | TRLNKGRP = RSLNKGRP = "A" + scan index (A1 = screening). This links each scan's measurements to its responses (SDTMIG RS assumption 4). |
-| M-SV | SV | One record per distinct (VISITNUM, VISDAT) across all forms. SVSTDTC = SVENDTC = VISDAT. A survival follow-up whose only record is SS = UNKNOWN (contact attempted, not reached) creates no SV record. |
-| M-SUPP | SUPPDM | IDVAR null (subject level); QORIG = "ASSIGNED"; QEVAL null. |
-| M-DSTERM | DS | DSTERM = the DSDECOD text for every DS record, including INFORMED CONSENT OBTAINED (F02) and RANDOMIZED (F08), where the CRF collects only the date. |
+| M-TRLNK | TR, RS | TRLNKGRP = RSLNKGRP = "A" + scan index (A1 = screening). This links each scan's measurements to its responses (SDTMIG RS assumption 4); the relationship itself is declared in RELREC (M-RELREC). |
+| M-SV | SV | One record per distinct (VISITNUM, VISDAT) across all forms, with SVPRESP = SVOCCUR = "Y". SVSTDTC = SVENDTC = VISDAT. A survival follow-up whose only record is SS = UNKNOWN (contact attempted, not reached) creates no SV record. A planned tumour assessment (WEEK w, w = 8, 16, …, 48, then 60, 72, …) that is missing between two assessments that took place gets one record with SVPRESP = "Y", SVOCCUR = "N" and null dates; a miss after the last assessment cannot be told apart from the end of follow-up and is not recorded. |
+| M-SUPP | SUPPDM | IDVAR null (subject level); QORIG = "Collected" (strata and planned regimen are entered in the IRT at randomization); QEVAL null. |
+| M-RELREC | RELREC | Dataset-to-dataset relationships (SDTMIG §8.3): TU.TULNKID (ONE) – TR.TRLNKID (MANY); TR.TRLNKGRP (MANY) – RS.RSLNKGRP (MANY). USUBJID and IDVARVAL null. Conformance: every TRLNKID has a TULNKID and every RSLNKGRP has a TRLNKGRP in the same subject; TULNKID is unique per subject. |
+| M-DSTERM | DS | DSTERM = the collected verbatim where the CRF has it (F16, F17); for INFORMED CONSENT OBTAINED (F02) and RANDOMIZED (F08), where the CRF collects only the date, DSTERM = the DSDECOD text. DSCAT = PROTOCOL MILESTONE for F02 and F08 (C114118 values), DISPOSITION EVENT for F16 and F17. |
 | M-TRDER | TR, TU | TRMETHOD and TREVAL are copied from the linked TU record (same TULNKID). The CDASHIG v2.1 TR form has no method field. TULOBXFL / TRLOBXFL = "Y" on the last non-missing record per lesion and test on or before RFXSTDTC (randomization for not-treated subjects). |
 
 ### 5.2 SDTM → ADaM: time-to-event
@@ -736,8 +738,8 @@ Base rates and grade shares are design choices. The three-language names above a
 |---|---|---|
 | No Yes Response | C66742 | N, Y |
 | Sex | C66731 | F, M |
-| Race | C74457 | ASIAN, BLACK OR AFRICAN AMERICAN, WHITE, OTHER, NOT REPORTED |
-| Ethnic Group | C66790 | HISPANIC OR LATINO, NOT HISPANIC OR LATINO, NOT REPORTED |
+| Race | C74457 (CT 2025-09-26; retired in CT 2026-03-27) | ASIAN, BLACK OR AFRICAN AMERICAN, WHITE, OTHER, NOT REPORTED. Still bound by the SDTMIG v3.4 DM table; conformance reports this codelist at information level, not as an error. |
+| Ethnic Group | C66790 (CT 2025-09-26; retired in CT 2026-03-27) | HISPANIC OR LATINO, NOT HISPANIC OR LATINO, NOT REPORTED. Still bound by the SDTMIG v3.4 DM table; conformance reports this codelist at information level, not as an error. |
 | Age Unit | C66781 | YEARS |
 | Arm Null Reason | C142179 | SCREEN FAILURE; ASSIGNED, NOT TREATED |
 | Category of Disposition Event | C74558 | DISPOSITION EVENT, PROTOCOL MILESTONE |
@@ -773,10 +775,14 @@ Base rates and grade shares are design choices. The three-language names above a
 | Subject Status Test Code / Response | C124305 / C124304 | SURVSTAT / ALIVE, DEAD, UNKNOWN |
 | Death Details Test Code | C116108 | PRCDTH |
 | Not Done | C66789 | NOT DONE |
+| Subject Status Test Name | C124306 | Survival Status |
+| Death Details Test Name | C116107 | Primary Cause of Death |
+| SDTM Domain Abbreviation | C66734 | DM, RS, TR, TU (SUPPDM / RELREC RDOMAIN) |
+| Relationship Type | C78737 | ONE, MANY |
 | ADaM Subject Trial Status | C124296 | COMPLETED, DISCONTINUED, ONGOING |
 | ADaM Derivation Type | C81224 | MINIMUM |
 
-All values were checked against the NCI EVS SDTM / ADaM terminology files dated 2026-09-25. These include C114118 RANDOMIZED (C114209) and INFORMED CONSENT OBTAINED (C16735), which some partial CT extracts omit. The C-codes of these two values were read from a single extraction; they will be re-confirmed against the EVS file when the machine-readable SDTM mapping specification is implemented.
+All values were checked against the NCI EVS SDTM / ADaM terminology files dated 2026-09-25. These include C114118 RANDOMIZED (C114209) and INFORMED CONSENT OBTAINED (C16735), which some partial CT extracts omit; both C-codes were re-confirmed against the EVS file when the machine-readable SDTM mapping specification was built. Exception: Race C74457 and Ethnic Group C66790 are not in the 2026-09-25 package; they are cited from CT 2025-09-26 (see those two rows).
 
 ---
 

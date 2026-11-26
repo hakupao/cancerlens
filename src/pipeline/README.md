@@ -1,6 +1,6 @@
 # src/pipeline
 
-Bottom layer: generate -> sdtm -> adam -> conformance (Steps 3-6). Same seed, same output,
+Bottom layer: generate -> sdtm -> adam -> conformance. Same seed, same output,
 in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
 
 ## Determinism: two lines of defence
@@ -11,8 +11,9 @@ in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
    `process`, and `import()` with a non-literal argument. It also blocks reassigning built-in
    globals (`no-global-assign`, e.g. `Error = ...`) and any use of `Error.prepareStackTrace`,
    `Error.stackTraceLimit` and `Error.captureStackTrace`, which control the stack the trap reads.
-   It cannot catch every obfuscation, for example `[Math][0]['ran' + 'dom']()`. Those are left to
-   the runtime trap.
+   Any `.constructor` access is blocked too (`(() => 0).constructor` is already the Function
+   constructor), as are the string `'constructor'` and `Object.getOwnPropertyDescriptor(s)`. It cannot catch every obfuscation, for example `[Math][0]['ran' + 'dom']()`.
+   Those are left to the runtime trap.
 2. **Runtime trap** (`scripts/lib/determinism-trap.ts`) is the real guarantee. **Every generator
    stage must be tested with `assertDeterministicModule(absolutePathToModule, (m) => m.run(seed))`.**
    Per run it installs the trap, resets the module registry, imports the module fresh (so
@@ -23,7 +24,14 @@ in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
    `Date.prototype.constructor`), `Temporal.Now.*`, **every property of `performance`** (`now`,
    `timeOrigin`, `mark`, `measure`, `toJSON`, ...: the global is a Proxy while the trap is on),
    `Intl.DateTimeFormat` `format()` / `formatToParts()` without a date, `crypto.getRandomValues`,
-   `crypto.randomUUID`, `process.hrtime`.
+   `crypto.randomUUID`, `process.hrtime`, `process.uptime` / `cpuUsage` / `memoryUsage` /
+   `resourceUsage`, `process.report.getReport` (its header has a time stamp), and the exits to
+   code the trap cannot see:
+   `process.getBuiltinModule` / `process.binding` (a builtin fetched at run time) and the `node:vm`
+   entry points (`runInNewContext`, `runInContext`, `runInThisContext`, `createContext`,
+   `compileFunction`, `measureMemory`, `new vm.Script`), whose new realm has an untrapped `Date`.
+   **The trap is not a sandbox.** It stops nondeterminism that slips in by accident (a forgotten
+   `Date.now()`, a helper that reads the clock); it does not stop code written to defeat it.
    **Who may still call them.** The test runner reads the clock while it loads modules, so those
    calls are exempt. The rule goes by **file path** (V8 CallSite `getFileName()`, read with the
    `Error` and `Error.captureStackTrace` saved when the trap module loaded, our own
@@ -34,8 +42,8 @@ in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
    Node callback (a `structuredClone` getter, `new URL({ toString })`, `URLSearchParams`,
    `TextEncoder`) still finds the project frame that started it. If the stack cannot be read
    honestly (the global `Error` was replaced, `prepareStackTrace` / `stackTraceLimit` cannot be
-   overridden), the call is treated as project code: fail closed. Every bypass found in the Step 2
-   and Step 3 reviews has a fixture in `scripts/lib/fixtures/trap/bypass-*.ts` that must throw,
+   overridden), the call is treated as project code: fail closed. Every known bypass
+   has a fixture in `scripts/lib/fixtures/trap/bypass-*.ts` that must throw,
    including clocks that never call a trapped function (`performance.timeOrigin` +
    `mark().startTime`, Intl "format now" reached through `[].constructor.constructor`).
 
@@ -55,7 +63,7 @@ in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
      objects, arrays, strings, finite numbers, booleans, null. Map, Set, Date, class instances,
      functions, `undefined`, NaN, Infinity, `-0`, symbols, bigint and circular data all throw.
 
-## Cross-environment rules (PLAN Step 3)
+## Cross-environment rules
 
 Lint enforces the parts it can:
 
@@ -69,7 +77,7 @@ Lint enforces the parts it can:
   variable initialised with one, a parameter or variable annotated `Date`): `String(d)`,
   `` `${d}` ``, `d.toString()`, `d + ''`, `Date.prototype.toString`. Without type information an
   untyped value (`String(x)`, `obj.when.toString()`) cannot be judged;
-- in `src/pipeline/generate/**` the global `Date` is not allowed at all.
+- in `src/pipeline/generate/**` and `src/pipeline/sdtm/**` the global `Date` is not allowed at all.
 
 The generator needs none of this: it never creates a Date. Dates are integers (days since
 1970-01-01, `generate/dates.ts`, integer-only civil-from-days), numbers are fixed-point before
@@ -81,14 +89,18 @@ of the temporary seed (`spec/golden/cdash-seed1.json`) is checked by `pnpm verif
 time zone / locale pairs: UTC + en_US, Asia/Tokyo + ja_JP, America/Los_Angeles + tr_TR
 (`pnpm test:golden`; each run first proves the environment took effect).
 
-**Not yet covered.** The golden hash covers the CDASH output only. Steps 4 and 5 (SDTM, ADaM)
-must add their own golden hashes to `pnpm test:golden`, because there `Date` is allowed and lint
-cannot see every local-time spelling (`new D(y, m, d)` after a type cast, a date string built by
-`join`, `[date].join()`, `''.concat(date)`). Step 5 must also compare percentages as integers or
-after rounding to 0.1 as data-spec says (`0.7 * 90` is `62.99999999999999`). The browser-side
-reproduction (D4) needs a serializer and SHA-256 without `node:crypto` (SubtleCrypto); the static
-`public/data/cdash.json` is 12 MB, so the site should generate in the browser (35 KB bundle,
-about 40 ms) and offer the JSON only as a download.
+The golden hash of the SDTM output (`spec/golden/sdtm-seed1.json`) runs in the same three
+environments. The SDTM mapping also works in whole days without Date objects (lint enforces it).
+
+**Not yet covered.** The ADaM layer must add its own golden hash to `pnpm test:golden`; if it
+allows `Date`, lint cannot see every local-time spelling (`new D(y, m, d)` after a type cast, a
+date string built by `join`, `[date].join()`, `''.concat(date)`). It must also compare
+percentages as integers or after rounding to 0.1 as data-spec says (`0.7 * 90` is
+`62.99999999999999`). The browser-side reproduction (re-running a seed in the browser and comparing hashes) needs a serializer and SHA-256 without
+`node:crypto` (SubtleCrypto); the static `public/data/cdash.json` is 12 MB, so the site should
+generate in the browser and offer the JSON only as a download. Measured on seed 1 (Node, the
+minified ES bundle of `src/pipeline/index.ts`): 147 KB (32 KB gzip, of which the mapping
+specification is 84 KB / 14 KB), `generate` about 30 ms, `toSdtm` about 100 ms.
 
 ## Things lint blocks that are actually fine
 
@@ -101,13 +113,13 @@ The rules match names, not meaning, so these are rejected too:
   directive is a warning, which fails `pnpm lint`).
 - the globals `globalThis`, `window`, `self`, `process`, `Reflect`, `Function`, `Intl`, `Temporal`.
 
-## The CDASH generator (`generate/`, Step 3)
+## The CDASH generator (`generate/`)
 
 `generate(seed, options?)` returns plain JSON: `{ meta, forms }`, with `forms.F01` ... `forms.F19`
 as in data-spec §3. Every record carries `SITEID` and `SUBJID`; visit-based forms also carry
 `VISIT` and `VISDAT`. Log forms (F08 randomization, F13 AE, F15 subsequent therapy, F17 end of
 study, F19 death) have no visit. Dates are CRF text, `DD-MON-YYYY` (`UN-MON-YYYY` when the day is
-unknown), as data-spec §1 requires; SDTM mapping (Step 4, rule M-DTC) turns them into ISO 8601.
+unknown), as data-spec §1 requires; SDTM mapping (rule M-DTC) turns them into ISO 8601.
 `scripts/build-data.ts` writes `public/data/cdash.json` before every build (not committed).
 
 Order (study-design §5): screening and accrual -> baseline -> stratified block randomization ->
@@ -146,3 +158,45 @@ one subject leaves other subjects' streams alone. Three exact caveats:
   seed at ~100k draws). This is a known property of mulberry32 (named in study-design §5) and is
   statistically negligible here; it would only matter with far longer streams;
 - `fork(1)` and `fork('1')` are the same stream (labels are compared as text).
+
+## The SDTM mapping (`sdtm/`)
+
+`toSdtm(cdash)` maps the CDASH forms to the SDTM domains of data-spec §4 by the rules of §5.1.
+The rules are data: `spec/sdtm.json` (shape: `spec/sdtm.schema.json`, checked by `pnpm verify`).
+Each rule is one SDTM variable:
+`{ domain, variable, label, type, core, op, source, params, byForm, ct, rule, description }`.
+
+- `op` is one of `const`, `copy`, `usubjid`, `ct_map`, `dtc`, `dy`, `epoch`, `visitnum`, `num`,
+  `seq` or `derive:<name>`. Anything more complex is a named pure function in `sdtm/derive.ts`
+  (the only registry; a test requires that the spec and the registry name the same functions).
+- `source` is a CDASH field (`{ form?, field }`; `form` limits the rule to those forms, other
+  records get null) or another variable of the same record (`{ variable }`, evaluated first).
+  `byForm` overrides op / source / params for records of one form (DS milestones, ECOG in RS).
+- `domains[].records` says what one record is: a CDASH row (with declared filters such as
+  `AEYN = Y`), a subject (DM), a visit (SV: each distinct visit that took place, plus each planned
+  tumour assessment skipped between two that took place, with `SVOCCUR = N`), a qualifier
+  (SUPPDM), or a fixed row (RELREC, dataset-to-dataset).
+- `reference` names the fields behind the per-subject reference dates (consent, randomization,
+  first / last dose) that drive RFSTDTC, `--DY` and EPOCH.
+
+`engine.ts` runs per domain: build the source records, evaluate the record rules in dependency
+order, run the per-subject derives (`--LOBXFL`), sort and number `--SEQ` (ties keep CRF order),
+then emit each record with exactly the spec's variables in SDTMIG order (null when empty; the
+"Null Exp" columns stay in as null). Partial dates follow SDTMIG §4.4.2 (`UN-MON-YYYY` ->
+`YYYY-MM`, `UN-UNK-YYYY` -> `YYYY`, `DD-UNK-YYYY` -> `YYYY---DD`); no imputation. A CRF date
+that is not valid is kept as collected, so the ISO 8601 check reports it instead of hiding it.
+A value missing from a lookup table is an error. RELREC relates TU.TULNKID (ONE) to
+TR.TRLNKID (MANY) and TR.TRLNKGRP to RS.RSLNKGRP (MANY to MANY). EPOCH follows the dates, except
+where the CRF structure decides (SDTMIG DS example 1): randomization is SCREENING, end of
+treatment TREATMENT, and a screen failure is in SCREENING from consent on.
+
+`spec/sdtmig-meta.json` holds the SDTMIG v3.4 order, label, type and Core of every variable the
+spec uses, and the dataset order of the SDTMIG dataset table. The tests check the spec and the
+output against it, so a wrong label, Core, type or column order fails `pnpm verify`.
+
+Tests: `scripts/tests/sdtm-rules.test.ts` (one test per §5.1 rule, op and derive, on the
+hand-written fragment `scripts/lib/sdtm-fixture.ts`), `sdtm-spec.test.ts` (schema, spec <->
+code, every CDASH field mapped or listed in `unmapped`), `sdtm-assertions.test.ts` (the
+SDTM-level §5.5 assertions and structural checks on seeds 1-3, each with a data break that must
+make it fail), `sdtm-determinism.test.ts` (the trap over generate -> toSdtm) and
+`sdtm-golden.test.ts`.

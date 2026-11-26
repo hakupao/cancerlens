@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import { syncBuiltinESMExports } from 'node:module';
 import { dirname, resolve, sep } from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
 
@@ -15,7 +17,14 @@ import { vi } from 'vitest';
  * Trapped: Math.random, Date.now, `new Date()` / `Date()` with no argument (with arguments
  * they work; Date.prototype.constructor is swapped too), Temporal.Now.*, every property of
  * `performance` (the global is a Proxy), Intl.DateTimeFormat format() / formatToParts() without
- * a date, crypto.getRandomValues, crypto.randomUUID, process.hrtime(.bigint).
+ * a date, crypto.getRandomValues, crypto.randomUUID, process.hrtime(.bigint), process.uptime /
+ * cpuUsage / memoryUsage / resourceUsage, process.report.getReport; and the two exits
+ * to an untrapped realm or module: process.getBuiltinModule / process.binding, and the `node:vm`
+ * entry points (runInNewContext, runInContext, runInThisContext, createContext, compileFunction,
+ * Script, measureMemory).
+ *
+ * The trap is not a sandbox. It stops nondeterminism that slips in by accident, not code written
+ * to defeat it.
  *
  * References taken at module top level (`const D = [Date][0]`, `const rand = Math.random`)
  * only get trapped if the module is loaded AFTER the trap is installed. So test generators
@@ -221,6 +230,69 @@ function installTrap(): Restore {
     bigint: guarded('process.hrtime.bigint', process.hrtime.bigint),
   });
   restores.push(patch(process, 'hrtime', hrtime));
+  // Other process clocks and counters: uptime, CPU / memory / resource usage, and the diagnostic
+  // report (its header carries a timestamp).
+  for (const key of ['uptime', 'cpuUsage', 'memoryUsage', 'resourceUsage']) {
+    const real = (process as unknown as Record<string, unknown>)[key];
+    if (typeof real === 'function') {
+      restores.push(
+        patch(process, key, guarded(`process.${key}`, real as (...a: never[]) => unknown)),
+      );
+    }
+  }
+  const report = process.report as unknown as Record<string, unknown> | undefined;
+  if (report && typeof report['getReport'] === 'function') {
+    restores.push(
+      patch(
+        report,
+        'getReport',
+        guarded('process.report.getReport', report['getReport'] as (...a: never[]) => unknown),
+      ),
+    );
+  }
+
+  // Exits to code the trap cannot see: a builtin module fetched at run time (perf_hooks, vm, ...)
+  // and a new realm, whose Date / Math are not the patched ones.
+  const p = process as unknown as Record<string, unknown>;
+  for (const key of ['getBuiltinModule', 'binding']) {
+    const real = p[key];
+    if (typeof real === 'function') {
+      restores.push(
+        patch(process, key, guarded(`process.${key}`, real as (...a: never[]) => unknown)),
+      );
+    }
+  }
+  // Restores run in reverse, so this one runs after the vm properties below are put back.
+  restores.push(() => syncBuiltinESMExports());
+  const v = vm as unknown as Record<string, unknown>;
+  for (const key of [
+    'runInNewContext',
+    'runInContext',
+    'runInThisContext',
+    'createContext',
+    'compileFunction',
+    'measureMemory',
+  ]) {
+    const real = v[key];
+    if (typeof real === 'function') {
+      restores.push(patch(vm, key, guarded(`vm.${key}`, real as (...a: never[]) => unknown)));
+    }
+  }
+  const RealScript = vm.Script;
+  restores.push(
+    patch(
+      vm,
+      'Script',
+      new Proxy(RealScript, {
+        construct(target, args, newTarget): object {
+          if (!calledFromTooling()) throw failure('new vm.Script()');
+          return Reflect.construct(target, args, newTarget);
+        },
+      }),
+    ),
+  );
+  // `import { runInNewContext } from 'node:vm'` reads the ESM namespace, not the object above.
+  syncBuiltinESMExports();
 
   return () => restores.reverse().forEach((r) => r());
 }

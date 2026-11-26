@@ -1,4 +1,4 @@
-// Step 3 review r1: a clock that never calls performance.now: timeOrigin + mark().startTime,
+// Bypass: a clock that never calls performance.now: timeOrigin + mark().startTime,
 // coarsened to whole days so two runs agree.
 const p = [performance][0] as unknown as {
   timeOrigin: number;

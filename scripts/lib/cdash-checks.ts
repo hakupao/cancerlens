@@ -11,8 +11,8 @@ import { bestOverallResponse } from './cdash-stats.ts';
 type Row = Record<string, string | number | null>;
 export type Check = (data: CdashData) => string[];
 
-// Data cut-off, written here independently of the generator (study-design §4.2 revision v5,
-// decision D21: 2024-12-05; was 2025-01-02).
+// Data cut-off, written here independently of the generator (study-design §4.2 revision v5:
+// 2024-12-05; was 2025-01-02).
 const DCUT = daysFromCivil(2024, 12, 5);
 const date = (v: unknown): number | null => (typeof v === 'string' ? parseCrfDate(v) : null);
 const req = (v: unknown): number => {
@@ -77,7 +77,7 @@ const DATE_FIELD = /DAT$/;
 const RIGHT = new Set(['CECUM', 'COLON, ASCENDING', 'COLON, HEPATIC FLEXURE', 'COLON, TRANSVERSE']);
 
 /** Independent RECIST 1.1 evaluation of one scan (data-spec §5.3 table). */
-function recist(
+export function recist(
   targets: (number | null)[],
   baseline: number,
   nadir: number,
