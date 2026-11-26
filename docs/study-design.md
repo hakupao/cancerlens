@@ -1,0 +1,398 @@
+# ORVANTA-301 — Study Design (fictional)
+
+> **Everything in this document is fictional.** ORVANTA-301 is not a real trial, and KVR-3318 is not a real drug.
+> They exist only to give CancerLens a realistic, fully **synthetic** dataset. No real patients, sites,
+> investigators or sponsors are involved. All data come from a fixed-seed generator and can be reproduced exactly.
+>
+> The design uses only general, textbook-level elements of a phase III oncology trial. It is not modelled
+> on any single published trial. Every number below is either (a) taken from the public sources listed in
+> [§9](#9-sources) as an order of magnitude, or (b) marked **design choice**: a value we picked because a
+> real trial must pick one, with no external anchor implied.
+>
+> The treatment backbone, doublet chemotherapy plus a biologic chosen by RAS status and tumour side, is the generic
+> first-line standard-of-care pattern found in clinical guidelines. Adding a fictional agent on top of it is a generic
+> phase III design. Eligibility, stratification, schedule, endpoints and sample size were derived independently, not
+> taken from any published trial of a new agent combined with chemotherapy and a biologic.
+
+Companion document: [`data-spec.md`](data-spec.md) covers the CDASH → SDTM → ADaM specification, the mapping and derivation rules, dictionary licensing and the three-language glossary.
+
+---
+
+## 1. Synopsis
+
+| Item | Value |
+|---|---|
+| Study code | **ORVANTA-301** (`STUDYID = "ORVANTA-301"`) |
+| Title | A randomized, open-label, phase III study of KVR-3318 plus doublet chemotherapy and a biologic versus doublet chemotherapy and a biologic alone, as first-line treatment for metastatic colorectal cancer |
+| Investigational product | **KVR-3318**: fictional IV agent, 2-weekly on day 1 of each 14-day cycle. No mechanism is claimed. |
+| Comparator / backbone | **Doublet chemotherapy + biologic**, both fixed before randomization, 14-day cycles. Chemotherapy: investigator's choice of **FOLFOX** or **FOLFIRI**. Biologic, chosen by a fixed clinical rule: RAS wild-type **and** BRAF wild-type **and** left-sided primary → anti-EGFR antibody (**cetuximab** or **panitumumab**, investigator's choice); all other patients, including BRAF V600E-mutant tumours, → **bevacizumab** |
+| Arms (ARMCD / ARM) | `KVR` / "KVR-3318 + Chemotherapy + Biologic"; `SOC` / "Chemotherapy + Biologic" |
+| Randomization | 1:1, stratified permuted blocks (block size 4) within 8 strata |
+| Stratification factors | RAS status (wild-type vs mutant); primary tumour side (left vs right); ECOG PS (0 vs 1). The biologic is **not** a separate factor. It is a deterministic function of RAS × BRAF × side. RAS and side are already stratified, and BRAF V600E affects only ≈ 7% of patients, so the arms are balanced on the biologic almost exactly without a fourth factor (which would double the strata to 16). It is recorded as a baseline variable |
+| Blinding | Open-label, investigator-assessed tumour response (RECIST 1.1) |
+| Planned sample size | **N = 460** randomized (see [§4](#4-sample-size-and-timing)) |
+| Primary endpoint | Progression-free survival (PFS), investigator-assessed, RECIST 1.1 |
+| Key secondary endpoint | Overall survival (OS), tested hierarchically only if PFS is significant |
+| Other secondary endpoints | Objective response rate (ORR), duration of response (DoR), safety (TEAEs graded by CTCAE v5.0) |
+| Data cut-off | **2025-01-02** (constant `DCUTDT`; event-driven PFS analysis). **Only one cut-off is generated** (design decision); OS is shown as an immature interim look |
+| Analysis populations | ITT (all randomized, analysed by randomized arm); Safety (all who received ≥ 1 dose of any study treatment, analysed by actual treatment); Response-evaluable (ITT with measurable disease at baseline) |
+
+### 1.1 Key eligibility (summary)
+
+**Inclusion**
+- Age ≥ 18 years.
+- Histologically confirmed adenocarcinoma of the colon or rectum. Metastatic disease, either at diagnosis (synchronous) or as recurrence (metachronous). Not amenable to curative resection.
+- No prior systemic therapy for metastatic disease. Prior adjuvant chemotherapy is allowed if it was completed > 6 months before the metastatic recurrence.
+- ≥ 1 measurable lesion per RECIST 1.1.
+- ECOG performance status 0 or 1.
+- Known RAS (KRAS / NRAS) and BRAF V600E status, plus MMR / MSI status, from tumour testing.
+- Adequate organ function.
+
+**Exclusion**
+- dMMR / MSI-H tumour. For these patients first-line immunotherapy is standard, so they are referred elsewhere.
+- Active brain metastases.
+- Major surgery within 4 weeks.
+- Uncontrolled hypertension or other significant uncontrolled illness.
+- Prior treatment with any agent of the same (fictional) class.
+
+These criteria are condensed from the generic structure used across phase III oncology protocols. They are not copied from any one protocol. Screening outcomes ([§5.1](#51-population-and-baseline-targets)) are generated against them, so the CONSORT diagram has realistic exclusion reasons.
+
+### 1.2 Schedule of assessments (summary)
+
+| Period | Visit | Timing | Key assessments |
+|---|---|---|---|
+| Screening | SCREENING | Day −28 to −1 | Consent, eligibility, demographics, primary diagnosis, biomarkers, ECOG, baseline tumour imaging (TU / TR) |
+| Treatment | CYCLE n DAY 1 | Every 14 days (±3 d) from day 1. Cycle 1 day 1 (first dose) is 0–3 days after randomization | Dosing (EX), AEs (continuous) |
+| Treatment / follow-up | WEEK w TUMOR ASSESSMENT | Every 8 weeks (±7 d) from randomization up to week 48, then every 12 weeks, until PD, **regardless of treatment delays or discontinuation** | TR / RS (RECIST 1.1) |
+| End of treatment | END OF TREATMENT | Within 7 days after the decision to stop | Disposition (treatment) |
+| Safety follow-up | SAFETY FOLLOW-UP | 30 days (+7) after last dose | AEs; end of TEAE window |
+| Survival follow-up | SURVIVAL FOLLOW-UP n | Every 12 weeks after EOT until death, withdrawal, loss to follow-up or data cut-off | Survival status (SS), subsequent anticancer therapy (CM) |
+
+Treatment continues until progression, unacceptable toxicity, withdrawal or physician decision.
+
+Visit names in this table are the exact `VISIT` values used in the data (see `data-spec.md` §4). Data values and CDISC terminology keep US spelling (TUMOR); the prose of this document uses British spelling.
+
+---
+
+## 2. Endpoint definitions
+
+Full variable-level rules are in `data-spec.md` §5.2. In summary:
+
+| Endpoint | Event | Origin | Censoring (summary) |
+|---|---|---|---|
+| **PFS** | Radiological PD (RECIST 1.1) or death from any cause, whichever comes first | Randomization date | No baseline or post-baseline assessment and no death → censor at randomization. No event → censor at last adequate assessment (date of the last overall response other than NE). New anticancer therapy before PD → censor at last adequate assessment before the new therapy starts. PD or death after ≥ 2 consecutive missed **scheduled** assessments → censor at last adequate assessment before the gap. "Missed" is counted on the protocol schedule, so it stays correct across the week-48 switch from 8- to 12-weekly scans (worked examples in `data-spec.md` §5.2). |
+| **OS** | Death from any cause | Randomization date | Alive at cut-off → censor at min(last known alive date, DCUTDT). Lost to follow-up → censor at last known alive date. "Last known alive" uses only contacts that confirm the subject was alive; an unsuccessful contact attempt (survival status UNKNOWN) does not count. |
+| **ORR** | BOR of CR or PR (RECIST 1.1) | Response-evaluable population | Confirmation not required for the primary ORR. A confirmed-BOR sensitivity (≥ 28 days) is also derived. |
+| **DoR** | PD or death | Date of first CR / PR | Responders only; same censoring rules as PFS |
+| **Safety** | TEAE | — | Treatment-emergent: onset ≥ first dose and ≤ last dose + 30 days |
+
+**Confirmation of response.** RECIST 1.1 requires confirmation in non-randomized trials where response is the primary endpoint. In randomized trials it is not required, because the control arm is the comparator. ORVANTA-301 is randomized with PFS as primary endpoint. So the primary ORR uses unconfirmed BOR, and confirmed BOR is reported as a sensitivity analysis ([S3]).
+
+**Minimum SD duration.** SD counts as BOR only if it is observed ≥ 42 days after randomization. The first scheduled scan, at week 8 ± 7 days, always satisfies this.
+
+---
+
+## 3. Statistical methods (summary)
+
+- **PFS / OS.** Kaplan–Meier estimates with Greenwood 95% CI (log-log transformation). Stratified log-rank test (the 3 stratification factors as randomized), two-sided α = 0.05. HR and 95% CI from a Cox model stratified the same way, ties handled by Efron.
+- **Hierarchy.** OS is tested only if PFS is significant. At this cut-off OS is an **interim**, immature look (≈ 23% of ITT patients have died). No efficacy boundary is claimed for it in the demo, and OS p-values are shown as descriptive.
+- **ORR.** Proportion with Clopper–Pearson exact 95% CI per arm. Difference with Wald 95% CI, as a descriptive measure.
+- **Subgroups (forest plot).** Unstratified Cox HR per level of: age group, sex, region, ECOG, RAS, BRAF, primary side, liver metastases, number of metastatic organ sites, backbone chemotherapy, biologic, prior adjuvant therapy. These are exploratory, with no multiplicity adjustment.
+- **Median follow-up.** Reverse Kaplan–Meier on OS: censoring is treated as the event.
+- **Safety.** Counts and percentages by organ-system group / event term (demo hierarchy, see `data-spec.md` §6) and worst CTCAE grade, with the Safety population as denominator.
+
+---
+
+## 4. Sample size and timing
+
+### 4.1 Event count (Schoenfeld)
+
+Required number of PFS events for a two-sided log-rank test with 1:1 allocation ([S6]):
+
+$$D = \frac{(z_{1-\alpha/2} + z_{1-\beta})^2}{p(1-p)\,(\ln \mathrm{HR})^2}, \qquad p = 0.5 \Rightarrow D = \frac{4\,(z_{1-\alpha/2} + z_{1-\beta})^2}{(\ln \mathrm{HR})^2}$$
+
+Design assumptions:
+- α = 0.05 two-sided, so z = 1.9600.
+- Power 85%, so z = 1.0364.
+- Design HR = 0.70.
+
+$$D = \frac{4 \times (1.9600 + 1.0364)^2}{(\ln 0.70)^2} = \frac{4 \times 8.9784}{0.12722} = 282.3 \;\Rightarrow\; \mathbf{283\ PFS\ events}$$
+
+Alternatives considered, with the same α:
+
+| Design HR | Power | D |
+|---|---|---|
+| 0.70 | 85% | **283** (chosen) |
+| 0.70 | 90% | 331 |
+| 0.72 | 90% | 390 |
+| 0.75 | 85% | 434 |
+
+D = 283 keeps the trial at "a few hundred patients" while still reaching a mature PFS analysis about 2.3 years after the first randomization.
+
+### 4.2 Accrual, cut-off and N
+
+- **Accrual: 18 months**, with a ramp-up. The cumulative fraction enrolled by month t is (t/18)^1.35, so enrolment is slower in the first months while sites open (**design choice**).
+- **N = 460**, so 283 events correspond to ≈ 62% PFS maturity.
+- First randomization: **2022-09-12**. Last randomization ≈ 2024-03.
+- **Data cut-off DCUTDT = 2025-01-02**, ≈ 27.7 months after the first randomization. The cut-off is fixed as a constant. Because the data are synthetic, it is the event count that varies by seed, not the date. The target window for the observed count is given in §6.
+
+A Monte-Carlo check gave the percentiles below. It used 300 replicates of a simplified version of the §5 time-to-event model: N = 460, 1:1 coin-flip allocation instead of stratified blocks, unstratified log-rank and Cox (Breslow ties), cut at 27.7 months. 5th / 50th / 95th percentiles:
+- PFS events: 268 / 283 / 298.
+- OS deaths: 90 / 104 / 117.
+
+The script and its run command are kept with the project's process records. Run as-is, it reproduces every simulated number in this document.
+
+### 4.3 Why the HR and p-value targets are compatible
+
+At the analysis, the log-rank statistic is approximately $z \approx |\ln \widehat{\mathrm{HR}}|\sqrt{D/4}$. With D = 283, $\sqrt{D/4} = 8.411$. The target p-window 0.001–0.04 corresponds to z between 2.054 and 3.291, so:
+
+$$\widehat{\mathrm{HR}} \in [e^{-3.291/8.411},\, e^{-2.054/8.411}] = [0.676,\ 0.783]$$
+
+This interval lies inside the "positive but not exaggerated" band 0.65–0.85. **Both targets can therefore hold at the same time at N = 460 / D ≈ 283.**
+
+**Generator truth vs design.** The generator's true PFS HR is set to **0.74**, which is slightly less favourable than the design HR of 0.70. Trials often over-estimate their effect at the design stage. Two features of the data then pull the observed HR a little further toward 1:
+- interval-censored progression on an 8- or 12-week scan grid;
+- censoring at new anticancer therapy.
+
+In the 300-replicate check (seeds 9000–9299):
+- median observed HR was 0.76;
+- 39% of seeds had a p-value inside 0.001–0.04;
+- 37% met T3–T5 together;
+- 30% met all time-to-event targets T3–T11;
+- 28% met T3–T11 and the forest-plot target T13.
+
+**Actual power under the generator truth.** The design power of 85% assumes HR 0.70. Under the generator's true HR of 0.74, plus the attenuation described above, only **62%** of replicates reach p < 0.05. This is deliberate realism (trials often over-estimate the effect), and it is the reason for the seed-selection statement in §6. Among seeds whose p-value fell in the window, the observed HR ranged 0.673–0.785, matching the analytic interval above.
+
+---
+
+## 5. Generator model (what the seed controls)
+
+The generator works in dependency order: subject → randomization → dosing → tumour measurements → response → progression / death → follow-up.
+
+**Timing conventions.**
+- The baseline scan is done during screening, before randomization.
+- First dose is 0–3 days after randomization.
+- No scan is scheduled between randomization and first dose.
+
+The screening scan is therefore the baseline whether it is anchored to randomization or to first dose. This is checked by assertion A28 in `data-spec.md`. Every random draw comes from a seeded PRNG (mulberry32). `Date.now` and `Math.random` are not used anywhere in the generation path.
+
+### 5.1 Population and baseline targets
+
+| Quantity | Target (range for verification) | Basis |
+|---|---|---|
+| Screened | 560–620 | Design choice (screen-failure rate 18–25%) |
+| Screen-failure reasons | Mixture of: MSI-H / dMMR; no measurable disease; ECOG ≥ 2; organ function; consent withdrawn; other | Design choice. The MSI-H share is anchored to the ≈ 4–5% dMMR / MSI-H prevalence in stage IV CRC [S2]/[S4] |
+| Randomized (ITT) | 460–472. Slight over-enrolment is allowed for patients already in screening when the cap is reached | Design choice |
+| Arm split | n(KVR) ≠ n(SOC); 1 ≤ \|difference\| ≤ 8 | Consequence of stratified blocks of 4 with incomplete final blocks |
+| Randomized but never treated | 0.5–2% of ITT | Design choice |
+| Age | Median 61–65 years; range within 25–86; ≥ 65 years 35–48% | Registry median age at diagnosis is 66 years [S1]; trial populations are somewhat younger (design choice) |
+| Sex (male) | 52–62% | Male excess consistent with registry incidence [S1] |
+| ECOG 0 / 1 | 50–62% / 38–50% | Design choice |
+| RAS mutant (KRAS or NRAS) | 36–46%; higher in right-sided than left-sided primaries | ≈ 35–40% overall; ≈ 32% left vs ≈ 41% right [S2] |
+| BRAF V600E | 6–11%, **only in RAS wild-type** (mutual exclusivity); enriched in right-sided | ≈ 5–10% [S2]/[S4]; ≈ 4% left vs ≈ 16% right [S2] |
+| MSI status of randomized patients | 100% MSS / pMMR | Eligibility |
+| Right-sided primary | 22–32% | ≈ 26% in pooled first-line trial populations [S2] |
+| Primary site | Right: cecum, ascending, hepatic flexure, transverse. Left: splenic flexure, descending, sigmoid, rectosigmoid, rectum. Rectum 25–35% of all | Anatomical convention; design choice for shares |
+| Synchronous metastases | 55–70% (the rest metachronous, with stage I–III at initial diagnosis) | Design choice |
+| Prior adjuvant chemotherapy | 60–85% of metachronous patients | Design choice |
+| Liver metastases | 60–75%; liver-only 20–30% | Design choice (liver is the most common metastatic site) |
+| ≥ 2 metastatic organ sites | 45–60% | Design choice |
+| Backbone FOLFOX / FOLFIRI | 60–75% / 25–40% | Design choice |
+| Biologic anti-EGFR / bevacizumab | 37–49% / 51–63%. Anti-EGFR only in RAS wild-type, BRAF wild-type, left-sided patients; cetuximab : panitumumab ≈ 1 : 1 | Follows from the RAS × BRAF × side rule and the targets above (simulated ≈ 43%) |
+| Region | Three regions: North America, Europe, Asia-Pacific. Shares 25–40% each. 10 countries, 48 sites. Site IDs are 3-digit numbers with no names | Design choice |
+
+### 5.2 Time-to-event model
+
+| Component | Distribution | Parameters |
+|---|---|---|
+| Latent progression time P | **Weibull**, shape k = 1.3 | Control median 9.5 months. KVR scale chosen so that the true HR = 0.74, i.e. median × (1/0.74)^(1/1.3) ≈ 12.0 months. The same HR is used for both biologic groups (no planted interaction). Observed medians are ≈ 0.5–1 month later, because PD is only seen at the next scan |
+| Death before progression | Exponential | Median 150 months, so 4–8% of PFS events are deaths without prior PD |
+| Post-progression survival | **Weibull**, shape k = 1.2 | Median 20 months; KVR effect on post-progression survival HR 0.95 (almost none) |
+| OS | min(death before progression, P + post-progression survival) | Guarantees PFS ≤ OS by construction |
+| Lost to follow-up | Exponential, rate 0.004 per month | ≈ 3–8% of ITT censored as LTFU by the cut-off |
+| New anticancer therapy before PD | 6% of patients, at a uniform time before P | Exercises the PFS censoring rule |
+| Assessment dates | Scheduled grid ± uniform 7 days, drawn per subject and visit | Removes artificial ties; PD is detected at the first scan on or after P |
+| Administrative censoring | Fixed DCUTDT | Produces natural censoring "steps" at the tail |
+
+Two shape parameters different from 1 avoid the "too smooth" exponential look. Control magnitudes are anchored to public pooled analyses and reviews [S2]. For modern first-line therapy they give a median PFS of about 10 months and a median OS of about 30 months, against 16–20 months OS for chemotherapy alone. The ORVANTA-301 control arm receives chemotherapy + biologic, so it is set at that level: simulated median PFS ≈ 10.8 months. Median OS is ≈ 26 months in the replicates where it is reached by the cut-off; in most replicates it is **not reached**, because OS is immature.
+
+### 5.3 Tumour and response model
+
+- **Target lesions.** 1–5 per subject, at most 2 per organ. Non-nodal only (liver, lung, peritoneum, other); nodal disease appears as non-target only. This is a **deliberate simplification**: the RECIST short-axis rules for nodal targets are not exercised. Baseline SLD is log-normal with median 70 mm, truncated to 10–300 mm.
+- **Trajectory.** Per subject, a depth of best response is drawn from an arm-specific mixture. SLD falls toward that depth over 1–3 scans and then plateaus. If and when latent progression P is reached, regrowth begins.
+- **Progression.** At the first scan on or after P, PD is expressed in one of three ways:
+  - target growth ≥ 20% from nadir **and** ≥ 5 mm absolute (≈ 60% of PDs);
+  - new lesion (≈ 30%);
+  - unequivocal non-target progression (≈ 10%).
+
+  Before P, no scan may meet PD criteria. This keeps radiology consistent with PFS.
+- **Response.** Time-point overall response follows the RECIST 1.1 target / non-target / new-lesion table. BOR is **derived** from the time-point responses, never drawn independently. So BOR and best % change always agree.
+
+| Response target | Control (SOC) | KVR-3318 | Basis |
+|---|---|---|---|
+| ORR (CR + PR), unconfirmed | 50–62% | 60–75% | **Design choice.** No general (non-trial-specific) public range was found, so no external anchor is claimed |
+| ORR difference | — | +8 to +18 percentage points | Inside the 10–25-point "plausible" band; deliberately modest |
+| CR | 1–5% | 2–6% | CR is uncommon in mCRC |
+| PD as BOR | 5–12% | 4–10% | Design choice |
+| NE (no adequate post-baseline scan) | 3–8% | 3–8% | Early death / withdrawal |
+| Best % change ≤ −30% | ≈ ORR (± 3 points) | ≈ ORR (± 3 points) | Consistency |
+| Best % change > +20% | 3–10% | 2–8% | Design choice |
+| Best % change at −100% | BOR = CR, or BOR = PR when non-target disease persists | same | RECIST consistency |
+
+### 5.4 Safety model
+
+- **Approach.** A long-tailed base-rate table per event term: a few common events with any-grade incidence > 20%, most events < 5%. 90–99% of the Safety population have ≥ 1 TEAE.
+- **Biologic-specific events.** Some rates depend on the biologic the subject received, so the AE table looks right for a mixed chemotherapy + biologic population:
+  - anti-EGFR: acne-like rash, nail-fold inflammation, low magnesium, dry skin;
+  - bevacizumab: high blood pressure, nosebleed, protein in urine, venous clot.
+
+  Magnitudes follow the public labels [S5], e.g. acneiform rash ≈ 80% with ≈ 10–15% severe, and grade 3–4 hypertension 5–18%.
+- **Relative risk on KVR-3318.** 1.2–1.5 for common chemotherapy AEs: diarrhoea 1.5, low platelet count 1.5, decreased appetite 1.3, tiredness 1.2, low neutrophil count 1.2, nausea 1.2. Plus 2 fictional "drug-specific" signals: raised liver enzyme (RR 2.0) and infusion reaction (RR 3.0). The values per term are in `data-spec.md` §6.2. AE **onset is never before the first dose**.
+- **Grade.** The grade ≥ 3 share is set per term in `data-spec.md` §6.2, mostly 0–30%. Higher shares match the label magnitudes in [S5]: low neutrophil count 70%, diarrhoea 40%, neuropathy 35%, venous clot 40%, febrile neutropenia 100%, high blood pressure 30%.
+- **Serious and fatal.** SAE incidence 25–40% (control) and 30–45% (KVR). Fatal AEs ≤ 3% per arm.
+- **Discontinuation of study treatment due to AE.** 6–12% (SOC) and 9–16% (KVR).
+
+All AE incidences are generated per event term. Grade ≥ 3 magnitudes are anchored to US prescribing information [S5]. Oxaliplatin and irinotecan: grade 3–4 neutropenia ≈ 40–55%, diarrhoea ≈ 12–15%, neuropathy (FOLFOX) ≈ 19%, fatigue ≈ 7–9%. Biologics: as above. **Term names and grouping do not use MedDRA**; they follow the dictionary decision in `data-spec.md` §6.
+
+### 5.5 Disposition and subsequent therapy
+
+- **End-of-treatment reasons** (multinomial, per arm): progressive disease 55–70% of discontinuations; adverse event as above; withdrawal by subject 3–7%; physician decision 3–7%; death 1–4%. 8–20% of treated subjects are still on treatment at the cut-off.
+- **Subsequent anticancer therapy** after PD:
+  - 55–75% of progressors receive a second line;
+  - 25–45% of those receive a third line before the cut-off.
+
+  Categories are generic regimen classes: switch doublet chemotherapy ± anti-VEGF; anti-EGFR-containing (RAS wild-type only, and only if no anti-EGFR in first line); oral later-line agent; other / clinical trial; best supportive care (no therapy). These feed the Sankey diagram.
+- **Line numbering.** Study treatment is line 1, so the first subsequent therapy is always line 2. Its start date equals NACTDT (assertion A31).
+
+---
+
+## 6. Numeric targets for seed verification
+
+**How the published seed was chosen (disclosure).** The target intervals below were written down **before** the generator was built, and they are now **frozen**. Any change after the first seed scan must be added to the revision record at the end of this section, with the date and the reason. The published dataset uses the **first seed, in a sequential scan from a fixed starting value, that satisfies every row**. The scan range and the number of seeds tried are shown on the data-pipeline page.
+
+Readers should know what this means. Under the generator truth, the trial has about 62% power (§4.3), and the joint pass rate of all targets is low (estimated below). So the published dataset is a deliberately chosen "positive trial". It is not a random draw from the model.
+
+The data-pipeline page lets readers regenerate the data with another seed. That demo carries the note: *"With a different seed the result may not be significant — that is sampling variability, which the published seed was selected to avoid."*
+
+**Estimated pass rates (simplified simulation):**
+
+| Targets | Pass rate | Replicates |
+|---|---|---|
+| T3–T5 | 37% | 300 |
+| T9 alone | 78% | 300 |
+| T3–T11 | 30% | 300 |
+| T13 alone | 87% | 300 |
+| T3–T11 and T13 | 28% | 300 |
+| T16 | 97% | 4,000 |
+| T17 | 96% | 4,000 |
+
+T12 (≈ 75%) is a rough estimate from an earlier simplified model and was not re-simulated. It multiplies on top of these, as do the ≈ 20 baseline marginals in T18. The expected joint pass rate for all of T1–T18 is therefore of the order of **5–15%**, so a sequential scan of a few dozen to a few hundred seeds is expected. The exact figure is whatever the scan records.
+
+A seed is accepted only if **every** row holds. All values are computed on the ITT population unless stated.
+
+| # | Metric | Target interval |
+|---|---|---|
+| T1 | Randomized N | 460–472 |
+| T2 | \|n(KVR) − n(SOC)\| | 1–8 |
+| T3 | PFS events at DCUTDT | 265–305 |
+| T4 | PFS HR (stratified Cox) | **0.68–0.80** |
+| T5 | PFS p (stratified log-rank, two-sided) | **0.001–0.04** |
+| T6 | Median PFS, SOC | 8.5–12.5 months |
+| T7 | Median PFS, KVR | 10.5–16.0 months, and > SOC |
+| T8 | OS deaths at DCUTDT | 85–130 |
+| T9 | OS HR | 0.65–1.00 (OS is descriptive; ≈ 104 deaths give SE(log HR) ≈ 0.20) |
+| T10 | OS p (descriptive) | > 0.001 (OS must not look "more significant" than PFS) |
+| T11 | Median OS, SOC | ≥ 22 months, or not reached |
+| T12 | ORR SOC / KVR | 50–62% / 60–75%; difference 8–18 points |
+| T13 | Forest plot | ≥ 1 subgroup CI crosses 1. No subgroup HR < 0.45 or > 1.40 with n ≥ 40. Point estimates are not all within ± 0.03 of the overall HR. The biologic subgroup is largely collinear with RAS × side; it is included in the simulated pass rate (87%) and no interaction is planted |
+| T14 | LTFU (OS censored at last known alive date before the cut-off, alive status confirmed) | 2–8% |
+| T15 | Median follow-up (reverse KM, OS) | 13–21 months |
+| T16 | Any-grade TEAE incidence | ≥ 90% both arms; ≥ 3 terms > 20%; ≥ 40% of terms < 5% in the control arm |
+| T17 | Grade ≥ 3 TEAE incidence | 64–84% SOC; 70–88% KVR, and KVR > SOC |
+| T18 | Baseline marginals | All rows of §5.1 inside their intervals |
+
+**Revision record of the targets** (all changes made before any seed scan):
+
+| Version | Date | Change | Reason |
+|---|---|---|---|
+| 1 | 2026-11-26 | First version | — |
+| 2 | 2026-11-26 | T9 widened to 0.65–1.00; T16 / T17 thresholds changed; rare AE base rates lowered | Too strict for a descriptive OS HR; noise margin for rare AEs |
+| 3 | 2026-11-26 | Backbone changed to chemotherapy + biologic: T6–T8, T11, T12, T15–T17 re-derived; DCUTDT moved to 2025-01-20 | Design decision: modern first-line standard of care |
+| 4 | 2026-11-26 | Planned N 450 → 460 (T1 460–472); DCUTDT moved to 2025-01-02 so that the event target is unchanged; biologic rule adds BRAF wild-type; T13 simulated with the biologic subgroup | Design decisions; T13 now covers the collinear biologic subgroup |
+
+### 6.1 Anti-fake rules (why the data should not look fabricated)
+
+| Risk | Rule in this design |
+|---|---|
+| Effect too large | HR targets 0.68–0.80; ORR difference 8–20 points; OS effect weaker than PFS |
+| KM curves too smooth | Weibull shapes 1.3 / 1.2 (≠ 1); staggered accrual; administrative + LTFU censoring; scan-grid jitter |
+| Subgroups identical | Natural sampling noise only; no planted interactions; T13 requires ≥ 1 CI crossing 1 |
+| Waterfall unnatural | Mixture of depths; PD bars exist; −100% only for CR (or PR with persisting non-target disease); BOR derived from measurements |
+| Internal inconsistency | Dependency-ordered generation plus the assertions in §7 |
+| AE rates flat or inverted | Long-tailed base rates (18 of 38 terms < 5%); RR ≥ 1.2 for common AEs; biologic-specific events; label-anchored grade ≥ 3 shares |
+| Sample sizes too tidy | Over-enrolment window; block randomization with incomplete blocks; multinomial disposition |
+| All p-values tiny | Only PFS is designed to be significant; OS is an interim look; subgroups are exploratory |
+| Reproducibility | Fixed seed, mulberry32, constant cut-off date; no `Date.now` / `Math.random` |
+| Mistaken for real | "Synthetic data — fictional study" label on every page and chart. Fictional codes: no hits in ClinicalTrials.gov or the EU Clinical Trials Register; jRCT and CTIS are **pending manual check** before first public release |
+
+---
+
+## 7. Consistency assertions (summary)
+
+These must hold on every generated dataset. The derivation tests and the in-browser conformance checks implement them. The full list with variable-level expressions is in `data-spec.md` §5.5.
+
+1. Every record in every SDTM domain has a `USUBJID` present in DM; every ADaM record has a `USUBJID` in ADSL.
+2. `--SEQ` is unique within `USUBJID` per domain; keys are unique.
+3. All `--DTC` values are valid ISO 8601 and ≤ DCUTDT.
+4. Randomization ≤ first dose ≤ last dose; treatment dates are null for never-treated subjects.
+5. **PFS ≤ OS** (same subject, in days); a PFS event of type "death" has the same date as the OS event.
+6. **Progression date ≤ death date**; no tumour assessment after the death date.
+7. **AE start ≥ first dose** for all generated AEs; AE end ≥ AE start; an AE with outcome FATAL implies death on the AE end date.
+8. **BOR agrees with % change**: BOR = CR ⇒ best % change = −100%; BOR = PR ⇒ best % change ≤ −30%; −100% ⇒ BOR ∈ {CR, PR}; % change ≤ −30% at a scan that is not itself PD ⇒ BOR ∈ {CR, PR}.
+9. The time-point response recorded by the "investigator" equals the RECIST 1.1 algorithm applied to TR / TU at that visit.
+10. `CNSR` ∈ {0, 1}; CNSR = 0 ⇔ an event date exists; AVAL ≥ 1 day.
+11. DoR exists only for responders, and DoR start ≥ randomization + first scan.
+12. Subsequent therapy starts after the end of study treatment, and the first subsequent line starts on or after the PD date, except for the 6% "new therapy before PD" subjects.
+13. ITT ⊇ Safety ∪ {never treated}; Safety = subjects with ≥ 1 EX record.
+14. Stratum as randomized equals stratum derived from source data for ≥ 97% of subjects (a 1–3% mis-stratification rate is generated on purpose, as happens in real IRT entry).
+15. KPI counts on any page equal the independent count from ADSL for the same group (site-wide consistency script).
+16. Treatment ends on or before death; no dosing after the end-of-treatment date; a cause of death of "adverse event" matches a fatal AE; death in disposition matches the death flag.
+17. The last-known-alive date is never later than death or the cut-off, and is always backed by a contact that confirmed the subject was alive.
+18. An AE-driven treatment discontinuation has at least one AE with action "drug withdrawn"; no date precedes the birth date.
+19. Baseline tumour measurement is the same scan in SDTM and ADaM; the PFS missed-assessment rule reproduces the worked examples in `data-spec.md` §5.2.
+20. The first subsequent therapy is line 2, and its start date equals NACTDT.
+21. The biologic received matches the rule: anti-EGFR ⇔ RAS wild-type, BRAF wild-type and left-sided, unless the subject was mis-stratified (then the rule follows the source data, not the IRT entry).
+
+---
+
+## 8. Open questions and decisions
+
+**Decided (closed):**
+- **Backbone.** Chemotherapy doublet + biologic by the RAS × BRAF × side rule; see §1.
+- **Cut-off.** A single data cut-off; no later "final OS" cut.
+- **Nodal target lesions.** None; this is a simplification (§5.3).
+- **Chemotherapy dosing.** Recorded at regimen level; see `data-spec.md` F12.
+- **Staging.** AJCC 8th edition; see `data-spec.md` F05.
+- **ORR.** The ORR targets are a design choice.
+- **ADaM subgroup variables.** Joined from ADSL at runtime.
+- **AE table.** Uses the demo dictionary (`data-spec.md` §6).
+
+**Still open:**
+1. **Region and country list.** Fixed at 3 regions and 10 countries. Should the list be adjusted for the trilingual audience?
+2. **Registry check of the codes.** jRCT and CTIS: **pending manual check** before first public release. Automated search was blocked.
+
+---
+
+## 9. Sources
+
+All sources are public and general: registry statistics, reviews, pooled analyses, standards and labels. None is used as the template for the design. Numbers taken from them are used as **orders of magnitude only**.
+
+| ID | Source | Used for |
+|---|---|---|
+| S1 | NCI SEER Cancer Stat Facts: Colorectal Cancer — https://seer.cancer.gov/statfacts/html/colorect.html (SEER 21, 2016–2022 / 2019–2023) | Median age at diagnosis 66 years; 23% diagnosed at distant stage; 5-year relative survival for distant stage ≈ 17% |
+| S2 | Public reviews and pooled analyses of metastatic CRC: Biller LH, Schrag D. *JAMA* 2021 (PMID 33591350) — RAS ≈ 35–40%, BRAF 5–10%, dMMR ≈ 5%. Pooled analysis of 12 first-line randomized trials, *JNCI* 2021 (PMID 34061178) — right-sided 26%; median PFS 7.5–8.6 months. *JNCI Cancer Spectrum* 2025 (PMC12159729) — "median overall survival of 30 months and a median PFS of 10 months". *Gut* 2025 review (PMC12703343) — OS 16–20 months for FOLFOX / FOLFIRI in trials. *Cancer Med* 2020 meta-analysis (PMC6997095) — RAS / BRAF by side | Biomarker and sidedness prevalence; control PFS / OS magnitude (≈ 10 / ≈ 30 months for modern first-line therapy) |
+| S3 | Eisenhauer EA et al. New response evaluation criteria in solid tumours: revised RECIST guideline (version 1.1). *Eur J Cancer* 2009;45:228–247 — public copy: https://dctd.cancer.gov/research/ctep-trials/for-sites/recist-guidelines-v11.pdf | PR ≥ 30% decrease from baseline; PD ≥ 20% and ≥ 5 mm increase from nadir, or new lesion; confirmation not required in randomized trials (§4.6.1); minimum SD interval "in general not less than 6–8 weeks" |
+| S4 | NCI PDQ® Colon Cancer Treatment (Health Professional Version) — https://www.cancer.gov/types/colorectal/hp/colon-treatment-pdq | BRAF V600E ≈ 10% of metastatic CRC; ≈ 4% of stage IV CRC dMMR |
+| S5 | US prescribing information (openFDA drug label API, `https://api.fda.gov/drug/label.json?search=openfda.generic_name:<name>&limit=1`) for oxaliplatin, irinotecan, bevacizumab, cetuximab and panitumumab | Grade 3–4 AE magnitude for doublet chemotherapy. Biologic-specific events: bevacizumab grade 3–4 hypertension 5–18%, proteinuria ≈ 20%; cetuximab acneiform rash 82% (severe 10%); panitumumab dermatologic toxicity 90% (severe 15%), infusion reactions ≈ 4% |
+| S6 | Schoenfeld DA. Sample-size formula for the proportional-hazards regression model. *Biometrics* 1983;39:499–503 (PMID 6354290). Formula as restated in the Stata [PSS-2] *power logrank* manual, "Methods and formulas" | Required number of events |
+| S7 | NCI CTCAE v5.0 — https://dctd.cancer.gov/research/ctep-trials/trial-development | AE grade scale 1–5 |

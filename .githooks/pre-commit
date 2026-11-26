@@ -1,0 +1,3 @@
+#!/bin/sh
+# Block any commit whose staged content or paths contain a denylisted term.
+exec node "$(git rev-parse --show-toplevel)/scripts/scan-denylist.mjs"

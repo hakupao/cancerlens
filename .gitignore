@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+dist/
+.omc/
+.playwright-mcp/
+.env*
+*.log
+.DS_Store
+# never let a copy of the private list land here
+denylist*
+
+# local-only agent instructions (may reference private material)
+CLAUDE.local.md
+
+# local-only material (reference index, denylist, process records) — never published
+/private/
