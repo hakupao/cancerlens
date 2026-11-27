@@ -177,7 +177,7 @@ Two records per subject: the initial diagnosis of the primary cancer, and the di
 - RSCAT = "AJCC V8" (CDISC CT);
 - RSTESTCD = `AJCC8STG` and RSTEST = "AJCC V8 Anatomic Stage Group", both **sponsor-defined**.
 
-The conformance check reports these two values as a documented sponsor extension (information level, not an error). They will be replaced by CDISC codes if 8th-edition codelists are published.
+The conformance check reports this sponsor extension at information level, not as an error (CL-S028: RSTESTCD, RSTEST and the stage results). They will be replaced by CDISC codes if 8th-edition codelists are published.
 
 ### F06 ECOG performance status (RS, clinical classification): screening only
 
@@ -381,9 +381,10 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 | ITTFL | Intent-To-Treat Population Flag | = RANDFL | ✓2 |
 | SAFFL | Safety Population Flag | Y if ≥ 1 EX record | ✓2 |
 | RSEVALFL | Response-Evaluable Population Flag | ITTFL = Y and ≥ 1 baseline TU TARGET record; N for other ITT subjects, null for screen failures | S |
-| ARM, ACTARM | Planned / actual arm | DM | ✓2 |
-| TRT01P / TRT01PN | Planned Treatment for Period 01 | ARM; KVR = 1, SOC = 2 | ✓2 |
-| TRT01A / TRT01AN | Actual Treatment for Period 01 | ACTARM (null if not treated) | ✓2 |
+| ARM, ACTARM | Planned / actual arm | DM. Core Req in ADaMIG; this study: Cond. ARM is null exactly when RANDFL = N, ACTARM exactly when SAFFL = N (as in DM) | ✓2 |
+| ARMNRS | Reason Arm and/or Actual Arm is Null | DM (SCREEN FAILURE; ASSIGNED, NOT TREATED); null for treated subjects | ✓2 |
+| TRT01P / TRT01PN | Planned Treatment for Period 01 | ARM (null exactly when RANDFL = N); KVR = 1, SOC = 2 | ✓2 |
+| TRT01A / TRT01AN | Actual Treatment for Period 01 | ACTARM (null exactly when SAFFL = N) | ✓2 |
 | RANDDT | Date of Randomization | DS RANDOMIZED DSSTDTC | ✓2 |
 | TRTSDT / TRTEDT | First / last exposure date | min EXSTDTC / max EXENDTC | ✓2 |
 | TRTDURD | Total Treatment Duration (Days) | TRTEDT − TRTSDT + 1 | ✓2 |
@@ -465,7 +466,7 @@ Variables:
 
 | Rule | Applies to | Specification |
 |---|---|---|
-| M-DTC | All `--DAT` → `--DTC` | `DD-MON-YYYY` → ISO 8601 `YYYY-MM-DD`. Partial: `UN-MON-YYYY` → `YYYY-MM`; `UN-UNK-YYYY` → `YYYY`; `DD-UNK-YYYY` → `YYYY---DD` (SDTMIG §4.4.2); `UN-UNK-UNKN` → null. **No imputation in SDTM.** Invalid dates are a conformance failure, not silently fixed: the collected text is kept, so the ISO 8601 check (A04) reports it. |
+| M-DTC | All `--DAT` → `--DTC` | `DD-MON-YYYY` → ISO 8601 `YYYY-MM-DD`. Partial: `UN-MON-YYYY` → `YYYY-MM`; `UN-UNK-YYYY` → `YYYY`; `DD-UNK-YYYY` → `YYYY---DD` (SDTMIG §4.4.2); `UN-UNK-UNKN` → null. **No imputation in SDTM.** Invalid dates are a conformance failure, not silently fixed: the collected text is kept, so the ISO 8601 rule (A04, CL-S004) reports it. |
 | M-USUBJID | All | `STUDYID-SITEID-SUBJID` |
 | M-SEQ | All general-observation domains | `--SEQ` = 1..n within USUBJID after sorting by the domain key: DS (DSSTDTC, DSCAT; end of treatment before end of study on the same day); EX (EXSTDTC, EXTRT); AE (AESTDTC, AETERM); TR (VISITNUM, TRLNKID, TRTESTCD); RS (VISITNUM, RSLNKGRP, RSTESTCD); GF (GFDTC, GFTESTCD, GFSYM); TU (TUDTC, TULNKID); others (date, test code or topic). Nulls sort last; remaining ties keep CRF order. Contiguous, no gaps. |
 | M-DY | All `--DY`, `--STDY`, `--ENDY` | SDTMIG §4.4.4: date − RFSTDTC + 1 if on or after RFSTDTC, else date − RFSTDTC. No day 0. Null if the date is partial or RFSTDTC is null. |
@@ -484,7 +485,7 @@ Variables:
 | M-TRLNK | TR, RS | TRLNKGRP = RSLNKGRP = "A" + scan index (A1 = screening). This links each scan's measurements to its responses (SDTMIG RS assumption 4); the relationship itself is declared in RELREC (M-RELREC). |
 | M-SV | SV | One record per distinct (VISITNUM, VISDAT) across all forms, with SVPRESP = SVOCCUR = "Y". SVSTDTC = SVENDTC = VISDAT. A survival follow-up whose only record is SS = UNKNOWN (contact attempted, not reached) creates no SV record. A planned tumour assessment (WEEK w, w = 8, 16, …, 48, then 60, 72, …) that is missing between two assessments that took place gets one record with SVPRESP = "Y", SVOCCUR = "N" and null dates; a miss after the last assessment cannot be told apart from the end of follow-up and is not recorded. |
 | M-SUPP | SUPPDM | IDVAR null (subject level); QORIG = "Collected" (strata and planned regimen are entered in the IRT at randomization); QEVAL null. |
-| M-RELREC | RELREC | Dataset-to-dataset relationships (SDTMIG §8.3): TU.TULNKID (ONE) – TR.TRLNKID (MANY); TR.TRLNKGRP (MANY) – RS.RSLNKGRP (MANY). USUBJID and IDVARVAL null. Conformance: every TRLNKID has a TULNKID and every RSLNKGRP has a TRLNKGRP in the same subject; TULNKID is unique per subject. |
+| M-RELREC | RELREC | Dataset-to-dataset relationships (SDTMIG §8.3): TU.TULNKID (ONE) – TR.TRLNKID (MANY); TR.TRLNKGRP (MANY) – RS.RSLNKGRP (MANY). USUBJID and IDVARVAL null. Conformance (CL-S025): every TRLNKID has a TULNKID and every RSLNKGRP has a TRLNKGRP in the same subject; TULNKID is unique per subject. |
 | M-DSTERM | DS | DSTERM = the collected verbatim where the CRF has it (F16, F17); for INFORMED CONSENT OBTAINED (F02) and RANDOMIZED (F08), where the CRF collects only the date, DSTERM = the DSDECOD text. DSCAT = PROTOCOL MILESTONE for F02 and F08 (C114118 values), DISPOSITION EVENT for F16 and F17. |
 | M-TRDER | TR, TU | TRMETHOD and TREVAL are copied from the linked TU record (same TULNKID). The CDASHIG v2.1 TR form has no method field. TULOBXFL / TRLOBXFL = "Y" on the last non-missing record per lesion and test on or before RFXSTDTC (randomization for not-treated subjects). |
 
@@ -539,7 +540,7 @@ A fixed-day gap ("126 days if ≤ week 48") would wrongly censor cases A and B.
 
 ### 5.3 SDTM → ADaM: response (RECIST 1.1)
 
-**Time-point response.** The generator writes the investigator's OVRLRESP from the RECIST 1.1 table: target × non-target × new lesion → overall. The mapping copies it to ADRS OVR. A conformance rule (C-RECIST) re-derives it from TR/TU and flags disagreements.
+**Time-point response.** The generator writes the investigator's OVRLRESP from the RECIST 1.1 table: target × non-target × new lesion → overall. The mapping copies it to ADRS OVR. Conformance rules re-derive it from TR/TU and flag disagreements (CL-C019 on the CRF, CL-S012 in SDTM).
 
 | Target | Non-target | New lesion | Overall |
 |---|---|---|---|
@@ -606,27 +607,29 @@ Confirmation is not required, because this is a randomized trial with PFS as the
 
 ### 5.5 Consistency assertions (derivation tests and conformance checks)
 
+Each assertion is implemented by one or more conformance rules (ids CL-<layer><nnn>; the table of which rule implements which assertion is in `src/pipeline/README.md`). A20 and A30 are properties of the code, not of one output: they are checked by the golden hash tests and the derivation tests, not by a rule.
+
 | ID | Assertion | Expression (informal) |
 |---|---|---|
 | A01 | Every domain record maps to DM | ∀ domain d, ∀ r ∈ d: r.USUBJID ∈ DM.USUBJID; ∀ ADaM r: r.USUBJID ∈ ADSL |
-| A02 | Unique keys | DM: USUBJID; others: (USUBJID, --SEQ); ADTTE: (USUBJID, PARAMCD); ADRS BOR: (USUBJID, PARAMCD) |
+| A02 | Unique keys | DM: USUBJID; others: (USUBJID, --SEQ); ADTTE: (USUBJID, PARAMCD); ADRS BOR: (USUBJID, PARAMCD); ADRS OVR: (USUBJID, PARAMCD, ADT); ADTR: (USUBJID, PARAMCD, ADT, DTYPE) |
 | A03 | `--SEQ` contiguous | per (USUBJID, domain): sorted SEQ = 1..n |
 | A04 | ISO 8601 and cut-off | every `--DTC` matches ISO 8601 (date or partial) and ≤ DCUTDT |
 | A05 | CT membership | every CT-controlled variable value ∈ its codelist subset (§7) |
 | A06 | Treatment dates | RANDDT ≤ TRTSDT ≤ TRTEDT ≤ DCUTDT; TRTSDT null ⇔ SAFFL = N |
 | A07 | PFS ≤ OS | ADTTE PFS.AVAL ≤ OS.AVAL for every ITT subject |
-| A08 | Death consistency | PFS EVNTDESC = DEATH ⇒ PFS.ADT = OS.ADT = DTHDT; DTHFL = Y ⇔ DTHDT not null ⇔ DD record exists |
+| A08 | Death consistency | PFS EVNTDESC = DEATH ⇒ PFS.ADT = OS.ADT = DTHDT; DTHFL = Y ⇔ DTHDT not null ⇔ DD record exists; ADSL DTHFL / DTHDT equal DM DTHFL / DTHDTC (CL-X004). DTHDTC is compared at its own precision (a partial DTHDTC such as 2023-04 matches any DTHDT in that month) |
 | A09 | PD before death | PDDT ≤ DTHDT; no TR / RS / EX record after DTHDT |
 | A10 | AE timing | ASTDT ≥ TRTSDT; AENDT ≥ ASTDT; AEOUT = FATAL ⇔ AESDTH = Y ⇒ AENDT = DTHDT |
 | A11 | BOR vs % change | BOR = CR ⇒ best PCHG = −100; BOR = PR ⇒ best PCHG ≤ −30; best PCHG = −100 ⇒ BOR ∈ {CR, PR} (−100 with PR happens when non-target disease persists); PCHG ≤ −30 at a scan whose OVR ≠ PD and ADT within the BOR window ⇒ BOR ∈ {CR, PR} (unconfirmed BOR). The PD scan itself may show PCHG ≤ −30 when PD comes from a new lesion. |
-| A12 | Investigator = algorithm | RS OVRLRESP = RECIST(TR, TU) at every scan (C-RECIST) |
+| A12 | Investigator = algorithm | RS OVRLRESP = RECIST(TR, TU) at every scan (CL-C019, CL-S012) |
 | A13 | CNSR domain | CNSR ∈ {0, 1}; CNSR = 0 ⇒ EVNTDESC ∈ {DISEASE PROGRESSION, DEATH}; AVAL ≥ 1 |
 | A14 | DoR scope | DOR record ⇔ BOR ∈ {CR, PR}; DOR.STARTDT ≥ RANDDT + 42 |
-| A15 | Subsequent therapy timing | NACTDT > TRTEDT (or > RANDDT if not treated); NACTDT ≥ PDDT except for the "new therapy before PD" subjects (≈ 6% by design; the ADaM check fails above 10% of ITT) |
+| A15 | Subsequent therapy timing | NACTDT > TRTEDT (or > RANDDT if not treated); NACTDT ≥ PDDT except for the "new therapy before PD" subjects (≈ 6% by design; above 10% of ITT the conformance rules CL-C023 / CL-A014 report a WARNING, and the test suite fails) |
 | A16 | Populations | SAFFL = Y ⇒ ITTFL = Y; ITTFL = Y ⇔ RANDFL = Y; RSEVALFL = Y ⇒ ITTFL = Y |
-| A17 | Strata | STRAT1R–STRAT3R agree with RASSTAT / PRIMSIDE / ECOGBL for ≥ 97% of ITT (planned 1–3% mis-stratification) |
+| A17 | Strata | STRAT1R–STRAT3R agree with RASSTAT / PRIMSIDE / ECOGBL for ≥ 97% of ITT (planned 1–3% mis-stratification; below that the conformance rules CL-C012 / CL-S014 / CL-A016 report a WARNING) |
 | A18 | Biomarker exclusivity | BRAFSTAT = MUTANT ⇒ RASSTAT = WILD-TYPE; ITT ⇒ MSISTAT = MSS |
-| A19 | Screen failures | RANDFL ≠ Y ⇒ DM.ARMNRS = SCREEN FAILURE and no EX / TR / RS (except screening) / AE records |
+| A19 | Screen failures | RANDFL ≠ Y ⇒ DM.ARMNRS = SCREEN FAILURE and no EX / TR / RS (except screening) / AE records; in ADSL, ARM and TRT01P are null and ARMNRS = SCREEN FAILURE (CL-A018, CL-A029) |
 | A20 | Determinism | the same seed gives byte-identical CDASH, SDTM and ADaM (hash check) |
 | A21 | Treatment before death | TRTEDT ≤ DTHDT |
 | A22 | Dosing before end of treatment | every EXSTDTC ≤ DSSTDTC of the STUDY TREATMENT disposition record, when it exists |
@@ -744,8 +747,8 @@ Base rates and grade shares are design choices. The three-language names above a
 |---|---|---|
 | No Yes Response | C66742 | N, Y |
 | Sex | C66731 | F, M |
-| Race | C74457 (CT 2025-09-26; retired in CT 2026-03-27) | ASIAN, BLACK OR AFRICAN AMERICAN, WHITE, OTHER, NOT REPORTED. Still bound by the SDTMIG v3.4 DM table; conformance reports this codelist at information level, not as an error. |
-| Ethnic Group | C66790 (CT 2025-09-26; retired in CT 2026-03-27) | HISPANIC OR LATINO, NOT HISPANIC OR LATINO, NOT REPORTED. Still bound by the SDTMIG v3.4 DM table; conformance reports this codelist at information level, not as an error. |
+| Race | C74457 (CT 2025-09-26; retired in CT 2026-03-27) | ASIAN, BLACK OR AFRICAN AMERICAN, WHITE, OTHER, NOT REPORTED. Still bound by the SDTMIG v3.4 DM table; conformance reports this codelist at information level (CL-S027), not as an error; a value outside the frozen list is an error (CL-S006). |
+| Ethnic Group | C66790 (CT 2025-09-26; retired in CT 2026-03-27) | HISPANIC OR LATINO, NOT HISPANIC OR LATINO, NOT REPORTED. Still bound by the SDTMIG v3.4 DM table; conformance reports this codelist at information level (CL-S027), not as an error; a value outside the frozen list is an error (CL-S006). |
 | Age Unit | C66781 | YEARS |
 | Arm Null Reason | C142179 | SCREEN FAILURE; ASSIGNED, NOT TREATED |
 | Category of Disposition Event | C74558 | DISPOSITION EVENT, PROTOCOL MILESTONE |

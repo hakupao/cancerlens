@@ -128,22 +128,32 @@ const noLocalDateString: Rule.RuleModule = {
   },
 };
 
+/** Resolves an identifier to the initializer of the `const` it names, or null. */
+type ConstResolver = (id: Node) => Node | null;
+
 /** The value of a string expression lint can work out without running it: a literal, a template
- * whose parts are all such strings, `a + b`, `[...].join(sep)` and `s.concat(...)`. Else null. */
-function staticString(n: Node): string | null {
+ * whose parts are all such strings, `a + b`, `[...].join(sep)`, `s.concat(...)` and (with
+ * `resolve`) an identifier bound by `const` to one of these. Else null. */
+function staticString(n: Node, resolve?: ConstResolver, depth = 0): string | null {
+  if (depth > 32) return null;
+  const sub = (x: Node) => staticString(x, resolve, depth + 1);
+  if (n.type === 'Identifier' && resolve) {
+    const init = resolve(n);
+    return init ? sub(init) : null;
+  }
   if (n.type === 'Literal') return typeof n.value === 'string' ? n.value : null;
   if (n.type === 'TemplateLiteral') {
     let out = n.quasis[0]?.value.cooked ?? '';
     for (let i = 0; i < n.expressions.length; i += 1) {
-      const e = staticString(n.expressions[i] as Node);
+      const e = sub(n.expressions[i] as Node);
       if (e === null) return null;
       out += e + (n.quasis[i + 1]?.value.cooked ?? '');
     }
     return out;
   }
   if (n.type === 'BinaryExpression' && n.operator === '+') {
-    const l = staticString(n.left as Node);
-    const r = staticString(n.right as Node);
+    const l = sub(n.left as Node);
+    const r = sub(n.right as Node);
     return l === null || r === null ? null : l + r;
   }
   if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression') {
@@ -154,20 +164,18 @@ function staticString(n: Node): string | null {
         : c.property.type === 'Literal'
           ? c.property.value
           : null;
-    const args = n.arguments.map((a) =>
-      a.type === 'SpreadElement' ? null : staticString(a as Node),
-    );
+    const args = n.arguments.map((a) => (a.type === 'SpreadElement' ? null : sub(a as Node)));
     if (args.some((a) => a === null)) return null;
     if (name === 'join' && c.object.type === 'ArrayExpression' && args.length <= 1) {
       const parts = c.object.elements.map((e) =>
-        e && e.type !== 'SpreadElement' ? staticString(e as Node) : null,
+        e && e.type !== 'SpreadElement' ? sub(e as Node) : null,
       );
       return parts.some((x) => x === null)
         ? null
         : parts.join((args[0] as string | undefined) ?? ',');
     }
     if (name === 'concat') {
-      const base = staticString(c.object as Node);
+      const base = sub(c.object as Node);
       return base === null ? null : base.concat(...(args as string[]));
     }
   }
@@ -180,11 +188,24 @@ function staticString(n: Node): string | null {
 const noBuiltConstructorString: Rule.RuleModule = {
   meta: { type: 'problem', schema: [] },
   create(context) {
+    // `const head = 'constr'; const key = head + 'uctor'`: follow const bindings too.
+    const resolve: ConstResolver = (id) => {
+      if (id.type !== 'Identifier') return null;
+      for (let sc: Scope.Scope | null = context.sourceCode.getScope(id); sc; sc = sc.upper) {
+        const v = sc.set.get(id.name);
+        if (!v) continue;
+        const d = v.defs[0];
+        if (v.defs.length !== 1 || d?.type !== 'Variable' || d.parent?.kind !== 'const')
+          return null;
+        return (d.node.init as Node | null) ?? null;
+      }
+      return null;
+    };
     const check = (node: Node) => {
       const parent = (node as { parent?: Node }).parent;
       // Report the outermost expression once; a plain literal is the other rule's job.
-      if (parent && staticString(parent) !== null) return;
-      if (node.type !== 'Literal' && staticString(node) === 'constructor') {
+      if (parent && staticString(parent, resolve) !== null) return;
+      if (node.type !== 'Literal' && staticString(node, resolve) === 'constructor') {
         context.report({
           node,
           message:
@@ -243,6 +264,15 @@ export const pipelineDeterminismConfig: Linter.Config = {
       {
         selector: "NewExpression[callee.name='Date'][arguments.length>1]",
         message: localTime('new Date(year, month, ...)'),
+      },
+      {
+        selector: "NewExpression[callee.property.name='Date'][arguments.length>1]",
+        message: localTime('new X.Date(year, month, ...)'),
+      },
+      {
+        selector:
+          "CallExpression[callee.object.name='Date'][callee.computed=true][callee.property.value='parse']",
+        message: localTime("Date['parse']"),
       },
       {
         selector: `NewExpression[callee.name='Date'] > Literal[value=${NO_ZONE}]`,
@@ -323,6 +353,11 @@ export const pipelineDeterminismConfig: Linter.Config = {
         message: message('Destructuring random / now / getRandomValues / randomUUID / hrtime'),
       },
       {
+        selector: `VariableDeclarator[init.type='MemberExpression'][init.object.name=/^(${AMBIENT_OBJECTS})$/][init.property.name!=/^(PI|E|LN2|LN10|LOG2E|LOG10E|SQRT2|SQRT1_2)$/], AssignmentExpression[right.type='MemberExpression'][right.object.name=/^(${AMBIENT_OBJECTS})$/]`,
+        message:
+          'Do not alias a method of Math/Date/performance/crypto/process (`const P = Date.parse`): call it where it is used, so the rules above can see it.',
+      },
+      {
         selector: `VariableDeclarator[init.name=/^(${AMBIENT_OBJECTS})$/], AssignmentExpression[right.name=/^(${AMBIENT_OBJECTS})$/]`,
         message: 'Do not alias or destructure Math/Date/performance/crypto/process.',
       },
@@ -342,13 +377,14 @@ export const pipelineDeterminismConfig: Linter.Config = {
   },
 };
 
-/** The generator, the SDTM mapping and the ADaM derivation work in integer days only (generate/dates.ts), so they may
- * not touch Date at all: no time zone can leak in. */
+/** The generator, the SDTM mapping, the ADaM derivation and the conformance rules work in integer
+ * days only (generate/dates.ts), so they may not touch Date at all: no time zone can leak in. */
 export const generatorNoDateConfig: Linter.Config = {
   files: [
     'src/pipeline/generate/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
     'src/pipeline/sdtm/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
     'src/pipeline/adam/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+    'src/pipeline/conformance/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
     'src/pipeline/run.ts',
   ],
   rules: {
@@ -358,7 +394,7 @@ export const generatorNoDateConfig: Linter.Config = {
       {
         name: 'Date',
         message:
-          'generate/, sdtm/ and adam/ use integer days (generate/dates.ts), never Date objects: no time zone can leak in.',
+          'generate/, sdtm/, adam/ and conformance/ use integer days (generate/dates.ts), never Date objects: no time zone can leak in.',
       },
       ...[
         'crypto',

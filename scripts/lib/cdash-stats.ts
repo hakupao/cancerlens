@@ -1,4 +1,5 @@
 import { daysFromCivil, parseCrfDate } from '../../src/pipeline/generate/dates.ts';
+import { bestOverallResponse } from '../../src/pipeline/conformance/index.ts';
 import type { CdashData } from '../../src/pipeline/generate/index.ts';
 
 /**
@@ -42,22 +43,6 @@ const groupBy = (rows: Row[]) => {
 };
 
 const RIGHT = new Set(['CECUM', 'COLON, ASCENDING', 'COLON, HEPATIC FLEXURE', 'COLON, TRANSVERSE']);
-
-/** BOR (unconfirmed) from investigator overall responses, as data-spec §5.3 describes. */
-export function bestOverallResponse(
-  ovr: { date: number; res: string }[],
-  rand: number,
-  nact: number | null,
-): string {
-  const pd = ovr.find((o) => o.res === 'PD')?.date ?? null;
-  const limit = Math.min(pd ?? Infinity, nact === null ? Infinity : nact);
-  const win = ovr.filter((o) => o.date <= limit);
-  if (win.some((o) => o.res === 'CR')) return 'CR';
-  if (win.some((o) => o.res === 'PR')) return 'PR';
-  if (win.some((o) => o.res === 'SD' && o.date - rand + 1 >= 42)) return 'SD';
-  if (pd !== null && pd <= limit) return 'PD';
-  return 'NE';
-}
 
 export function distribution(data: CdashData): StatRow[] {
   const F = data.forms as unknown as Record<string, Row[]>;

@@ -134,6 +134,21 @@ Object.assign(MUST_FAIL, {
   "['c','o','nstructor'].join('')": "export const k = ['c', 'o', 'nstructor'].join('');",
   "'constr'.concat('uctor')": "export const k = 'constr'.concat('uctor');",
   "['constructor'].join()": "export const k = ['constructor'].join();",
+  // A key built from consts that adds up to 'constructor' (the route to the Function constructor
+  // used to reach local-time Date construction, Date.parse and Intl formatting).
+  "const head = 'constr'; head + 'uctor'":
+    "const head = 'constr'; const key = head + 'uctor'; export const F = (() => 0)[key];",
+  "const a = 'constr'; `${a}uctor`":
+    "const a = 'constr'; const b = `${a}uctor`; export const F = (() => 0)[b];",
+  'new X.Date(2020, 0, 1)': 'const X = { Date: 0 }; export const x = new X.Date(2020, 0, 1);',
+  "Date['parse'](s)": "export const f = (s: string) => Date['parse'](s);",
+  'Intl.DateTimeFormat format(0)':
+    "export const x = new Intl.DateTimeFormat('en-US', { hour: 'numeric' }).format(0);",
+  'Intl.NumberFormat': 'export const x = new Intl.NumberFormat().format(1);',
+  'const P = Date.parse': 'const P = Date.parse; export const f = (s: string) => P(s);',
+  'let P; P = Date.parse': 'let P; P = Date.parse; export const x = P;',
+  'const f = Math.floor (an alias hides the call)':
+    'const f = Math.floor; export const x = f(1.5);',
   "defineProperty(Error, 'prepareStackTrace')":
     "Object.defineProperty(Error, 'prepareStackTrace', { value: () => '' });",
 });
@@ -174,8 +189,11 @@ const MUST_PASS: Record<string, string> = {
   'string mentions': "export const x = 'Math.random() and Date.now()';",
   'template string mentions': 'export const x = `new Date()`;',
   'Math.floor': 'export const x = Math.floor(1.5);',
+  'const tau = 2 * Math.PI (a constant, not a method)':
+    'const tau = Math.PI; export const x = 2 * tau;',
   'join and + of other strings': "export const k = ['a', 'b'].join('-') + 'c' + `d${'e'}`;",
   "'constructor' only with a run-time part": 'export const f = (x: string) => `constr${x}`;',
+  "a let that only starts as 'constr'": "let h = 'constr'; h = 'x'; export const k = h + 'uctor';",
   'a class constructor (not a .constructor access)':
     'export class R { s: number; constructor(s: number) { this.s = s; } }',
 };
@@ -221,6 +239,29 @@ describe('src/pipeline determinism rules', () => {
       (await messages('export const x = new Date(0).toISOString();', sdtm)).length,
     ).toBeGreaterThan(0);
     expect((await messages('export const f = (d: number) => d + 1;', sdtm)).length).toBe(0);
+  });
+
+  it('the local-time and locale rules apply in every folder of src/pipeline', async () => {
+    for (const file of [
+      'src/pipeline/conformance/fixture.ts',
+      'src/pipeline/fixture.ts',
+      'src/pipeline/any/nested/fixture.ts',
+    ]) {
+      for (const code of [
+        'export const x = new Date(2020, 0, 1);',
+        "export const x = Date.parse('2020-01-01T00:00:00');",
+        "export const x = new Intl.DateTimeFormat('en-US').format(0);",
+        "const head = 'constr'; const key = head + 'uctor'; export const F = (() => 0)[key];",
+      ]) {
+        expect((await messages(code, file)).length, `${file}: ${code}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('src/pipeline/conformance may not use Date at all (integer days only)', async () => {
+    const f = 'src/pipeline/conformance/fixture.ts';
+    expect((await messages('export const x = Date.UTC(2020, 0, 1);', f)).length).toBeGreaterThan(0);
+    expect((await messages('export const f = (d: number) => d + 1;', f)).length).toBe(0);
   });
 
   it('src/pipeline/generate may not use Date at all (integer days only)', async () => {

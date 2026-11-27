@@ -4,3 +4,18 @@ export { generate, type CdashData, type GenerateOptions } from './generate/index
 export { SDTM_SPEC, toSdtm, type SdtmData } from './sdtm/index.ts';
 export { ADAM_SPEC, toAdam, type AdamData } from './adam/index.ts';
 export { runPipeline, type PipelineResult } from './run.ts';
+export {
+  coverage,
+  DEFECT_KINDS,
+  DEFECTS,
+  detection,
+  injectDefects,
+  RULES,
+  runConformance,
+  type ConformanceInput,
+  type ConformanceResult,
+  type DefectKind,
+  type InjectedDefect,
+  type Issue,
+  type RuleDef,
+} from './conformance/index.ts';

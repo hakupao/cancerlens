@@ -248,6 +248,17 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
       'bypass-const-concat-tz',
     'String(new Date(0)) and getHours() through the Function constructor':
       'bypass-date-local-string',
+    // Local-time construction and locale formatting, each through the Function constructor.
+    'new Date(2020, 0, 1) (local time)': 'bypass-date-local-ctor',
+    'Date.parse("2020-01-01T00:00:00") (no zone)': 'bypass-date-parse-local',
+    'new Date("2020-01-01T00:00") (no zone)': 'bypass-date-string-local',
+    'Intl.DateTimeFormat format(0) with an explicit date': 'bypass-intl-format-date',
+    'Intl.NumberFormat format()': 'bypass-intl-number',
+    'toLocaleString() and localeCompare()': 'bypass-locale-methods',
+    'Intl.Collator compare': 'bypass-intl-prototype-format',
+    'Intl prototype getter called without the constructor': 'bypass-intl-prototype-getter',
+    'Temporal.PlainDate toLocaleString()': 'bypass-temporal-locale',
+    'Intl.DateTimeFormat.supportedLocalesOf()': 'bypass-intl-supported-locales',
   };
   for (const [name, file] of Object.entries(MUST_FAIL)) {
     it(`throws: ${name}`, async () => {
@@ -302,6 +313,19 @@ describe('assertDeterministicModule: module is imported fresh under the trap', (
     expect(typeof new Date(0).getTimezoneOffset()).toBe('number');
     expect(String(new Date(0))).toMatch(/1970|1969/);
     expect(Object.getOwnPropertyDescriptor(process, 'pid')).toMatchObject({ value: process.pid });
+  });
+
+  it('Date from a number, a zoned string and Date.UTC still work under the trap', () => {
+    expect(
+      runUnderTrap(() => [
+        new Date(0).getTime(),
+        new Date('2020-01-01T00:00:00Z').getTime(),
+        new Date('2020-01-01T09:00:00+09:00').getTime(),
+        Date.parse('2020-01-01T00:00:00Z'),
+        Date.UTC(2020, 0, 1),
+        new Date(new Date(5)).getTime(),
+      ]),
+    ).toEqual([0, 1577836800000, 1577836800000, 1577836800000, 1577836800000, 5]);
   });
 
   it('leaves the real globals intact afterwards', async () => {

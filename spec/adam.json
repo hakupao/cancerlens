@@ -625,7 +625,7 @@
       "variable": "ARM",
       "label": "Description of Planned Arm",
       "type": "Char",
-      "core": "Req",
+      "core": "Cond",
       "op": "copy",
       "source": [
         {
@@ -634,14 +634,14 @@
         }
       ],
       "rule": "ADSL-TRT",
-      "description": "Planned arm, from DM (null for screen failures)."
+      "description": "Planned arm, from DM. Null exactly when RANDFL = N (screen failure); ARMNRS gives the reason."
     },
     {
       "dataset": "ADSL",
       "variable": "ACTARM",
       "label": "Description of Actual Arm",
       "type": "Char",
-      "core": "Req",
+      "core": "Cond",
       "op": "copy",
       "source": [
         {
@@ -650,14 +650,30 @@
         }
       ],
       "rule": "ADSL-TRT",
-      "description": "Actual arm, from DM (null if never treated)."
+      "description": "Actual arm, from DM. Null exactly when SAFFL = N (screen failure, or randomized but never treated); ARMNRS gives the reason."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "ARMNRS",
+      "label": "Reason Arm and/or Actual Arm is Null",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "DM",
+          "variable": "ARMNRS"
+        }
+      ],
+      "rule": "ADSL-TRT",
+      "description": "Why ARM / ACTARM are null, from DM (SCREEN FAILURE; ASSIGNED, NOT TREATED); null for treated subjects."
     },
     {
       "dataset": "ADSL",
       "variable": "TRT01P",
       "label": "Planned Treatment for Period 01",
       "type": "Char",
-      "core": "Req",
+      "core": "Cond",
       "op": "copy",
       "source": [
         {
@@ -666,7 +682,7 @@
         }
       ],
       "rule": "ADSL-TRT",
-      "description": "Planned treatment = ARM."
+      "description": "Planned treatment = ARM. Null exactly when RANDFL = N."
     },
     {
       "dataset": "ADSL",
@@ -692,7 +708,7 @@
       "variable": "TRT01A",
       "label": "Actual Treatment for Period 01",
       "type": "Char",
-      "core": "Req",
+      "core": "Cond",
       "op": "copy",
       "source": [
         {
@@ -701,7 +717,7 @@
         }
       ],
       "rule": "ADSL-TRT",
-      "description": "Actual treatment = ACTARM (null if never treated)."
+      "description": "Actual treatment = ACTARM. Null exactly when SAFFL = N."
     },
     {
       "dataset": "ADSL",

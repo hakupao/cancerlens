@@ -14,13 +14,17 @@ import { vi } from 'vitest';
  * Calls made by the test runner itself still work; see `calledFromTooling` for the rule.
  * Everything is restored afterwards, also when the code throws.
  *
- * Trapped: Math.random, Date.now, `new Date()` / `Date()` with no argument (with arguments
- * they work; Date.prototype.constructor is swapped too), every local-time / locale method of
- * Date.prototype (getTimezoneOffset, getHours, setDate, toString, toLocale*, ...), Temporal.Now.*, every property of
- * `performance` (the global is a Proxy), Intl.DateTimeFormat format() / formatToParts() without
- * a date, crypto.getRandomValues, crypto.randomUUID, process.hrtime(.bigint), process.uptime /
- * cpuUsage / memoryUsage / resourceUsage, process.report.getReport, process.pid / ppid,
- * `resolvedOptions()` of every Intl service (time zone, locale); and the two exits
+ * Trapped: Math.random, Date.now, `new Date()` / `Date()` with no argument, local-time
+ * construction (`new Date(y, m, ...)`, `new Date(string)` and `Date.parse(string)` without `Z` or
+ * an offset; `new Date(number)` works; Date.prototype.constructor is swapped too), every
+ * local-time / locale method of Date.prototype (getTimezoneOffset, getHours, setDate, toString,
+ * toLocale*, ...), Temporal.Now.*, every property of `performance` (the global is a Proxy), all
+ * of Intl (every service constructor, its static functions such as supportedLocalesOf, every
+ * prototype method and getter: format, formatToParts, compare, resolvedOptions, ...) and the
+ * built-in methods that format through it (Number / BigInt / Array / Temporal toLocaleString,
+ * String localeCompare / toLocale*Case),
+ * crypto.getRandomValues, crypto.randomUUID, process.hrtime(.bigint), process.uptime /
+ * cpuUsage / memoryUsage / resourceUsage, process.report.getReport, process.pid / ppid; and the two exits
  * to an untrapped realm or module: process.getBuiltinModule / process.binding, and the `node:vm`
  * entry points (runInNewContext, runInContext, runInThisContext, createContext, compileFunction,
  * Script, measureMemory).
@@ -144,6 +148,15 @@ function guarded<F extends (...args: never[]) => unknown>(name: string, real: F)
   } as F;
 }
 
+const RealDateCtor = Date;
+/** A value Date would read in local time: a string without `Z` or a `+hh:mm` / `-hh:mm` offset
+ * (date-only strings parse as UTC, but are rejected too, as lint rejects them), or a non-string
+ * that is not a number or a Date (it is converted to a string first). */
+const noZone = (v: unknown): boolean =>
+  typeof v === 'string'
+    ? !/(Z|[+-]\d\d:?\d\d)$/.test(v)
+    : v !== undefined && typeof v !== 'number' && !(v instanceof RealDateCtor);
+
 const LOCAL_TIME_METHODS = [
   'getTimezoneOffset',
   'getYear',
@@ -179,9 +192,19 @@ function installTrap(): Restore {
 
   const RealDate = Date;
   restores.push(patch(RealDate, 'now', guarded('Date.now', RealDate.now)));
+  const realParse = RealDate.parse;
+  restores.push(
+    patch(RealDate, 'parse', (s: unknown) => {
+      if (noZone(s) && !calledFromTooling()) throw failure('Date.parse() in local time');
+      return realParse(s as string);
+    }),
+  );
   const TrapDate: DateConstructor = new Proxy(RealDate, {
     construct(target, args, newTarget): object {
       if (args.length === 0 && !calledFromTooling()) throw failure('new Date() with no argument');
+      // Local-time construction: new Date(y, m, ...) and a string without Z or an offset.
+      if ((args.length > 1 || noZone(args[0])) && !calledFromTooling())
+        throw failure('new Date() in local time');
       return Reflect.construct(target, args, newTarget === TrapDate ? target : newTarget);
     },
     apply(target, thisArg, args) {
@@ -223,6 +246,21 @@ function installTrap(): Restore {
     }
   }
 
+  // Temporal values format in the visitor's locale and time zone through toLocaleString.
+  const temporal = g['Temporal'] as Record<string, { prototype?: object }> | undefined;
+  for (const name of Object.getOwnPropertyNames(temporal ?? {})) {
+    const proto = temporal?.[name]?.prototype as Record<string, unknown> | undefined;
+    const real = proto?.['toLocaleString'];
+    if (proto && typeof real === 'function')
+      restores.push(
+        patch(
+          proto,
+          'toLocaleString',
+          guarded(`Temporal.${name}.prototype.toLocaleString`, real as (...a: never[]) => unknown),
+        ),
+      );
+  }
+
   restores.push(patch(performance, 'now', guarded('performance.now', performance.now)));
   // The whole performance object: timeOrigin, mark(), measure(), toJSON(), getters... are clocks
   // too. Project code that touches any property of it throws; tooling gets the real object.
@@ -239,48 +277,74 @@ function installTrap(): Restore {
     },
   });
   restores.push(patch(g, 'performance', perfProxy));
-  // Intl formats "now" when no date is given: format() / formatToParts() without an argument.
-  const dtf = Intl.DateTimeFormat.prototype;
-  const formatDesc = Object.getOwnPropertyDescriptor(dtf, 'format');
-  const realFormatGetter = formatDesc?.get;
-  if (formatDesc && realFormatGetter) {
-    Object.defineProperty(dtf, 'format', {
-      ...formatDesc,
-      get(this: Intl.DateTimeFormat) {
-        const bound = realFormatGetter.call(this) as (d?: unknown) => string;
-        return (...a: unknown[]) => {
-          if (a[0] === undefined && !calledFromTooling()) {
-            throw failure('Intl.DateTimeFormat format() without a date');
-          }
-          return bound(a[0]);
-        };
+  // Intl: every service reads the visitor's locale and time zone (DateTimeFormat also the clock,
+  // when format() gets no date), so project code may not use any of it. The constructors, their
+  // static functions, every prototype method and getter (format, formatToParts, formatRange,
+  // compare, resolvedOptions, ...) and Intl's own functions all throw; so do the methods of
+  // other built-ins that format through Intl (toLocaleString, localeCompare, toLocale*Case).
+  const intl = Intl as unknown as Record<string, unknown>;
+  for (const name of Object.getOwnPropertyNames(Intl)) {
+    const real = intl[name];
+    if (typeof real !== 'function') continue;
+    const what = `Intl.${name}`;
+    const proto = (real as { prototype?: object }).prototype;
+    if (proto) {
+      for (const key of Object.getOwnPropertyNames(proto)) {
+        if (key === 'constructor') continue;
+        const d = Object.getOwnPropertyDescriptor(proto, key);
+        if (!d?.configurable) continue;
+        if (d.get) {
+          Object.defineProperty(proto, key, {
+            ...d,
+            get: guarded(`${what} ${key}`, d.get as (...a: never[]) => unknown),
+          });
+          restores.push(() => Object.defineProperty(proto, key, d));
+        } else if (typeof d.value === 'function') {
+          restores.push(
+            patch(proto, key, guarded(`${what} ${key}()`, d.value as (...a: never[]) => unknown)),
+          );
+        }
+      }
+    }
+    // Static functions of a service (supportedLocalesOf): they read the locales the visitor's
+    // runtime supports.
+    for (const key of Object.getOwnPropertyNames(real)) {
+      const d = Object.getOwnPropertyDescriptor(real, key);
+      if (key === 'prototype' || !d?.configurable || typeof d.value !== 'function') continue;
+      restores.push(
+        patch(real, key, guarded(`${what}.${key}()`, d.value as (...a: never[]) => unknown)),
+      );
+    }
+    const trapped = new Proxy(real as (...a: unknown[]) => unknown, {
+      construct(target, args, newTarget): object {
+        if (!calledFromTooling()) throw failure(`new ${what}()`);
+        return Reflect.construct(target, args, newTarget === trapped ? target : newTarget);
+      },
+      apply(target, thisArg, args) {
+        if (!calledFromTooling()) throw failure(`${what}()`);
+        return Reflect.apply(target, thisArg, args);
       },
     });
-    restores.push(() => Object.defineProperty(dtf, 'format', formatDesc));
+    restores.push(patch(Intl, name, trapped));
+    if (proto) restores.push(patch(proto, 'constructor', trapped));
   }
-  const realFormatToParts = dtf.formatToParts;
-  restores.push(
-    patch(dtf, 'formatToParts', function (this: Intl.DateTimeFormat, ...a: unknown[]) {
-      if (a[0] === undefined && !calledFromTooling()) {
-        throw failure('Intl.DateTimeFormat formatToParts() without a date');
+  for (const [owner, keys, label] of [
+    [Number.prototype, ['toLocaleString'], 'Number.prototype'],
+    [BigInt.prototype, ['toLocaleString'], 'BigInt.prototype'],
+    [Array.prototype, ['toLocaleString'], 'Array.prototype'],
+    [
+      String.prototype,
+      ['localeCompare', 'toLocaleUpperCase', 'toLocaleLowerCase'],
+      'String.prototype',
+    ],
+  ] as const) {
+    for (const key of keys) {
+      const real = (owner as unknown as Record<string, unknown>)[key];
+      if (typeof real === 'function') {
+        restores.push(
+          patch(owner, key, guarded(`${label}.${key}`, real as (...a: never[]) => unknown)),
+        );
       }
-      return realFormatToParts.call(this, a[0] as Date);
-    }),
-  );
-  // The environment, not a clock, but just as visitor-dependent: the time zone and locale that
-  // resolvedOptions() reports (on every Intl service that has it), and the process ids.
-  const intl = Intl as unknown as Record<string, { prototype?: Record<string, unknown> }>;
-  for (const name of Object.getOwnPropertyNames(Intl)) {
-    const proto = intl[name]?.prototype;
-    const real = proto?.['resolvedOptions'];
-    if (proto && typeof real === 'function') {
-      restores.push(
-        patch(
-          proto,
-          'resolvedOptions',
-          guarded(`Intl.${name} resolvedOptions()`, real as (...a: never[]) => unknown),
-        ),
-      );
     }
   }
   for (const key of ['pid', 'ppid']) {

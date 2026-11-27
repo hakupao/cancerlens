@@ -170,6 +170,12 @@ const RULE_TESTS: Record<string, () => void> = {
       TRT01AN: null,
     });
     expect(adsl(12)['TRT01P']).toBeNull();
+    // ARM / ACTARM stay null as in DM; ARMNRS, copied from DM, says why.
+    expect([2, 13, 12].map((n) => pick(adsl(n), 'ARM', 'ACTARM', 'ARMNRS'))).toEqual([
+      { ARM: 'Chemotherapy + Biologic', ACTARM: 'Chemotherapy + Biologic', ARMNRS: null },
+      { ARM: 'KVR-3318 + Chemotherapy + Biologic', ACTARM: null, ARMNRS: 'ASSIGNED, NOT TREATED' },
+      { ARM: null, ACTARM: null, ARMNRS: 'SCREEN FAILURE' },
+    ]);
   },
   'ADSL-DATES': () => {
     expect(pick(adsl(1), 'RANDDT', 'TRTSDT', 'TRTEDT', 'TRTDURD')).toEqual({
@@ -628,6 +634,7 @@ const FULL: Record<string, () => [Row, Row]> = {
       RSEVALFL: 'Y',
       ARM: K,
       ACTARM: K,
+      ARMNRS: null,
       TRT01P: K,
       TRT01PN: 1,
       TRT01A: K,
@@ -965,6 +972,21 @@ describe('boundaries of data-spec §5.2 / §5.3 (value, one day before, one day 
         ],
         lines: LINE(112),
       }),
+      // the smallest sum is on the day new therapy starts: it is the best % change
+      subject(66, {
+        ovr: [
+          [56, 'SD'],
+          [112, 'PR'],
+          [168, 'PD'],
+        ],
+        tr: [
+          [0, [50]],
+          [56, [45]],
+          [112, [30]],
+          [168, [60]],
+        ],
+        lines: LINE(112),
+      }),
     ),
   );
   const get = (ds: string, n: number, p: string) =>
@@ -1001,6 +1023,12 @@ describe('boundaries of data-spec §5.2 / §5.3 (value, one day before, one day 
   });
   it('rule 1 censors at an adequate assessment on the NACTDT day', () => {
     expect(pfs(65)).toEqual({ AVAL: 112, CNSR: 1, EVNTDESC: 'NEW ANTICANCER THERAPY BEFORE PD' });
+  });
+  it('best % change counts a scan on the NACTDT day', () => {
+    const best = (B.datasets['ADTR'] ?? []).filter(
+      (r) => r['USUBJID'] === U(66) && r['DTYPE'] === 'MINIMUM',
+    );
+    expect(best.map((r) => pick(r, 'PCHG', 'ADT'))).toEqual([{ PCHG: -40, ADT: dt(112) }]);
   });
   it('slot tie rule, on a made-up schedule where a tie is within the unscheduled limit', () => {
     const sc = { firstDays: [56, 112], thenEvery: 56, window: 7, unscheduled: 30 };

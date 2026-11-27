@@ -231,8 +231,9 @@ function scansOf(e: Engine, s: Subject, adsl: Row | null): ScanRecord[] {
       if (i >= baseAt && x.AVAL !== null) nadir = nadir === null ? x.AVAL : Math.min(nadir, x.AVAL);
       return rec;
     });
-    // Best % change: the minimum PCHG over post-baseline analysis records up to the earlier of
-    // the first PD and the day before new anticancer therapy (earliest on a tie).
+    // Best % change: the minimum PCHG over post-baseline analysis records up to the earliest of
+    // the first PD, the start of new anticancer therapy (a scan on NACTDT counts) and the
+    // cut-off (earliest on a tie).
     const nact = adsl?.['NACTDT'];
     const end = assessmentEnd(
       firstPd(overallResponses(s), e.dcutdt),

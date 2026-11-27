@@ -8,12 +8,14 @@ in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
 1. **ESLint** (`scripts/lib/pipeline-lint.ts`, run by `pnpm lint`) blocks the common spellings of
    `Math.random`, `Date.now`, `new Date()`, `performance.now`, `crypto.getRandomValues`,
    `crypto.randomUUID`, `process.hrtime`, eval / `Function` / `Reflect` / `Intl` / `Temporal` /
-   `process`, and `import()` with a non-literal argument. It also blocks reassigning built-in
+   `process`, and `import()` with a non-literal argument, and aliasing a method of `Math` /
+   `Date` / `performance` / `crypto` / `process` (`const P = Date.parse`). It also blocks reassigning built-in
    globals (`no-global-assign`, e.g. `Error = ...`) and any use of `Error.prepareStackTrace`,
    `Error.stackTraceLimit` and `Error.captureStackTrace`, which control the stack the trap reads.
    Any `.constructor` access is blocked too (`(() => 0).constructor` is already the Function
    constructor), as are the string `'constructor'`, a string that only adds up to it
-   (`'constr' + 'uctor'`, `['constr', 'uctor'].join('')`, a template, `.concat`) and
+   (`'constr' + 'uctor'`, `['constr', 'uctor'].join('')`, a template, `.concat`, also through
+   `const` bindings such as `const h = 'constr'; const k = h + 'uctor'`) and
    `Object.getOwnPropertyDescriptor(s)`. It cannot catch every obfuscation, for example `[Math][0]['ran' + 'dom']()`.
    Those are left to the runtime trap.
 2. **Runtime trap** (`scripts/lib/determinism-trap.ts`) is the real guarantee. **Every generator
@@ -23,15 +25,18 @@ in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
    the trap. It runs twice and requires identical output hashes. `assertDeterministic(fn)` is for
    plain helpers only: it cannot see references a module captured when it was loaded.
    Trapped: `Math.random`, `Date.now`, `new Date()` / `Date()` without arguments (also through
-   `Date.prototype.constructor`), every local-time / locale method of `Date.prototype`
+   `Date.prototype.constructor`), local-time construction (`new Date(y, m, ...)`, and
+   `new Date(string)` / `Date.parse(string)` without `Z` or an offset), every local-time / locale method of `Date.prototype`
    (`getTimezoneOffset`, `getHours`, `setDate`, `toString`, `toLocale*`, ...: a Date built from a
    number is allowed, reading it in local time is not), `Temporal.Now.*`, **every property of `performance`** (`now`,
    `timeOrigin`, `mark`, `measure`, `toJSON`, ...: the global is a Proxy while the trap is on),
-   `Intl.DateTimeFormat` `format()` / `formatToParts()` without a date, `crypto.getRandomValues`,
+   all of `Intl` (every service constructor, its static functions such as `supportedLocalesOf`,
+   every prototype method and getter, so `format(date)` too) and the built-in methods that format
+   through it (`toLocaleString` of numbers, bigints, arrays and Temporal values, `localeCompare`,
+   `toLocaleUpperCase` / `toLocaleLowerCase`), `crypto.getRandomValues`,
    `crypto.randomUUID`, `process.hrtime`, `process.uptime` / `cpuUsage` / `memoryUsage` /
    `resourceUsage`, `process.report.getReport` (its header has a time stamp), the environment
-   values `process.pid` / `process.ppid` and `resolvedOptions()` of every Intl service (time
-   zone, locale), and the exits to
+   values `process.pid` / `process.ppid`, and the exits to
    code the trap cannot see:
    `process.getBuiltinModule` / `process.binding` (a builtin fetched at run time) and the `node:vm`
    entry points (`runInNewContext`, `runInContext`, `runInThisContext`, `createContext`,
@@ -83,7 +88,8 @@ Lint enforces the parts it can:
   variable initialised with one, a parameter or variable annotated `Date`): `String(d)`,
   `` `${d}` ``, `d.toString()`, `d + ''`, `Date.prototype.toString`. Without type information an
   untyped value (`String(x)`, `obj.when.toString()`) cannot be judged;
-- in `src/pipeline/generate/**`, `src/pipeline/sdtm/**`, `src/pipeline/adam/**` and `run.ts` the global `Date` is not allowed at all.
+- in `src/pipeline/generate/**`, `src/pipeline/sdtm/**`, `src/pipeline/adam/**`,
+  `src/pipeline/conformance/**` and `run.ts` the global `Date` is not allowed at all.
 
 The generator needs none of this: it never creates a Date. Dates are integers (days since
 1970-01-01, `generate/dates.ts`, integer-only civil-from-days), numbers are fixed-point before
@@ -109,8 +115,11 @@ serializer and SHA-256 without `node:crypto` (SubtleCrypto); the static `public/
 is 12 MB, so the site should generate in the browser and offer the JSON only as a download.
 Measured on seed 1 (`node scripts/measure-pipeline.ts <outDir>`: Node, median of 7 runs; the
 minified ES bundle of `src/pipeline/index.ts`): `generate` about 30 ms, `toSdtm` about 115 ms,
-`toAdam` about 70 ms; bundle 241 KB (50 KB gzip), of which the two specifications are 85 KB /
-15 KB (SDTM) and 57 KB / 10 KB (ADaM).
+`toAdam` about 85 ms, `runConformance` on the three layers about 190 ms (`injectDefects` plus the
+rules on the dirty copy about 320 ms); bundle 324 KB (73 KB gzip), of which the two
+specifications are 85 KB / 15 KB (SDTM) and 58 KB / 10 KB (ADaM); the conformance module alone
+(with the two specifications it reads) 255 KB / 52 KB gzip. The rules that look at every date
+share one index of the date fields, built once per run.
 
 ## Things lint blocks that are actually fine
 
@@ -241,3 +250,118 @@ data-spec §5.2), `adam-spec.test.ts` (schema, meta, source references, spec <->
 must make it fail), `adam-oracle.test.ts` (an independent plain implementation of OS, PFS and BOR
 reading only SDTM, compared row by row on seeds 1-20), `adam-determinism.test.ts` (the trap over
 the whole chain) and `adam-golden.test.ts`.
+
+## Conformance rules (`conformance/`)
+
+`runConformance(input)` runs a catalog of rules (`RULES`, 91 of them) on the output of
+`runPipeline()` and returns, per rule, whether it ran and how many issues it found, then the
+issues. `input` may hold all three layers or only some (`{ sdtm }`): a rule runs when every layer
+it reads is there. It is synchronous, pure and has no Node or DOM dependency, so it runs as is in
+a Web Worker; its result is plain JSON. Lint gives `conformance/` the same no-`Date` rule as the
+other stages, and the determinism trap runs it (`scripts/tests/conformance-determinism.test.ts`).
+
+Each rule has:
+
+- an id `CL-<layer><nnn>`: `C` CDASH, `S` SDTM, `A` ADaM, `X` across layers (ADaM against the
+  SDTM it came from). The numbering and wording are this project's own;
+- a severity: `ERROR` (the data is wrong), `WARNING` (a study-level plausibility limit: strata
+  agreement, the share of new therapy before progression, visit windows), `INFO` (true and worth
+  showing, never a failure: RACE / ETHNIC are bound to a codelist the current CT package retired;
+  the AJCC 8th edition stage uses a documented sponsor extension);
+- a one-sentence description (English) and a reserved dictionary key `conformance.rules.<id>`;
+- its basis (data-spec / study-design sections) and the data-spec §5.5 assertions it implements;
+- a check: a pure function of the pipeline output that returns findings. Each issue names the
+  rule, the dataset (CDASH form, SDTM domain or ADaM dataset), USUBJID, the record key
+  (`AESEQ=3`, `PARAMCD=PFS`, ...), the variable and its value.
+
+The rules never call the mapping or derivation code: dates are read from the text with their own
+calendar arithmetic (`conformance/dates.ts`, checked against the generator's day by day), RECIST and the
+best overall response are written again in `conformance/recist.ts`. A rule must not throw on dirty
+data and must not report what another rule owns (an unreadable date is `CL-S004`'s finding, not a
+reason for `CL-S011` to report an AE before the first dose); an empty value that no format or
+Required rule covers is reported by the rule that needs it (an AE without a start date by
+`CL-S011`, a missing CRF date by `CL-C001`). If a rule throws anyway, the runner
+reports that as one ERROR instead of hiding it. On seeds 1-3 the clean output has 0 ERROR and 0
+WARNING, and 6 INFO (RACE, ETHNIC; the four RS variables of the AJCC 8th edition stage).
+
+`scripts/lib/{cdash,sdtm,adam}-checks.ts` keep the assertion names the tests use and run the rules
+they list; there is one implementation. Tests: `conformance-rules.test.ts` (each rule passes on
+the small hand-written study of `scripts/lib/conformance-fixture.ts` and reports two breaks
+written for it, plus one case for every other finding branch and threshold, each at exactly the
+expected dataset, subject, record key and variable; boundary values; catalog shape; every cited document section exists; coverage), the three `*-assertions.test.ts` (seeds 1-3, each with a break
+on real data) and `conformance-inject.test.ts`.
+
+Which rules implement each data-spec §5.5 assertion (`coverage()`; a test requires every assertion
+to be covered or listed in `NOT_A_RULE`):
+
+| Assertion | Rules                                                                                                                                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A01       | CL-C004, CL-S001, CL-A001, CL-X001                                                                                                                                    |
+| A02       | CL-C028, CL-S002, CL-A002                                                                                                                                             |
+| A03       | CL-S003                                                                                                                                                               |
+| A04       | CL-C001, CL-C002, CL-S004, CL-S005                                                                                                                                    |
+| A05       | CL-C029, CL-S006                                                                                                                                                      |
+| A06       | CL-C007, CL-S008, CL-A003                                                                                                                                             |
+| A07       | CL-A004                                                                                                                                                               |
+| A08       | CL-C015, CL-S009, CL-A005, CL-X004                                                                                                                                    |
+| A09       | CL-C014, CL-S010, CL-A006                                                                                                                                             |
+| A10       | CL-C016, CL-S011, CL-A007                                                                                                                                             |
+| A11       | CL-C020, CL-A008                                                                                                                                                      |
+| A12       | CL-C019, CL-S012                                                                                                                                                      |
+| A13       | CL-A009, CL-A010, CL-A011                                                                                                                                             |
+| A14       | CL-A012                                                                                                                                                               |
+| A15       | CL-C022, CL-C023, CL-S013, CL-A013, CL-A014                                                                                                                           |
+| A16       | CL-A015                                                                                                                                                               |
+| A17       | CL-C012, CL-S014, CL-A016                                                                                                                                             |
+| A18       | CL-C011, CL-S015, CL-A017                                                                                                                                             |
+| A19       | CL-C006, CL-S016, CL-A018                                                                                                                                             |
+| A20       | — Determinism is a property of the code, not of one output: the golden hash tests run each seed in three time zones and require the committed hash.                   |
+| A21       | CL-C013, CL-S017, CL-A020                                                                                                                                             |
+| A22       | CL-C013, CL-S018                                                                                                                                                      |
+| A23       | CL-C017, CL-S019, CL-A021                                                                                                                                             |
+| A24       | CL-C015, CL-S020, CL-A019                                                                                                                                             |
+| A25       | CL-C024, CL-A022                                                                                                                                                      |
+| A26       | CL-C018, CL-S021, CL-A023                                                                                                                                             |
+| A27       | CL-C003, CL-S022                                                                                                                                                      |
+| A28       | CL-C021, CL-S023, CL-X003                                                                                                                                             |
+| A29       | CL-C024, CL-X002                                                                                                                                                      |
+| A30       | — The PFS gap rule is checked against the worked examples A-D of data-spec §5.2 in the derivation tests; the output alone cannot tell a correct gap from a wrong one. |
+| A31       | CL-C022, CL-A024                                                                                                                                                      |
+| A32       | CL-C008, CL-C010, CL-S024, CL-A025                                                                                                                                    |
+
+Rules beyond §5.5: identifier format (`CL-C005`), dosing and follow-up windows (`CL-C009`,
+`CL-C026`, `CL-C027`), history (`CL-C025`), Required variables (`CL-S007`, `CL-A028`), arms by
+population (`CL-A029`: ITT subjects have ARM / TRT01P, safety subjects ACTARM / TRT01A; ARM and
+ACTARM are otherwise empty as in DM, and ADSL.ARMNRS, copied from DM, gives the reason), ADaM
+value lists (`CL-A030`), RELREC (`CL-S025`), SV (`CL-S026`), retired codelists and sponsor
+extensions (`CL-S027`, `CL-S028`), TEAE and worst-grade flags (`CL-A026`, `CL-A027`).
+
+### Injected defects (`conformance/inject.ts`)
+
+`injectDefects(output, { seed, kinds, perKind })` returns a copy of a pipeline output with known
+defects written into one layer, and the list of what went where (dataset, USUBJID, key, variable,
+before, after), which is the answer the rules should give. Places are drawn with
+`Rng(seed).fork(kind)` among records where the defect is the only thing that changes (for
+example, a date that LSTALVDT rests on is never moved), and no two defects share a subject. Every
+kind is planned in a fixed order whether it is asked for or not, so a kind lands on the same
+records alone and together with the others. Later layers are not re-derived: a defect written
+into SDTM stays in SDTM, and the rules of that layer must find it. `detection(injected, result)`
+gives, per kind, the layer it was written into, the rules that reported its places and their layer.
+
+| Kind                                                             | Written into | Found by  |
+| ---------------------------------------------------------------- | ------------ | --------- |
+| `crf-date`: an AE end date that does not exist (day 32)          | CDASH        | `CL-C001` |
+| `date-format`: AEENDTC left as DD-MON-YYYY                       | SDTM         | `CL-S004` |
+| `date-order`: an AE that starts the day before the first dose    | SDTM         | `CL-S011` |
+| `ct-value`: AEOUT = RESOLVED                                     | SDTM         | `CL-S006` |
+| `orphan-usubjid`: an AE record whose subject is not in DM        | SDTM         | `CL-S001` |
+| `duplicate-key`: an AE record written twice                      | SDTM         | `CL-S002` |
+| `seq-gap`: the last EXSEQ skips a number                         | SDTM         | `CL-S003` |
+| `required-null`: DSTERM empty                                    | SDTM         | `CL-S007` |
+| `after-cutoff`: an AE end date 30 days after the cut-off         | SDTM         | `CL-S005` |
+| `pfs-gt-os`: PFS 30 days longer than OS                          | ADaM         | `CL-A004` |
+| `bor-pchg`: the best % change of a partial responder set to -10% | ADaM         | `CL-A008` |
+| `cnsr-value`: CNSR = 2                                           | ADaM         | `CL-A009` |
+
+The test requires, on seeds 1-3, that every ERROR / WARNING issue of the dirty copy is exactly at
+an injected place and from the expected rule, for each kind alone and for all kinds together.

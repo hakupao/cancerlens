@@ -21,6 +21,9 @@ interface MetaVar {
   label: string;
   type: string;
   core: string;
+  /** This study's Core where it departs from the ADaMIG reading in `core` (with the reason). */
+  studyCore?: string;
+  studyCoreNote?: string;
   mark: string;
   labelChecked: string[];
   typeChecked: string[];
@@ -70,15 +73,19 @@ describe('spec/adam.json matches spec/adam.schema.json', () => {
 });
 
 describe('spec/adam.json against spec/adam-meta.json (ADaM metadata, secondary verification)', () => {
-  it('every rule has the meta label, type and Core, and is marked ✓2 or S', () => {
+  it('every rule has the meta label, type and Core (the study Core where one is given), and is marked ✓2 or S', () => {
     for (const r of ADAM_SPEC.rules) {
       const m = META.variables.find((v) => v.dataset === r.dataset && v.variable === r.variable);
       expect(m, `${r.dataset}.${r.variable}`).toBeDefined();
       expect([r.label, r.type, r.core], `${r.dataset}.${r.variable}`).toEqual([
         m?.label,
         m?.type,
-        m?.core,
+        m?.studyCore ?? m?.core,
       ]);
+      if (m?.studyCore !== undefined) {
+        expect(m.studyCore, `${r.dataset}.${r.variable}`).not.toBe(m.core);
+        expect(m.studyCoreNote, `${r.dataset}.${r.variable}: studyCoreNote`).toMatch(/\S/);
+      }
       expect(['✓2', 'S']).toContain(m?.mark);
     }
     expect(META.variables.length).toBe(ADAM_SPEC.rules.length);

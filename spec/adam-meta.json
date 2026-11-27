@@ -1,5 +1,5 @@
 {
-  "source": "ADaMIG v1.3, ADaM OCCDS v1.1 and ADaM BDS for Time-to-Event v1.0 need a CDISC login, so every entry here is checked only against public secondary sources (marked ✓2: secondary verification). S = sponsor-defined for this study. labelChecked / typeChecked list the sources where the label / type was found verbatim; an empty list means it was not found there. No public source states the ADaMIG Core of a variable: every core value is an unverified sponsor reading (coreVerified: false).",
+  "source": "ADaMIG v1.3, ADaM OCCDS v1.1 and ADaM BDS for Time-to-Event v1.0 need a CDISC login, so every entry here is checked only against public secondary sources (marked ✓2: secondary verification). S = sponsor-defined for this study. labelChecked / typeChecked list the sources where the label / type was found verbatim; an empty list means it was not found there. No public source states the ADaMIG Core of a variable: every core value is an unverified sponsor reading (coreVerified: false). studyCore / studyCoreNote, where given, is this study's own rule for a variable whose ADaMIG Core it departs from; spec/adam.json follows studyCore.",
   "sources": {
     "PA": "pharmaverseadam dataset reference, https://pharmaverse.github.io/pharmaverseadam/reference/ (adsl, adae, adtte_onco, adrs_onco, adtr_onco, adlb)",
     "PD": "CDISC SDTM/ADaM pilot project, define.xml of the ADaM datasets, https://github.com/cdisc-org/sdtm-adam-pilot-project (updated-pilot-submission-package/900172/m5/datasets/cdiscpilot01/analysis/adam/datasets/define.xml)",
@@ -203,6 +203,8 @@
       "label": "Description of Planned Arm",
       "type": "Char",
       "core": "Req",
+      "studyCore": "Cond",
+      "studyCoreNote": "Null exactly when RANDFL = N (screen failure), as in DM; ARMNRS gives the reason.",
       "mark": "✓2",
       "labelChecked": ["PA", "PD"],
       "typeChecked": ["PD"]
@@ -214,17 +216,32 @@
       "label": "Description of Actual Arm",
       "type": "Char",
       "core": "Req",
+      "studyCore": "Cond",
+      "studyCoreNote": "Null exactly when SAFFL = N (screen failure, or randomized but never treated), as in DM; ARMNRS gives the reason.",
       "mark": "✓2",
       "labelChecked": ["PA"],
       "typeChecked": []
     },
     {
       "dataset": "ADSL",
-      "variable": "TRT01P",
+      "variable": "ARMNRS",
       "order": 20,
+      "label": "Reason Arm and/or Actual Arm is Null",
+      "type": "Char",
+      "core": "Perm",
+      "mark": "✓2",
+      "labelChecked": ["SDTMIG"],
+      "typeChecked": ["SDTMIG"]
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "TRT01P",
+      "order": 21,
       "label": "Planned Treatment for Period 01",
       "type": "Char",
       "core": "Req",
+      "studyCore": "Cond",
+      "studyCoreNote": "Null exactly when RANDFL = N (= ARM).",
       "mark": "✓2",
       "labelChecked": ["PA", "PD"],
       "typeChecked": ["PD"]
@@ -232,7 +249,7 @@
     {
       "dataset": "ADSL",
       "variable": "TRT01PN",
-      "order": 21,
+      "order": 22,
       "label": "Planned Treatment for Period 01 (N)",
       "type": "Num",
       "core": "Perm",
@@ -243,10 +260,12 @@
     {
       "dataset": "ADSL",
       "variable": "TRT01A",
-      "order": 22,
+      "order": 23,
       "label": "Actual Treatment for Period 01",
       "type": "Char",
       "core": "Req",
+      "studyCore": "Cond",
+      "studyCoreNote": "Null exactly when SAFFL = N (= ACTARM).",
       "mark": "✓2",
       "labelChecked": ["PA", "PD"],
       "typeChecked": ["PD"]
@@ -254,7 +273,7 @@
     {
       "dataset": "ADSL",
       "variable": "TRT01AN",
-      "order": 23,
+      "order": 24,
       "label": "Actual Treatment for Period 01 (N)",
       "type": "Num",
       "core": "Perm",
@@ -265,7 +284,7 @@
     {
       "dataset": "ADSL",
       "variable": "RANDDT",
-      "order": 24,
+      "order": 25,
       "label": "Date of Randomization",
       "type": "Num",
       "core": "Perm",
@@ -276,7 +295,7 @@
     {
       "dataset": "ADSL",
       "variable": "TRTSDT",
-      "order": 25,
+      "order": 26,
       "label": "Date of First Exposure to Treatment",
       "type": "Num",
       "core": "Cond",
@@ -287,7 +306,7 @@
     {
       "dataset": "ADSL",
       "variable": "TRTEDT",
-      "order": 26,
+      "order": 27,
       "label": "Date of Last Exposure to Treatment",
       "type": "Num",
       "core": "Cond",
@@ -298,7 +317,7 @@
     {
       "dataset": "ADSL",
       "variable": "TRTDURD",
-      "order": 27,
+      "order": 28,
       "label": "Total Treatment Duration (Days)",
       "type": "Num",
       "core": "Perm",
@@ -309,7 +328,7 @@
     {
       "dataset": "ADSL",
       "variable": "STRAT1R",
-      "order": 28,
+      "order": 29,
       "label": "Strat Factor 1 Value Used for Rand",
       "type": "Char",
       "core": "Perm",
@@ -320,7 +339,7 @@
     {
       "dataset": "ADSL",
       "variable": "STRAT2R",
-      "order": 29,
+      "order": 30,
       "label": "Strat Factor 2 Value Used for Rand",
       "type": "Char",
       "core": "Perm",
@@ -331,7 +350,7 @@
     {
       "dataset": "ADSL",
       "variable": "STRAT3R",
-      "order": 30,
+      "order": 31,
       "label": "Strat Factor 3 Value Used for Rand",
       "type": "Char",
       "core": "Perm",
@@ -342,7 +361,7 @@
     {
       "dataset": "ADSL",
       "variable": "ECOGBL",
-      "order": 31,
+      "order": 32,
       "label": "Baseline ECOG Performance Status",
       "type": "Num",
       "core": "Perm",
@@ -353,7 +372,7 @@
     {
       "dataset": "ADSL",
       "variable": "RASSTAT",
-      "order": 32,
+      "order": 33,
       "label": "RAS Mutation Status",
       "type": "Char",
       "core": "Perm",
@@ -364,7 +383,7 @@
     {
       "dataset": "ADSL",
       "variable": "BRAFSTAT",
-      "order": 33,
+      "order": 34,
       "label": "BRAF V600E Mutation Status",
       "type": "Char",
       "core": "Perm",
@@ -375,7 +394,7 @@
     {
       "dataset": "ADSL",
       "variable": "MSISTAT",
-      "order": 34,
+      "order": 35,
       "label": "Microsatellite Instability Status",
       "type": "Char",
       "core": "Perm",
@@ -386,7 +405,7 @@
     {
       "dataset": "ADSL",
       "variable": "PRIMSITE",
-      "order": 35,
+      "order": 36,
       "label": "Primary Tumor Site",
       "type": "Char",
       "core": "Perm",
@@ -397,7 +416,7 @@
     {
       "dataset": "ADSL",
       "variable": "PRIMSIDE",
-      "order": 36,
+      "order": 37,
       "label": "Primary Tumor Side",
       "type": "Char",
       "core": "Perm",
@@ -408,7 +427,7 @@
     {
       "dataset": "ADSL",
       "variable": "DIAGDT",
-      "order": 37,
+      "order": 38,
       "label": "Date of Initial Diagnosis",
       "type": "Num",
       "core": "Perm",
@@ -419,7 +438,7 @@
     {
       "dataset": "ADSL",
       "variable": "DIAGDTF",
-      "order": 38,
+      "order": 39,
       "label": "Date of Initial Diagnosis Imput. Flag",
       "type": "Char",
       "core": "Perm",
@@ -430,7 +449,7 @@
     {
       "dataset": "ADSL",
       "variable": "STAGEDX",
-      "order": 39,
+      "order": 40,
       "label": "Stage at Initial Diagnosis",
       "type": "Char",
       "core": "Perm",
@@ -441,7 +460,7 @@
     {
       "dataset": "ADSL",
       "variable": "SYNMETFL",
-      "order": 40,
+      "order": 41,
       "label": "Synchronous Metastases Flag",
       "type": "Char",
       "core": "Perm",
@@ -452,7 +471,7 @@
     {
       "dataset": "ADSL",
       "variable": "LIVMETFL",
-      "order": 41,
+      "order": 42,
       "label": "Liver Metastases Flag",
       "type": "Char",
       "core": "Perm",
@@ -463,7 +482,7 @@
     {
       "dataset": "ADSL",
       "variable": "LIVONLFL",
-      "order": 42,
+      "order": 43,
       "label": "Liver-Only Metastases Flag",
       "type": "Char",
       "core": "Perm",
@@ -474,7 +493,7 @@
     {
       "dataset": "ADSL",
       "variable": "METORGN",
-      "order": 43,
+      "order": 44,
       "label": "Number of Metastatic Organ Sites",
       "type": "Num",
       "core": "Perm",
@@ -485,7 +504,7 @@
     {
       "dataset": "ADSL",
       "variable": "METORGGR",
-      "order": 44,
+      "order": 45,
       "label": "Metastatic Organ Sites Group",
       "type": "Char",
       "core": "Perm",
@@ -496,7 +515,7 @@
     {
       "dataset": "ADSL",
       "variable": "PRADJFL",
-      "order": 45,
+      "order": 46,
       "label": "Prior Adjuvant Chemotherapy Flag",
       "type": "Char",
       "core": "Perm",
@@ -507,7 +526,7 @@
     {
       "dataset": "ADSL",
       "variable": "CHEMOBB",
-      "order": 46,
+      "order": 47,
       "label": "Planned Chemotherapy Doublet",
       "type": "Char",
       "core": "Perm",
@@ -518,7 +537,7 @@
     {
       "dataset": "ADSL",
       "variable": "BIOLOGIC",
-      "order": 47,
+      "order": 48,
       "label": "Planned Biologic",
       "type": "Char",
       "core": "Perm",
@@ -529,7 +548,7 @@
     {
       "dataset": "ADSL",
       "variable": "BIOLCAT",
-      "order": 48,
+      "order": 49,
       "label": "Planned Biologic Class",
       "type": "Char",
       "core": "Perm",
@@ -540,7 +559,7 @@
     {
       "dataset": "ADSL",
       "variable": "BSLD",
-      "order": 49,
+      "order": 50,
       "label": "Baseline Sum of Diameters (mm)",
       "type": "Num",
       "core": "Perm",
@@ -551,7 +570,7 @@
     {
       "dataset": "ADSL",
       "variable": "SCRFREAS",
-      "order": 50,
+      "order": 51,
       "label": "Screen Failure Reason",
       "type": "Char",
       "core": "Perm",
@@ -562,7 +581,7 @@
     {
       "dataset": "ADSL",
       "variable": "EOTSTT",
-      "order": 51,
+      "order": 52,
       "label": "End of Treatment Status",
       "type": "Char",
       "core": "Perm",
@@ -573,7 +592,7 @@
     {
       "dataset": "ADSL",
       "variable": "DCTREAS",
-      "order": 52,
+      "order": 53,
       "label": "Reason for Discontinuation of Treatment",
       "type": "Char",
       "core": "Perm",
@@ -584,7 +603,7 @@
     {
       "dataset": "ADSL",
       "variable": "EOSSTT",
-      "order": 53,
+      "order": 54,
       "label": "End of Study Status",
       "type": "Char",
       "core": "Perm",
@@ -595,7 +614,7 @@
     {
       "dataset": "ADSL",
       "variable": "DCSREAS",
-      "order": 54,
+      "order": 55,
       "label": "Reason for Discontinuation from Study",
       "type": "Char",
       "core": "Perm",
@@ -606,7 +625,7 @@
     {
       "dataset": "ADSL",
       "variable": "DTHFL",
-      "order": 55,
+      "order": 56,
       "label": "Subject Death Flag",
       "type": "Char",
       "core": "Perm",
@@ -617,7 +636,7 @@
     {
       "dataset": "ADSL",
       "variable": "DTHDT",
-      "order": 56,
+      "order": 57,
       "label": "Date of Death",
       "type": "Num",
       "core": "Perm",
@@ -628,7 +647,7 @@
     {
       "dataset": "ADSL",
       "variable": "DTHCAUS",
-      "order": 57,
+      "order": 58,
       "label": "Cause of Death",
       "type": "Char",
       "core": "Perm",
@@ -639,7 +658,7 @@
     {
       "dataset": "ADSL",
       "variable": "LSTALVDT",
-      "order": 58,
+      "order": 59,
       "label": "Date Last Known Alive",
       "type": "Num",
       "core": "Perm",
@@ -650,7 +669,7 @@
     {
       "dataset": "ADSL",
       "variable": "NACTDT",
-      "order": 59,
+      "order": 60,
       "label": "Date of New Anticancer Therapy",
       "type": "Num",
       "core": "Perm",
@@ -661,7 +680,7 @@
     {
       "dataset": "ADSL",
       "variable": "SUBL2C",
-      "order": 60,
+      "order": 61,
       "label": "Line 2 Regimen Class",
       "type": "Char",
       "core": "Perm",
@@ -672,7 +691,7 @@
     {
       "dataset": "ADSL",
       "variable": "SUBL2SDT",
-      "order": 61,
+      "order": 62,
       "label": "Line 2 Start Date",
       "type": "Num",
       "core": "Perm",
@@ -683,7 +702,7 @@
     {
       "dataset": "ADSL",
       "variable": "SUBL2EDT",
-      "order": 62,
+      "order": 63,
       "label": "Line 2 End Date",
       "type": "Num",
       "core": "Perm",
@@ -694,7 +713,7 @@
     {
       "dataset": "ADSL",
       "variable": "SUBL3C",
-      "order": 63,
+      "order": 64,
       "label": "Line 3 Regimen Class",
       "type": "Char",
       "core": "Perm",
@@ -705,7 +724,7 @@
     {
       "dataset": "ADSL",
       "variable": "SUBL3SDT",
-      "order": 64,
+      "order": 65,
       "label": "Line 3 Start Date",
       "type": "Num",
       "core": "Perm",
@@ -716,7 +735,7 @@
     {
       "dataset": "ADSL",
       "variable": "SUBL3EDT",
-      "order": 65,
+      "order": 66,
       "label": "Line 3 End Date",
       "type": "Num",
       "core": "Perm",
@@ -727,7 +746,7 @@
     {
       "dataset": "ADSL",
       "variable": "DCUTDT",
-      "order": 66,
+      "order": 67,
       "label": "Data Cut-off Date",
       "type": "Num",
       "core": "Perm",
