@@ -46,7 +46,80 @@
   "inspector": {
     "label": "检查器",
     "close": "关闭检查器",
-    "empty": "本页还没有可以检查的视图。检查器会显示每张图表背后的请求、结果、耗时与溯源。"
+    "empty": "本页还没有可以检查的视图。检查器会显示每张图表背后的请求、结果、耗时与溯源。",
+    "view": "视图",
+    "tabs": "检查器分栏",
+    "tab": {
+      "request": "请求",
+      "result": "结果",
+      "performance": "性能",
+      "lineage": "溯源"
+    },
+    "copy": "复制请求",
+    "copied": "已复制",
+    "download": "下载 JSON",
+    "groupReadOnly": "组（全站的当前组，只读）",
+    "requestLabel": "请求（不含组）",
+    "problem": {
+      "engine": "引擎拒绝了这个请求，没有运行。",
+      "parse": "不是合法的 JSON，没有运行。",
+      "tooLarge": "文本太长（{size, number} 个字符），没有运行。",
+      "notObject": "请求必须是一个 JSON 对象，没有运行。",
+      "run": "请求本身合法，但运行时出错："
+    },
+    "groupDropped": "请求里写的组已被忽略：所有视图都使用当前组。",
+    "run": "运行",
+    "runKey": "Ctrl / ⌘ Enter",
+    "restore": "恢复原始请求",
+    "modified": "已修改",
+    "noRun": "这个视图还没有运行。",
+    "resultKey": "{population}：组内受试者 {count, number} 例（人群共 {base, number} 例）。",
+    "resultErrors": "未运行：{n} 个错误。",
+    "slow": "这次运行超过了 {ms} ms。",
+    "stage": "这个视图的处理阶段",
+    "dataStage": "本次页面加载的数据生成",
+    "stages": {
+      "validate": "校验",
+      "compute": "计算",
+      "convert": "转换成图",
+      "draw": "绘制",
+      "total": "合计",
+      "pipeline": "生成、SDTM、ADaM",
+      "conformance": "合规检查",
+      "hash": "指纹",
+      "prepare": "查询索引",
+      "dataTotal": "到就绪的合计"
+    },
+    "groupSize": "组内受试者数",
+    "units": "统计的单位数",
+    "lineage": {
+      "loading": "正在加载规格",
+      "intro": "请求中的每个变量沿规格逐级追溯：ADaM 派生、SDTM 映射、病例报告表字段。",
+      "toData": "数据",
+      "toPipeline": "数据流水线",
+      "role": {
+        "by": "分组",
+        "where": "条件",
+        "group": "组",
+        "population": "人群",
+        "metric": "指标",
+        "param": "参数",
+        "steps": "步骤",
+        "subgroups": "亚组"
+      },
+      "level": {
+        "field": "派生",
+        "adam": "ADaM",
+        "sdtm": "SDTM",
+        "cdash": "CDASH"
+      },
+      "note": {
+        "unrecorded": "规格未记录来源。",
+        "noSource": "没有来源变量：值由规则决定",
+        "unknownField": "不在字段注册表中：",
+        "repeat": "已在上方列出。"
+      }
+    }
   },
   "data": {
     "loading": "正在你的浏览器内生成数据集",
@@ -82,5 +155,378 @@
   "notFound": {
     "title": "找不到页面",
     "body": "这个地址没有页面。请选择语言前往概览。"
+  },
+  "chart": {
+    "nr": "NR",
+    "missing": "缺失",
+    "quarter": "{year} 年第 {q} 季度",
+    "yes": "是",
+    "no": "否",
+    "allPatients": "全部患者",
+    "records": "记录数",
+    "patients": "患者数",
+    "total": "合计",
+    "shareOfCategory": "类别内占比",
+    "shareOfGroup": "组内占比",
+    "listSep": "，",
+    "ci95": "95% CI",
+    "summary": {
+      "aggregate": "{n} 例患者按{what}的人数：{list}。",
+      "km": "{param} Kaplan–Meier 曲线：{list}。",
+      "kmCurve": "{label} {n} 例，事件 {events} 例，{median}",
+      "forest": "森林图共 {rows} 行，总体风险比 {overall}。",
+      "flow": "{n} 例患者经过{steps}的流向。",
+      "response": "最佳总体疗效：{list}。",
+      "responseRow": "{label} {n} 例中客观缓解率 {orr}",
+      "tte": "{param} 风险比 {hr}，P {p}。"
+    },
+    "km": {
+      "censored": "删失",
+      "events": "事件",
+      "medianMonths": "中位数（月）",
+      "atRiskAt": "风险人数，第 {m} 月",
+      "censoredMark": "删失",
+      "median": "中位数",
+      "medianNR": "中位数未达到（NR）",
+      "x": "随机化后月数",
+      "atMonths": "{m} 个月",
+      "atRisk": "仍在随访的患者数（风险人数）",
+      "band": "95% 置信带",
+      "medianValue": "中位数 {m} 个月",
+      "medianNotReached": "中位数未达到",
+      "y": "未发生事件的患者比例",
+      "yOS": "存活患者比例"
+    },
+    "forest": {
+      "overall": "全部患者",
+      "eventsOf": "事件 / n（{arm}）",
+      "hr": "风险比",
+      "axis": "风险比（对数刻度）",
+      "events": "事件",
+      "hrCi": "HR（95% CI）",
+      "favours": "{arm}更优",
+      "showEmpty": "显示没有患者的水平",
+      "eventsN": "事件 / n"
+    },
+    "status": {
+      "ok": "已估计",
+      "empty": "这里没有患者，无法估计",
+      "no-events": "尚无事件，无法估计风险比",
+      "constant-covariate": "在每一个事件时刻，仍在随访的患者都只属于一个组（例如当前组里只有一个治疗组，或分层后每层只有一个治疗组），所以无法比较",
+      "monotone-likelihood": "事件在两组之间分布极不均衡（例如有一组没有事件），风险比趋向 0 或无穷大，无法估计",
+      "not-converged": "模型没有收敛到一个估计值，因此不显示",
+      "out-of-range": "估计值过大或过小，无法表示，因此不显示",
+      "levels": "比较需要组内恰好有两个治疗组",
+      "reference": "参照组不在当前组中"
+    },
+    "noResponse": "无疗效评估",
+    "response": {
+      "orr": "ORR",
+      "orrLine": "{label}：客观缓解率（ORR）{orr}（95% CI {ci}）",
+      "difference": "差值 {d} 个百分点（95% CI {lo} 至 {hi}）"
+    },
+    "tte": {
+      "hr": "风险比",
+      "hrOf": "{param} 风险比（HR）",
+      "p": "P，log-rank 检验",
+      "pStratified": "P，分层 log-rank 检验",
+      "patients": "患者数",
+      "median": "中位 {param}（月）",
+      "event": {
+        "PFS": "疾病进展或死亡",
+        "OS": "死亡",
+        "other": "事件"
+      },
+      "ciLower": "95% CI：低 {a}% 至 {b}%",
+      "ciHigher": "95% CI：高 {a}% 至 {b}%",
+      "ciCross": "95% CI：从低 {a}% 到高 {b}%",
+      "plainLower": "估计与{ref}相比，{other}发生{event}的风险约低 {pct}%（{ci}）。",
+      "plainHigher": "估计与{ref}相比，{other}发生{event}的风险约高 {pct}%（{ci}）。",
+      "plainSame": "估计{other}与{ref}发生{event}的风险大致相同（{ci}）。",
+      "osCaution": "目前死亡例数还少，尚不能认为两组有明确差异。",
+      "descriptiveNote": "（描述性）",
+      "crossNote": "该区间同时包含风险更低和更高的情形，所以单凭这个估计不能认为两组有差异。"
+    },
+    "nrNote": "NR = 未达到：估计曲线尚未降到 50%。",
+    "forms": {
+      "grouped": "分组",
+      "stacked": "堆叠",
+      "stacked100": "100% 堆叠",
+      "pie": "饼图"
+    },
+    "formLabel": "图表形态",
+    "orientationLabel": "柱的方向",
+    "orientation": {
+      "v": "纵向",
+      "h": "横向"
+    },
+    "viewAs": "显示为",
+    "asChart": "图",
+    "asTable": "表",
+    "modified": "已修改",
+    "inspect": "查看这个视图背后的请求",
+    "method": "计算方法",
+    "methodFor": "计算方法：{title}",
+    "opensIn": "前往{page}",
+    "population": "{pop}：当前组 {n, number} 例。",
+    "populations": {
+      "ITT": "随机化患者（意向性治疗人群，ITT）",
+      "SAF": "安全性分析人群",
+      "RSEVAL": "疗效可评估人群",
+      "SCREENED": "全部筛选患者"
+    },
+    "sources": "来源变量：",
+    "openInInspector": "在检查器中打开",
+    "empty": {
+      "group": "当前组没有患者，没有可画的内容。",
+      "nodata": "当前组没有可画的内容。",
+      "toomany": "类别太多，无法绘制；表格中列出全部类别。",
+      "summary": "这个请求返回汇总统计量，以表格显示。",
+      "overlap": "这里同一位患者可能计入多根柱，人数相加没有意义：堆叠柱和饼图会造成误解。请使用分组柱或表格。"
+    },
+    "wrongView": "这个结果需要换一种视图，下面以表格显示。",
+    "errorTitle": "请求不合法。引擎报告：",
+    "endpoint": "终点",
+    "hiddenMissing": "请求隐藏了缺失类别：其占比不画出，因此柱可能达不到 100%。",
+    "denominator": "该类别的患者数（分母）",
+    "rateAxis": "该类别中的患者比例",
+    "editedCaption": "这个视图正在运行编辑过的请求，内容见检查器。",
+    "editedMethod": "请求已在检查器中编辑：用到的变量列在下面，其来源见“溯源”标签页。",
+    "stratified": "按随机化分层因素分层。",
+    "unstratified": "未分层。",
+    "stats": {
+      "n": "n",
+      "missing": "缺失",
+      "mean": "均值",
+      "sd": "标准差",
+      "median": "中位数",
+      "q1": "Q1",
+      "q3": "Q3",
+      "min": "最小值",
+      "max": "最大值"
+    },
+    "statusShort": {
+      "ok": "已估计",
+      "empty": "无患者",
+      "no-events": "无事件",
+      "constant-covariate": "无法比较",
+      "monotone-likelihood": "无法估计",
+      "not-converged": "无稳定估计",
+      "out-of-range": "超出范围",
+      "levels": "不是两组",
+      "reference": "无参照组"
+    },
+    "countPct": "{n}（{pct}）",
+    "withCode": "{label}（{code}）",
+    "valueCi": "{v}（{ci}）",
+    "fieldValue": "{field}：{value}",
+    "twoSentences": "{a}{b}",
+    "notShown": "未显示：{name}",
+    "pieHidden": "这个请求隐藏了缺失类别，饼图会把剩下的部分画成整圆。请改用柱状图，或在请求里显示缺失类别。",
+    "missingCount": "缺失（不在轴上）：{n}",
+    "shareOfRecords": "占全部记录的比例"
+  },
+  "views": {
+    "armBor": {
+      "title": "各组的最佳总体疗效",
+      "caption": "每个治疗组中，肿瘤反应达到各个程度的患者各有多少：从完全缓解（肿瘤消失）到疾病进展（肿瘤增大）。",
+      "method": "按计划治疗组和最佳总体疗效（RECIST 1.1，未确认）统计的患者数。100% 堆叠以各组人数为分母。"
+    },
+    "age": {
+      "title": "随机化时年龄",
+      "caption": "患者入组时的年龄。每根柱代表 {width} 岁的区间。",
+      "method": "按等宽年龄区间统计的患者数，区间左闭右开。",
+      "captionAny": "患者入组时的年龄。"
+    },
+    "enrolment": {
+      "title": "每月随机化例数",
+      "caption": "每个月有多少患者加入试验。随机化在月中开始、在月中结束，所以第一个月和最后一个月都不满一个月。",
+      "method": "按随机化所在自然月统计的患者数；没有随机化的月份显示为 0。"
+    },
+    "km": {
+      "pfs": {
+        "title": "无进展生存期（PFS）",
+        "caption": "患者在癌症没有进展的情况下生存了多久。线越高，表示到那个月仍未进展的患者越多。",
+        "method": "按计划治疗组的 Kaplan–Meier 估计。短竖线表示随访结束时尚未发生事件的患者（删失）。50% 线与曲线的交点就是中位数。"
+      },
+      "os": {
+        "title": "总生存期（OS）",
+        "caption": "患者生存了多久。目前死亡例数还少，曲线尚不成熟，比较只作描述。",
+        "method": "按计划治疗组的 Kaplan–Meier 估计。总生存期为不成熟的中期分析，P 值仅作描述。"
+      },
+      "other": {
+        "title": "Kaplan–Meier 曲线（{param}）",
+        "caption": "这个终点（{param}）的事件发生前经过了多久。",
+        "method": "Kaplan–Meier 估计。短竖线表示删失的患者。"
+      }
+    },
+    "tte": {
+      "pfs": {
+        "title": "PFS：两组比较",
+        "caption": "风险比比较两组发生疾病进展或死亡的风险：小于 1 表示 KVR-3318 组的事件更少。",
+        "method": "Cox 比例风险模型（Efron 法）和 log-rank 检验；HR = KVR-3318 组 ÷ 对照组。"
+      },
+      "os": {
+        "title": "OS：两组比较",
+        "caption": "风险比比较两组的死亡风险：小于 1 表示 KVR-3318 组的死亡更少。仅作描述。",
+        "method": "Cox 比例风险模型（Efron 法）和 log-rank 检验；HR = KVR-3318 组 ÷ 对照组。P 值仅作描述。"
+      },
+      "other": {
+        "title": "{param}：比较",
+        "caption": "风险比比较两个水平发生事件的风险。",
+        "method": "Cox 比例风险模型（Efron 法）和 log-rank 检验。"
+      }
+    },
+    "forest": {
+      "title": "各亚组的 {param}",
+      "caption": "对无进展生存期的作用在不同类型的患者中是否相似。1.00 线左侧的方块表示 KVR-3318 组更优。",
+      "method": "在 {n} 个亚组变量的每个水平内，用不分层的 Cox 模型（Efron 法）；探索性分析，未做多重性校正。",
+      "unstratified": "“全部患者”一行与其他各行一样使用不分层的模型，所以它的风险比与上方 {param} 的分层比较略有不同。"
+    },
+    "response": {
+      "title": "最佳总体疗效",
+      "caption": "每位患者在历次影像评估中达到的最好结果，从完全缓解（肿瘤消失）到疾病进展（病情加重）。绿色表示肿瘤缩小，褐色表示疾病进展。",
+      "method": "RECIST 1.1，未确认的最佳总体疗效。客观缓解率（ORR）= 完全缓解 + 部分缓解，分母为该组全部患者，Clopper–Pearson 区间；差值用 Wald 区间。"
+    },
+    "flow": {
+      "title": "后续治疗",
+      "caption": "一线治疗之后患者接受了什么治疗；尚未进展的患者单独列出。色带越宽代表人数越多。",
+      "method": "按计划治疗组，后两线治疗的方案类别。没有进展记录的患者单独成为一个节点。"
+    }
+  },
+  "fields": {
+    "ADSL_TRT01P": "治疗组",
+    "ADSL_TRT01A": "实际治疗",
+    "DERIVED_BOR": "最佳总体疗效",
+    "DERIVED_CBOR": "确认的最佳总体疗效",
+    "ADSL_AGE": "年龄（岁）",
+    "ADSL_RANDDT": "随机化月份",
+    "ADSL_SEX": "性别",
+    "ADSL_AGEGR1": "年龄组",
+    "ADSL_REGION1": "地区",
+    "ADSL_ECOGBL": "ECOG 体能状态",
+    "ADSL_RASSTAT": "RAS 状态",
+    "ADSL_BRAFSTAT": "BRAF V600E 状态",
+    "ADSL_MSISTAT": "微卫星状态",
+    "ADSL_PRIMSIDE": "原发部位（左右）",
+    "ADSL_STAGEDX": "初诊分期",
+    "ADSL_LIVMETFL": "肝转移",
+    "ADSL_METORGGR": "转移器官数",
+    "ADSL_CHEMOBB": "基础化疗",
+    "ADSL_BIOLCAT": "生物制剂",
+    "ADSL_PRADJFL": "既往辅助治疗",
+    "ADSL_SUBL2C": "二线",
+    "ADSL_SUBL3C": "三线",
+    "ADSL_RACE": "种族",
+    "ADSL_COUNTRY": "国家"
+  },
+  "values": {
+    "ADSL_TRT01P": {
+      "KVR-3318 + Chemotherapy + Biologic": "KVR-3318 组",
+      "Chemotherapy + Biologic": "对照组"
+    },
+    "ADSL_TRT01A": {
+      "KVR-3318 + Chemotherapy + Biologic": "KVR-3318 组",
+      "Chemotherapy + Biologic": "对照组"
+    },
+    "DERIVED_BOR": {
+      "CR": "完全缓解",
+      "PR": "部分缓解",
+      "SD": "疾病稳定",
+      "PD": "疾病进展",
+      "NE": "无法评估"
+    },
+    "DERIVED_CBOR": {
+      "CR": "完全缓解",
+      "PR": "部分缓解",
+      "SD": "疾病稳定",
+      "PD": "疾病进展",
+      "NE": "无法评估"
+    },
+    "ADRS_AVALC": {
+      "CR": "完全缓解",
+      "PR": "部分缓解",
+      "SD": "疾病稳定",
+      "PD": "疾病进展",
+      "NE": "无法评估"
+    },
+    "ADSL_SEX": {
+      "F": "女",
+      "M": "男"
+    },
+    "ADSL_AGEGR1": {
+      "<65": "不满 65 岁",
+      ">=65": "65 岁及以上"
+    },
+    "ADSL_REGION1": {
+      "NORTH AMERICA": "北美",
+      "EUROPE": "欧洲",
+      "ASIA-PACIFIC": "亚太"
+    },
+    "ADSL_ECOGBL": {
+      "0": "ECOG 0",
+      "1": "ECOG 1",
+      "2": "ECOG 2",
+      "3": "ECOG 3",
+      "4": "ECOG 4"
+    },
+    "ADSL_RASSTAT": {
+      "WILD-TYPE": "野生型",
+      "MUTANT": "突变型"
+    },
+    "ADSL_BRAFSTAT": {
+      "WILD-TYPE": "野生型",
+      "MUTANT": "突变型"
+    },
+    "ADSL_MSISTAT": {
+      "MSI-H": "MSI-H",
+      "MSS": "MSS"
+    },
+    "ADSL_PRIMSIDE": {
+      "LEFT": "左半",
+      "RIGHT": "右半"
+    },
+    "ADSL_STAGEDX": {
+      "I": "I 期",
+      "II": "II 期",
+      "III": "III 期",
+      "IV": "IV 期"
+    },
+    "ADSL_LIVMETFL": {
+      "Y": "有肝转移",
+      "N": "无肝转移"
+    },
+    "ADSL_PRADJFL": {
+      "Y": "有辅助治疗史",
+      "N": "无辅助治疗史"
+    },
+    "ADSL_METORGGR": {
+      "1": "1 个器官",
+      ">=2": "2 个及以上器官"
+    },
+    "ADSL_CHEMOBB": {
+      "FOLFOX": "FOLFOX",
+      "FOLFIRI": "FOLFIRI"
+    },
+    "ADSL_BIOLCAT": {
+      "ANTI-VEGF": "抗 VEGF",
+      "ANTI-EGFR": "抗 EGFR"
+    },
+    "ADSL_SUBL2C": {
+      "DOUBLET CHEMOTHERAPY ± ANTI-VEGF": "双药化疗 ± 抗 VEGF",
+      "ANTI-EGFR-CONTAINING": "含抗 EGFR 方案",
+      "ORAL LATER-LINE AGENT": "口服后线药物",
+      "CLINICAL TRIAL": "临床试验",
+      "NONE": "进展后未再治疗",
+      "_missing": "无进展记录"
+    },
+    "ADSL_SUBL3C": {
+      "DOUBLET CHEMOTHERAPY ± ANTI-VEGF": "双药化疗 ± 抗 VEGF",
+      "ANTI-EGFR-CONTAINING": "含抗 EGFR 方案",
+      "ORAL LATER-LINE AGENT": "口服后线药物",
+      "CLINICAL TRIAL": "临床试验",
+      "NONE": "进展后未再治疗",
+      "_missing": "无进展记录"
+    }
   }
 }

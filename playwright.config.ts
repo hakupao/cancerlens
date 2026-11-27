@@ -15,6 +15,14 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   timeout: 60_000,
+  // Screenshot baselines of the charts (e2e/visual.spec.ts): made and compared on this machine's
+  // Chrome only; update with `pnpm e2e --update-snapshots`.
+  snapshotPathTemplate: '{testDir}/baselines/{arg}{ext}',
+  expect: {
+    // per-pixel colour threshold 0.02 (the default 0.2 misses a changed shade) and at most 20
+    // differing pixels (a bar a few pixels shorter is a failure)
+    toHaveScreenshot: { animations: 'disabled', scale: 'css', threshold: 0.02, maxDiffPixels: 20 },
+  },
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     channel: 'chrome',

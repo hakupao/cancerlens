@@ -1,0 +1,79 @@
+/**
+ * Geometry for the builders: positions and axis ranges in pixels or axis units. Nothing here is
+ * a statistic of the data; the builders (./build/) do no arithmetic on results of their own.
+ */
+
+/** 45°, the angle of the NE hatch. */
+export const HATCH_ROTATION = Math.PI / 4;
+
+/** Centres of `n` pies side by side, as percentages of the width. */
+export function pieCenters(n: number): string[] {
+  return Array.from({ length: n }, (_, i) => `${((i + 0.5) * 100) / n}%`);
+}
+
+/** Pie radius as a percentage, smaller when several pies share the row. */
+export function pieRadius(n: number): [string, string] {
+  const outer = Math.max(18, Math.min(62, 120 / Math.max(1, n)));
+  return [`${Math.round(outer * 0.55)}%`, `${Math.round(outer)}%`];
+}
+
+/** A log2 axis range covering every value, in whole powers of two, at least [0.25, 4]. */
+export function logRange(values: number[]): { min: number; max: number } {
+  const finite = values.filter((v) => Number.isFinite(v) && v > 0);
+  let lo = 0.25;
+  let hi = 4;
+  for (const v of finite) {
+    while (v < lo && lo > 2 ** -10) lo /= 2;
+    while (v > hi && hi < 2 ** 10) hi *= 2;
+  }
+  return { min: lo, max: hi };
+}
+
+/** x position (px) of the column of step `i` of a Sankey drawn from `left` to `width - right`. */
+export function sankeyColumn(
+  i: number,
+  steps: number,
+  width: number,
+  right: number,
+  nodeWidth: number,
+): number {
+  if (steps < 2) return 0;
+  return (i * (width - right - nodeWidth)) / (steps - 1);
+}
+
+/** Upper end of a count axis with a little head room, on a round step. */
+export function niceMax(max: number): number {
+  if (max <= 0) return 1;
+  const step = 10 ** Math.floor(Math.log10(max));
+  return Math.ceil(max / step) * step;
+}
+
+/** The last x of a time axis in months: one step past the last time, rounded up. */
+export function monthsAxisMax(lastMonths: number, step: number): number {
+  return Math.max(step, Math.ceil(lastMonths / step) * step);
+}
+
+/**
+ * Ticks of a histogram: bin edges only. All of them when there are at most 13; otherwise the
+ * edges that fall on the smallest round step (1, 2, 2.5 or 5 × 10^k) giving at most 12 ticks,
+ * or, when no round step meets the edges, every k-th edge.
+ */
+export function histTicks(edges: number[]): number[] {
+  if (edges.length <= 13) return edges;
+  const lo = edges[0]!;
+  const hi = edges[edges.length - 1]!;
+  const span = hi - lo;
+  const onStep = (v: number, step: number) => {
+    const q = v / step;
+    return Math.abs(q - Math.round(q)) < 1e-6;
+  };
+  for (let e = Math.floor(Math.log10(span / 12)) - 1; e <= Math.ceil(Math.log10(span)); e++)
+    for (const m of [1, 2, 2.5, 5]) {
+      const step = m * 10 ** e;
+      if (span / step > 12) continue;
+      const ticks = edges.filter((v) => onStep(v, step));
+      if (ticks.length >= 2) return ticks;
+    }
+  const k = Math.ceil((edges.length - 1) / 12);
+  return edges.filter((_, i) => i % k === 0);
+}

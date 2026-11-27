@@ -10,6 +10,36 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 - `theme/`: the theme choice. `decide.ts` is serialized into the inline script that sets
   `<html data-theme>` before the first paint.
 - `components/`: panel, segmented control, tooltip, icon button, skeleton.
+- `charts/`: the chart library.
+  - `build/` turns an engine result into a model, and the model into the ECharts option, the
+    table view and the text summary (pure functions, unit-tested; no DOM, no ECharts runtime).
+    It computes no statistic and no count: every number is a field of the result. Shares are
+    written by `format.ts` (`share`), the only place that divides, with the denominators of
+    `docs/request-protocol.md` §2.2.
+  - `tokens.ts` is the one map from categories to colour tokens (arms, best overall response,
+    mutation status, side, stage, ECOG, missing) and the arm styles: KVR-3318 solid, control
+    6-4 dashed, each with its own marker. `theme.ts` builds the ECharts theme from the resolved
+    CSS variables of the current mode; a theme change creates the chart again with the new
+    theme, without a reload.
+  - `runtime.ts` registers only the chart types, components and the SVG renderer in use; it is
+    imported on demand by `EChart.tsx`, so pages without charts never load it.
+- `views/`: a chart tile (`ViewTile.tsx`: title, caption, method popover, Inspector icon,
+  destination link, legend, chart or table) and the view registry (`registry.ts`). A view keeps
+  its request without `group`; the site's current group is added when it runs, so every view
+  counts the same patients and an edited request cannot carry a group of its own.
+- `inspector/`: the drawer's content, loaded when it first opens: the request (editable; Run
+  validates with the engine first), the result, the timing of each stage, and the lineage of
+  every field, generated from `spec/fields.json`, `spec/adam.json` and `spec/sdtm.json`.
+- `pages/`: the default views of the Charts and Analysis pages and their requests.
+
+Percent bars and pies: a cell's share uses its row's bucket `value` as the denominator. That
+margin also counts units of buckets hidden with `missing: false`, so a hidden missing bucket
+leaves a 100% bar short of 100% instead of silently changing the denominator; the legend names
+the gap and a note under the chart explains it. A pie would rescale the remaining slices to a
+full circle, so for such a request the tile says so and shows the table instead of a pie. A
+missing bucket with units is always drawn, last, in the missing colour; a missing bucket of 0 is
+left off the chart and kept in the table. A histogram has a numeric axis with ticks on bin
+edges, where a missing bucket has no place: its count is written under the chart.
 
 Colours come only from the tokens in `src/app/globals.css`; `scripts/tests/design-tokens.test.ts`
 fails on a literal colour anywhere else under `src/ui` or `src/app`.

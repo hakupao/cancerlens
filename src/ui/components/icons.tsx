@@ -31,3 +31,15 @@ export const StatusMark = ({ ok, className }: { ok: boolean; className?: string 
     )}
   </svg>
 );
+export const InfoIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8" r="6" />
+    <path d="M8 7.2v4M8 4.9v.2" />
+  </svg>
+);
+/** The "opens in" arrow of a panel's destination link. */
+export const DestIcon = () => (
+  <svg viewBox="0 0 12 12" aria-hidden="true">
+    <path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" />
+  </svg>
+);

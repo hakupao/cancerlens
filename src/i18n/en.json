@@ -46,7 +46,80 @@
   "inspector": {
     "label": "Inspector",
     "close": "Close inspector",
-    "empty": "This page has no view to inspect yet. The inspector shows the request, result, timing and lineage behind each chart."
+    "empty": "This page has no view to inspect yet. The inspector shows the request, result, timing and lineage behind each chart.",
+    "view": "View",
+    "tabs": "Inspector sections",
+    "tab": {
+      "request": "Request",
+      "result": "Result",
+      "performance": "Performance",
+      "lineage": "Lineage"
+    },
+    "copy": "Copy request",
+    "copied": "Copied",
+    "download": "Download JSON",
+    "groupReadOnly": "Group (the current group of the site, read-only)",
+    "requestLabel": "Request (without the group)",
+    "problem": {
+      "engine": "The engine rejected the request; nothing was run.",
+      "parse": "This is not valid JSON; nothing was run.",
+      "tooLarge": "The text is too long ({size, number} characters); nothing was run.",
+      "notObject": "A request is a JSON object; nothing was run.",
+      "run": "The request is valid, but running it failed:"
+    },
+    "groupDropped": "The group written in the request was ignored: every view uses the current group.",
+    "run": "Run",
+    "runKey": "Ctrl / ⌘ Enter",
+    "restore": "Restore the original request",
+    "modified": "Modified",
+    "noRun": "This view has not run yet.",
+    "resultKey": "{population}: {count, number} of {base, number} subjects in the group.",
+    "resultErrors": "Not run: {n, plural, one {# error} other {# errors}}.",
+    "slow": "This run took longer than {ms} ms.",
+    "stage": "Stage of this view",
+    "dataStage": "Data generation on this page load",
+    "stages": {
+      "validate": "Validate",
+      "compute": "Compute",
+      "convert": "Convert to a chart",
+      "draw": "Draw",
+      "total": "Total",
+      "pipeline": "Generate, SDTM, ADaM",
+      "conformance": "Conformance checks",
+      "hash": "Fingerprints",
+      "prepare": "Index for queries",
+      "dataTotal": "Total until ready"
+    },
+    "groupSize": "Subjects in the group",
+    "units": "Units counted",
+    "lineage": {
+      "loading": "Loading the specifications",
+      "intro": "Each variable of the request, traced back through the specifications: ADaM derivation, SDTM mapping, case report form field.",
+      "toData": "Data",
+      "toPipeline": "Pipeline",
+      "role": {
+        "by": "By",
+        "where": "Where",
+        "group": "Group",
+        "population": "Population",
+        "metric": "Metric",
+        "param": "Parameter",
+        "steps": "Step",
+        "subgroups": "Subgroup"
+      },
+      "level": {
+        "field": "Derived",
+        "adam": "ADaM",
+        "sdtm": "SDTM",
+        "cdash": "CDASH"
+      },
+      "note": {
+        "unrecorded": "The specification records no source here.",
+        "noSource": "No source variable: the value is set by the rule",
+        "unknownField": "Not a field of the registry:",
+        "repeat": "Traced above."
+      }
+    }
   },
   "data": {
     "loading": "Generating the dataset in your browser",
@@ -82,5 +155,378 @@
   "notFound": {
     "title": "Page not found",
     "body": "There is no page at this address. Choose a language to go to the overview."
+  },
+  "chart": {
+    "nr": "NR",
+    "missing": "Missing",
+    "quarter": "{year} Q{q}",
+    "yes": "Yes",
+    "no": "No",
+    "allPatients": "All patients",
+    "records": "Records",
+    "patients": "Patients",
+    "total": "Total",
+    "shareOfCategory": "Share of the category",
+    "shareOfGroup": "Share of the group",
+    "listSep": ", ",
+    "ci95": "95% CI",
+    "summary": {
+      "aggregate": "Counts by {what} among {n} patients: {list}.",
+      "km": "{param} Kaplan–Meier curves: {list}.",
+      "kmCurve": "{label}, {n} patients, {events} events, {median}",
+      "forest": "Forest plot with {rows} rows; overall hazard ratio {overall}.",
+      "flow": "Flow of {n} patients through {steps}.",
+      "response": "Best overall response: {list}.",
+      "responseRow": "{label}, objective response rate {orr} of {n} patients",
+      "tte": "{param} hazard ratio {hr}, p {p}."
+    },
+    "km": {
+      "censored": "Censored",
+      "events": "Events",
+      "medianMonths": "Median (months)",
+      "atRiskAt": "At risk, month {m}",
+      "censoredMark": "censored",
+      "median": "Median",
+      "medianNR": "Median not reached (NR)",
+      "x": "Months since randomization",
+      "atMonths": "{m} months",
+      "atRisk": "Patients still followed (number at risk)",
+      "band": "95% confidence band",
+      "medianValue": "median {m} months",
+      "medianNotReached": "median not reached",
+      "y": "Patients without event",
+      "yOS": "Patients alive"
+    },
+    "forest": {
+      "overall": "All patients",
+      "eventsOf": "Events / n, {arm}",
+      "hr": "Hazard ratio",
+      "axis": "Hazard ratio (log scale)",
+      "events": "Events",
+      "hrCi": "HR (95% CI)",
+      "favours": "favours {arm}",
+      "showEmpty": "Show levels without patients",
+      "eventsN": "Events / n"
+    },
+    "status": {
+      "ok": "Estimated",
+      "empty": "No patients here, so nothing can be estimated",
+      "no-events": "No events yet, so the hazard ratio cannot be estimated",
+      "constant-covariate": "At every event time, the patients still followed all belong to one arm (for example, only one arm is in the group, or each stratum holds only one arm), so the arms cannot be compared",
+      "monotone-likelihood": "The events fall so unevenly between the arms (for example, one arm has none) that the hazard ratio runs off towards 0 or infinity and cannot be estimated",
+      "not-converged": "The model did not settle on an estimate, so none is shown",
+      "out-of-range": "The estimate is too large or too small to be represented, so none is shown",
+      "levels": "A comparison needs exactly two arms in the group",
+      "reference": "The reference arm is not in the group"
+    },
+    "noResponse": "No response assessment",
+    "response": {
+      "orr": "ORR",
+      "orrLine": "{label}: objective response rate (ORR) {orr} (95% CI {ci})",
+      "difference": "Difference {d} percentage points (95% CI {lo} to {hi})"
+    },
+    "tte": {
+      "hr": "Hazard ratio",
+      "hrOf": "{param} hazard ratio (HR)",
+      "p": "p, log-rank test",
+      "pStratified": "p, stratified log-rank test",
+      "patients": "Patients",
+      "median": "Median {param}, months",
+      "event": {
+        "PFS": "progression or death",
+        "OS": "death",
+        "other": "the event"
+      },
+      "ciLower": "95% CI: {a}% to {b}% lower",
+      "ciHigher": "95% CI: {a}% to {b}% higher",
+      "ciCross": "95% CI: from {a}% lower to {b}% higher",
+      "plainLower": "Estimated: about {pct}% lower risk of {event} with {other} than with {ref} ({ci}).",
+      "plainHigher": "Estimated: about {pct}% higher risk of {event} with {other} than with {ref} ({ci}).",
+      "plainSame": "Estimated: about the same risk of {event} with {other} as with {ref} ({ci}).",
+      "osCaution": "Few patients have died so far, so the two arms cannot yet be said to differ.",
+      "descriptiveNote": " (descriptive)",
+      "crossNote": "The interval includes both a lower and a higher risk, so this estimate alone does not show that the arms differ."
+    },
+    "nrNote": "NR = not reached: the estimated curve has not yet fallen to 50%.",
+    "forms": {
+      "grouped": "Grouped",
+      "stacked": "Stacked",
+      "stacked100": "100% stacked",
+      "pie": "Pie"
+    },
+    "formLabel": "Chart form",
+    "orientationLabel": "Bar direction",
+    "orientation": {
+      "v": "Vertical",
+      "h": "Horizontal"
+    },
+    "viewAs": "Show as",
+    "asChart": "Chart",
+    "asTable": "Table",
+    "modified": "Modified",
+    "inspect": "Inspect the request behind this view",
+    "method": "How this is calculated",
+    "methodFor": "How this is calculated: {title}",
+    "opensIn": "Opens in {page}",
+    "population": "{pop}: {n, number} patients in the current group.",
+    "populations": {
+      "ITT": "Randomized patients (intention-to-treat, ITT)",
+      "SAF": "Safety population",
+      "RSEVAL": "Response-evaluable patients",
+      "SCREENED": "All screened patients"
+    },
+    "sources": "Source variables:",
+    "openInInspector": "Open in the inspector",
+    "empty": {
+      "group": "The current group has no patients, so there is nothing to draw.",
+      "nodata": "There is nothing to draw for the current group.",
+      "toomany": "Too many categories to draw; the table shows all of them.",
+      "summary": "This request returns summary statistics, shown as a table.",
+      "overlap": "A patient can be counted in several bars here, so the counts do not add up: stacked bars and pies would mislead. Use grouped bars or the table."
+    },
+    "wrongView": "This result needs another kind of view; here it is as a table.",
+    "errorTitle": "The request is not valid. The engine reported:",
+    "endpoint": "Endpoint",
+    "hiddenMissing": "The missing category is hidden by the request: its share is left out, so a bar can end short of 100%.",
+    "denominator": "Patients in the category (denominator)",
+    "rateAxis": "Share of patients in the category",
+    "editedCaption": "This view runs an edited request; the Inspector shows it.",
+    "editedMethod": "The request was edited in the Inspector: its fields are listed below and traced in the Lineage tab.",
+    "stratified": "Stratified by the randomization factors.",
+    "unstratified": "Not stratified.",
+    "stats": {
+      "n": "n",
+      "missing": "Missing",
+      "mean": "Mean",
+      "sd": "SD",
+      "median": "Median",
+      "q1": "Q1",
+      "q3": "Q3",
+      "min": "Min",
+      "max": "Max"
+    },
+    "statusShort": {
+      "ok": "Estimated",
+      "empty": "No patients",
+      "no-events": "No events",
+      "constant-covariate": "Not comparable",
+      "monotone-likelihood": "Not estimable",
+      "not-converged": "No stable estimate",
+      "out-of-range": "Out of range",
+      "levels": "Not two arms",
+      "reference": "No reference arm"
+    },
+    "countPct": "{n} ({pct})",
+    "withCode": "{label} ({code})",
+    "valueCi": "{v} ({ci})",
+    "fieldValue": "{field}: {value}",
+    "twoSentences": "{a} {b}",
+    "notShown": "Not shown: {name}",
+    "pieHidden": "This request hides the missing category, and a pie would draw the rest as a full circle. Use a bar chart, or show the missing category in the request.",
+    "missingCount": "Missing (not on the axis): {n}",
+    "shareOfRecords": "Share of all records"
+  },
+  "views": {
+    "armBor": {
+      "title": "Best overall response by arm",
+      "caption": "How many patients in each arm reached each level of tumour response, from complete response (the tumour disappeared) to progressive disease (it grew).",
+      "method": "Counts of patients by planned arm and best overall response (RECIST 1.1, unconfirmed). Shares in the 100% bars use each arm as the denominator."
+    },
+    "age": {
+      "title": "Age at randomization",
+      "caption": "How old the patients were when they joined the study. Each bar covers {width} years.",
+      "method": "Counts of patients in equal-width age bins, each bin closed on the left and open on the right.",
+      "captionAny": "How old the patients were when they joined the study."
+    },
+    "enrolment": {
+      "title": "Randomizations per month",
+      "caption": "How many patients joined the study each month. Randomization began and ended in the middle of a month, so the first and the last month are partial.",
+      "method": "Counts of patients by calendar month of randomization; months without a randomization show 0."
+    },
+    "km": {
+      "pfs": {
+        "title": "Progression-free survival (PFS)",
+        "caption": "How long patients lived without their cancer growing. The higher a line stays, the more patients in that arm were still free of progression at that month.",
+        "method": "Kaplan–Meier estimate by planned arm. Small ticks mark patients whose follow-up ended without an event (censored). The 50% line meets each curve at its median."
+      },
+      "os": {
+        "title": "Overall survival (OS)",
+        "caption": "How long patients lived. Few patients have died so far, so these curves are early and the comparison is descriptive.",
+        "method": "Kaplan–Meier estimate by planned arm. Overall survival is an immature interim look; its p value is descriptive."
+      },
+      "other": {
+        "title": "Kaplan–Meier curves ({param})",
+        "caption": "How long patients went without the event of this endpoint ({param}).",
+        "method": "Kaplan–Meier estimate. Small ticks mark censored patients."
+      }
+    },
+    "tte": {
+      "pfs": {
+        "title": "PFS: comparison of the arms",
+        "caption": "The hazard ratio compares the risk of progression or death between the arms: below 1 means fewer events on KVR-3318.",
+        "method": "Cox proportional hazards model (Efron ties) and log-rank test; HR = KVR-3318 arm ÷ control arm."
+      },
+      "os": {
+        "title": "OS: comparison of the arms",
+        "caption": "The hazard ratio compares the risk of death between the arms: below 1 means fewer deaths on KVR-3318. Descriptive only.",
+        "method": "Cox proportional hazards model (Efron ties) and log-rank test; HR = KVR-3318 arm ÷ control arm. The p value is descriptive."
+      },
+      "other": {
+        "title": "{param}: comparison",
+        "caption": "The hazard ratio compares the risk of the event between the two levels.",
+        "method": "Cox proportional hazards model (Efron ties) and log-rank test."
+      }
+    },
+    "forest": {
+      "title": "{param} by subgroup",
+      "caption": "Whether the effect on progression-free survival looks similar in different kinds of patients. Squares left of the 1.00 line favour KVR-3318.",
+      "method": "Unstratified Cox model (Efron ties) within each level of {n} subgroup variables; exploratory, no adjustment for multiplicity.",
+      "unstratified": "The All patients row uses the same unstratified model as the other rows, so its hazard ratio differs slightly from the stratified {param} comparison of the arms."
+    },
+    "response": {
+      "title": "Best overall response",
+      "caption": "The best result each patient reached across all their tumour scans, from complete response (no tumour left) to progressive disease (the cancer grew). Green means the tumour shrank; brown means the disease progressed.",
+      "method": "RECIST 1.1, unconfirmed best overall response. Objective response rate (ORR) = complete + partial response over all patients of the arm, with a Clopper–Pearson interval; the difference has a Wald interval."
+    },
+    "flow": {
+      "title": "Subsequent therapy",
+      "caption": "What patients received after first-line treatment; patients whose disease has not progressed are shown separately. Wider bands mean more patients.",
+      "method": "Regimen class of the next two lines of therapy, by planned arm. Patients without a recorded progression form their own node."
+    }
+  },
+  "fields": {
+    "ADSL_TRT01P": "Treatment arm",
+    "ADSL_TRT01A": "Actual treatment",
+    "DERIVED_BOR": "Best overall response",
+    "DERIVED_CBOR": "Confirmed best overall response",
+    "ADSL_AGE": "Age, years",
+    "ADSL_RANDDT": "Month of randomization",
+    "ADSL_SEX": "Sex",
+    "ADSL_AGEGR1": "Age group",
+    "ADSL_REGION1": "Region",
+    "ADSL_ECOGBL": "ECOG performance status",
+    "ADSL_RASSTAT": "RAS status",
+    "ADSL_BRAFSTAT": "BRAF V600E status",
+    "ADSL_MSISTAT": "Microsatellite status",
+    "ADSL_PRIMSIDE": "Primary tumour side",
+    "ADSL_STAGEDX": "Stage at diagnosis",
+    "ADSL_LIVMETFL": "Liver metastases",
+    "ADSL_METORGGR": "Metastatic organ sites",
+    "ADSL_CHEMOBB": "Backbone chemotherapy",
+    "ADSL_BIOLCAT": "Biologic",
+    "ADSL_PRADJFL": "Prior adjuvant therapy",
+    "ADSL_SUBL2C": "Line 2",
+    "ADSL_SUBL3C": "Line 3",
+    "ADSL_RACE": "Race",
+    "ADSL_COUNTRY": "Country"
+  },
+  "values": {
+    "ADSL_TRT01P": {
+      "KVR-3318 + Chemotherapy + Biologic": "KVR-3318",
+      "Chemotherapy + Biologic": "Control"
+    },
+    "ADSL_TRT01A": {
+      "KVR-3318 + Chemotherapy + Biologic": "KVR-3318",
+      "Chemotherapy + Biologic": "Control"
+    },
+    "DERIVED_BOR": {
+      "CR": "Complete response",
+      "PR": "Partial response",
+      "SD": "Stable disease",
+      "PD": "Progressive disease",
+      "NE": "Not evaluable"
+    },
+    "DERIVED_CBOR": {
+      "CR": "Complete response",
+      "PR": "Partial response",
+      "SD": "Stable disease",
+      "PD": "Progressive disease",
+      "NE": "Not evaluable"
+    },
+    "ADRS_AVALC": {
+      "CR": "Complete response",
+      "PR": "Partial response",
+      "SD": "Stable disease",
+      "PD": "Progressive disease",
+      "NE": "Not evaluable"
+    },
+    "ADSL_SEX": {
+      "F": "Female",
+      "M": "Male"
+    },
+    "ADSL_AGEGR1": {
+      "<65": "Under 65",
+      ">=65": "65 or older"
+    },
+    "ADSL_REGION1": {
+      "NORTH AMERICA": "North America",
+      "EUROPE": "Europe",
+      "ASIA-PACIFIC": "Asia-Pacific"
+    },
+    "ADSL_ECOGBL": {
+      "0": "ECOG 0",
+      "1": "ECOG 1",
+      "2": "ECOG 2",
+      "3": "ECOG 3",
+      "4": "ECOG 4"
+    },
+    "ADSL_RASSTAT": {
+      "WILD-TYPE": "Wild-type",
+      "MUTANT": "Mutant"
+    },
+    "ADSL_BRAFSTAT": {
+      "WILD-TYPE": "Wild-type",
+      "MUTANT": "Mutant"
+    },
+    "ADSL_MSISTAT": {
+      "MSI-H": "MSI-H",
+      "MSS": "MSS"
+    },
+    "ADSL_PRIMSIDE": {
+      "LEFT": "Left-sided",
+      "RIGHT": "Right-sided"
+    },
+    "ADSL_STAGEDX": {
+      "I": "Stage I",
+      "II": "Stage II",
+      "III": "Stage III",
+      "IV": "Stage IV"
+    },
+    "ADSL_LIVMETFL": {
+      "Y": "Liver metastases",
+      "N": "No liver metastases"
+    },
+    "ADSL_PRADJFL": {
+      "Y": "Prior adjuvant therapy",
+      "N": "No prior adjuvant therapy"
+    },
+    "ADSL_METORGGR": {
+      "1": "1 organ site",
+      ">=2": "2 or more organ sites"
+    },
+    "ADSL_CHEMOBB": {
+      "FOLFOX": "FOLFOX",
+      "FOLFIRI": "FOLFIRI"
+    },
+    "ADSL_BIOLCAT": {
+      "ANTI-VEGF": "Anti-VEGF",
+      "ANTI-EGFR": "Anti-EGFR"
+    },
+    "ADSL_SUBL2C": {
+      "DOUBLET CHEMOTHERAPY ± ANTI-VEGF": "Doublet chemo ± anti-VEGF",
+      "ANTI-EGFR-CONTAINING": "Anti-EGFR regimen",
+      "ORAL LATER-LINE AGENT": "Oral later-line agent",
+      "CLINICAL TRIAL": "Clinical trial",
+      "NONE": "None after progression",
+      "_missing": "No progression recorded"
+    },
+    "ADSL_SUBL3C": {
+      "DOUBLET CHEMOTHERAPY ± ANTI-VEGF": "Doublet chemo ± anti-VEGF",
+      "ANTI-EGFR-CONTAINING": "Anti-EGFR regimen",
+      "ORAL LATER-LINE AGENT": "Oral later-line agent",
+      "CLINICAL TRIAL": "Clinical trial",
+      "NONE": "None after progression",
+      "_missing": "No progression recorded"
+    }
   }
 }

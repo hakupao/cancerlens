@@ -46,7 +46,80 @@
   "inspector": {
     "label": "インスペクター",
     "close": "インスペクターを閉じる",
-    "empty": "このページにはまだ確認できる表示がありません。インスペクターは各チャートのリクエスト、結果、処理時間、由来を表示します。"
+    "empty": "このページにはまだ確認できる表示がありません。インスペクターは各チャートのリクエスト、結果、処理時間、由来を表示します。",
+    "view": "表示",
+    "tabs": "インスペクターの項目",
+    "tab": {
+      "request": "リクエスト",
+      "result": "結果",
+      "performance": "パフォーマンス",
+      "lineage": "由来"
+    },
+    "copy": "リクエストをコピー",
+    "copied": "コピーしました",
+    "download": "JSON をダウンロード",
+    "groupReadOnly": "グループ（サイト全体の現在のグループ、読み取り専用）",
+    "requestLabel": "リクエスト（グループを除く）",
+    "problem": {
+      "engine": "エンジンがリクエストを受け付けませんでした。実行していません。",
+      "parse": "正しい JSON ではありません。実行していません。",
+      "tooLarge": "テキストが長すぎます（{size, number} 文字）。実行していません。",
+      "notObject": "リクエストは JSON オブジェクトです。実行していません。",
+      "run": "リクエストは正しいものの、実行時にエラーになりました："
+    },
+    "groupDropped": "リクエストに書かれたグループは無視しました。すべての表示が現在のグループを使います。",
+    "run": "実行",
+    "runKey": "Ctrl / ⌘ Enter",
+    "restore": "元のリクエストに戻す",
+    "modified": "変更あり",
+    "noRun": "この表示はまだ実行されていません。",
+    "resultKey": "{population}：グループの被験者 {count, number} 例（母集団 {base, number} 例）。",
+    "resultErrors": "未実行：エラー {n} 件。",
+    "slow": "この実行は {ms} ms を超えました。",
+    "stage": "この表示の処理段階",
+    "dataStage": "このページ読み込みでのデータ生成",
+    "stages": {
+      "validate": "検証",
+      "compute": "計算",
+      "convert": "グラフへの変換",
+      "draw": "描画",
+      "total": "合計",
+      "pipeline": "生成、SDTM、ADaM",
+      "conformance": "適合性チェック",
+      "hash": "フィンガープリント",
+      "prepare": "検索用の索引",
+      "dataTotal": "準備完了までの合計"
+    },
+    "groupSize": "グループの被験者数",
+    "units": "数えた単位の数",
+    "lineage": {
+      "loading": "仕様を読み込んでいます",
+      "intro": "リクエストの各変数を仕様にさかのぼって示します：ADaM の導出、SDTM のマッピング、症例報告書の項目。",
+      "toData": "データ",
+      "toPipeline": "パイプライン",
+      "role": {
+        "by": "分類",
+        "where": "条件",
+        "group": "グループ",
+        "population": "母集団",
+        "metric": "指標",
+        "param": "パラメータ",
+        "steps": "ステップ",
+        "subgroups": "サブグループ"
+      },
+      "level": {
+        "field": "導出",
+        "adam": "ADaM",
+        "sdtm": "SDTM",
+        "cdash": "CDASH"
+      },
+      "note": {
+        "unrecorded": "仕様にはここでの出所が記録されていません。",
+        "noSource": "元の変数なし：値は規則で決まります",
+        "unknownField": "フィールド登録簿にない項目：",
+        "repeat": "上で示しました。"
+      }
+    }
   },
   "data": {
     "loading": "ブラウザ内でデータセットを生成しています",
@@ -82,5 +155,378 @@
   "notFound": {
     "title": "ページが見つかりません",
     "body": "このアドレスにはページがありません。言語を選んで概要に移動してください。"
+  },
+  "chart": {
+    "nr": "NR",
+    "missing": "欠測",
+    "quarter": "{year} 年 第 {q} 四半期",
+    "yes": "あり",
+    "no": "なし",
+    "allPatients": "全患者",
+    "records": "レコード数",
+    "patients": "患者数",
+    "total": "合計",
+    "shareOfCategory": "カテゴリ内の割合",
+    "shareOfGroup": "グループ内の割合",
+    "listSep": "、",
+    "ci95": "95% CI",
+    "summary": {
+      "aggregate": "{n} 例の{what}別の人数：{list}。",
+      "km": "{param} のカプラン・マイヤー曲線：{list}。",
+      "kmCurve": "{label} {n} 例、イベント {events} 件、{median}",
+      "forest": "{rows} 行のフォレストプロット。全体のハザード比 {overall}。",
+      "flow": "{n} 例の{steps}の流れ。",
+      "response": "最良総合効果：{list}。",
+      "responseRow": "{label} {n} 例中の奏効率 {orr}",
+      "tte": "{param} のハザード比 {hr}、p {p}。"
+    },
+    "km": {
+      "censored": "打ち切り",
+      "events": "イベント",
+      "medianMonths": "中央値（か月）",
+      "atRiskAt": "リスク集合 {m} か月",
+      "censoredMark": "打ち切り",
+      "median": "中央値",
+      "medianNR": "中央値は未到達（NR）",
+      "x": "ランダム化からの月数",
+      "atMonths": "{m} か月",
+      "atRisk": "追跡中の患者数（リスク集合の人数）",
+      "band": "95% 信頼帯",
+      "medianValue": "中央値 {m} か月",
+      "medianNotReached": "中央値は未到達",
+      "y": "イベントのない患者の割合",
+      "yOS": "生存している患者の割合"
+    },
+    "forest": {
+      "overall": "全患者",
+      "eventsOf": "イベント / n（{arm}）",
+      "hr": "ハザード比",
+      "axis": "ハザード比（対数目盛）",
+      "events": "イベント",
+      "hrCi": "HR（95% CI）",
+      "favours": "{arm}が有利",
+      "showEmpty": "患者のいない水準も表示",
+      "eventsN": "イベント / n"
+    },
+    "status": {
+      "ok": "推定済み",
+      "empty": "患者がいないため推定できません",
+      "no-events": "イベントがまだないため、ハザード比は推定できません",
+      "constant-covariate": "どのイベント時点でも、追跡中の患者が一方の群だけになっているため（例：グループに一方の群しかいない、または層別後に各層が一方の群だけ）、群を比較できません",
+      "monotone-likelihood": "イベントが群の間で大きく偏っているため（例：一方の群にイベントがない）、ハザード比が 0 または無限大に向かい、推定できません",
+      "not-converged": "モデルが推定値に落ち着かなかったため、値を示しません",
+      "out-of-range": "推定値が大きすぎるか小さすぎて表せないため、値を示しません",
+      "levels": "比較にはグループ内にちょうど 2 つの群が必要です",
+      "reference": "基準群がグループ内にいません"
+    },
+    "noResponse": "効果判定なし",
+    "response": {
+      "orr": "ORR",
+      "orrLine": "{label}：奏効率（ORR）{orr}（95% CI {ci}）",
+      "difference": "差 {d} ポイント（95% CI {lo}〜{hi}）"
+    },
+    "tte": {
+      "hr": "ハザード比",
+      "hrOf": "{param} のハザード比（HR）",
+      "p": "p、ログランク検定",
+      "pStratified": "p、層別ログランク検定",
+      "patients": "患者数",
+      "median": "{param} 中央値（か月）",
+      "event": {
+        "PFS": "進行または死亡",
+        "OS": "死亡",
+        "other": "イベント"
+      },
+      "ciLower": "95% CI：{a}%〜{b}% 低い",
+      "ciHigher": "95% CI：{a}%〜{b}% 高い",
+      "ciCross": "95% CI：{a}% 低い〜{b}% 高い",
+      "plainLower": "{other}の{event}のリスクは、{ref}より約 {pct}% 低いと推定されます（{ci}）。",
+      "plainHigher": "{other}の{event}のリスクは、{ref}より約 {pct}% 高いと推定されます（{ci}）。",
+      "plainSame": "{other}の{event}のリスクは、{ref}とほぼ同じと推定されます（{ci}）。",
+      "osCaution": "死亡例はまだ少なく、2 群に明確な差があるとはいえません。",
+      "descriptiveNote": "（記述的）",
+      "crossNote": "区間にはリスクが低い場合と高い場合の両方が含まれるため、この推定だけでは両群に差があるとはいえません。"
+    },
+    "nrNote": "NR = 未到達：推定曲線がまだ 50% を下回っていません。",
+    "forms": {
+      "grouped": "並列",
+      "stacked": "積み上げ",
+      "stacked100": "100% 積み上げ",
+      "pie": "円"
+    },
+    "formLabel": "グラフの形",
+    "orientationLabel": "棒の向き",
+    "orientation": {
+      "v": "縦",
+      "h": "横"
+    },
+    "viewAs": "表示形式",
+    "asChart": "グラフ",
+    "asTable": "表",
+    "modified": "変更あり",
+    "inspect": "この表示のリクエストを確認",
+    "method": "算出方法",
+    "methodFor": "算出方法：{title}",
+    "opensIn": "移動先：{page}",
+    "population": "{pop}：現在のグループの {n, number} 例。",
+    "populations": {
+      "ITT": "ランダム化された患者（ITT 集団）",
+      "SAF": "安全性解析対象集団",
+      "RSEVAL": "効果判定対象集団",
+      "SCREENED": "スクリーニングされた全患者"
+    },
+    "sources": "元の変数：",
+    "openInInspector": "インスペクターで開く",
+    "empty": {
+      "group": "現在のグループに患者がいないため、描くものがありません。",
+      "nodata": "現在のグループでは描くものがありません。",
+      "toomany": "カテゴリが多すぎるため描けません。表にすべて示します。",
+      "summary": "このリクエストは要約統計量を返します。表で示します。",
+      "overlap": "ここでは 1 人の患者が複数の棒に数えられるため、合計が意味を持ちません。積み上げや円グラフは誤解を招くので、並列の棒か表を使ってください。"
+    },
+    "wrongView": "この結果には別の種類の表示が必要です。表で示します。",
+    "errorTitle": "リクエストが正しくありません。エンジンの報告：",
+    "endpoint": "評価項目",
+    "hiddenMissing": "欠測のカテゴリはリクエストで非表示にしています。その割合は描かないため、棒が 100% に届かないことがあります。",
+    "denominator": "カテゴリの患者数（分母）",
+    "rateAxis": "カテゴリ内の患者の割合",
+    "editedCaption": "この表示は編集したリクエストを実行しています。内容はインスペクターで確認できます。",
+    "editedMethod": "リクエストはインスペクターで編集されています。使っている変数は下に、その由来は「由来」タブに示します。",
+    "stratified": "ランダム化の層別因子で層別。",
+    "unstratified": "層別なし。",
+    "stats": {
+      "n": "n",
+      "missing": "欠測",
+      "mean": "平均",
+      "sd": "SD",
+      "median": "中央値",
+      "q1": "Q1",
+      "q3": "Q3",
+      "min": "最小",
+      "max": "最大"
+    },
+    "statusShort": {
+      "ok": "推定済み",
+      "empty": "患者なし",
+      "no-events": "イベントなし",
+      "constant-covariate": "比較できない",
+      "monotone-likelihood": "推定不能",
+      "not-converged": "推定値なし",
+      "out-of-range": "範囲外",
+      "levels": "2 群でない",
+      "reference": "基準群なし"
+    },
+    "countPct": "{n}（{pct}）",
+    "withCode": "{label}（{code}）",
+    "valueCi": "{v}（{ci}）",
+    "fieldValue": "{field}：{value}",
+    "twoSentences": "{a}{b}",
+    "notShown": "非表示：{name}",
+    "pieHidden": "このリクエストは欠測のカテゴリを非表示にしているため、円グラフでは残りの部分が円全体として描かれてしまいます。棒グラフを使うか、リクエストで欠測のカテゴリを表示してください。",
+    "missingCount": "欠測（軸に載らない値）：{n}",
+    "shareOfRecords": "全レコードに占める割合"
+  },
+  "views": {
+    "armBor": {
+      "title": "群別の最良総合効果",
+      "caption": "各群で、腫瘍の反応がどの段階まで達した患者が何例いたかを示します。完全奏効（腫瘍が消えた）から進行（腫瘍が大きくなった）まで。",
+      "method": "計画された群と最良総合効果（RECIST 1.1、未確定）別の患者数。100% 積み上げでは各群の人数を分母にしています。"
+    },
+    "age": {
+      "title": "ランダム化時の年齢",
+      "caption": "試験に参加したときの患者の年齢です。棒 1 本が {width} 歳の幅を表します。",
+      "method": "等幅の年齢区間ごとの患者数。区間は左端を含み、右端を含みません。",
+      "captionAny": "試験に参加したときの患者の年齢です。"
+    },
+    "enrolment": {
+      "title": "月ごとのランダム化例数",
+      "caption": "毎月何例の患者が試験に加わったかを示します。ランダム化は月の途中に始まり月の途中に終わったため、最初と最後の月は 1 か月に満ちません。",
+      "method": "ランダム化した暦月ごとの患者数。ランダム化のなかった月は 0 と表示します。"
+    },
+    "km": {
+      "pfs": {
+        "title": "無増悪生存期間（PFS）",
+        "caption": "がんが進行せずに過ごせた期間を示します。線が高い位置にあるほど、その月にまだ進行していない患者が多いことを表します。",
+        "method": "計画された群別のカプラン・マイヤー推定。小さな縦線は、イベントがないまま追跡が終わった例（打ち切り）。50% の線と曲線の交点が中央値です。"
+      },
+      "os": {
+        "title": "全生存期間（OS）",
+        "caption": "生存期間を示します。死亡はまだ少なく、曲線は早い段階のもので、比較は記述的です。",
+        "method": "計画された群別のカプラン・マイヤー推定。全生存期間は未成熟な中間解析で、p 値は記述的なものです。"
+      },
+      "other": {
+        "title": "カプラン・マイヤー曲線（{param}）",
+        "caption": "この評価項目（{param}）のイベントが起きるまでの期間を示します。",
+        "method": "カプラン・マイヤー推定。小さな縦線は打ち切り例。"
+      }
+    },
+    "tte": {
+      "pfs": {
+        "title": "PFS：群間の比較",
+        "caption": "ハザード比は、進行または死亡のリスクを群間で比べたものです。1 より小さければ KVR-3318 群でイベントが少ないことを表します。",
+        "method": "Cox 比例ハザードモデル（Efron 法）とログランク検定。HR = KVR-3318 群 ÷ 対照群。"
+      },
+      "os": {
+        "title": "OS：群間の比較",
+        "caption": "ハザード比は、死亡のリスクを群間で比べたものです。1 より小さければ KVR-3318 群で死亡が少ないことを表します。記述的な結果です。",
+        "method": "Cox 比例ハザードモデル（Efron 法）とログランク検定。HR = KVR-3318 群 ÷ 対照群。p 値は記述的なものです。"
+      },
+      "other": {
+        "title": "{param}：比較",
+        "caption": "ハザード比は、2 つの水準のイベントのリスクを比べたものです。",
+        "method": "Cox 比例ハザードモデル（Efron 法）とログランク検定。"
+      }
+    },
+    "forest": {
+      "title": "サブグループ別の {param}",
+      "caption": "無増悪生存期間への効果が、さまざまな患者で同じように見えるかを示します。1.00 の線より左の四角は KVR-3318 群が有利です。",
+      "method": "{n} 個のサブグループ変数の各水準で、層別しない Cox モデル（Efron 法）。探索的な解析で、多重性の調整はしていません。",
+      "unstratified": "全患者の行もほかの行と同じく層別しないモデルを使うため、そのハザード比は群間の {param} の層別比較とわずかに異なります。"
+    },
+    "response": {
+      "title": "最良総合効果",
+      "caption": "各患者が、すべての画像評価を通じて達した最良の結果です。完全奏効（腫瘍が消えた）から進行（がんが進んだ）まで。緑は腫瘍の縮小、茶色は病勢の進行を表します。",
+      "method": "RECIST 1.1、未確定の最良総合効果。奏効率（ORR）= 完全奏効 + 部分奏効を群の全患者で割ったもの。Clopper–Pearson 区間。差は Wald 区間。"
+    },
+    "flow": {
+      "title": "後治療",
+      "caption": "一次治療のあとに受けた治療を示します。まだ進行していない患者は別に示しています。帯の幅が広いほど患者が多いことを表します。",
+      "method": "計画された群別の、次の 2 ラインのレジメン分類。増悪の記録がない患者は独立したノードになります。"
+    }
+  },
+  "fields": {
+    "ADSL_TRT01P": "治療群",
+    "ADSL_TRT01A": "実際の治療",
+    "DERIVED_BOR": "最良総合効果",
+    "DERIVED_CBOR": "確定した最良総合効果",
+    "ADSL_AGE": "年齢（歳）",
+    "ADSL_RANDDT": "ランダム化の月",
+    "ADSL_SEX": "性別",
+    "ADSL_AGEGR1": "年齢区分",
+    "ADSL_REGION1": "地域",
+    "ADSL_ECOGBL": "ECOG PS",
+    "ADSL_RASSTAT": "RAS 遺伝子",
+    "ADSL_BRAFSTAT": "BRAF V600E",
+    "ADSL_MSISTAT": "マイクロサテライト",
+    "ADSL_PRIMSIDE": "原発部位（左右）",
+    "ADSL_STAGEDX": "初診時病期",
+    "ADSL_LIVMETFL": "肝転移",
+    "ADSL_METORGGR": "転移臓器数",
+    "ADSL_CHEMOBB": "併用化学療法",
+    "ADSL_BIOLCAT": "バイオ医薬品",
+    "ADSL_PRADJFL": "術後補助療法歴",
+    "ADSL_SUBL2C": "二次治療",
+    "ADSL_SUBL3C": "三次治療",
+    "ADSL_RACE": "人種",
+    "ADSL_COUNTRY": "国"
+  },
+  "values": {
+    "ADSL_TRT01P": {
+      "KVR-3318 + Chemotherapy + Biologic": "KVR-3318 群",
+      "Chemotherapy + Biologic": "対照群"
+    },
+    "ADSL_TRT01A": {
+      "KVR-3318 + Chemotherapy + Biologic": "KVR-3318 群",
+      "Chemotherapy + Biologic": "対照群"
+    },
+    "DERIVED_BOR": {
+      "CR": "完全奏効",
+      "PR": "部分奏効",
+      "SD": "安定",
+      "PD": "進行",
+      "NE": "評価不能"
+    },
+    "DERIVED_CBOR": {
+      "CR": "完全奏効",
+      "PR": "部分奏効",
+      "SD": "安定",
+      "PD": "進行",
+      "NE": "評価不能"
+    },
+    "ADRS_AVALC": {
+      "CR": "完全奏効",
+      "PR": "部分奏効",
+      "SD": "安定",
+      "PD": "進行",
+      "NE": "評価不能"
+    },
+    "ADSL_SEX": {
+      "F": "女性",
+      "M": "男性"
+    },
+    "ADSL_AGEGR1": {
+      "<65": "65 歳未満",
+      ">=65": "65 歳以上"
+    },
+    "ADSL_REGION1": {
+      "NORTH AMERICA": "北米",
+      "EUROPE": "欧州",
+      "ASIA-PACIFIC": "アジア太平洋"
+    },
+    "ADSL_ECOGBL": {
+      "0": "PS 0",
+      "1": "PS 1",
+      "2": "PS 2",
+      "3": "PS 3",
+      "4": "PS 4"
+    },
+    "ADSL_RASSTAT": {
+      "WILD-TYPE": "野生型",
+      "MUTANT": "変異型"
+    },
+    "ADSL_BRAFSTAT": {
+      "WILD-TYPE": "野生型",
+      "MUTANT": "変異型"
+    },
+    "ADSL_MSISTAT": {
+      "MSI-H": "MSI-H",
+      "MSS": "MSS"
+    },
+    "ADSL_PRIMSIDE": {
+      "LEFT": "左側",
+      "RIGHT": "右側"
+    },
+    "ADSL_STAGEDX": {
+      "I": "I 期",
+      "II": "II 期",
+      "III": "III 期",
+      "IV": "IV 期"
+    },
+    "ADSL_LIVMETFL": {
+      "Y": "肝転移あり",
+      "N": "肝転移なし"
+    },
+    "ADSL_PRADJFL": {
+      "Y": "術後補助療法あり",
+      "N": "術後補助療法なし"
+    },
+    "ADSL_METORGGR": {
+      "1": "1 臓器",
+      ">=2": "2 臓器以上"
+    },
+    "ADSL_CHEMOBB": {
+      "FOLFOX": "FOLFOX",
+      "FOLFIRI": "FOLFIRI"
+    },
+    "ADSL_BIOLCAT": {
+      "ANTI-VEGF": "抗 VEGF 抗体",
+      "ANTI-EGFR": "抗 EGFR 抗体"
+    },
+    "ADSL_SUBL2C": {
+      "DOUBLET CHEMOTHERAPY ± ANTI-VEGF": "2 剤併用化学療法 ± 抗 VEGF",
+      "ANTI-EGFR-CONTAINING": "抗 EGFR 抗体を含む",
+      "ORAL LATER-LINE AGENT": "経口の後方ライン薬",
+      "CLINICAL TRIAL": "臨床試験",
+      "NONE": "増悪後の治療なし",
+      "_missing": "増悪の記録なし"
+    },
+    "ADSL_SUBL3C": {
+      "DOUBLET CHEMOTHERAPY ± ANTI-VEGF": "2 剤併用化学療法 ± 抗 VEGF",
+      "ANTI-EGFR-CONTAINING": "抗 EGFR 抗体を含む",
+      "ORAL LATER-LINE AGENT": "経口の後方ライン薬",
+      "CLINICAL TRIAL": "臨床試験",
+      "NONE": "増悪後の治療なし",
+      "_missing": "増悪の記録なし"
+    }
   }
 }

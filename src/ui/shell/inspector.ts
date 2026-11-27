@@ -20,6 +20,9 @@ interface InspectorState {
   close: () => void;
   /** Set the height; `persist` also stores it (at the end of a drag, not on every move). */
   setHeight: (px: number, persist?: boolean) => void;
+  /** Bumped to move focus to the tab list of an open drawer. */
+  focusTick: number;
+  focusTabs: () => void;
 }
 
 const storedHeight = (): number | null => {
@@ -36,6 +39,8 @@ export const useInspector = create<InspectorState>()((set, get) => ({
   height: null,
   opener: null,
   closedAt: 0,
+  focusTick: 0,
+  focusTabs: () => set({ focusTick: get().focusTick + 1 }),
   toggle: (opener) => {
     if (get().open) get().close();
     else set({ open: true, opener: opener ?? null, height: get().height ?? storedHeight() });

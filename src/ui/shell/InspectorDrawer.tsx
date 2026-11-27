@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, type PointerEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, type PointerEvent } from 'react';
 import { usePathname } from '../../i18n/navigation';
 import { IconButton } from '../components/IconButton';
 import { CloseIcon } from '../components/icons';
@@ -12,6 +12,12 @@ import {
   useInspector,
 } from './inspector';
 import { pageOf } from './pages';
+import { useViews, viewsOf } from '../views/registry';
+
+/** The drawer's content is loaded when the drawer first opens. */
+const InspectorContent = lazy(() =>
+  import('../inspector/InspectorContent').then((m) => ({ default: m.InspectorContent })),
+);
 
 /** Drawer height in px for a stored value (null = default share), clamped to the limits. */
 export function drawerHeight(stored: number | null, viewport: number): number {
@@ -32,10 +38,12 @@ export function InspectorDrawer({ height }: { height: number }) {
   const setHeight = useInspector((s) => s.setHeight);
   const page = pageOf(usePathname()) ?? 'home';
   const region = useRef<HTMLElement>(null);
+  const hasViews = useViews((s) => viewsOf(s, page).length > 0);
 
+  // With views, focus goes to the active tab (InspectorContent); without, to the drawer.
   useEffect(() => {
-    if (open) region.current?.focus();
-  }, [open]);
+    if (open && !hasViews) region.current?.focus();
+  }, [open, hasViews]);
 
   if (!open) return null;
 
@@ -79,7 +87,13 @@ export function InspectorDrawer({ height }: { height: number }) {
         </IconButton>
       </div>
       <div className="cl-drawer__body">
-        <p>{t('inspector.empty')}</p>
+        {hasViews ? (
+          <Suspense fallback={null}>
+            <InspectorContent page={page} />
+          </Suspense>
+        ) : (
+          <p>{t('inspector.empty')}</p>
+        )}
       </div>
     </section>
   );

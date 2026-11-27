@@ -1,0 +1,181 @@
+/**
+ * The bridge from the colour tokens of src/app/globals.css to the charts, and the one fixed map
+ * from categories to colours. Colours themselves are only read from the CSS variables; this file
+ * names tokens, never values.
+ */
+
+/** The tokens a chart may use. */
+export const CHART_TOKENS = [
+  'surface-panel',
+  'surface-raised',
+  'surface-inset',
+  'ink-1',
+  'ink-2',
+  'ink-3',
+  'line-grid',
+  'line-axis',
+  'line-rule',
+  'line-input',
+  'arm-exp',
+  'arm-ctl',
+  'arm-exp-wash',
+  'arm-ctl-wash',
+  'data-1',
+  'data-2',
+  'data-3',
+  'data-4',
+  'data-na',
+  'bor-cr',
+  'bor-pr',
+  'bor-sd',
+  'bor-pd',
+  'bor-ne',
+  'on-fill-dark',
+  'on-fill-light',
+] as const;
+export type Token = (typeof CHART_TOKENS)[number];
+
+/** Resolved token values (and the font stacks) of one theme. */
+export type Palette = Record<Token, string> & { font: string; mono: string };
+
+export type ThemeMode = 'light' | 'dark';
+
+/** Read the tokens of the theme currently on <html>. */
+export function readPalette(): Palette {
+  const cs = getComputedStyle(document.documentElement);
+  const p = {} as Palette;
+  for (const t of CHART_TOKENS) p[t] = cs.getPropertyValue(`--cl-${t}`).trim();
+  p.font = cs.getPropertyValue('--cl-font-sans').trim();
+  p.mono = cs.getPropertyValue('--cl-font-mono').trim();
+  return p;
+}
+
+/** A palette whose values are the token names themselves: lets tests check which token is used. */
+export function namePalette(): Palette {
+  const p = {} as Palette;
+  for (const t of CHART_TOKENS) p[t] = t;
+  p.font = 'sans';
+  p.mono = 'mono';
+  return p;
+}
+
+export const ARM_EXP = 'KVR-3318 + Chemotherapy + Biologic';
+export const ARM_CTL = 'Chemotherapy + Biologic';
+/** Fields whose values are the two arms. */
+export const ARM_FIELDS = new Set(['ADSL.TRT01P', 'ADSL.TRT01A']);
+
+/** How a treatment arm is drawn everywhere: one colour, one line type, one marker. */
+export interface ArmStyle {
+  token: Token;
+  wash: Token;
+  /** Line dash; null for a solid line. */
+  dash: number[] | null;
+  /** ECharts symbol for points and legend samples. */
+  symbol: 'rect' | 'triangle';
+}
+export const ARM_STYLE: Record<string, ArmStyle> = {
+  [ARM_EXP]: { token: 'arm-exp', wash: 'arm-exp-wash', dash: null, symbol: 'rect' },
+  [ARM_CTL]: { token: 'arm-ctl', wash: 'arm-ctl-wash', dash: [6, 4], symbol: 'triangle' },
+};
+
+/** Fixed colours by field and value. A colour follows its category,
+ * never its position, so a filtered chart keeps each category's colour. */
+const BOR = { CR: 'bor-cr', PR: 'bor-pr', SD: 'bor-sd', PD: 'bor-pd', NE: 'bor-ne' } as const;
+const MARKER = { 'WILD-TYPE': 'data-4', MUTANT: 'data-1' } as const;
+export const CATEGORY: Record<string, Record<string, Token>> = {
+  'DERIVED.BOR': BOR,
+  'DERIVED.CBOR': BOR,
+  'ADRS.AVALC': BOR,
+  'ADSL.RASSTAT': MARKER,
+  'ADSL.BRAFSTAT': MARKER,
+  'ADSL.PRIMSIDE': { LEFT: 'data-2', RIGHT: 'data-4' },
+  'ADSL.STRAT2R': { LEFT: 'data-2', RIGHT: 'data-4' },
+  'ADSL.STAGEDX': { I: 'data-4', II: 'data-3', III: 'data-2', IV: 'data-1' },
+  'ADSL.ECOGBL': { '0': 'data-3', '1': 'data-1' },
+};
+
+/** The neutral ramp for every other category, in order (it repeats after four values). */
+const RAMP: Token[] = ['data-1', 'data-2', 'data-3', 'data-4'];
+
+/** The colour token of a category value. `index` is the value's position among the field's
+ * listed values (used only for fields without a fixed map); a missing value is always data-na. */
+export function categoryToken(field: string, key: unknown, index: number): Token {
+  if (key === null || key === undefined) return 'data-na';
+  if (ARM_FIELDS.has(field)) {
+    const s = ARM_STYLE[String(key)];
+    if (s) return s.token;
+  }
+  const fixed = CATEGORY[field]?.[String(key)];
+  if (fixed) return fixed;
+  return RAMP[((index % RAMP.length) + RAMP.length) % RAMP.length]!;
+}
+
+/** The arm style of a key, when the field is an arm field and the key is one of the two arms. */
+export function armStyleOf(field: string | null, key: unknown): ArmStyle | null {
+  if (!field || !ARM_FIELDS.has(field)) return null;
+  return ARM_STYLE[String(key)] ?? null;
+}
+
+/** Fills that take a hatch (NE: not evaluable). */
+export const HATCHED: ReadonlySet<Token> = new Set<Token>(['bor-ne']);
+
+/** Fills too close to the panel to stand on their own (SD, NE): drawn with a 1px outline in
+ * `line-input`, the border token that keeps at least 3:1 against the panel. */
+export const OUTLINED: ReadonlySet<Token> = new Set<Token>(['bor-sd', 'bor-ne']);
+
+/** Number of texture patterns that can be laid over a ramp colour (see build/common.ts). */
+export const PATTERNS = 4;
+
+/**
+ * The colour and texture of a category value. Fixed categories (arms, response, ...) and the
+ * missing value have their own colour and no texture. Any other category takes the neutral
+ * ramp by its position in the field's list; past the four ramp colours a texture is laid over
+ * it (one per round), so two categories of one chart never look the same.
+ */
+export function categoryStyle(
+  field: string,
+  key: unknown,
+  index: number,
+): { token: Token; pattern: number } {
+  const token = categoryToken(field, key, index);
+  const fixed =
+    key === null ||
+    key === undefined ||
+    (ARM_FIELDS.has(field) && ARM_STYLE[String(key)] !== undefined) ||
+    CATEGORY[field]?.[String(key)] !== undefined;
+  if (fixed) return { token, pattern: 0 };
+  const round = Math.floor(Math.max(0, index) / RAMP.length);
+  return { token, pattern: round === 0 ? 0 : ((round - 1) % PATTERNS) + 1 };
+}
+
+/** Which fixed ink sits inside each fill, per mode (all pairs at least 4.5:1). */
+const LABEL_INK: Record<ThemeMode, Partial<Record<Token, 'light' | 'dark'>>> = {
+  light: {
+    'bor-cr': 'light',
+    'bor-pr': 'dark',
+    'bor-sd': 'dark',
+    'bor-pd': 'light',
+    'bor-ne': 'dark',
+    'data-1': 'light',
+    'data-2': 'light',
+    'data-3': 'dark',
+    'data-4': 'dark',
+    'data-na': 'dark',
+  },
+  dark: {
+    'bor-cr': 'dark',
+    'bor-pr': 'light',
+    'bor-sd': 'light',
+    'bor-pd': 'light',
+    'bor-ne': 'light',
+    'data-1': 'dark',
+    'data-2': 'dark',
+    'data-3': 'dark',
+    'data-4': 'light',
+    'data-na': 'light',
+  },
+};
+/** The ink token for text inside a fill (arm fills take the light ink). */
+export function inkOn(fill: Token, mode: ThemeMode): Token {
+  return LABEL_INK[mode][fill] === 'dark' ? 'on-fill-dark' : 'on-fill-light';
+}

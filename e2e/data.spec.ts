@@ -89,7 +89,10 @@ test.describe('the current group', () => {
     await page.getByRole('link', { name: '日本語' }).click();
     await page.waitForURL('**/ja/charts/');
     await expect(page.getByTestId('group-current')).toHaveText(String(n));
-    await expect(page.getByTestId('page-group-count')).toHaveText(`${n} 例`);
+    // the Charts page counts the current group: its first chart summarises n patients
+    await expect(page.getByTestId('view-charts-arm-bor').getByTestId('tile-summary')).toHaveText(
+      new RegExp(`(^|[^\\d,])${n} 例`),
+    );
     await page.reload();
     await expect(page.getByTestId('group-current')).toHaveText(String(n), { timeout: 30_000 });
     const stored = await page.evaluate(() =>
