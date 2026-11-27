@@ -62,6 +62,12 @@ are reduced to one value). They behave like ADSL fields:
 | `DERIVED.PFSEVFL` | flag    | `Y` when the ADTTE PFS record is an event (`CNSR = 0`), `N` when censored. Missing without one.   |
 | `DERIVED.OSEVFL`  | flag    | The same for OS.                                                                                  |
 
+How the records become one value (`from.reduce` in the registry): `first` takes the first
+matching record in dataset order, `max` / `min` the highest / lowest value (by list order for an
+ordinal, numerically otherwise). Records whose value is null are skipped, not taken as the value;
+a subject with no value left is missing. An optional `map` recodes the value (an unmapped value
+becomes missing).
+
 ### 1.3 Kinds and operators
 
 Every field has one of five kinds. The operators are few and do not overlap: a one-ended
@@ -78,13 +84,19 @@ Every field has one of five kinds. The operators are few and do not overlap: a o
 - `between` is closed at both ends; either end may be left out, not both.
 - Values keep their JSON type: `ECOGBL` takes `1`, `STRAT3R` takes `"1"`. The wrong type is an
   error (`VALUE_TYPE`), not a silent non-match.
+- Values are compared exactly: `in` on an open category such as `USUBJID` is case-sensitive.
+- **Response order.** `AVALC`, `DERIVED.BOR` and `DERIVED.CBOR` are ordinals in the order of the
+  ADaM `AVAL` (1 CR to 5 NE). NE (not evaluable) comes last, so `between { "min": "SD" }` includes
+  PD **and NE**. For disease control (CR, PR or SD) write `in ["CR", "PR", "SD"]` or
+  `between { "max": "SD" }`.
 - ADaM dates are whole days since 1970-01-01. A request always writes them as ISO dates, which
   must exist in the calendar (`2023-02-29` is rejected).
 - **Flags.** ADaM writes "no" in two ways. Some flags are `Y` / `N` (`ITTFL`, `LIVMETFL`; null
   only where the question does not apply, e.g. screen failures), others `Y` / null (`DTHFL`,
   `TRTEMFL`, `ANL01FL`). The registry records which (`no: "N"` or `no: null`). `is "N"` means
   the "no" value in either case. For a `Y` / null flag, null _is_ the "no", so it has no missing
-  value: `isMissing` on it is an error (`OP_KIND`), use `is "N"`.
+  value: `isMissing` on it is an error (`OP_KIND`), use `is "N"`. (A literal `"N"` in such a flag
+  would match neither `is "Y"` nor `is "N"`; the data never has one, and a test checks it.)
 
 ### 1.4 Missing values
 
@@ -121,7 +133,8 @@ failures have most baseline variables empty, which is why there is no default.
 records that **each, on their own, satisfy the whole `where`**. Fields inside must belong to that
 dataset (an ADSL field there is an error; put it next to the `exists` instead), and `exists`
 cannot be nested. Inside, `not` is the complement among records: "a record that is not a
-diarrhoea".
+diarrhoea". An empty `and` inside matches every record (the subjects with any record), an empty
+`or` none.
 
 These two conditions are different:
 
@@ -130,6 +143,11 @@ These two conditions are different:
   two different records (example 4).
 
 A record whose subject is not in ADSL counts for nobody.
+
+The engine also exposes the records themselves: `matchRecords(prepared, dataset, where)` returns
+the row indexes (ascending) of the records of one record-level dataset that satisfy a `where` of
+this grammar, through the same evaluator as `exists`. Records of subjects not in ADSL are left
+out; no population is applied. The record tabs of the data table use it.
 
 ### 1.7 Result and per-node counts
 
@@ -157,6 +175,11 @@ A record whose subject is not in ADSL counts for nobody.
 - For `exists`, `records` is the number of matching records of the subjects it counts. A node
   inside `exists` counts the population subjects with at least one matching record, and those
   records.
+- **Paths** follow the JSON: the group's keys are `v`, `population`, `where`; the children of
+  `and` / `or` are `.and[i]` / `.or[i]`, the child of `not` is `.not`, the condition inside
+  `exists` is `.where` (its other keys `.exists`, `.atLeast`), and a leaf's parts are `.field`,
+  `.op`, `.value`, `.value[i]` in a list, `.value.min` / `.value.max` in a range. For example
+  `where.and[2].not.where.or[0].value.min`.
 
 An invalid group is not evaluated: the result is `{ "ok": false, "errors": [...] }`.
 
@@ -167,29 +190,29 @@ storage in an old or broken form, so **no input makes validation or evaluation t
 Each problem is reported with a stable code, the path of the node (`where.and[1].value.min`) and
 an English message; the interface translates the code.
 
-| Code                | When                                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `UNREADABLE`        | Reading the input threw (a getter or proxy in hand-made JavaScript input).                                          |
-| `VERSION`           | `v` is missing or not `1`. Nothing else is checked.                                                                 |
-| `POPULATION`        | `population` is not one of the four.                                                                                |
-| `MISSING_KEY`       | A required key is absent (`population`, `where`, `op`, `value`, the `where` of an `exists`).                        |
-| `UNKNOWN_KEY`       | A key that the node does not have (also a `value` on `isMissing`).                                                  |
-| `NODE_SHAPE`        | Not an object, not exactly one of `and` / `or` / `not` / `exists` / `field`, or a child list that is not a list.    |
-| `UNKNOWN_FIELD`     | The field id is not in the registry.                                                                                |
-| `UNKNOWN_OP`        | The operator does not exist.                                                                                        |
-| `OP_KIND`           | The operator does not apply to the field's kind (also `isMissing` on a `Y` / null flag).                            |
-| `VALUE_TYPE`        | The value has the wrong JSON type: not a list, a string for a number, `NaN`, a number for a date, `null` in a list. |
-| `VALUE_NOT_ALLOWED` | A value that is not in the field's list (`is` takes `"Y"` or `"N"`).                                                |
-| `EMPTY`             | An empty `in` / `notIn` list, or a `between` with neither end.                                                      |
-| `DATE_INVALID`      | Not a calendar date written `YYYY-MM-DD`.                                                                           |
-| `RANGE_REVERSED`    | `min` is greater than `max`.                                                                                        |
-| `EXISTS_DATASET`    | `exists` names a dataset that is unknown or has one record per subject.                                             |
-| `EXISTS_NESTED`     | An `exists` inside another `exists`.                                                                                |
-| `FIELD_DATASET`     | Inside `exists`, a field of another dataset (or an ADSL or derived field).                                          |
-| `RECORD_FIELD`      | A field with several records per subject outside `exists`.                                                          |
-| `AT_LEAST`          | `atLeast` is not a whole number from 1 to 10000.                                                                    |
-| `TOO_DEEP`          | Nodes nest more than 12 levels (a cyclic object stops here too).                                                    |
-| `TOO_LARGE`         | More than 500 nodes, or an `in` list longer than 1000.                                                              |
+| Code                | When                                                                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `UNREADABLE`        | Reading the input threw (a getter or proxy in hand-made JavaScript input).                                                                                               |
+| `VERSION`           | `v` is missing or not `1`. Nothing else is checked.                                                                                                                      |
+| `POPULATION`        | `population` is not one of the four.                                                                                                                                     |
+| `MISSING_KEY`       | A required key is absent (`population`, `where`, `op`, `value`, the `where` of an `exists`).                                                                             |
+| `UNKNOWN_KEY`       | A key that the node does not have (also a `value` on `isMissing`).                                                                                                       |
+| `NODE_SHAPE`        | Not an object, not exactly one of `and` / `or` / `not` / `exists` / `field`, or a child list that is not a list.                                                         |
+| `UNKNOWN_FIELD`     | The field id is not in the registry.                                                                                                                                     |
+| `UNKNOWN_OP`        | The operator does not exist.                                                                                                                                             |
+| `OP_KIND`           | The operator does not apply to the field's kind (also `isMissing` on a `Y` / null flag).                                                                                 |
+| `VALUE_TYPE`        | The value has the wrong JSON type: not a list, a string for a number, `NaN`, a number for a date, `null` in a list; also a `field` that is not a string (path `.field`). |
+| `VALUE_NOT_ALLOWED` | A value that is not in the field's list (`is` takes `"Y"` or `"N"`).                                                                                                     |
+| `EMPTY`             | An empty `in` / `notIn` list, or a `between` with neither end.                                                                                                           |
+| `DATE_INVALID`      | Not a calendar date written `YYYY-MM-DD`.                                                                                                                                |
+| `RANGE_REVERSED`    | `min` is greater than `max`.                                                                                                                                             |
+| `EXISTS_DATASET`    | `exists` names a dataset that is unknown or has one record per subject.                                                                                                  |
+| `EXISTS_NESTED`     | An `exists` inside another `exists`.                                                                                                                                     |
+| `FIELD_DATASET`     | Inside `exists`, a field of another dataset (or an ADSL or derived field).                                                                                               |
+| `RECORD_FIELD`      | A field with several records per subject outside `exists`.                                                                                                               |
+| `AT_LEAST`          | `atLeast` is not a whole number from 1 to 10000.                                                                                                                         |
+| `TOO_DEEP`          | Nodes nest more than 12 levels; `exists` counts as one, so its inner leaf is one level below it (a cyclic object stops here too).                                        |
+| `TOO_LARGE`         | More than 500 nodes, or an `in` list longer than 1000.                                                                                                                   |
 
 At most 50 errors are reported for one group.
 
@@ -329,3 +352,367 @@ in subjects aged 65 or more or with ECOG 1.
 
 Seed 1: **122** of 459. Per node: 348 (worst grade ≥ 3), 297 (no serious AE), 308 (age ≥ 65 or
 ECOG 1).
+
+## 2. Aggregation
+
+Charts, the column-header distributions of the data table, the overview and the dashboard ask
+for counts with an **aggregate** request. Every request, whatever its type, is a versioned JSON
+object `{ "v": 1, "type": ..., "group": ..., ... }`: `group` is a group of §1, embedded as it is.
+The engine runs any request with `run(prepared, request)`. A request type is one entry of a
+registry (validation, execution, canonical form), so later types (survival curves and the like)
+add an entry and reuse the envelope, the group and the error format.
+
+### 2.1 Shape
+
+```json
+{
+  "v": 1,
+  "type": "aggregate",
+  "group": { "v": 1, "population": "ITT", "where": { "and": [] } },
+  "source": "ADSL",
+  "by": [{ "field": "ADSL.TRT01P" }, { "field": "DERIVED.BOR" }],
+  "metric": { "count": "subjects" }
+}
+```
+
+| Key      | Meaning                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------ |
+| `source` | `ADSL`, or a dataset with several records per subject (`ADAE`, `ADRS`, `ADTR`, `ADTTE`). Required.     |
+| `where`  | Record-level sources only: a condition on the source's records, in the grammar inside `exists` (§1.6). |
+| `by`     | A list of 0 to 2 dimensions (§2.3). Required; `[]` gives one cell, the whole group.                    |
+| `metric` | `{ "count": "subjects" }`, `{ "count": "records" }` or `{ "summary": field }` (§2.4). Required.        |
+
+**Units.** With `source: ADSL` a unit is a subject of the group. With a record-level source a
+unit is a record of that dataset that satisfies `where` (every record when there is no `where`)
+and belongs to a subject of the group; records of subjects not in ADSL are left out, as in
+`exists`.
+
+**Joined dimensions.** With a record-level source a dimension may be a field of that dataset or a
+subject-level field (ADSL or `DERIVED.*`): the subject-level value of each record is looked up
+through `USUBJID` (data-spec §5.0: grouping variables are joined from ADSL at run time). A field of
+another record-level dataset is an error (`FIELD_DATASET`); with `source: ADSL` every
+record-level field is (`RECORD_FIELD`). Whether a field is subject-level is read from the
+registry, never from its name.
+
+### 2.2 Results
+
+```json
+{
+  "ok": true,
+  "type": "aggregate",
+  "group": { "population": "ITT", "base": 466, "count": 466 },
+  "source": "ADSL",
+  "metric": { "count": "subjects" },
+  "dims": [
+    {
+      "field": "ADSL.TRT01P",
+      "kind": "category",
+      "level": "subject",
+      "buckets": [{ "key": "Chemotherapy + Biologic", "subjects": 233, "value": 233, "total": 233 }]
+    }
+  ],
+  "cells": [{ "key": ["Chemotherapy + Biologic", "PR"], "subjects": 128, "value": 128 }],
+  "total": { "subjects": 466, "value": 466 }
+}
+```
+
+(Abridged: the full result has every bucket and cell.)
+
+- `group`: the population size (`base`) and the group size (`count`), as in §1.7.
+- `dims`: one entry per dimension, with its buckets in order (§2.3). `level` is `subject` or
+  `record`. Each bucket carries its **margin**: `subjects` (distinct subjects of its units) and
+  `value` (the metric over its units), which is exactly the cell of the same request with only
+  this dimension.
+- `total` on a bucket of a **subject-level** dimension: the subjects of the group in this bucket,
+  **whether or not they have a unit**. With `source: ADSL` it equals `subjects`; with a
+  record-level source it is the denominator of a rate (an arm's size in the AE table). Buckets
+  of record-level dimensions have no `total`. Over all buckets of a subject-level dimension
+  (missing included) the `total`s sum to the group size.
+- `cells`: every combination of the returned buckets, the first dimension outermost, zeros
+  included. `key` has one entry per dimension; every cell has `subjects` whatever the metric.
+- `total` of the result: the metric over all units, and their subjects.
+- Every list is in a fixed order (registry order, bin order, calendar order), so the same request
+  on the same data gives the same bytes.
+
+The engine does not compute percentages; the views do, with these denominators:
+
+| Percentage                                           | Numerator              | Denominator                         |
+| ---------------------------------------------------- | ---------------------- | ----------------------------------- |
+| Share of the group (ADSL source)                     | cell `value`           | `group.count`                       |
+| Share within a row / column (ADSL source)            | cell `value`           | the row's / column's bucket `value` |
+| Rate among the subjects of a category (AE incidence) | cell `subjects`        | that category's bucket `total`      |
+| Share of the subjects with any unit                  | cell `subjects`        | result `total.subjects`             |
+| Share of records                                     | cell `value` (records) | result `total.value`                |
+
+With a record-level source a subject can be in several cells (two different AE terms), so the
+`subjects` of a row do not sum to the row's bucket; `records` always do.
+
+### 2.3 Dimensions and buckets
+
+A dimension is `{ "field": id, ... }` with options that depend on the field's kind. Every bucket
+has a `key`, which is what a cell's `key` holds and what §2.6 turns back into a condition.
+
+| Kind                   | Extra keys                                             | Buckets, in order                                                                                                     | Key                                |
+| ---------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `category` / `ordinal` | —                                                      | one per value, in the registry's order; an open category (`SITEID`) only the values that occur, by Unicode code point | the value                          |
+| `flag`                 | —                                                      | `Y`, `N`                                                                                                              | `"Y"`, `"N"`                       |
+| `number`, equal width  | `"bins": { "width": w, "origin"?: o }`                 | `[o + k·w, o + (k+1)·w)` for every `k` from the lowest bin used to the highest, empty bins included                   | the bin number `k` (integer)       |
+| `number`, breaks       | `"bins": { "breaks": [b0, b1, ..., bn] }`              | below `(-∞, b0)`, `[b0, b1)`, ..., `[bn-1, bn]` (the last one closed), above `(bn, ∞)`                                | `"below"`, `0` .. `n-1`, `"above"` |
+| `date`                 | `"interval": "week" \| "month" \| "quarter" \| "year"` | every period from the first used to the last, empty ones included                                                     | the first day, ISO                 |
+| (every kind)           | `"empty"?: false`, `"missing"?: false`                 | the **missing** bucket comes last                                                                                     | `null`                             |
+
+- **Intervals are closed on the left and open on the right**, `[a, b)`: a value on an edge belongs
+  to the bin above it. With breaks the last interval is closed, so the largest break has a bin.
+  Number buckets carry `min`, `max` (null for an open end), `minIncluded`, `maxIncluded`; date
+  buckets carry `from` and `to` (first and last day, ISO). No bucket carries a text label.
+- **Equal width.** `width` is a finite number above 0, `origin` (default 0) a finite number. The
+  lower edge of bin `k` is `origin + k · width`, rounded to the nearest multiple of the largest
+  power of ten not above `width / 10^9` (no rounding for a width of `10^9` or more). The rounding
+  removes floating-point noise, so decimal widths give decimal edges: with `width: 0.1`,
+  `3 * 0.1` is `0.30000000000000004` but the edge is `0.3`, and 0.3 falls in `[0.3, 0.4)`. The
+  bounds in the result, the bucket of each value and the condition of §2.6 all use this one edge.
+  More than 1000 buckets is an error (`TOO_MANY_BUCKETS`), never a silent cut; a width so small
+  next to the values that two edges coincide is `BINS`.
+- **Breaks** are 2 to 1000 finite numbers, strictly increasing. The overflow buckets appear only
+  when a value falls in them.
+- **Dates** use UTC calendar days with the pipeline's integer calendar. Weeks start on Monday
+  (ISO 8601), quarters on 1 January, April, July and October.
+- **Missing values.** Every dimension has its own missing bucket, last, returned even when it is
+  0 (so a reader can see that nothing is missing). `"missing": false` hides it; its units still
+  count in the other dimension's margins and in the totals (to leave them out, use a condition).
+  A `Y` / null flag has no missing bucket: null is its `N` (§1.3).
+- **Zero buckets.** Values in the registry's list that nobody has are returned as 0, and so are
+  the empty bins inside a range, so chart axes do not move between groups. `"empty": false`
+  leaves out every bucket with no unit (and, for a subject-level dimension, no subject in
+  `total`). Overflow buckets and values outside the list are only ever returned when used.
+- **Range.** The bins and periods of a subject-level dimension span the values of all the
+  subjects of the group, so every subject has a bucket and a `total`; those of a record-level
+  dimension span the units.
+- **Values outside the list.** A value of a closed category that the registry does not list gets
+  its own bucket after the listed ones (by code point). The registry tests make sure the data has
+  none; such a bucket has no condition (§2.6).
+
+### 2.4 Metrics
+
+- `{ "count": "subjects" }`: distinct subjects of the units. `{ "count": "records" }`: the units
+  themselves, only for a record-level source (with `ADSL` it is an error, `METRIC`).
+- `{ "summary": field }` on a `number` field **of the source** (an ADSL or derived field for
+  `ADSL`, a field of that dataset otherwise): over the units' values, `n` (values present),
+  `missing` (units without a value), `mean`, `sd` (sample standard deviation, divisor `n − 1`),
+  `median`, `q1`, `q3`, `min`, `max`.
+  - **Quantiles** use the empirical distribution function with averaging, SAS `QNTLDEF=5` and R
+    `quantile(type = 2)`: with the `n` values sorted and `p` = 1/4, 1/2, 3/4, if `n·p` is a whole
+    number `j` the quantile is the mean of the `j`-th and `(j+1)`-th values, otherwise the
+    `ceil(n·p)`-th value. For 1, 2, 3, 4 that is q1 1.5, median 2.5, q3 3.5; for 1 to 5 it is 2,
+    3, 4.
+  - `n = 0`: every statistic is null. `n = 1`: `sd` is null. Never `NaN`.
+  - Sums run in unit order (ADSL rows, then records in dataset order), so a request gives the
+    same bits every time.
+
+### 2.5 Validation, limits and error codes
+
+The rules of §1.8 hold: no input makes validation or a run throw or loop, every problem has a
+code, a path and an English message, at most 50 are reported. The group's errors keep their
+codes under the path `group.` (`group.where.and[0].value`); a record `where`'s are under
+`where.`. Paths in the rest follow the JSON: `by[1].bins.width`, `metric.summary`,
+`steps[2]`. `v` is checked first: if it is not `1`, nothing else is. Limits: 2 dimensions,
+1000 buckets per dimension (the missing and overflow buckets included), 10000 cells, 1000
+breaks.
+
+Codes added by requests (the others are those of §1.8: `NODE_SHAPE` for a request or a dimension
+that is not an object, `MISSING_KEY` for `type`, `group`, `source`, `by`, `metric`, `field`, the
+`bins` of a number and the `interval` of a date, `UNKNOWN_KEY` also for `bins` on a field that is
+not a number, `VALUE_TYPE` / `UNKNOWN_FIELD` for a field id, `RECORD_FIELD` / `FIELD_DATASET` as in
+§2.1, `UNREADABLE`):
+
+| Code               | When                                                                                                                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TYPE`     | `type` is not a registered request type (`aggregate`, `flow`); or a cell condition asked of a flow.                                                                                                  |
+| `SOURCE`           | `source` is not `ADSL` or a record-level dataset (`DERIVED` is not a dataset).                                                                                                                       |
+| `WHERE_SOURCE`     | `where` with `source: ADSL`: conditions on subjects belong in the group.                                                                                                                             |
+| `DIM_COUNT`        | `by` is not a list or has more than 2 dimensions; `steps` is not a list of 2 to 5.                                                                                                                   |
+| `DIM_KIND`         | A flow step that is a number or a date.                                                                                                                                                              |
+| `BINS`             | `bins` is not `{ width, origin? }` or `{ breaks }`; a width not above 0, a non-finite origin, breaks not strictly increasing or fewer than 2. At run time: a width too small to separate the values. |
+| `INTERVAL`         | `interval` is not `week`, `month`, `quarter` or `year`.                                                                                                                                              |
+| `METRIC`           | `metric` is not exactly one of `count` / `summary`; an unknown unit; `records` with `ADSL`; a summary of a field that is not a number.                                                               |
+| `OPTION`           | `empty` / `missing` not `true` or `false`; a flow's `missing` not `bucket` or `drop`.                                                                                                                |
+| `TOO_MANY_BUCKETS` | At run time: a dimension with more than 1000 buckets, or more than 10000 cells.                                                                                                                      |
+| `BUCKET_KEY`       | A cell key that no bucket of the request can have (§2.6).                                                                                                                                            |
+
+`TOO_MANY_BUCKETS` and the run-time `BINS` depend on the data, so `validateRequest` accepts the
+request and `run` reports them.
+
+### 2.6 From a cell back to a condition
+
+`bucketCondition(request, key)` turns the `key` of one cell into a condition of §1, for
+drill-down and for brushing a column header: a category becomes `in [value]`, a flag `is`, a
+number bin `[a, b)` the pair `between { min: a }` and `lt b`, the last closed interval a
+`between`, below `lt b0`, above `gt bn`, a period `between` its first and last day, the missing
+bucket `isMissing`. The leaves of the dimensions are joined by `and`. With a record-level source
+the record-level leaves go into **one** `exists` on the source together with the request's
+`where`, and the subject-level leaves stand beside it.
+
+The result has the condition alone and `group`: the request's group with
+`{ "and": [group.where, condition] }` as its `where`. **Evaluating that group gives exactly the
+cell's `subjects`**; a test checks it for every cell of several hundred seeded random requests on
+the full data. A key that is not a key of the request's buckets (wrong length, a value not in the
+list, `1.5` for a bin, a day that does not start a period, `null` for a `Y` / null flag) is
+`BUCKET_KEY`. The combined group must still fit the limits of §1.8: a group already 12 levels
+deep cannot take the condition, and the result is `TOO_DEEP`, not a wrong group.
+
+### 2.7 Canonical form
+
+`canonicalizeRequest(request)` returns one string per request, used as the cache key and to
+recognise a chart already on a dashboard. Two requests get the same string when they differ only
+in the equivalences of §1.9 inside the group and the record `where`, the order of keys, an option
+left out versus its default written out (`empty: true`, `missing: true`, `origin: 0`, a flow's
+`missing: "bucket"`), and `-0` versus `0`. Everything that can change the result stays: the order
+of the dimensions, an `origin` that shifts the bins, a hidden bucket, the unit, and a missing
+`where` versus `{ "and": [] }`.
+
+### 2.8 Examples
+
+The numbers are from the temporary seed 1 (§1.10: they will change when the seed is chosen); a
+test runs every example and compares them.
+
+**1. One dimension.** Stage at diagnosis in the ITT population:
+`"by": [{ "field": "ADSL.STAGEDX" }]`, `"metric": { "count": "subjects" }`, `source: ADSL`.
+
+Seed 1: I 13, II 54, III 98, IV 301, missing 0 (466 in all).
+
+**2. Two dimensions, and a cell back to a condition.** Arm by best overall response, the default
+of the charts page:
+
+```json
+{
+  "v": 1,
+  "type": "aggregate",
+  "group": { "v": 1, "population": "ITT", "where": { "and": [] } },
+  "source": "ADSL",
+  "by": [{ "field": "ADSL.TRT01P", "missing": false }, { "field": "DERIVED.BOR" }],
+  "metric": { "count": "subjects" }
+}
+```
+
+Seed 1: KVR-3318 + Chemotherapy + Biologic CR 12, PR 136, SD 63, PD 12, NE 10; Chemotherapy +
+Biologic CR 4, PR 128, SD 78, PD 17, NE 6; 233 per arm. The cell (KVR-3318 arm, PR) becomes
+`{ "and": [{ "field": "ADSL.TRT01P", "op": "in", "value": ["KVR-3318 + Chemotherapy + Biologic"] }, { "field": "DERIVED.BOR", "op": "in", "value": ["PR"] }] }`,
+and the group with it has 136 subjects.
+
+**3. Age histogram.** `"by": [{ "field": "ADSL.AGE", "bins": { "width": 10 } }]` in ITT.
+
+Seed 1: bins 3 to 8, that is [30, 40) 6, [40, 50) 35, [50, 60) 144, [60, 70) 181, [70, 80) 77,
+[80, 90) 23; missing 0.
+
+**4. Randomization by month.** `"by": [{ "field": "ADSL.RANDDT", "interval": "month" }]` in ITT.
+
+Seed 1: 18 months from `2022-09-01` (4 subjects) to `2024-02-01` (25; `to` is `2024-02-29`),
+then the missing bucket (0).
+
+**5. The AE table.** Subjects with a treatment-emergent AE, by term and actual arm, in the safety
+population. The source is ADAE; the arm is an ADSL field joined through `USUBJID`.
+
+```json
+{
+  "v": 1,
+  "type": "aggregate",
+  "group": { "v": 1, "population": "SAF", "where": { "and": [] } },
+  "source": "ADAE",
+  "where": { "field": "ADAE.TRTEMFL", "op": "is", "value": "Y" },
+  "by": [
+    { "field": "ADAE.AEDECOD", "empty": false, "missing": false },
+    { "field": "ADSL.TRT01A", "missing": false }
+  ],
+  "metric": { "count": "subjects" }
+}
+```
+
+Seed 1: 38 terms. Diarrhoea: 123 subjects in the KVR-3318 arm and 84 in the control arm (207 in
+all, the bucket's `subjects`). The arm buckets have `total` 227 and 232, the arms' sizes in the
+safety population, so the incidence of diarrhoea is 123 / 227 and 84 / 232. The cell
+(Diarrhoea, control) becomes the control arm beside
+`{ "exists": "ADAE", "where": { "and": [TRTEMFL is Y, AEDECOD in Diarrhoea] } }`: 84 subjects.
+
+**6. Records and denominators.** Grade ≥ 3 treatment-emergent AEs by arm, counted as records:
+`"where": { "and": [TRTEMFL is Y, ATOXGRN between { min: 3 }] }`,
+`"by": [{ "field": "ADSL.TRT01A", "missing": false }]`, `"metric": { "count": "records" }`.
+
+Seed 1: KVR-3318 arm 345 records of 183 subjects, `total` 227; control 276 records of 165
+subjects, `total` 232. Overall 621 records of 348 subjects. Here the two denominators differ:
+183 / 227 is the share of the arm with a grade ≥ 3 event, 183 / 348 the arm's share of the
+subjects with one.
+
+**7. A numeric summary.** Age by planned arm in ITT:
+`"by": [{ "field": "ADSL.TRT01P", "missing": false }]`, `"metric": { "summary": "ADSL.AGE" }`.
+
+Seed 1: KVR-3318 arm n 233, mean 61.97, SD 9.58, median 61 (q1 55, q3 68), range 37–85;
+control n 233, median 63 (56, 69), range 36–86.
+
+## 3. Flow
+
+A **flow** request describes how the subjects of a group move through 2 to 5 subject-level
+categories, for a Sankey diagram (subsequent therapy: arm → line 2 → line 3).
+
+### 3.1 Shape
+
+```json
+{
+  "v": 1,
+  "type": "flow",
+  "group": { "v": 1, "population": "ITT", "where": { "and": [] } },
+  "steps": ["ADSL.TRT01P", "ADSL.SUBL2C", "ADSL.SUBL3C"],
+  "missing": "bucket"
+}
+```
+
+`steps` are 2 to 5 field ids of ADSL or derived fields of kind `category`, `ordinal` or `flag`
+(the same field twice is allowed). A record-level field is `RECORD_FIELD`, a number or a date
+`DIM_KIND`.
+
+### 3.2 Result
+
+```json
+{
+  "ok": true,
+  "type": "flow",
+  "group": { "population": "ITT", "base": 466, "count": 466 },
+  "missing": "bucket",
+  "steps": [{ "field": "ADSL.TRT01P", "subjects": 466 }],
+  "nodes": [{ "step": 0, "key": "Chemotherapy + Biologic", "subjects": 233 }],
+  "links": [{ "step": 0, "from": "Chemotherapy + Biologic", "to": "NONE", "subjects": 49 }]
+}
+```
+
+(Abridged.) `nodes`: for every step, in step order, every value of the registry's list (0
+included), then values outside the list that occur, then the missing node; keys as in §2.3.
+`links`: the subjects going from a node of step `i` to a node of step `i + 1`, only pairs that
+occur, ordered by step, then the from node, then the to node. `steps[i].subjects` is the sum of
+the nodes of step `i`.
+
+### 3.3 Missing values
+
+`missing` says what happens to a subject whose value is missing at some step:
+
+- **`bucket`** (the default): missing is a node (key `null`), like any value. Nobody leaves the
+  flow, so nothing disappears between two steps without being shown: the same reason the
+  aggregate's missing bucket is returned by default. For subsequent therapy it is also the useful
+  reading: "no line 2 recorded" is a state the reader should see.
+- **`drop`**: the subject leaves the flow at the first step where the value is missing and is not
+  counted at that step or any later one, even where it has a value again.
+
+A `Y` / null flag has no missing value (null is `N`), so it never drops or shows a missing node.
+
+Conservation (tested both ways):
+
+| Option   | Holds                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bucket` | every step sums to the group size; for every node, the links out of it and the links into it each sum to the node                           |
+| `drop`   | the step sums never increase; the links between steps `i` and `i + 1` sum to step `i + 1`; into a node = the node; out of a node ≤ the node |
+
+### 3.4 Example
+
+**8. Subsequent therapy.** The request of §3.1, seed 1. The second step (line 2): doublet chemotherapy ±
+anti-VEGF 147, anti-EGFR-containing 4, oral later-line agent 9, clinical trial 23, NONE 85,
+missing 198; every step sums to 466. With `"missing": "drop"` the steps sum to 466, 268 and 262:
+the 198 without a line-2 value leave at the second step, and 6 more without a line-3 value at the
+third.

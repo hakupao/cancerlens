@@ -200,8 +200,10 @@
       "dataset": "ADSL",
       "variable": "PRIMSIDE",
       "kind": "category",
-      "values": ["RIGHT", "LEFT"],
-      "source": { "lookup": "adam:side", "part": "values" }
+      "values": ["LEFT", "RIGHT"],
+      "source": {
+        "study": "the values of lookup adam:side, in the order of ADSL.STRAT2R (left first)"
+      }
     },
     { "id": "ADSL.DIAGDT", "dataset": "ADSL", "variable": "DIAGDT", "kind": "date" },
     {

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { FIELDS, OPS, canonicalize, evaluate, prepare, validate } from '../../src/engine/index.ts';
+import {
+  FIELDS,
+  OPS,
+  bucketCondition,
+  canonicalize,
+  canonicalizeRequest,
+  evaluate,
+  prepare,
+  run,
+  validate,
+  validateRequest,
+} from '../../src/engine/index.ts';
 import { Rng } from '../../src/pipeline/generate/rng.ts';
 import { engineFixture } from '../lib/engine-fixture.ts';
 
@@ -122,3 +133,109 @@ describe('fuzz: no input throws; valid groups round-trip through their canonical
     expect(valid).toBeGreaterThan(300);
   });
 });
+
+/** A request with each part valid or junk: real field ids, binnings, units and options mixed
+ * with wrong types, unknown keys and prototype names. */
+function request(rng: Rng): unknown {
+  const pick = <T>(xs: readonly T[]): T => xs[rng.int(0, xs.length - 1)]!;
+  const junk = () => JUNK[rng.int(0, JUNK.length - 1)];
+  const maybe = <T>(x: T) => (rng.next() < 0.93 ? x : junk());
+  const KIND = new Map([...FIELDS.fields, ...FIELDS.derived].map((f) => [f.id, f.kind]));
+  const dim = () => {
+    const field = pick(IDS);
+    const d: Record<string, unknown> = { field: maybe(field) };
+    const kind = rng.next() < 0.85 ? KIND.get(field) : pick(['number', 'date', 'category']);
+    if (kind === 'number')
+      d['bins'] = maybe(
+        rng.next() < 0.6
+          ? { width: pick([0.1, 1, 5, 10, 0, -1, 1e-9]) }
+          : { breaks: pick([[0, 50, 100], [1], [3, 2], [0, 1e9]]) },
+      );
+    else if (kind === 'date')
+      d['interval'] = maybe(pick(['week', 'month', 'quarter', 'year', 'day']));
+    if (rng.next() < 0.1) d['empty'] = maybe(false);
+    if (rng.next() < 0.1) d['missing'] = maybe(false);
+    return maybe(d);
+  };
+  const group = {
+    v: 1,
+    population: pick(['ITT', 'SAF', 'SCREENED']),
+    where: rng.next() < 0.5 ? { and: [] } : node(rng, 1, null),
+  };
+  if (rng.next() < 0.3)
+    return {
+      v: maybe(1),
+      type: 'flow',
+      group: maybe(group),
+      steps: maybe(Array.from({ length: rng.int(1, 6) }, () => maybe(pick(IDS)))),
+      ...(rng.next() < 0.3 ? { missing: maybe(pick(['bucket', 'drop'])) } : {}),
+    };
+  const source = maybe(pick(['ADSL', 'ADSL', 'ADAE', 'ADRS', 'ADTR', 'ADTTE', 'DERIVED']));
+  const req: Record<string, unknown> = {
+    v: maybe(1),
+    type: maybe('aggregate'),
+    group: maybe(group),
+    source,
+    by: maybe(Array.from({ length: rng.int(0, rng.next() < 0.9 ? 2 : 3) }, dim)),
+    metric: maybe(
+      pick([{ count: 'subjects' }, { count: 'records' }, { summary: pick(IDS) }, { count: 'x' }]),
+    ),
+  };
+  if (rng.next() < 0.3) req['where'] = node(rng, 1, typeof source === 'string' ? source : null);
+  if (rng.next() < 0.03) req['extra'] = 1;
+  return rng.next() < 0.97 ? req : junk();
+}
+
+describe('fuzz: no request throws; valid requests round-trip through their canonical form', () => {
+  it('10000 seeded random requests', () => {
+    const rng = new Rng(20261128);
+    let valid = 0;
+    let ran = 0;
+    for (let i = 0; i < 10000; i++) {
+      const q = request(rng);
+      const errors = validateRequest(q);
+      const r = run(P, q);
+      const c = canonicalizeRequest(q);
+      expect(c.ok).toBe(errors.length === 0);
+      if (errors.length) {
+        expect(r.ok).toBe(false);
+        continue;
+      }
+      valid++;
+      if (!c.ok) continue;
+      const twin = JSON.parse(c.key) as unknown;
+      expect(JSON.stringify(run(P, twin))).toBe(JSON.stringify(r));
+      const c2 = canonicalizeRequest(twin);
+      expect(c2.ok && c2.key).toBe(c.key);
+      if (!r.ok) {
+        // A valid request fails only on a data-dependent limit.
+        expect(r.errors.every((e) => e.code === 'TOO_MANY_BUCKETS' || e.code === 'BINS')).toBe(
+          true,
+        );
+        continue;
+      }
+      ran++;
+      if (r.type !== 'aggregate') continue;
+      for (const cell of r.cells.slice(0, 5)) {
+        const b = bucketCondition(q, cell.key);
+        if (!b.ok) {
+          // Only the depth / size limits of the combined group may refuse a key from the result.
+          expect(b.errors.every((e) => e.code === 'TOO_DEEP' || e.code === 'TOO_LARGE')).toBe(true);
+          continue;
+        }
+        const e = evaluate(P, b.group);
+        expect(e.ok && e.count).toBe(cell.subjects);
+      }
+      expect(bucketCondition(q, junkKey(rng)).ok).toBe(false);
+    }
+    expect(valid).toBeGreaterThan(300);
+    expect(ran).toBeGreaterThan(250);
+  });
+});
+
+/** A key that cannot be a cell key: of the wrong shape or with impossible entries. */
+function junkKey(rng: Rng): unknown {
+  return [null, 'x', 5, [[]], [{}, {}, {}], [NaN, NaN], ['__proto__', 'toString', 'x']][
+    rng.int(0, 6)
+  ];
+}

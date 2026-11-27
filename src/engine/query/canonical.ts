@@ -11,7 +11,7 @@ import type { CanonicalResult } from './types.ts';
 import { compileGroup, type Compiled } from './validate.ts';
 
 // Keys are inserted in alphabetical order, so JSON.stringify writes them sorted.
-function form(c: Compiled): unknown {
+export function form(c: Compiled): unknown {
   switch (c.t) {
     case 'and':
       return { and: c.kids.map(form) };

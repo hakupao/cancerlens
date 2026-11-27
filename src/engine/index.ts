@@ -8,3 +8,4 @@ export {
   type ValuesSource,
 } from './fields.ts';
 export * from './query/index.ts';
+export * from './aggregate/index.ts';

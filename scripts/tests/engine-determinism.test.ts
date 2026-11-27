@@ -22,6 +22,35 @@ describe('pipeline + query engine under the determinism trap', () => {
       }
     }
     expect(a.keys.every((k) => (k as { ok: boolean }).ok)).toBe(true);
+    for (const r of a.requests) {
+      expect(r.ok).toBe(true);
+      if (r.ok && r.type === 'aggregate') expect(r.cells.some((c) => c.subjects > 0)).toBe(true);
+      if (r.ok && r.type === 'flow') expect(r.links.length).toBeGreaterThan(0);
+    }
+    expect(a.requestKeys.every((k) => (k as { ok: boolean }).ok)).toBe(true);
     expect(hashOf(m.run(2, 120))).not.toBe(hashOf(a));
+  });
+
+  it('an equivalent spelling of each request: the same canonical key and the same result', async () => {
+    const m = (await import(CHAIN)) as ChainModule;
+    const { canonicalizeRequest, prepare, run } = await import('../../src/engine/index.ts');
+    const { runPipeline } = await import('../../src/pipeline/index.ts');
+    const p = prepare(runPipeline(1, { plannedN: 120 }).adam);
+    // Reverse every key order and spell the defaults out: an equivalent request.
+    const respell = (x: unknown): unknown => {
+      if (Array.isArray(x)) return x.map(respell);
+      if (typeof x !== 'object' || x === null) return x;
+      const o = x as Record<string, unknown>;
+      const out: Record<string, unknown> = {};
+      for (const k of Object.keys(o).reverse()) out[k] = respell(o[k]);
+      if ('field' in o && !('op' in o) && !('empty' in o)) out['empty'] = true;
+      return out;
+    };
+    for (const r of m.CHAIN_REQUESTS) {
+      const twin = respell(r);
+      expect(JSON.stringify(twin)).not.toBe(JSON.stringify(r));
+      expect(canonicalizeRequest(twin)).toEqual(canonicalizeRequest(r));
+      expect(JSON.stringify(run(p, twin))).toBe(JSON.stringify(run(p, r)));
+    }
   });
 });

@@ -96,12 +96,14 @@ const zero = (n: number) => (n === 0 ? 0 : n); // -0 -> 0
 
 function compileIn(ctx: Ctx, f: FieldInfo, op: 'in' | 'notIn', raw: unknown, path: string) {
   if (!Array.isArray(raw)) return ctx.err('VALUE_TYPE', path, `${op} takes a list of values`);
-  if (raw.length === 0) return ctx.err('EMPTY', path, `${op} needs at least one value`);
-  if (raw.length > LIMITS.list)
+  // Read the length once: a Proxy whose length grows on every read must not loop.
+  const len = raw.length;
+  if (len === 0) return ctx.err('EMPTY', path, `${op} needs at least one value`);
+  if (len > LIMITS.list)
     return ctx.err('TOO_LARGE', path, `${op} takes at most ${LIMITS.list} values`);
   const set = new Set<Value>();
   let ok = true;
-  for (let i = 0; i < raw.length; i++) {
+  for (let i = 0; i < len; i++) {
     const v: unknown = raw[i];
     if (listed(ctx, f, v, `${path}[${i}]`)) set.add(typeof v === 'number' ? zero(v) : v);
     else ok = false;
@@ -278,11 +280,12 @@ function node(
     const list = x[kind];
     const p = join(path, kind);
     if (!Array.isArray(list)) return ctx.err('NODE_SHAPE', p, `${kind} takes a list of conditions`);
-    if (list.length > LIMITS.nodes)
+    const len = list.length; // read once (see compileIn)
+    if (len > LIMITS.nodes)
       return ctx.err('TOO_LARGE', p, `a group has at most ${LIMITS.nodes} conditions`);
     const kids: Compiled[] = [];
     let ok = true;
-    for (let i = 0; i < list.length; i++) {
+    for (let i = 0; i < len; i++) {
       const c = node(ctx, list[i], `${p}[${i}]`, depth + 1, scope);
       if (c) kids.push(c);
       else ok = false;

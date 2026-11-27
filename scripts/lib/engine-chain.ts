@@ -1,4 +1,12 @@
-import { canonicalize, evaluate, prepare, type EvaluateResult } from '../../src/engine/index.ts';
+import {
+  canonicalize,
+  canonicalizeRequest,
+  evaluate,
+  prepare,
+  run as runRequest,
+  type EvaluateResult,
+  type RunResult,
+} from '../../src/engine/index.ts';
 import { runPipeline } from '../../src/pipeline/index.ts';
 
 /**
@@ -121,15 +129,67 @@ export const BIG_TREE = {
   },
 };
 
-/** pipeline -> prepare -> evaluate (and canonicalize) every group: plain JSON. */
+const ITT = CHAIN_GROUPS[0];
+/** Requests on groups: every dimension kind and binning, a record-level source with an ADSL
+ * dimension, a summary, and a flow. */
+export const CHAIN_REQUESTS: unknown[] = [
+  {
+    v: 1,
+    type: 'aggregate',
+    group: ITT,
+    source: 'ADSL',
+    by: [{ field: 'ADSL.TRT01P' }, { field: 'DERIVED.BOR' }],
+    metric: { count: 'subjects' },
+  },
+  {
+    v: 1,
+    type: 'aggregate',
+    group: CHAIN_GROUPS[2],
+    source: 'ADSL',
+    by: [
+      { field: 'ADSL.AGE', bins: { width: 7, origin: 0.5 } },
+      { field: 'ADSL.RANDDT', interval: 'week' },
+    ],
+    metric: { summary: 'ADSL.BSLD' },
+  },
+  {
+    v: 1,
+    type: 'aggregate',
+    group: { v: 1, population: 'SAF', where: { and: [] } },
+    source: 'ADAE',
+    where: { field: 'ADAE.TRTEMFL', op: 'is', value: 'Y' },
+    by: [{ field: 'ADAE.AEDECOD' }, { field: 'ADSL.TRT01A' }],
+    metric: { count: 'subjects' },
+  },
+  {
+    v: 1,
+    type: 'aggregate',
+    group: CHAIN_GROUPS[3],
+    source: 'ADTR',
+    by: [{ field: 'ADTR.PCHG', bins: { breaks: [-100, -30, 0, 20, 500] } }],
+    metric: { count: 'records' },
+  },
+  {
+    v: 1,
+    type: 'flow',
+    group: ITT,
+    steps: ['ADSL.TRT01P', 'ADSL.SUBL2C', 'ADSL.SUBL3C'],
+    missing: 'drop',
+  },
+];
+
+/** pipeline -> prepare -> evaluate (and canonicalize) every group, run every request: plain
+ * JSON. */
 export function run(
   seed: number,
   plannedN?: number,
-): { results: EvaluateResult[]; keys: unknown[] } {
+): { results: EvaluateResult[]; keys: unknown[]; requests: RunResult[]; requestKeys: unknown[] } {
   const { adam } = runPipeline(seed, plannedN === undefined ? undefined : { plannedN });
   const p = prepare(adam);
   return {
     results: CHAIN_GROUPS.map((g) => evaluate(p, g)),
     keys: CHAIN_GROUPS.map((g) => canonicalize(g)),
+    requests: CHAIN_REQUESTS.map((r) => runRequest(p, r)),
+    requestKeys: CHAIN_REQUESTS.map((r) => canonicalizeRequest(r)),
   };
 }

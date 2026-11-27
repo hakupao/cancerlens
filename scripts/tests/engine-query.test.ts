@@ -1204,3 +1204,67 @@ describe('a registry that is not ADaM: the evaluator knows no dataset or variabl
     );
   });
 });
+
+describe('robustness and boundaries: proxies, empty or in exists, version, depth, case', () => {
+  const codes = (errors: QueryError[]) => errors.map(({ code, path }) => ({ code, path }));
+  /** An array whose length grows on every read; it throws past `limit` reads, so a loop that
+   * re-reads the length fails the test instead of hanging it. */
+  const growing = (items: unknown[], limit = 50) => {
+    const state = { reads: 0 };
+    const proxy = new Proxy(items, {
+      get(t, k, r) {
+        if (k !== 'length') return Reflect.get(t, k, r) as unknown;
+        if (++state.reads > limit) throw new Error('length read in a loop');
+        return Math.max(t.length, state.reads);
+      },
+    });
+    return { proxy, state };
+  };
+
+  it('a child list whose length grows on every read: the length is read once', () => {
+    const g = growing([WT]);
+    expect(validate(group({ and: g.proxy }))).toEqual([]);
+    expect(g.state.reads).toBe(1);
+    const h = growing([WT]);
+    expect(run({ or: h.proxy }).subjects).toEqual(T(1, 3, 6, 7, 10));
+  });
+
+  it('an in list whose length grows on every read: the length is read once', () => {
+    const g = growing(['F']);
+    expect(validate(group(L('ADSL.SEX', 'in', g.proxy)))).toEqual([]);
+    expect(g.state.reads).toBe(1);
+  });
+
+  it('an empty or inside exists matches no record; its not matches every subject', () => {
+    const none = run({ exists: 'ADAE', where: { or: [] } });
+    expect(none.count).toBe(0);
+    expect(none.nodes).toEqual([
+      { path: 'where', subjects: 0, records: 0 },
+      { path: 'where.where', subjects: 0, records: 0 },
+    ]);
+    expect(run({ not: { exists: 'ADAE', where: { or: [] } } }).count).toBe(10);
+    // An empty and inside exists matches every record: the subjects with any AE.
+    expect(run({ exists: 'ADAE', where: { and: [] } }).subjects).toEqual(T(1, 2, 3, 5, 9, 10));
+  });
+
+  it('VERSION: nothing else is checked', () => {
+    expect(codes(validate({ v: 2, population: 'X', where: 5, extra: 1 }))).toEqual([
+      { code: 'VERSION', path: 'v' },
+    ]);
+  });
+
+  it('exists counts as one level: its inner leaf at depth 12 passes, at 13 is TOO_DEEP', () => {
+    const wrap = (n: number, inner: unknown): unknown =>
+      n === 0 ? inner : { not: wrap(n - 1, inner) };
+    const ex = { exists: 'ADAE', where: DIARRHOEA };
+    expect(validate(group(wrap(LIMITS.depth - 2, ex)))).toEqual([]);
+    expect(codes(validate(group(wrap(LIMITS.depth - 1, ex))))).toEqual([
+      { code: 'TOO_DEEP', path: `where${'.not'.repeat(LIMITS.depth - 1)}.where` },
+    ]);
+  });
+
+  it('category (open) x in is case-sensitive', () => {
+    expect(run(L('ADSL.USUBJID', 'in', ['t01'])).count).toBe(0);
+    expect(run(L('ADSL.USUBJID', 'in', ['T01'])).subjects).toEqual(T(1));
+  });
+});
