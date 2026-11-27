@@ -9,3 +9,5 @@ next-env.d.ts
 docs/study-design.md
 docs/data-spec.md
 scripts/scan-denylist.mjs
+# generated reference data (scripts/reference/README.md)
+scripts/reference/*.json

@@ -130,6 +130,7 @@ export const BIG_TREE = {
 };
 
 const ITT = CHAIN_GROUPS[0];
+const ALL_ITT = { v: 1, population: 'ITT', where: { and: [] } };
 /** Requests on groups: every dimension kind and binning, a record-level source with an ADSL
  * dimension, a summary, and a flow. */
 export const CHAIN_REQUESTS: unknown[] = [
@@ -175,6 +176,34 @@ export const CHAIN_REQUESTS: unknown[] = [
     group: ITT,
     steps: ['ADSL.TRT01P', 'ADSL.SUBL2C', 'ADSL.SUBL3C'],
     missing: 'drop',
+  },
+  // The analysis requests: Kaplan-Meier, a stratified comparison, a forest plot, response rates.
+  { v: 1, type: 'km', group: ALL_ITT, param: 'OS', by: 'ADSL.TRT01P', riskTimes: [0, 180, 360] },
+  {
+    v: 1,
+    type: 'tte',
+    group: ALL_ITT,
+    param: 'PFS',
+    by: 'ADSL.TRT01P',
+    reference: 'Chemotherapy + Biologic',
+    stratified: true,
+  },
+  {
+    v: 1,
+    type: 'forest',
+    group: ALL_ITT,
+    param: 'PFS',
+    by: 'ADSL.TRT01P',
+    reference: 'Chemotherapy + Biologic',
+    subgroups: ['ADSL.SEX', 'ADSL.ECOGBL', 'ADSL.RASSTAT'],
+  },
+  {
+    v: 1,
+    type: 'response',
+    group: { v: 1, population: 'RSEVAL', where: { and: [] } },
+    param: 'BOR',
+    by: 'ADSL.TRT01P',
+    reference: 'Chemotherapy + Biologic',
   },
 ];
 

@@ -236,6 +236,26 @@ describe('flag x subjects x ADSL', () => {
       ['N', 0],
     ]);
   });
+  it('flag (no = null) x a literal "N": in the N bucket, and `is "N"` selects it (§1.3)', () => {
+    // The data never writes "N" in a Y / null flag; if it did, the bucket and its condition agree.
+    const data = aggFixture();
+    data.datasets['ADSL'] = data.datasets['ADSL']!.map((r) =>
+      r['USUBJID'] === id(1) ? { ...r, DTHFL: 'N' } : r,
+    );
+    const Q = prepare(data);
+    const req = agg([{ field: 'ADSL.DTHFL' }]);
+    const r = run(Q, req);
+    if (!r.ok || r.type !== 'aggregate') throw new Error('not an aggregate');
+    expect(r.cells.map((c) => [c.key[0], c.subjects])).toEqual([
+      ['Y', 3],
+      ['N', 7],
+    ]);
+    const b = bucketCondition(req, ['N']);
+    if (!b.ok) throw new Error('no condition');
+    const e = evaluate(Q, b.group);
+    expect(e.ok && e.count).toBe(7);
+    expect(e.ok && e.subjects).toContain(id(1));
+  });
   it('derived flag (no = N) x normal: DERIVED.PFSEVFL', () => {
     // PFS CNSR 0 (event): T02 T03 T04 T09 T10; 1: T01 T05 T06; no record: T07 T08.
     expect(cells(ok(agg([{ field: 'DERIVED.PFSEVFL' }])))).toEqual([
@@ -679,6 +699,19 @@ describe('record-level source: ADAE, the AE table and its denominators', () => {
       [null, 0, 0],
     ]);
   });
+  it('empty: false keeps a subject-level bucket with no unit but subjects in its total', () => {
+    // Anaemia TEAEs: only in C. The X arm has no unit but 3 SAF subjects: kept, with total 3.
+    const r = ok(
+      ae([{ field: 'ADSL.TRT01A', empty: false }], {
+        where: { and: [TEAE, L('ADAE.AEDECOD', 'in', ['Anaemia'])] },
+      }),
+    );
+    expect(r.dims[0]!.buckets.map((b) => [b.key, b.subjects, b.total])).toEqual([
+      [X, 0, 3],
+      [C, 1, 4],
+      [null, 0, 0],
+    ]);
+  });
   it('AE table x records: Diarrhoea x C has 3 records of 2 subjects', () => {
     const r = ok(
       ae(
@@ -1019,6 +1052,12 @@ describe('bucketCondition', () => {
     const none = bucketCondition({ ...req, by: [] }, []);
     expect(none.ok && evaluate(P, none.group)).toMatchObject({ count: 6 });
   });
+  it('a bucket hidden by missing: false or empty: false still translates (§2.6)', () => {
+    const hidden = bucketCondition(agg([{ field: 'ADSL.LIVMETFL', missing: false }]), [null]);
+    expect(hidden.ok && evaluate(P, hidden.group)).toMatchObject({ count: 2 });
+    const empty = bucketCondition(agg([{ field: 'ADSL.STAGEDX', empty: false }]), ['I']);
+    expect(empty.ok && empty.condition).toEqual({ and: [L('ADSL.STAGEDX', 'in', ['I'])] });
+  });
   it('BUCKET_KEY: not a list, wrong length, a value of the wrong type or not listed, a bad bin', () => {
     const bad = (req: Req, key: unknown) => {
       const b = bucketCondition(req, key);
@@ -1074,7 +1113,11 @@ describe('errors: every code, with its path', () => {
       [{ code: 'VERSION', path: 'v' }],
     ],
     ['MISSING_KEY: type', { v: 1 }, [{ code: 'MISSING_KEY', path: 'type' }]],
-    ['REQUEST_TYPE: unknown', { v: 1, type: 'km' }, [{ code: 'REQUEST_TYPE', path: 'type' }]],
+    [
+      'REQUEST_TYPE: unknown',
+      { v: 1, type: 'histogram' },
+      [{ code: 'REQUEST_TYPE', path: 'type' }],
+    ],
     [
       'REQUEST_TYPE: not a string; a prototype name',
       { v: 1, type: 'constructor' },
@@ -1341,6 +1384,45 @@ describe('errors: every code, with its path', () => {
     expect(r.ok && r.type === 'aggregate' && r.dims[0]!.buckets.length).toBeLessThanOrEqual(
       REQUEST_LIMITS.buckets,
     );
+  });
+  it('TOO_MANY_BUCKETS: exactly 1000 buckets pass, 1001 do not (the missing bucket counts)', () => {
+    // AGE 18..80. Width 62 / 998 from 18: bins 0..998 (999) + missing = 1000.
+    const at = run(P, agg([{ field: 'ADSL.AGE', bins: { width: 62 / 998, origin: 18 } }]));
+    expect(at.ok && at.type === 'aggregate' && at.dims[0]!.buckets.length).toBe(1000);
+    // Width 62 / 999: bins 0..999 (1000) + missing = 1001, even with the missing bucket hidden.
+    for (const missing of [true, false])
+      expect(
+        errs(agg([{ field: 'ADSL.AGE', bins: { width: 62 / 999, origin: 18 }, missing }])),
+      ).toEqual([{ code: 'TOO_MANY_BUCKETS', path: 'by[0]' }]);
+  });
+  it('breaks: 998 breaks (1000 buckets with below, above, missing) are valid and run; 999 are BINS', () => {
+    const breaks = (n: number) => Array.from({ length: n }, (_, i) => i / 10);
+    const ok998 = agg([{ field: 'ADSL.AGE', bins: { breaks: breaks(998) } }]);
+    expect(validateRequest(ok998)).toEqual([]);
+    expect(run(P, ok998).ok).toBe(true);
+    const bad = agg([{ field: 'ADSL.AGE', bins: { breaks: breaks(999) } }]);
+    expect(codes(validateRequest(bad))).toEqual([{ code: 'BINS', path: 'by[0].bins.breaks' }]);
+    expect(REQUEST_LIMITS.breaks + 2).toBe(REQUEST_LIMITS.buckets);
+  });
+  it('TOO_MANY_BUCKETS: exactly 10000 cells pass, 10100 do not', () => {
+    // 100 breaks from 0 to 99 hold every AGE: 99 intervals + missing = 100 shown buckets.
+    const b = (n: number) => ({ breaks: Array.from({ length: n }, (_, i) => i) });
+    const at = run(
+      P,
+      agg([
+        { field: 'ADSL.AGE', bins: b(100) },
+        { field: 'ADSL.AGE', bins: b(100) },
+      ]),
+    );
+    expect(at.ok && at.type === 'aggregate' && at.cells.length).toBe(10000);
+    expect(
+      errs(
+        agg([
+          { field: 'ADSL.AGE', bins: b(100) },
+          { field: 'ADSL.AGE', bins: b(101) },
+        ]),
+      ),
+    ).toEqual([{ code: 'TOO_MANY_BUCKETS', path: 'by' }]);
   });
   it('TOO_MANY_BUCKETS: the cells of two dimensions', () => {
     const many = agg([

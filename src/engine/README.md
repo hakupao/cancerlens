@@ -1,7 +1,7 @@
 # src/engine
 
-Middle layer: query (groups and conditions), requests on groups (aggregation, flow), later
-statistics. May import only
+Middle layer: query (groups and conditions), requests on groups (aggregation, flow, analysis)
+and the statistics they rest on. May import only
 `src/engine/**`, `src/pipeline/**` and `spec/*.json`; no npm packages, no `node:` modules, no UI
 text (ids, codes and error codes only). It is as deterministic as the pipeline: the same lint
 rules apply (`src/pipeline/README.md`) and `scripts/tests/engine-determinism.test.ts` runs
@@ -75,3 +75,38 @@ a loose time bound), `engine-records.test.ts`, and the requests in `engine-deter
 
 Measured on seed 1 (Node 26, median of 501 warm runs): the AE table (ADAE, term x arm) 0.3 ms,
 arm x best response 0.05 ms, age summary by arm 0.1 ms, the three-step flow 0.04 ms.
+
+## Statistics (`stats/`)
+
+The numeric core, specified in [`docs/statistical-methods.md`](../../docs/statistical-methods.md):
+pure functions on plain arrays, written without a statistics library (no candidate met the
+requirements; see that document §6).
+
+- `stats/check.ts`: entry checks. Bad input (NaN, Infinity, negative times, events other than
+  0 / 1, mixed labels, lengths that differ, counts above n) throws a `StatsInputError` with a
+  stable code: requests are validated before they get here, so this is a programming error.
+- `stats/dist.ts`: normal, χ², t, incomplete gamma and beta and their inverses; upper tails
+  computed directly; every loop capped.
+- `stats/km.ts` (Kaplan-Meier, Greenwood, log-log interval, quantiles with the midpoint rule,
+  Brookmeyer-Crowley), `stats/logrank.ts` (+ `stats/linalg.ts`), `stats/cox.ts` (one covariate,
+  Efron / Breslow, strata, statuses for the cases that cannot be estimated),
+  `stats/proportions.ts`, `stats/table1.ts` (χ², Fisher, Welch, Wilcoxon).
+
+Dependencies: check <- dist <- km / logrank / cox / proportions / table1 (linalg <- logrank).
+Tests: `engine-stats-reference.test.ts` (against lifelines, statsmodels, scipy and mpmath through
+`scripts/reference/`), `engine-stats-hand.test.ts` (hand-worked examples and identities),
+`engine-stats-guards.test.ts` (invalid input throws within 50 ms).
+
+## Analysis requests (`analysis/`)
+
+`km`, `tte`, `forest`, `response`: entries of the same request registry (`aggregate/run.ts`),
+specified in [`docs/request-protocol.md`](../../docs/request-protocol.md) §4. `analysis/common.ts`
+reads the ADTTE record of a parameter per subject (exclusions counted) and the levels of a field
+(the aggregation's axis), `analysis/tte.ts` the two arms and their reference (shared with
+`forest`). Results are in days; `DAYS_PER_MONTH` converts for display. Tests:
+`engine-analysis-requests.test.ts` (hand-written data: shapes, statuses, every error code),
+`engine-analysis-full.test.ts` (seed 1 against plain code and the reference, the document's
+examples, a loose time bound), and the four requests in `engine-determinism.test.ts`.
+
+Measured on seed 1 (Node 26, median of 501 warm runs): `tte` stratified 0.3 ms, `forest` with
+the 12 subgroup variables 1.2 ms, `km` by arm 0.06 ms, `response` 0.03 ms.

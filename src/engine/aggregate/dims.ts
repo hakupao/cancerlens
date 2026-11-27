@@ -194,7 +194,8 @@ function valueAxis(d: DimSpec, values: readonly Cell[]): AxisResult {
     at.set(v, buckets.length);
     buckets.push({ key: v, role: 'regular' });
   }
-  // Y / null flag: null is the "no". Its literal "N", if any, is the "no" as well.
+  // Y / null flag: null is the "no". Its literal "N", if any, is the "no" as well, as for the
+  // condition `is "N"` (§1.3), so the N bucket and its condition select the same subjects.
   const asNo = f.kind === 'flag' && f.no === null;
   const seen = new Set<Value>();
   for (const v of values) if (!missingValue(v) && !at.has(v!)) seen.add(v!);

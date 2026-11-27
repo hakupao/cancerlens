@@ -9,6 +9,10 @@ import { catalogOf, type Catalog } from '../query/catalog.ts';
 import type { Prepared } from '../query/prepare.ts';
 import { groupMask } from '../query/records.ts';
 import { compileGroup, type CompiledGroup } from '../query/validate.ts';
+import { FOREST } from '../analysis/forest.ts';
+import { KM } from '../analysis/km.ts';
+import { RESPONSE } from '../analysis/response.ts';
+import { TTE } from '../analysis/tte.ts';
 import { AGGREGATE } from './aggregate.ts';
 import { Ctx, has, isObj, show } from './ctx.ts';
 import { FLOW } from './flow.ts';
@@ -19,6 +23,10 @@ import type { RequestError, RequestKeyResult, RunResult } from './types.ts';
 const TYPES = new Map<string, RequestType<unknown>>([
   ['aggregate', AGGREGATE as RequestType<unknown>],
   ['flow', FLOW as RequestType<unknown>],
+  ['km', KM as RequestType<unknown>],
+  ['tte', TTE as RequestType<unknown>],
+  ['forest', FOREST as RequestType<unknown>],
+  ['response', RESPONSE as RequestType<unknown>],
 ]);
 
 /** The request types, in registry order. */

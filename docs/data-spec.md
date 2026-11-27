@@ -536,7 +536,7 @@ A fixed-day gap ("126 days if ≤ week 48") would wrongly censor cases A and B.
 
 **DoR** (BOR ∈ {CR, PR}): STARTDT = date of the first OVR ∈ {CR, PR}. Event and censoring follow the PFS rules 1–5 above, evaluated after STARTDT. Rule 6 cannot occur here. LAAD considers only assessments on or after STARTDT; if none qualifies, ADT = STARTDT with CNSDTDSC = FIRST RESPONSE. The first-response scan is itself an adequate assessment on STARTDT, so this fallback is reached only through rule 2 when a death falls on the day of that scan (LAAD(E − 1) then finds nothing on or after STARTDT); it is rare.
 
-**Median follow-up** (KPI): reverse KM on OS, i.e. use 1 − CNSR as the event indicator. It is computed in the engine; there is no extra parameter.
+**Median follow-up** (KPI): reverse KM on OS, i.e. censoring is the event: use CNSR itself as the event indicator (an ordinary KM uses 1 − CNSR). It is computed in the engine; there is no extra parameter.
 
 ### 5.3 SDTM → ADaM: response (RECIST 1.1)
 

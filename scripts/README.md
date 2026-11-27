@@ -22,5 +22,7 @@ Build-time and verification scripts, run with Node's built-in TypeScript support
 - `lib/engine-fixture.ts`: the hand-written ADaM fragment (10 subjects) for the query engine tests
 - `lib/engine-chain.ts`: pipeline -> prepare -> evaluate for a set of representative groups (determinism trap, full-data checks)
 - `lib/adam-oracle.ts`: an independent plain implementation of OS, PFS and BOR, compared with the ADaM derivation
+- `reference/`: reference values for the statistics engine from established Python libraries (see its README);
+  `lib/reference-inputs.ts` builds its synthetic inputs
 - `lib/cdash-stats.ts`: the distribution table; `lib/golden.ts`: golden hash helpers
 - `tests/`: generator, SDTM mapping, ADaM derivation, conformance and query engine tests (unit, rules, spec <-> code, determinism trap, golden hash, assertions and their guards, injected defects)

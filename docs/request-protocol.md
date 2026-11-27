@@ -95,8 +95,9 @@ Every field has one of five kinds. The operators are few and do not overlap: a o
   only where the question does not apply, e.g. screen failures), others `Y` / null (`DTHFL`,
   `TRTEMFL`, `ANL01FL`). The registry records which (`no: "N"` or `no: null`). `is "N"` means
   the "no" value in either case. For a `Y` / null flag, null _is_ the "no", so it has no missing
-  value: `isMissing` on it is an error (`OP_KIND`), use `is "N"`. (A literal `"N"` in such a flag
-  would match neither `is "Y"` nor `is "N"`; the data never has one, and a test checks it.)
+  value: `isMissing` on it is an error (`OP_KIND`), use `is "N"`. A literal `"N"` in such a flag
+  (the data never has one, and a test checks it) is a "no" as well: `is "N"` matches it, and the
+  aggregation's `N` bucket (§2.3) counts it.
 
 ### 1.4 Missing values
 
@@ -472,9 +473,15 @@ has a `key`, which is what a cell's `key` holds and what §2.6 turns back into a
   `3 * 0.1` is `0.30000000000000004` but the edge is `0.3`, and 0.3 falls in `[0.3, 0.4)`. The
   bounds in the result, the bucket of each value and the condition of §2.6 all use this one edge.
   More than 1000 buckets is an error (`TOO_MANY_BUCKETS`), never a silent cut; a width so small
-  next to the values that two edges coincide is `BINS`.
-- **Breaks** are 2 to 1000 finite numbers, strictly increasing. The overflow buckets appear only
-  when a value falls in them.
+  next to the values that two edges coincide is `BINS`. `origin` is rounded to the same multiple
+  (with `width: 1e6`, an `origin` of `0.0001` gives edges from 0). The decimal edges are
+  guaranteed while `|origin + k · width|` stays below about 9 × 10⁶ widths (beyond that the
+  rounded product passes 2⁵³ and an edge may keep its floating-point noise, so a value written
+  `1e7 + 0.3` with `width: 0.1` can fall in the bin above); the bounds, the bucket of each value
+  and the condition still agree there, because they use the same edge.
+- **Breaks** are 2 to 998 finite numbers, strictly increasing. `n` breaks make `n + 2` buckets on
+  the axis (below, the `n − 1` intervals, above, missing), so 998 is the most that always fits the
+  limit of 1000. The overflow buckets are returned only when a value falls in them.
 - **Dates** use UTC calendar days with the pipeline's integer calendar. Weeks start on Monday
   (ISO 8601), quarters on 1 January, April, July and October.
 - **Missing values.** Every dimension has its own missing bucket, last, returned even when it is
@@ -484,7 +491,8 @@ has a `key`, which is what a cell's `key` holds and what §2.6 turns back into a
 - **Zero buckets.** Values in the registry's list that nobody has are returned as 0, and so are
   the empty bins inside a range, so chart axes do not move between groups. `"empty": false`
   leaves out every bucket with no unit (and, for a subject-level dimension, no subject in
-  `total`). Overflow buckets and values outside the list are only ever returned when used.
+  `total`); it does not hide the missing bucket, which only `"missing": false` hides. Overflow
+  buckets and values outside the list are only ever returned when used.
 - **Range.** The bins and periods of a subject-level dimension span the values of all the
   subjects of the group, so every subject has a bucket and a `total`; those of a record-level
   dimension span the units.
@@ -516,7 +524,8 @@ code, a path and an English message, at most 50 are reported. The group's errors
 codes under the path `group.` (`group.where.and[0].value`); a record `where`'s are under
 `where.`. Paths in the rest follow the JSON: `by[1].bins.width`, `metric.summary`,
 `steps[2]`. `v` is checked first: if it is not `1`, nothing else is. Limits: 2 dimensions,
-1000 buckets per dimension (the missing and overflow buckets included), 10000 cells, 1000
+1000 buckets per dimension (counted over the whole axis: the missing and overflow buckets
+included, also when they are hidden or empty), 10000 cells (of the returned buckets), 998
 breaks.
 
 Codes added by requests (the others are those of §1.8: `NODE_SHAPE` for a request or a dimension
@@ -527,7 +536,7 @@ not a number, `VALUE_TYPE` / `UNKNOWN_FIELD` for a field id, `RECORD_FIELD` / `F
 
 | Code               | When                                                                                                                                                                                                 |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TYPE`     | `type` is not a registered request type (`aggregate`, `flow`); or a cell condition asked of a flow.                                                                                                  |
+| `REQUEST_TYPE`     | `type` is not a registered request type (`aggregate`, `flow`, `km`, `tte`, `forest`, `response`); or a cell condition asked of another type than `aggregate`.                                        |
 | `SOURCE`           | `source` is not `ADSL` or a record-level dataset (`DERIVED` is not a dataset).                                                                                                                       |
 | `WHERE_SOURCE`     | `where` with `source: ADSL`: conditions on subjects belong in the group.                                                                                                                             |
 | `DIM_COUNT`        | `by` is not a list or has more than 2 dimensions; `steps` is not a list of 2 to 5.                                                                                                                   |
@@ -557,7 +566,8 @@ The result has the condition alone and `group`: the request's group with
 cell's `subjects`**; a test checks it for every cell of several hundred seeded random requests on
 the full data. A key that is not a key of the request's buckets (wrong length, a value not in the
 list, `1.5` for a bin, a day that does not start a period, `null` for a `Y` / null flag) is
-`BUCKET_KEY`. The combined group must still fit the limits of §1.8: a group already 12 levels
+`BUCKET_KEY`. A bucket hidden by `"missing": false` or `"empty": false` is still a bucket of the
+request: its key is accepted and gives its condition. The combined group must still fit the limits of §1.8: a group already 12 levels
 deep cannot take the condition, and the result is `TOO_DEEP`, not a wrong group.
 
 ### 2.7 Canonical form
@@ -567,8 +577,9 @@ recognise a chart already on a dashboard. Two requests get the same string when 
 in the equivalences of §1.9 inside the group and the record `where`, the order of keys, an option
 left out versus its default written out (`empty: true`, `missing: true`, `origin: 0`, a flow's
 `missing: "bucket"`), and `-0` versus `0`. Everything that can change the result stays: the order
-of the dimensions, an `origin` that shifts the bins, a hidden bucket, the unit, and a missing
-`where` versus `{ "and": [] }`.
+of the dimensions, an `origin` that shifts the bins, a hidden bucket, the unit. A missing `where`
+and `{ "and": [] }` give the same result but keep different strings: as in §1.9, nothing logical
+is simplified, on purpose (the cost is a cache miss).
 
 ### 2.8 Examples
 
@@ -684,7 +695,8 @@ categories, for a Sankey diagram (subsequent therapy: arm → line 2 → line 3)
 ```
 
 (Abridged.) `nodes`: for every step, in step order, every value of the registry's list (0
-included), then values outside the list that occur, then the missing node; keys as in §2.3.
+included), then values outside the list that occur, then the missing node (not with
+`"missing": "drop"`, §3.3); keys as in §2.3.
 `links`: the subjects going from a node of step `i` to a node of step `i + 1`, only pairs that
 occur, ordered by step, then the from node, then the to node. `steps[i].subjects` is the sum of
 the nodes of step `i`.
@@ -716,3 +728,150 @@ anti-VEGF 147, anti-EGFR-containing 4, oral later-line agent 9, clinical trial 2
 missing 198; every step sums to 466. With `"missing": "drop"` the steps sum to 466, 268 and 262:
 the 198 without a line-2 value leave at the second step, and 6 more without a line-3 value at the
 third.
+
+## 4. Analysis
+
+Four request types run the statistics of the analysis page on a group: Kaplan-Meier curves
+(`km`), a two-arm comparison of a time-to-event endpoint (`tte`), the subgroup forest plot
+(`forest`) and response rates (`response`). They use the envelope, the group and the error format
+of §2; the methods and their conventions are in [`statistical-methods.md`](statistical-methods.md).
+The seed-selection script and the analysis page call the same requests, so a number on the page
+is the number the seed was chosen on.
+
+**Population.** The engine never picks one: it analyses the subjects of `group.population` ∩
+condition. The standard use is `ITT` for PFS, OS and DoR, `RSEVAL` for response, `SAF` for
+safety (§2).
+
+**Time.** Every time in a result is in **days**, as the ADaM `AVAL` (`ADT − STARTDT + 1`). The
+engine exports `DAYS_PER_MONTH = 30.4375` (365.25 / 12) for display; medians in months below
+are days / 30.4375.
+
+**The subjects of an analysis.** For a time-to-event request, a subject of the group counts when
+it has an ADTTE record of the parameter with a finite `AVAL` ≥ 0 and `CNSR` 0 or 1. The others are
+counted, never silently dropped, in `excluded`: `noRecord` (no record: for DoR, every
+non-responder) and `invalid`. If a subject had two records of one parameter, the first in dataset
+order would count (the data has one).
+
+**Levels.** `by` and the subgroup fields are subject-level fields (ADSL or `DERIVED.*`) of kind
+category, ordinal or flag; a number or a date is `DIM_KIND`, a record-level field `RECORD_FIELD`.
+Levels come in the order of §2.3: the registry's values, values outside the list, then missing.
+Every listed level is returned (an empty one with `n` 0), values outside the list and the missing
+level only when they have subjects; the missing level has `key: null` and `missing: true`, so it is
+never mixed with another level. A `Y` / null flag has no missing level (null is `N`).
+
+**Reference and direction.** `tte` and `forest` need an explicit `reference`, a level of `by`
+(there is no default: a hazard ratio in the wrong direction is the most common error of such
+systems). **HR = other level ÷ reference**: the Cox covariate is 1 for the other level and 0 for
+the reference. The `response` difference is likewise other − reference.
+
+### 4.1 `km`
+
+```json
+{
+  "v": 1,
+  "type": "km",
+  "group": { "v": 1, "population": "ITT", "where": { "and": [] } },
+  "param": "PFS",
+  "by": "ADSL.TRT01P",
+  "riskTimes": [0, 182.625, 365.25, 547.875, 730.5]
+}
+```
+
+| Key         | Meaning                                                                                                                                             |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `param`     | `PFS`, `OS` or `DOR`. Required.                                                                                                                     |
+| `by`        | Optional: one curve per level. Without it, one curve with `key: null`, `missing: false`.                                                            |
+| `reverse`   | Optional, default `false`. `true` swaps events and censorings: the reverse Kaplan-Meier, whose median is the **median follow-up** (with `OS`).      |
+| `riskTimes` | Optional: 1 to 100 times (days), ≥ 0, strictly increasing, for the risk table. Default: every 3 months (`k · 3 · 30.4375`) from 0 to the last time. |
+
+Result: `excluded`, `riskTimes`, and per curve `key`, `missing`, `n`, `events` (with
+`reverse: true` these are the censorings), `median` `{ t, lower, upper }` (the Brookmeyer-Crowley
+interval; `null` where not reached), `rows` (one per distinct time: `t`, `nRisk`, `nEvent`,
+`nCensor`, `surv`, `se`, `lower`, `upper`; the interval is `null` where `surv` is 1 or 0) and
+`atRisk` (`{ t, n }`, subjects with time ≥ t). More than 50 curves is `TOO_MANY_BUCKETS`.
+
+### 4.2 `tte`
+
+`{ "param", "by", "reference", "stratified" }`, all required. `stratified: true` stratifies the
+log-rank test and the Cox model by the combination of `STRAT1R`, `STRAT2R` and `STRAT3R` (the
+factors as randomized, study-design §3); a missing factor is a value of its own.
+
+Result: `status`, `excluded` (with `missingBy`, the subjects whose `by` is missing; they are left
+out), `arms` (the non-missing levels present, in registry order: `key`, `n`, `events`, `median`),
+`strata` (the number used), `hr` `{ estimate, lower, upper }`, `cox` (the whole fit: `status`,
+`beta`, `se`, `z`, `p`, the score test, log-likelihoods, iterations) and `logRank` (`status`,
+`statistic`, `df`, `p`).
+
+`status` is `ok`, `levels` (`by` does not have exactly two non-missing levels among the analysed
+subjects) or `reference` (the reference is not one of them); only with `ok` are `hr`, `cox` and
+`logRank` given. When the ratio cannot be estimated, `cox.status` says so and `hr` holds nulls:
+
+| `cox.status`          | When                                                                                  | Fields with values                                                       |
+| --------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `ok`                  | a finite maximum, found and checked to be a stationary point                          | all                                                                      |
+| `empty`               | no subject                                                                            | `n`, `events`                                                            |
+| `no-events`           | no event                                                                              | `n`, `events`                                                            |
+| `constant-covariate`  | only one arm in every risk set at an event (e.g. one arm present)                     | `n`, `events`                                                            |
+| `monotone-likelihood` | the ratio tends to 0 or infinity (e.g. an arm without events)                         | `n`, `events`, `logLik0`, `score`                                        |
+| `not-converged`       | no stationary point within the iteration cap                                          | `n`, `events`, `logLik0`, `score`, `iterations`                          |
+| `out-of-range`        | the fit exists but `beta`, `se` or `exp(beta ± z·se)` is not a positive finite double | as `ok` except `hr`, `lower`, `upper` (and `beta`, `se` when not finite) |
+
+With the 0 / 1 arm covariate of `tte` and `forest` the last two do not occur in practice; they
+belong to the numeric covariates of the statistics core (`docs/statistical-methods.md` §3).
+
+### 4.3 `forest`
+
+`{ "param", "by", "reference", "subgroups": [field, ...] }`, 1 to 20 distinct subgroup fields. For each
+level of each field, an **unstratified** Cox model (Efron ties, study-design §3) on the group's
+subjects at that level; `overall` is the same model on all of them.
+
+Each row: `field` (null for `overall`), `key`, `missing`, `n`, `arms` (per level of `by`, in
+registry order: `key`, `n`, `events`), `status` and `hr`, `lower`, `upper`. A level where the ratio
+cannot be estimated is a row like the others, with its status (`empty`, `constant-covariate` when
+only one arm is present, `monotone-likelihood` when an arm has no event, ...) and null estimates.
+More than 500 rows is `TOO_MANY_BUCKETS`.
+
+### 4.4 `response`
+
+`{ "param": "BOR" | "CBOR", "by"?, "reference"? }`: best overall response, unconfirmed or
+confirmed (`DERIVED.BOR` / `DERIVED.CBOR`). Each row: `key`, `missing`, `n` (the group's subjects
+at that level: the denominator, including those without a response), `counts` (`CR`, `PR`, `SD`,
+`PD`, `NE`, `missing`) and `orr` (`x` = CR + PR, `n`, `estimate`, and the Clopper-Pearson 95%
+interval `lower`, `upper`). With a `reference`, `difference` is `{ status, other, estimate,
+lower, upper }`: the rate of the other level minus the reference's, with the Wald interval, given
+when `by` has exactly two non-missing levels (`status` as in §4.2); without one it is `null`. A
+`reference` without `by` is `REFERENCE`.
+
+### 4.5 Validation and canonical form
+
+Codes added (the others as in §2.5): `PARAM` (an unknown `param`), `REFERENCE` (a `reference`
+that is not a level of `by`: the wrong type, a value outside the list, `null`); `MISSING_KEY` for
+`param`, `by`, `reference`, `stratified`, `subgroups`; `OPTION` for `reverse` / `stratified` that
+are not booleans and a bad `riskTimes`; `DIM_COUNT` for `subgroups` that is not a list of 1 to 20
+or names a field twice (the path of the repetition). The canonical form (§2.7) writes `reverse: false` and a missing `by` / `reference` / `riskTimes`
+as their defaults; an explicit `riskTimes` stays distinct from the default list.
+
+### 4.6 Examples
+
+The numbers are from the temporary seed 1 (§1.10); a test runs every example.
+
+**9. PFS, stratified.** `{ "type": "tte", "param": "PFS", "by": "ADSL.TRT01P", "reference":
+"Chemotherapy + Biologic", "stratified": true }` in ITT. KVR-3318 arm 124 events of 233, median
+418 days (13.7 months; 95% CI 340–421 days); control 150 of 233, median 335 days (11.0 months;
+285–346). 8 strata. HR 0.790 (95% CI 0.620–1.007); stratified log-rank χ² 3.573, p = 0.0587.
+Unstratified: HR 0.773 (0.609–0.981), log-rank p = 0.0337. (Seed 1 is not the published seed:
+its stratified p is outside the target T5.)
+
+**10. OS and median follow-up.** The same request with `"param": "OS"`: 50 and 45 deaths, median
+747 days in the KVR-3318 arm and not reached in the control arm, HR 1.114 (0.740–1.676), p =
+0.605. `{ "type": "km", "param": "OS", "reverse": true }`: median follow-up 462 days (15.2
+months; 437–490).
+
+**11. Forest plot.** `{ "type": "forest", "param": "PFS", "by": "ADSL.TRT01P", "reference":
+"Chemotherapy + Biologic", "subgroups": ["ADSL.AGEGR1", "ADSL.SEX", ...] }` with the 12 variables
+of study-design §3: 28 rows. Women 0.622 (0.433–0.895), men 0.892 (0.649–1.224); ECOG 2, 3 and 4
+are listed levels without subjects (status `empty`).
+
+**12. Response.** `{ "type": "response", "param": "BOR", "by": "ADSL.TRT01P", "reference":
+"Chemotherapy + Biologic" }` in RSEVAL: KVR-3318 arm 148 of 233, 63.5% (57.0–69.7%); control 132
+of 233, 56.7% (50.0–63.1%); difference 6.9 points (−2.0 to 15.7).

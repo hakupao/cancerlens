@@ -2,7 +2,7 @@
 import type { Prepared } from '../query/prepare.ts';
 import type { Population } from '../query/types.ts';
 import type { Ctx, Obj } from './ctx.ts';
-import type { AggregateResult, FlowResult, RequestError } from './types.ts';
+import type { RunResult } from './types.ts';
 
 /** The group of a request, evaluated: population ∩ condition as a mask over subjects. */
 export interface Selection {
@@ -18,11 +18,7 @@ export interface RequestType<C> {
   /** Validate and compile the rest of the request; report problems on ctx. */
   compile(ctx: Ctx, x: Obj): C | null;
   /** Run a compiled request. Data-dependent limits are reported as errors, never thrown. */
-  execute(
-    prepared: Prepared,
-    c: C,
-    sel: Selection,
-  ): AggregateResult | FlowResult | { ok: false; errors: RequestError[] };
+  execute(prepared: Prepared, c: C, sel: Selection): RunResult;
   /** The canonical form of the compiled rest, keys in alphabetical order. */
   form(c: C): Record<string, unknown>;
 }

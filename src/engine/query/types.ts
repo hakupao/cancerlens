@@ -84,6 +84,15 @@ export interface NodeCount {
   records?: number;
 }
 
+/** The size of a request's group: its population and the subjects in it. */
+export interface GroupSize {
+  population: Population;
+  /** Subjects in the population. */
+  base: number;
+  /** Subjects in the group. */
+  count: number;
+}
+
 export type EvaluateResult =
   | {
       ok: true;

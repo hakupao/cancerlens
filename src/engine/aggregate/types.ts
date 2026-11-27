@@ -4,7 +4,10 @@
  * what is wrong with anything else.
  */
 import type { Kind, Value } from '../fields.ts';
-import type { ErrorCode, Group, Population } from '../query/types.ts';
+import type { AnalysisResult } from '../analysis/types.ts';
+import type { ErrorCode, Group, GroupSize } from '../query/types.ts';
+
+export type { GroupSize };
 
 /** Codes added by requests; the group's own codes (§1.8) keep their meaning. */
 export type RequestErrorCode =
@@ -19,7 +22,9 @@ export type RequestErrorCode =
   | 'METRIC'
   | 'OPTION'
   | 'TOO_MANY_BUCKETS'
-  | 'BUCKET_KEY';
+  | 'BUCKET_KEY'
+  | 'PARAM'
+  | 'REFERENCE';
 
 export interface RequestError {
   code: RequestErrorCode;
@@ -115,14 +120,6 @@ export interface Cell {
   value: MetricValue;
 }
 
-export interface GroupSize {
-  population: Population;
-  /** Subjects in the population. */
-  base: number;
-  /** Subjects in the group. */
-  count: number;
-}
-
 export interface AggregateResult {
   ok: true;
   type: 'aggregate';
@@ -146,7 +143,8 @@ export interface FlowResult {
   links: { step: number; from: Key; to: Key; subjects: number }[];
 }
 
-export type RunResult = AggregateResult | FlowResult | { ok: false; errors: RequestError[] };
+export type RunResult =
+  AggregateResult | FlowResult | AnalysisResult | { ok: false; errors: RequestError[] };
 
 export type RequestKeyResult = { ok: true; key: string } | { ok: false; errors: RequestError[] };
 
@@ -158,8 +156,9 @@ export const REQUEST_LIMITS = {
   buckets: 1000,
   /** Cells of one aggregate (the product of the bucket counts). */
   cells: 10000,
-  /** Entries of a breaks list. */
-  breaks: 1000,
+  /** Entries of a breaks list: n breaks give n + 2 buckets (below, n - 1 intervals, above,
+   * missing), so 998 is the most that fits `buckets` whatever the data. */
+  breaks: 998,
   /** Steps of a flow (at least 2). */
   steps: 5,
 } as const;

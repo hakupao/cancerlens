@@ -197,8 +197,15 @@ function compileValue(ctx: Ctx, f: FieldInfo, op: Op, raw: unknown, path: string
           path,
           `is takes "Y" or "N", got ${JSON.stringify(raw)}`,
         );
+      // "N" is the "no" value either way: N for a Y / N flag; null for a Y / null flag, where a
+      // literal "N" (never in the data) is a "no" too, as the aggregation's N bucket counts it.
       const no = f.no;
-      const test = raw === 'Y' ? (v: Cell) => v === 'Y' : (v: Cell) => (v ?? null) === no;
+      const test =
+        raw === 'Y'
+          ? (v: Cell) => v === 'Y'
+          : no === null
+            ? (v: Cell) => v === null || v === undefined || v === 'N'
+            : (v: Cell) => v === 'N';
       return { value: raw, test };
     }
     case 'isMissing':
