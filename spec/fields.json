@@ -1,0 +1,844 @@
+{
+  "$schema": "./fields.schema.json",
+  "title": "CancerLens field registry: what can be searched, as which kind, with which values",
+  "description": "Every variable a group condition, an aggregation or a data-table filter may name. Labels are not repeated here: a registered variable takes its label and type from spec/adam-meta.json; a derived field carries its own label. values lists are in display order and say where the order comes from (source). Dates are numeric ADaM dates (whole days since 1970-01-01); a request writes them as ISO YYYY-MM-DD.",
+  "subjects": { "dataset": "ADSL", "key": "USUBJID" },
+  "populations": {
+    "SCREENED": { "and": [] },
+    "ITT": { "field": "ADSL.ITTFL", "op": "is", "value": "Y" },
+    "SAF": { "field": "ADSL.SAFFL", "op": "is", "value": "Y" },
+    "RSEVAL": { "field": "ADSL.RSEVALFL", "op": "is", "value": "Y" }
+  },
+  "datasets": ["ADSL", "ADTTE", "ADRS", "ADTR", "ADAE"],
+  "fields": [
+    {
+      "id": "ADSL.USUBJID",
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "kind": "category",
+      "open": true
+    },
+    {
+      "id": "ADSL.SUBJID",
+      "dataset": "ADSL",
+      "variable": "SUBJID",
+      "kind": "category",
+      "open": true
+    },
+    {
+      "id": "ADSL.SITEID",
+      "dataset": "ADSL",
+      "variable": "SITEID",
+      "kind": "category",
+      "open": true
+    },
+    {
+      "id": "ADSL.COUNTRY",
+      "dataset": "ADSL",
+      "variable": "COUNTRY",
+      "kind": "category",
+      "values": ["USA", "CAN", "DEU", "ESP", "FRA", "GBR", "ITA", "AUS", "JPN", "KOR"],
+      "source": { "lookup": "adam:region", "part": "keys" }
+    },
+    {
+      "id": "ADSL.REGION1",
+      "dataset": "ADSL",
+      "variable": "REGION1",
+      "kind": "category",
+      "values": ["NORTH AMERICA", "EUROPE", "ASIA-PACIFIC"],
+      "source": { "lookup": "adam:region", "part": "values" }
+    },
+    { "id": "ADSL.AGE", "dataset": "ADSL", "variable": "AGE", "kind": "number", "unit": "years" },
+    {
+      "id": "ADSL.AGEGR1",
+      "dataset": "ADSL",
+      "variable": "AGEGR1",
+      "kind": "ordinal",
+      "values": ["<65", ">=65"],
+      "source": { "study": "data-spec §5.0 AGEGR1: <65 = 1, >=65 = 2" }
+    },
+    {
+      "id": "ADSL.SEX",
+      "dataset": "ADSL",
+      "variable": "SEX",
+      "kind": "category",
+      "values": ["F", "M"],
+      "source": { "ct": "C66731" }
+    },
+    {
+      "id": "ADSL.RACE",
+      "dataset": "ADSL",
+      "variable": "RACE",
+      "kind": "category",
+      "values": ["ASIAN", "BLACK OR AFRICAN AMERICAN", "WHITE", "OTHER", "NOT REPORTED"],
+      "source": { "ct": "C74457" }
+    },
+    {
+      "id": "ADSL.ETHNIC",
+      "dataset": "ADSL",
+      "variable": "ETHNIC",
+      "kind": "category",
+      "values": ["HISPANIC OR LATINO", "NOT HISPANIC OR LATINO", "NOT REPORTED"],
+      "source": { "ct": "C66790" }
+    },
+    { "id": "ADSL.RANDFL", "dataset": "ADSL", "variable": "RANDFL", "kind": "flag", "no": "N" },
+    { "id": "ADSL.ITTFL", "dataset": "ADSL", "variable": "ITTFL", "kind": "flag", "no": "N" },
+    { "id": "ADSL.SAFFL", "dataset": "ADSL", "variable": "SAFFL", "kind": "flag", "no": "N" },
+    { "id": "ADSL.RSEVALFL", "dataset": "ADSL", "variable": "RSEVALFL", "kind": "flag", "no": "N" },
+    {
+      "id": "ADSL.ARMNRS",
+      "dataset": "ADSL",
+      "variable": "ARMNRS",
+      "kind": "category",
+      "values": ["SCREEN FAILURE", "ASSIGNED, NOT TREATED"],
+      "source": { "ct": "C142179" }
+    },
+    {
+      "id": "ADSL.TRT01P",
+      "dataset": "ADSL",
+      "variable": "TRT01P",
+      "kind": "category",
+      "values": ["KVR-3318 + Chemotherapy + Biologic", "Chemotherapy + Biologic"],
+      "source": { "lookup": "sdtm:arm", "part": "values" }
+    },
+    {
+      "id": "ADSL.TRT01A",
+      "dataset": "ADSL",
+      "variable": "TRT01A",
+      "kind": "category",
+      "values": ["KVR-3318 + Chemotherapy + Biologic", "Chemotherapy + Biologic"],
+      "source": { "lookup": "sdtm:arm", "part": "values" }
+    },
+    { "id": "ADSL.RANDDT", "dataset": "ADSL", "variable": "RANDDT", "kind": "date" },
+    { "id": "ADSL.TRTSDT", "dataset": "ADSL", "variable": "TRTSDT", "kind": "date" },
+    { "id": "ADSL.TRTEDT", "dataset": "ADSL", "variable": "TRTEDT", "kind": "date" },
+    {
+      "id": "ADSL.TRTDURD",
+      "dataset": "ADSL",
+      "variable": "TRTDURD",
+      "kind": "number",
+      "unit": "days"
+    },
+    {
+      "id": "ADSL.STRAT1R",
+      "dataset": "ADSL",
+      "variable": "STRAT1R",
+      "kind": "category",
+      "values": ["RAS WILD-TYPE", "RAS MUTANT"],
+      "source": { "study": "study-design §1 stratification: RAS status as entered in the IRT" }
+    },
+    {
+      "id": "ADSL.STRAT2R",
+      "dataset": "ADSL",
+      "variable": "STRAT2R",
+      "kind": "category",
+      "values": ["LEFT", "RIGHT"],
+      "source": {
+        "study": "study-design §1 stratification: primary tumour side as entered in the IRT"
+      }
+    },
+    {
+      "id": "ADSL.STRAT3R",
+      "dataset": "ADSL",
+      "variable": "STRAT3R",
+      "kind": "ordinal",
+      "values": ["0", "1"],
+      "source": { "study": "study-design §1 stratification: ECOG 0 or 1 as entered in the IRT" }
+    },
+    {
+      "id": "ADSL.ECOGBL",
+      "dataset": "ADSL",
+      "variable": "ECOGBL",
+      "kind": "ordinal",
+      "values": [0, 1, 2, 3, 4],
+      "source": { "ct": "C179944", "asNumber": true }
+    },
+    {
+      "id": "ADSL.RASSTAT",
+      "dataset": "ADSL",
+      "variable": "RASSTAT",
+      "kind": "category",
+      "values": ["WILD-TYPE", "MUTANT"],
+      "source": { "study": "data-spec §5.0 RASSTAT" }
+    },
+    {
+      "id": "ADSL.BRAFSTAT",
+      "dataset": "ADSL",
+      "variable": "BRAFSTAT",
+      "kind": "category",
+      "values": ["WILD-TYPE", "MUTANT"],
+      "source": { "study": "data-spec §5.0 BRAFSTAT" }
+    },
+    {
+      "id": "ADSL.MSISTAT",
+      "dataset": "ADSL",
+      "variable": "MSISTAT",
+      "kind": "category",
+      "values": ["MSI-H", "MSS"],
+      "source": { "lookup": "adam:msi", "part": "values" }
+    },
+    {
+      "id": "ADSL.PRIMSITE",
+      "dataset": "ADSL",
+      "variable": "PRIMSITE",
+      "kind": "category",
+      "values": [
+        "CECUM",
+        "COLON, ASCENDING",
+        "COLON, HEPATIC FLEXURE",
+        "COLON, TRANSVERSE",
+        "COLON, SPLENIC FLEXURE",
+        "COLON, DESCENDING",
+        "COLON, SIGMOID",
+        "RECTOSIGMOID JUNCTION",
+        "RECTUM"
+      ],
+      "source": { "lookup": "adam:side", "part": "keys" }
+    },
+    {
+      "id": "ADSL.PRIMSIDE",
+      "dataset": "ADSL",
+      "variable": "PRIMSIDE",
+      "kind": "category",
+      "values": ["RIGHT", "LEFT"],
+      "source": { "lookup": "adam:side", "part": "values" }
+    },
+    { "id": "ADSL.DIAGDT", "dataset": "ADSL", "variable": "DIAGDT", "kind": "date" },
+    {
+      "id": "ADSL.DIAGDTF",
+      "dataset": "ADSL",
+      "variable": "DIAGDTF",
+      "kind": "category",
+      "values": ["D"],
+      "source": { "study": "data-spec §5.0 DIAGDT: D when the day was imputed" }
+    },
+    {
+      "id": "ADSL.STAGEDX",
+      "dataset": "ADSL",
+      "variable": "STAGEDX",
+      "kind": "ordinal",
+      "values": ["I", "II", "III", "IV"],
+      "source": { "lookup": "adam:stage", "part": "values" }
+    },
+    { "id": "ADSL.SYNMETFL", "dataset": "ADSL", "variable": "SYNMETFL", "kind": "flag", "no": "N" },
+    { "id": "ADSL.LIVMETFL", "dataset": "ADSL", "variable": "LIVMETFL", "kind": "flag", "no": "N" },
+    { "id": "ADSL.LIVONLFL", "dataset": "ADSL", "variable": "LIVONLFL", "kind": "flag", "no": "N" },
+    {
+      "id": "ADSL.METORGN",
+      "dataset": "ADSL",
+      "variable": "METORGN",
+      "kind": "number",
+      "unit": "organ sites"
+    },
+    {
+      "id": "ADSL.METORGGR",
+      "dataset": "ADSL",
+      "variable": "METORGGR",
+      "kind": "ordinal",
+      "values": ["1", ">=2"],
+      "source": { "study": "data-spec §5.0 METORGN / METORGGR" }
+    },
+    { "id": "ADSL.PRADJFL", "dataset": "ADSL", "variable": "PRADJFL", "kind": "flag", "no": "N" },
+    {
+      "id": "ADSL.CHEMOBB",
+      "dataset": "ADSL",
+      "variable": "CHEMOBB",
+      "kind": "category",
+      "values": ["FOLFOX", "FOLFIRI"],
+      "source": { "study": "study-design §1: the chemotherapy doublet chosen before randomization" }
+    },
+    {
+      "id": "ADSL.BIOLOGIC",
+      "dataset": "ADSL",
+      "variable": "BIOLOGIC",
+      "kind": "category",
+      "values": ["BEVACIZUMAB", "CETUXIMAB", "PANITUMUMAB"],
+      "source": { "lookup": "adam:biologicClass", "part": "keys" }
+    },
+    {
+      "id": "ADSL.BIOLCAT",
+      "dataset": "ADSL",
+      "variable": "BIOLCAT",
+      "kind": "category",
+      "values": ["ANTI-VEGF", "ANTI-EGFR"],
+      "source": { "lookup": "adam:biologicClass", "part": "values" }
+    },
+    { "id": "ADSL.BSLD", "dataset": "ADSL", "variable": "BSLD", "kind": "number", "unit": "mm" },
+    {
+      "id": "ADSL.SCRFREAS",
+      "dataset": "ADSL",
+      "variable": "SCRFREAS",
+      "kind": "category",
+      "values": [
+        "Age 18 years or older",
+        "Histologically confirmed metastatic adenocarcinoma of the colon or rectum, not amenable to curative resection",
+        "No prior systemic therapy for metastatic disease; adjuvant therapy completed more than 6 months before recurrence",
+        "At least one measurable lesion per RECIST 1.1",
+        "ECOG performance status 0 or 1",
+        "Known RAS, BRAF V600E and MMR / MSI status from tumour testing",
+        "Adequate organ function",
+        "dMMR / MSI-H tumour",
+        "Active brain metastases",
+        "Major surgery within 4 weeks",
+        "Uncontrolled hypertension or other significant uncontrolled illness",
+        "Prior treatment with an agent of the same class",
+        "WITHDRAWAL BY SUBJECT"
+      ],
+      "source": {
+        "study": "study-design §1.1 eligibility: the text of each inclusion and exclusion criterion (IE IETEST), in protocol order, then the disposition term of a subject who withdrew during screening"
+      }
+    },
+    {
+      "id": "ADSL.EOTSTT",
+      "dataset": "ADSL",
+      "variable": "EOTSTT",
+      "kind": "category",
+      "values": ["DISCONTINUED", "ONGOING"],
+      "source": {
+        "study": "data-spec §5.0 EOTSTT: the two values of C124296 the derivation can give (COMPLETED cannot occur: treatment runs until a stop)"
+      }
+    },
+    {
+      "id": "ADSL.DCTREAS",
+      "dataset": "ADSL",
+      "variable": "DCTREAS",
+      "kind": "category",
+      "values": [
+        "ADVERSE EVENT",
+        "DEATH",
+        "LOST TO FOLLOW-UP",
+        "PHYSICIAN DECISION",
+        "PROGRESSIVE DISEASE",
+        "WITHDRAWAL BY SUBJECT"
+      ],
+      "source": {
+        "ct": "C66727",
+        "omit": ["SCREEN FAILURE"],
+        "note": "only treated subjects have a treatment discontinuation, so SCREEN FAILURE cannot occur"
+      }
+    },
+    {
+      "id": "ADSL.EOSSTT",
+      "dataset": "ADSL",
+      "variable": "EOSSTT",
+      "kind": "category",
+      "values": ["DISCONTINUED", "ONGOING"],
+      "source": {
+        "study": "data-spec §5.0 EOSSTT: the two values of C124296 the derivation can give (no study completion before the cut-off)"
+      }
+    },
+    {
+      "id": "ADSL.DCSREAS",
+      "dataset": "ADSL",
+      "variable": "DCSREAS",
+      "kind": "category",
+      "values": [
+        "ADVERSE EVENT",
+        "DEATH",
+        "LOST TO FOLLOW-UP",
+        "PHYSICIAN DECISION",
+        "PROGRESSIVE DISEASE",
+        "SCREEN FAILURE",
+        "WITHDRAWAL BY SUBJECT"
+      ],
+      "source": { "ct": "C66727" }
+    },
+    { "id": "ADSL.DTHFL", "dataset": "ADSL", "variable": "DTHFL", "kind": "flag", "no": null },
+    { "id": "ADSL.DTHDT", "dataset": "ADSL", "variable": "DTHDT", "kind": "date" },
+    {
+      "id": "ADSL.DTHCAUS",
+      "dataset": "ADSL",
+      "variable": "DTHCAUS",
+      "kind": "category",
+      "values": ["PROGRESSIVE DISEASE", "ADVERSE EVENT", "OTHER"],
+      "source": { "study": "data-spec F19 / DD DDORRES: the sponsor-defined causes of death" }
+    },
+    { "id": "ADSL.LSTALVDT", "dataset": "ADSL", "variable": "LSTALVDT", "kind": "date" },
+    { "id": "ADSL.NACTDT", "dataset": "ADSL", "variable": "NACTDT", "kind": "date" },
+    {
+      "id": "ADSL.SUBL2C",
+      "dataset": "ADSL",
+      "variable": "SUBL2C",
+      "kind": "category",
+      "values": [
+        "DOUBLET CHEMOTHERAPY ± ANTI-VEGF",
+        "ANTI-EGFR-CONTAINING",
+        "ORAL LATER-LINE AGENT",
+        "CLINICAL TRIAL",
+        "NONE"
+      ],
+      "source": {
+        "lookup": "adam:regimenClass",
+        "part": "values",
+        "extra": ["NONE"],
+        "note": "NONE: the line is absent and the subject has a PD (data-spec §5.0)"
+      }
+    },
+    { "id": "ADSL.SUBL2SDT", "dataset": "ADSL", "variable": "SUBL2SDT", "kind": "date" },
+    { "id": "ADSL.SUBL2EDT", "dataset": "ADSL", "variable": "SUBL2EDT", "kind": "date" },
+    {
+      "id": "ADSL.SUBL3C",
+      "dataset": "ADSL",
+      "variable": "SUBL3C",
+      "kind": "category",
+      "values": [
+        "DOUBLET CHEMOTHERAPY ± ANTI-VEGF",
+        "ANTI-EGFR-CONTAINING",
+        "ORAL LATER-LINE AGENT",
+        "CLINICAL TRIAL",
+        "NONE"
+      ],
+      "source": {
+        "lookup": "adam:regimenClass",
+        "part": "values",
+        "extra": ["NONE"],
+        "note": "NONE: the line is absent and the subject has a PD (data-spec §5.0)"
+      }
+    },
+    { "id": "ADSL.SUBL3SDT", "dataset": "ADSL", "variable": "SUBL3SDT", "kind": "date" },
+    { "id": "ADSL.SUBL3EDT", "dataset": "ADSL", "variable": "SUBL3EDT", "kind": "date" },
+
+    {
+      "id": "ADTTE.PARAMCD",
+      "dataset": "ADTTE",
+      "variable": "PARAMCD",
+      "kind": "category",
+      "values": ["PFS", "OS", "DOR"],
+      "source": { "parameters": "ADTTE" }
+    },
+    { "id": "ADTTE.STARTDT", "dataset": "ADTTE", "variable": "STARTDT", "kind": "date" },
+    { "id": "ADTTE.ADT", "dataset": "ADTTE", "variable": "ADT", "kind": "date" },
+    {
+      "id": "ADTTE.AVAL",
+      "dataset": "ADTTE",
+      "variable": "AVAL",
+      "kind": "number",
+      "unit": "days"
+    },
+    {
+      "id": "ADTTE.CNSR",
+      "dataset": "ADTTE",
+      "variable": "CNSR",
+      "kind": "category",
+      "values": [0, 1],
+      "source": { "study": "data-spec §5.0 ADTTE: 0 = event, 1 = censored" }
+    },
+    {
+      "id": "ADTTE.EVNTDESC",
+      "dataset": "ADTTE",
+      "variable": "EVNTDESC",
+      "kind": "category",
+      "values": [
+        "DISEASE PROGRESSION",
+        "DEATH",
+        "NEW ANTICANCER THERAPY BEFORE PD",
+        "EVENT AFTER >= 2 MISSED ASSESSMENTS",
+        "LAST ADEQUATE ASSESSMENT",
+        "NO POST-BASELINE ASSESSMENT",
+        "LAST KNOWN ALIVE"
+      ],
+      "source": {
+        "study": "spec/adam.json ADTTE EVNTDESC: the rules of data-spec §5.2, in that order"
+      }
+    },
+    {
+      "id": "ADTTE.CNSDTDSC",
+      "dataset": "ADTTE",
+      "variable": "CNSDTDSC",
+      "kind": "category",
+      "values": ["LAST ADEQUATE ASSESSMENT", "RANDOMIZATION", "FIRST RESPONSE", "LAST KNOWN ALIVE"],
+      "source": { "study": "spec/adam.json ADTTE CNSDTDSC (data-spec §5.0)" }
+    },
+
+    {
+      "id": "ADRS.PARAMCD",
+      "dataset": "ADRS",
+      "variable": "PARAMCD",
+      "kind": "category",
+      "values": ["OVR", "BOR", "CBOR"],
+      "source": { "parameters": "ADRS" }
+    },
+    {
+      "id": "ADRS.AVISIT",
+      "dataset": "ADRS",
+      "variable": "AVISIT",
+      "kind": "ordinal",
+      "values": [
+        "WEEK 8 TUMOR ASSESSMENT",
+        "WEEK 16 TUMOR ASSESSMENT",
+        "WEEK 24 TUMOR ASSESSMENT",
+        "WEEK 32 TUMOR ASSESSMENT",
+        "WEEK 40 TUMOR ASSESSMENT",
+        "WEEK 48 TUMOR ASSESSMENT",
+        "WEEK 60 TUMOR ASSESSMENT",
+        "WEEK 72 TUMOR ASSESSMENT",
+        "WEEK 84 TUMOR ASSESSMENT",
+        "WEEK 96 TUMOR ASSESSMENT",
+        "WEEK 108 TUMOR ASSESSMENT"
+      ],
+      "source": {
+        "study": "spec/adam.json schedule: every 56 days to week 48, then every 84 days; week 108 (day 757) is the last one the first randomization (2022-09-12) can reach before the cut-off (2024-12-05, day 816)"
+      }
+    },
+    { "id": "ADRS.ADT", "dataset": "ADRS", "variable": "ADT", "kind": "date" },
+    { "id": "ADRS.ADY", "dataset": "ADRS", "variable": "ADY", "kind": "number", "unit": "days" },
+    {
+      "id": "ADRS.AVALC",
+      "dataset": "ADRS",
+      "variable": "AVALC",
+      "kind": "ordinal",
+      "values": ["CR", "PR", "SD", "PD", "NE"],
+      "source": { "lookup": "adam:responseNumber", "part": "keys" }
+    },
+    { "id": "ADRS.ANL01FL", "dataset": "ADRS", "variable": "ANL01FL", "kind": "flag", "no": null },
+
+    {
+      "id": "ADTR.PARAMCD",
+      "dataset": "ADTR",
+      "variable": "PARAMCD",
+      "kind": "category",
+      "values": ["SUMDIAM"],
+      "source": { "study": "data-spec §5.0 ADTR: the only parameter" }
+    },
+    {
+      "id": "ADTR.AVISIT",
+      "dataset": "ADTR",
+      "variable": "AVISIT",
+      "kind": "ordinal",
+      "values": [
+        "SCREENING",
+        "WEEK 8 TUMOR ASSESSMENT",
+        "WEEK 16 TUMOR ASSESSMENT",
+        "WEEK 24 TUMOR ASSESSMENT",
+        "WEEK 32 TUMOR ASSESSMENT",
+        "WEEK 40 TUMOR ASSESSMENT",
+        "WEEK 48 TUMOR ASSESSMENT",
+        "WEEK 60 TUMOR ASSESSMENT",
+        "WEEK 72 TUMOR ASSESSMENT",
+        "WEEK 84 TUMOR ASSESSMENT",
+        "WEEK 96 TUMOR ASSESSMENT",
+        "WEEK 108 TUMOR ASSESSMENT"
+      ],
+      "source": {
+        "study": "the baseline scan, then the tumour assessments of ADRS.AVISIT (same schedule and limit)"
+      }
+    },
+    { "id": "ADTR.ADT", "dataset": "ADTR", "variable": "ADT", "kind": "date" },
+    { "id": "ADTR.ADY", "dataset": "ADTR", "variable": "ADY", "kind": "number", "unit": "days" },
+    { "id": "ADTR.AVAL", "dataset": "ADTR", "variable": "AVAL", "kind": "number", "unit": "mm" },
+    { "id": "ADTR.BASE", "dataset": "ADTR", "variable": "BASE", "kind": "number", "unit": "mm" },
+    { "id": "ADTR.CHG", "dataset": "ADTR", "variable": "CHG", "kind": "number", "unit": "mm" },
+    { "id": "ADTR.PCHG", "dataset": "ADTR", "variable": "PCHG", "kind": "number", "unit": "%" },
+    { "id": "ADTR.NADIR", "dataset": "ADTR", "variable": "NADIR", "kind": "number", "unit": "mm" },
+    {
+      "id": "ADTR.PCHGNAD",
+      "dataset": "ADTR",
+      "variable": "PCHGNAD",
+      "kind": "number",
+      "unit": "%"
+    },
+    { "id": "ADTR.ABLFL", "dataset": "ADTR", "variable": "ABLFL", "kind": "flag", "no": null },
+    { "id": "ADTR.ANL01FL", "dataset": "ADTR", "variable": "ANL01FL", "kind": "flag", "no": null },
+    {
+      "id": "ADTR.DTYPE",
+      "dataset": "ADTR",
+      "variable": "DTYPE",
+      "kind": "category",
+      "values": ["MINIMUM"],
+      "source": { "study": "data-spec §7: the one value of C81224 used (the best-response record)" }
+    },
+
+    {
+      "id": "ADAE.AEDECOD",
+      "dataset": "ADAE",
+      "variable": "AEDECOD",
+      "kind": "category",
+      "values": [
+        "Diarrhoea",
+        "Nausea",
+        "Vomiting",
+        "Constipation",
+        "Mouth sores",
+        "Abdominal pain",
+        "Low neutrophil count",
+        "Low neutrophil count with fever",
+        "Low platelet count",
+        "Anaemia",
+        "Tiredness",
+        "Fever",
+        "Swelling of the legs or arms",
+        "Tingling or numbness in hands and feet",
+        "Change in taste",
+        "Headache",
+        "Skin rash (other)",
+        "Hair loss",
+        "Hand–foot skin reaction",
+        "Decreased appetite",
+        "Weight loss",
+        "Low blood potassium",
+        "Infection",
+        "Urinary infection",
+        "Raised liver enzyme (ALT)",
+        "High blood pressure",
+        "Blood clot in a vein",
+        "Shortness of breath",
+        "Nosebleed",
+        "Cough",
+        "Back pain",
+        "Joint pain",
+        "Acne-like rash",
+        "Inflamed skin around the nails",
+        "Low blood magnesium",
+        "Dry, itchy skin",
+        "Protein in urine",
+        "Infusion reaction"
+      ],
+      "source": { "lookup": "sdtm:aeDictionary", "part": "decod" }
+    },
+    {
+      "id": "ADAE.AEBODSYS",
+      "dataset": "ADAE",
+      "variable": "AEBODSYS",
+      "kind": "category",
+      "values": [
+        "Digestive system",
+        "Blood counts",
+        "Whole body",
+        "Nerves",
+        "Skin and hair",
+        "Appetite and metabolism",
+        "Infections",
+        "Liver tests",
+        "Heart and blood vessels",
+        "Breathing",
+        "Muscles and joints",
+        "Kidney and urine"
+      ],
+      "source": { "lookup": "sdtm:aeDictionary", "part": "bodsys" }
+    },
+    { "id": "ADAE.AESER", "dataset": "ADAE", "variable": "AESER", "kind": "flag", "no": "N" },
+    {
+      "id": "ADAE.AEREL",
+      "dataset": "ADAE",
+      "variable": "AEREL",
+      "kind": "category",
+      "values": ["RELATED", "NOT RELATED"],
+      "source": { "ct": "S-AEREL" }
+    },
+    {
+      "id": "ADAE.AEACN",
+      "dataset": "ADAE",
+      "variable": "AEACN",
+      "kind": "category",
+      "values": [
+        "DOSE NOT CHANGED",
+        "DOSE REDUCED",
+        "DRUG INTERRUPTED",
+        "DRUG WITHDRAWN",
+        "NOT APPLICABLE"
+      ],
+      "source": { "ct": "C66767" }
+    },
+    {
+      "id": "ADAE.AEOUT",
+      "dataset": "ADAE",
+      "variable": "AEOUT",
+      "kind": "category",
+      "values": [
+        "RECOVERED/RESOLVED",
+        "RECOVERING/RESOLVING",
+        "NOT RECOVERED/NOT RESOLVED",
+        "RECOVERED/RESOLVED WITH SEQUELAE",
+        "FATAL"
+      ],
+      "source": { "ct": "C66768" }
+    },
+    { "id": "ADAE.AESDTH", "dataset": "ADAE", "variable": "AESDTH", "kind": "flag", "no": "N" },
+    {
+      "id": "ADAE.ATOXGRN",
+      "dataset": "ADAE",
+      "variable": "ATOXGRN",
+      "kind": "ordinal",
+      "values": [1, 2, 3, 4, 5],
+      "source": { "ct": "S-AETOXGR", "asNumber": true }
+    },
+    { "id": "ADAE.ASTDT", "dataset": "ADAE", "variable": "ASTDT", "kind": "date" },
+    {
+      "id": "ADAE.ASTDY",
+      "dataset": "ADAE",
+      "variable": "ASTDY",
+      "kind": "number",
+      "unit": "days"
+    },
+    { "id": "ADAE.AENDT", "dataset": "ADAE", "variable": "AENDT", "kind": "date" },
+    {
+      "id": "ADAE.AENDY",
+      "dataset": "ADAE",
+      "variable": "AENDY",
+      "kind": "number",
+      "unit": "days"
+    },
+    {
+      "id": "ADAE.ADURN",
+      "dataset": "ADAE",
+      "variable": "ADURN",
+      "kind": "number",
+      "unit": "days"
+    },
+    { "id": "ADAE.TRTEMFL", "dataset": "ADAE", "variable": "TRTEMFL", "kind": "flag", "no": null },
+    { "id": "ADAE.AOCCIFL", "dataset": "ADAE", "variable": "AOCCIFL", "kind": "flag", "no": null },
+    {
+      "id": "ADAE.AOCCPIFL",
+      "dataset": "ADAE",
+      "variable": "AOCCPIFL",
+      "kind": "flag",
+      "no": null
+    },
+    { "id": "ADAE.AOCCSIFL", "dataset": "ADAE", "variable": "AOCCSIFL", "kind": "flag", "no": null }
+  ],
+  "derived": [
+    {
+      "id": "DERIVED.BOR",
+      "label": "Best Overall Response (unconfirmed)",
+      "kind": "ordinal",
+      "values": ["CR", "PR", "SD", "PD", "NE"],
+      "source": { "lookup": "adam:responseNumber", "part": "keys" },
+      "from": {
+        "dataset": "ADRS",
+        "where": { "field": "ADRS.PARAMCD", "op": "in", "value": ["BOR"] },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADRS record with PARAMCD = BOR. Missing when there is none (subjects outside RSEVALFL = Y)."
+    },
+    {
+      "id": "DERIVED.CBOR",
+      "label": "Best Overall Response (confirmed)",
+      "kind": "ordinal",
+      "values": ["CR", "PR", "SD", "PD", "NE"],
+      "source": { "lookup": "adam:responseNumber", "part": "keys" },
+      "from": {
+        "dataset": "ADRS",
+        "where": { "field": "ADRS.PARAMCD", "op": "in", "value": ["CBOR"] },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADRS record with PARAMCD = CBOR. Missing when there is none (subjects outside RSEVALFL = Y)."
+    },
+    {
+      "id": "DERIVED.AEWORST",
+      "label": "Worst Toxicity Grade of Treatment-Emergent AEs",
+      "kind": "ordinal",
+      "values": [1, 2, 3, 4, 5],
+      "source": { "ct": "S-AETOXGR", "asNumber": true },
+      "from": {
+        "dataset": "ADAE",
+        "where": { "field": "ADAE.TRTEMFL", "op": "is", "value": "Y" },
+        "variable": "ATOXGRN",
+        "reduce": "max"
+      },
+      "description": "Highest ATOXGRN among the subject's ADAE records with TRTEMFL = Y. Missing (not 0) when the subject has no treatment-emergent AE."
+    },
+    {
+      "id": "DERIVED.PFSEVFL",
+      "label": "Progression-Free Survival Event Flag",
+      "kind": "flag",
+      "no": "N",
+      "from": {
+        "dataset": "ADTTE",
+        "where": { "field": "ADTTE.PARAMCD", "op": "in", "value": ["PFS"] },
+        "variable": "CNSR",
+        "reduce": "first",
+        "map": { "0": "Y", "1": "N" }
+      },
+      "description": "Y when the subject's PFS record is an event (CNSR = 0), N when it is censored (CNSR = 1). Missing when there is no PFS record (subjects outside ITT)."
+    },
+    {
+      "id": "DERIVED.OSEVFL",
+      "label": "Overall Survival Event Flag",
+      "kind": "flag",
+      "no": "N",
+      "from": {
+        "dataset": "ADTTE",
+        "where": { "field": "ADTTE.PARAMCD", "op": "in", "value": ["OS"] },
+        "variable": "CNSR",
+        "reduce": "first",
+        "map": { "0": "Y", "1": "N" }
+      },
+      "description": "Y when the subject's OS record is an event (death, CNSR = 0), N when it is censored (CNSR = 1). Missing when there is no OS record (subjects outside ITT)."
+    }
+  ],
+  "notRegistered": [
+    {
+      "variables": [
+        "ADSL.STUDYID",
+        "ADTTE.STUDYID",
+        "ADRS.STUDYID",
+        "ADTR.STUDYID",
+        "ADAE.STUDYID"
+      ],
+      "reason": "one study: the same value on every record"
+    },
+    {
+      "variables": ["ADSL.AGEU", "ADSL.DCUTDT", "ADAE.ADURU"],
+      "reason": "a constant (unit or data cut-off date): the same value on every record"
+    },
+    {
+      "variables": ["ADTTE.USUBJID", "ADRS.USUBJID", "ADTR.USUBJID", "ADAE.USUBJID"],
+      "reason": "the key that links a record to its subject; subjects are searched with ADSL.USUBJID"
+    },
+    {
+      "variables": [
+        "ADSL.AGEGR1N",
+        "ADSL.TRT01PN",
+        "ADSL.TRT01AN",
+        "ADTTE.PARAMN",
+        "ADRS.PARAMN",
+        "ADRS.AVISITN",
+        "ADRS.AVAL",
+        "ADTR.AVISITN"
+      ],
+      "reason": "the numeric code of a registered character variable (AGEGR1, TRT01P, TRT01A, PARAMCD, AVISIT, AVALC): the same condition, written twice"
+    },
+    {
+      "variables": ["ADTTE.PARAM", "ADRS.PARAM", "ADTR.PARAM"],
+      "reason": "the text of PARAMCD, one to one"
+    },
+    {
+      "variables": ["ADSL.ARM", "ADSL.ACTARM"],
+      "reason": "the same values as TRT01P / TRT01A (one period, data-spec §5.0)"
+    },
+    {
+      "variables": [
+        "ADTTE.TRTP",
+        "ADRS.TRTP",
+        "ADTR.TRTP",
+        "ADAE.TRTA",
+        "ADTTE.STRAT1R",
+        "ADTTE.STRAT2R",
+        "ADTTE.STRAT3R"
+      ],
+      "reason": "a copy of an ADSL variable; subject-level variables are searched in ADSL (data-spec §5.0: joined from ADSL at run time)"
+    },
+    {
+      "variables": ["ADAE.AETERM"],
+      "reason": "equal to AEDECOD: the demo dictionary codes every reported term to itself (data-spec §6.2)"
+    },
+    {
+      "variables": ["ADAE.AETOXGR", "ADAE.ATOXGR"],
+      "reason": "the character form of ATOXGRN, which is registered (numeric comparison)"
+    },
+    {
+      "variables": [
+        "ADAE.AESEQ",
+        "ADTTE.SRCDOM",
+        "ADTTE.SRCVAR",
+        "ADTTE.SRCSEQ",
+        "ADRS.SRCDOM",
+        "ADRS.SRCVAR",
+        "ADRS.SRCSEQ"
+      ],
+      "reason": "record keys and provenance (which SDTM record a value came from), shown by the Inspector, not searched"
+    }
+  ]
+}

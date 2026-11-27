@@ -6,7 +6,7 @@ Build-time and verification scripts, run with Node's built-in TypeScript support
 - `scan-denylist.mjs`: blocks commits that contain private-list terms
 - `verify-i18n-keys.ts`: en/ja/zh dictionaries have identical keys and no empty values
 - `verify-spec-data-only.ts`: `spec/` holds only `.json` data (and `.md` notes), no code
-- `lib/pipeline-lint.ts`: ESLint rules for `src/pipeline/**` (first line of defence, run by `pnpm lint`)
+- `lib/pipeline-lint.ts`: ESLint rules for `src/pipeline/**` and `src/engine/**` (first line of defence, run by `pnpm lint`)
 - `lib/determinism-trap.ts`: runtime trap (`assertDeterministicModule`) that makes clock and random sources throw; the final
   guarantee that `src/pipeline` is deterministic (see `src/pipeline/README.md`)
 - `build-data.ts`: writes `public/data/cdash.json` for the current seed (`prebuild`; not committed)
@@ -19,6 +19,8 @@ Build-time and verification scripts, run with Node's built-in TypeScript support
 - `lib/conformance-fixture.ts`: the small hand-written study (CDASH, mapped and derived) for the per-rule tests
 - `lib/sdtm-fixture.ts`: the hand-written CDASH fragment for the SDTM rule tests
 - `lib/adam-fixture.ts`: hand-written SDTM fragments for the ADaM rule tests
+- `lib/engine-fixture.ts`: the hand-written ADaM fragment (10 subjects) for the query engine tests
+- `lib/engine-chain.ts`: pipeline -> prepare -> evaluate for a set of representative groups (determinism trap, full-data checks)
 - `lib/adam-oracle.ts`: an independent plain implementation of OS, PFS and BOR, compared with the ADaM derivation
 - `lib/cdash-stats.ts`: the distribution table; `lib/golden.ts`: golden hash helpers
-- `tests/`: generator, SDTM mapping, ADaM derivation and conformance tests (unit, rules, spec <-> code, determinism trap, golden hash, assertions and their guards, injected defects)
+- `tests/`: generator, SDTM mapping, ADaM derivation, conformance and query engine tests (unit, rules, spec <-> code, determinism trap, golden hash, assertions and their guards, injected defects)

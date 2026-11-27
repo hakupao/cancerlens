@@ -977,6 +977,13 @@ const BRANCHES: Record<string, { name: string; brk: (p: P) => void; at: string[]
       at: ['ADSL | null | null | STRAT1R'],
     },
   ],
+  'CL-A017': [
+    {
+      name: 'a randomized, never-dosed ITT subject (SAFFL = N) who is not MSS',
+      brk: (p) => void (adsl(p, B)['MSISTAT'] = 'MSI-H'),
+      at: ['ADSL | 102-0001 | null | MSISTAT'],
+    },
+  ],
   'CL-A020': [
     {
       name: 'last dose on the death day passes',
@@ -1514,6 +1521,23 @@ const BRANCHES: Record<string, { name: string; brk: (p: P) => void; at: string[]
       name: 'a single dose (RFXENDTC = RFXSTDTC) passes',
       brk: (p) => void (dm(p, A)['RFXENDTC'] = '2023-03-12'),
       at: [],
+    },
+  ],
+  'CL-S009': [
+    {
+      name: 'DTHFL = Y and DTHDTC agree, but the DD record is missing',
+      brk: (p) => void (p.sdtm.domains['DD'] = S(p, 'DD').filter((r) => r['USUBJID'] !== B)),
+      at: ['DM | 102-0001 | null | DTHFL'],
+    },
+    {
+      name: 'a DD record while DTHFL and DTHDTC are both empty',
+      brk: (p) => Object.assign(dm(p, B), { DTHFL: null, DTHDTC: null }),
+      at: ['DD | 102-0001 | DDSEQ=1 | DDDTC', 'DM | 102-0001 | null | DTHFL'],
+    },
+    {
+      name: 'a DD record and DTHFL = Y, but DTHDTC empty',
+      brk: (p) => void (dm(p, B)['DTHDTC'] = null),
+      at: ['DD | 102-0001 | DDSEQ=1 | DDDTC', 'DM | 102-0001 | null | DTHFL'],
     },
   ],
   'CL-S010': [

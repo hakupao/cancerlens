@@ -217,6 +217,15 @@ describe('src/pipeline determinism rules', () => {
     });
   }
 
+  it('src/engine gets every determinism rule of src/pipeline (blocked and allowed alike)', async () => {
+    for (const file of ['src/engine/fixture.ts', 'src/engine/query/nested/fixture.tsx']) {
+      for (const [name, code] of Object.entries(MUST_FAIL))
+        expect((await messages(code, file)).length, `${file}: ${name}`).toBeGreaterThan(0);
+      for (const [name, code] of Object.entries(MUST_PASS))
+        expect(await messages(code, file), `${file}: ${name}`).toEqual([]);
+    }
+  });
+
   it('rejects import(variable) in src/engine too', async () => {
     const m = await messages("const p = '../ui'; export const x = import(p);", 'src/engine/f.ts');
     expect(m.length).toBeGreaterThan(0);

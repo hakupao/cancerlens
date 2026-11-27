@@ -1,0 +1,135 @@
+import { canonicalize, evaluate, prepare, type EvaluateResult } from '../../src/engine/index.ts';
+import { runPipeline } from '../../src/pipeline/index.ts';
+
+/**
+ * Representative groups for the engine's determinism test and the full-data checks: subject-level
+ * kinds, a derived field, every population, `exists` with atLeast and with not inside.
+ */
+export const CHAIN_GROUPS: unknown[] = [
+  {
+    v: 1,
+    population: 'ITT',
+    where: {
+      and: [
+        { field: 'ADSL.RASSTAT', op: 'in', value: ['WILD-TYPE'] },
+        { field: 'ADSL.PRIMSIDE', op: 'in', value: ['LEFT'] },
+      ],
+    },
+  },
+  {
+    v: 1,
+    population: 'SAF',
+    where: {
+      exists: 'ADAE',
+      where: {
+        and: [
+          { field: 'ADAE.AEDECOD', op: 'in', value: ['Diarrhoea'] },
+          { field: 'ADAE.ATOXGRN', op: 'between', value: { min: 3 } },
+        ],
+      },
+    },
+  },
+  {
+    v: 1,
+    population: 'SCREENED',
+    where: {
+      or: [
+        { not: { field: 'ADSL.RASSTAT', op: 'in', value: ['MUTANT'] } },
+        { field: 'ADSL.AGE', op: 'between', value: { min: 70 } },
+      ],
+    },
+  },
+  {
+    v: 1,
+    population: 'RSEVAL',
+    where: {
+      and: [
+        { field: 'DERIVED.BOR', op: 'in', value: ['CR', 'PR'] },
+        { field: 'ADSL.RANDDT', op: 'between', value: { min: '2023-01-01' } },
+        {
+          exists: 'ADTR',
+          where: { field: 'ADTR.PCHG', op: 'between', value: { max: -30 } },
+          atLeast: 2,
+        },
+      ],
+    },
+  },
+  {
+    v: 1,
+    population: 'ITT',
+    where: {
+      and: [
+        { field: 'DERIVED.AEWORST', op: 'between', value: { min: 3 } },
+        { not: { exists: 'ADAE', where: { not: { field: 'ADAE.AESER', op: 'is', value: 'N' } } } },
+      ],
+    },
+  },
+];
+
+/** A tree of 20 leaves with 3 exists nodes (the live-count case of the explore page). */
+export const BIG_TREE = {
+  v: 1,
+  population: 'ITT',
+  where: {
+    and: [
+      { field: 'ADSL.AGE', op: 'between', value: { min: 30, max: 85 } },
+      { field: 'ADSL.SEX', op: 'in', value: ['F', 'M'] },
+      { field: 'ADSL.ECOGBL', op: 'in', value: [0, 1] },
+      { field: 'ADSL.STAGEDX', op: 'between', value: { min: 'II' } },
+      { not: { field: 'ADSL.BRAFSTAT', op: 'in', value: ['MUTANT'] } },
+      { field: 'ADSL.RANDDT', op: 'between', value: { min: '2022-09-01', max: '2024-12-05' } },
+      {
+        or: [
+          { field: 'ADSL.LIVMETFL', op: 'is', value: 'Y' },
+          { field: 'ADSL.METORGN', op: 'gt', value: 1 },
+        ],
+      },
+      { field: 'ADSL.BSLD', op: 'notMissing' },
+      { field: 'ADSL.TRTDURD', op: 'gt', value: 0 },
+      { field: 'DERIVED.PFSEVFL', op: 'notMissing' },
+      {
+        exists: 'ADAE',
+        where: {
+          and: [
+            { field: 'ADAE.ATOXGRN', op: 'between', value: { min: 1 } },
+            { field: 'ADAE.AEBODSYS', op: 'notIn', value: ['Liver tests'] },
+            { field: 'ADAE.ASTDY', op: 'lt', value: 2000 },
+          ],
+        },
+      },
+      {
+        exists: 'ADRS',
+        where: {
+          and: [
+            { field: 'ADRS.PARAMCD', op: 'in', value: ['OVR'] },
+            { field: 'ADRS.AVALC', op: 'between', value: { max: 'SD' } },
+            { field: 'ADRS.ADT', op: 'between', value: { min: '2022-01-01' } },
+          ],
+        },
+      },
+      {
+        exists: 'ADTR',
+        where: {
+          and: [
+            { field: 'ADTR.AVAL', op: 'notMissing' },
+            { field: 'ADTR.ANL01FL', op: 'is', value: 'Y' },
+            { not: { field: 'ADTR.DTYPE', op: 'in', value: ['MINIMUM'] } },
+          ],
+        },
+      },
+    ],
+  },
+};
+
+/** pipeline -> prepare -> evaluate (and canonicalize) every group: plain JSON. */
+export function run(
+  seed: number,
+  plannedN?: number,
+): { results: EvaluateResult[]; keys: unknown[] } {
+  const { adam } = runPipeline(seed, plannedN === undefined ? undefined : { plannedN });
+  const p = prepare(adam);
+  return {
+    results: CHAIN_GROUPS.map((g) => evaluate(p, g)),
+    keys: CHAIN_GROUPS.map((g) => canonicalize(g)),
+  };
+}

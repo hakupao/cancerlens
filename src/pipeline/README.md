@@ -5,6 +5,11 @@ in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
 
 ## Determinism: two lines of defence
 
+Both lines also cover `src/engine/**` (query, aggregation, statistics): a seed scan runs the whole
+chain through the engine, so it must be just as reproducible. The lint rules below apply there
+unchanged (only the "no `Date` at all" rule stays limited to the pipeline stages), and
+`scripts/tests/engine-determinism.test.ts` runs pipeline + engine under the runtime trap.
+
 1. **ESLint** (`scripts/lib/pipeline-lint.ts`, run by `pnpm lint`) blocks the common spellings of
    `Math.random`, `Date.now`, `new Date()`, `performance.now`, `crypto.getRandomValues`,
    `crypto.randomUUID`, `process.hrtime`, eval / `Function` / `Reflect` / `Intl` / `Temporal` /

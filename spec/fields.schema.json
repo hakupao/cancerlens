@@ -1,0 +1,196 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cancerlens.invalid/spec/fields.schema.json",
+  "title": "CancerLens field registry",
+  "description": "Shape of spec/fields.json. Checked by pnpm verify (scripts/tests/engine-fields.test.ts), which also checks every field against spec/adam-meta.json, every values list against its source, and the values against the data of seeds 1-3. Variables deliberately not registered are listed in notRegistered with the reason (constants, record keys and provenance, numeric codes of a registered variable, copies of ADSL variables).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "description",
+    "subjects",
+    "populations",
+    "datasets",
+    "fields",
+    "derived",
+    "notRegistered"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "title": { "$ref": "#/definitions/text" },
+    "description": { "$ref": "#/definitions/text" },
+    "subjects": {
+      "description": "The subject dataset (one record per subject) and the key that links every other dataset to it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dataset", "key"],
+      "properties": {
+        "dataset": { "$ref": "#/definitions/name" },
+        "key": { "$ref": "#/definitions/name" }
+      }
+    },
+    "populations": {
+      "description": "Each population as a condition on subject-level fields (the group condition grammar).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["SCREENED", "ITT", "SAF", "RSEVAL"],
+      "properties": {
+        "SCREENED": { "type": "object" },
+        "ITT": { "type": "object" },
+        "SAF": { "type": "object" },
+        "RSEVAL": { "type": "object" }
+      }
+    },
+    "datasets": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/name" }
+    },
+    "fields": { "type": "array", "items": { "$ref": "#/definitions/field" } },
+    "derived": { "type": "array", "items": { "$ref": "#/definitions/derived" } },
+    "notRegistered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["variables", "reason"],
+        "properties": {
+          "variables": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*\\.[A-Z][A-Z0-9]*$" }
+          },
+          "reason": { "$ref": "#/definitions/text" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "text": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*$" },
+    "value": { "type": ["string", "number"] },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/value" }
+    },
+    "source": {
+      "description": "Where a values list and its order come from: a codelist of spec/sdtm.json (ct, an in-order subset when omit is given), a lookup of spec/adam.json (adam:<name>) or spec/sdtm.json (sdtm:<name>), the parameter table of an ADaM dataset, or a study decision (study, with the document it is written in).",
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        { "required": ["ct"] },
+        { "required": ["lookup", "part"] },
+        { "required": ["parameters"] },
+        { "required": ["study"] }
+      ],
+      "properties": {
+        "ct": { "type": "string", "minLength": 1 },
+        "lookup": { "type": "string", "pattern": "^(adam|sdtm):[A-Za-z0-9]+$" },
+        "part": { "enum": ["keys", "values", "decod", "bodsys"] },
+        "parameters": { "$ref": "#/definitions/name" },
+        "study": { "$ref": "#/definitions/text" },
+        "asNumber": { "type": "boolean" },
+        "omit": { "type": "array", "items": { "$ref": "#/definitions/value" } },
+        "extra": { "type": "array", "items": { "$ref": "#/definitions/value" } },
+        "note": { "$ref": "#/definitions/text" }
+      }
+    },
+    "kindProps": {
+      "oneOf": [
+        {
+          "properties": { "kind": { "const": "category" }, "open": { "const": true } },
+          "required": ["kind", "open"],
+          "not": { "anyOf": [{ "required": ["values"] }, { "required": ["source"] }] }
+        },
+        {
+          "properties": { "kind": { "enum": ["category", "ordinal"] } },
+          "required": ["kind", "values", "source"],
+          "not": {
+            "anyOf": [{ "required": ["open"] }, { "required": ["no"] }, { "required": ["unit"] }]
+          }
+        },
+        {
+          "properties": { "kind": { "const": "flag" } },
+          "required": ["kind", "no"],
+          "not": {
+            "anyOf": [
+              { "required": ["values"] },
+              { "required": ["open"] },
+              { "required": ["unit"] }
+            ]
+          }
+        },
+        {
+          "properties": { "kind": { "const": "number" } },
+          "required": ["kind", "unit"],
+          "not": {
+            "anyOf": [{ "required": ["values"] }, { "required": ["open"] }, { "required": ["no"] }]
+          }
+        },
+        {
+          "properties": { "kind": { "const": "date" } },
+          "required": ["kind"],
+          "not": {
+            "anyOf": [
+              { "required": ["values"] },
+              { "required": ["open"] },
+              { "required": ["no"] },
+              { "required": ["unit"] }
+            ]
+          }
+        }
+      ]
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "dataset", "variable", "kind"],
+      "allOf": [{ "$ref": "#/definitions/kindProps" }],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*\\.[A-Z][A-Z0-9]*$" },
+        "dataset": { "$ref": "#/definitions/name" },
+        "variable": { "$ref": "#/definitions/name" },
+        "kind": { "enum": ["category", "ordinal", "flag", "number", "date"] },
+        "values": { "$ref": "#/definitions/values" },
+        "open": { "const": true },
+        "source": { "$ref": "#/definitions/source" },
+        "no": { "enum": ["N", null] },
+        "unit": { "$ref": "#/definitions/text" }
+      }
+    },
+    "derived": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "kind", "from", "description"],
+      "allOf": [{ "$ref": "#/definitions/kindProps" }],
+      "properties": {
+        "id": { "type": "string", "pattern": "^DERIVED\\.[A-Z][A-Z0-9]*$" },
+        "label": { "$ref": "#/definitions/text" },
+        "kind": { "enum": ["category", "ordinal", "flag", "number", "date"] },
+        "values": { "$ref": "#/definitions/values" },
+        "source": { "$ref": "#/definitions/source" },
+        "no": { "enum": ["N", null] },
+        "unit": { "$ref": "#/definitions/text" },
+        "description": { "$ref": "#/definitions/text" },
+        "from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dataset", "where", "variable", "reduce"],
+          "properties": {
+            "dataset": { "$ref": "#/definitions/name" },
+            "where": { "type": "object" },
+            "variable": { "$ref": "#/definitions/name" },
+            "reduce": { "enum": ["first", "max", "min"] },
+            "map": {
+              "type": "object",
+              "additionalProperties": { "type": ["string", "number", "null"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

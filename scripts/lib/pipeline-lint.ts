@@ -1,7 +1,7 @@
 import type { ESLint, Linter, Rule, Scope } from 'eslint';
 
 /**
- * First line of defence for determinism in src/pipeline/**: AST rules that block the common
+ * First line of defence for determinism in src/pipeline/** and src/engine/**: AST rules that block the common
  * spellings of "read the clock / a random source / the environment". Comments and strings
  * never trigger them. Static rules cannot catch every obfuscation (for example
  * `[Math][0]['ran' + 'dom']()`); those are left to the runtime trap in determinism-trap.ts,
@@ -20,11 +20,6 @@ const AMBIENT_OBJECTS = 'Math|Date|performance|crypto|process|globalThis|window|
 const DYNAMIC_IMPORT = {
   selector: "ImportExpression[source.type!='Literal']",
   message: 'import() needs a string literal, otherwise the dependency rules cannot see it.',
-};
-
-export const engineImportConfig: Linter.Config = {
-  files: ['src/engine/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'],
-  rules: { 'no-restricted-syntax': ['error', DYNAMIC_IMPORT] },
 };
 
 const message = (what: string) =>
@@ -235,8 +230,13 @@ const RESTRICTED_GLOBALS = [
   })),
 ];
 
+/** The engine (query, aggregation, statistics) must be as reproducible as the pipeline: a seed
+ * scan runs the whole chain through it, so it gets the same rules (DYNAMIC_IMPORT included). */
 export const pipelineDeterminismConfig: Linter.Config = {
-  files: ['src/pipeline/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'],
+  files: [
+    'src/pipeline/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+    'src/engine/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+  ],
   // An eslint-disable comment must not be able to switch these rules off.
   linterOptions: { noInlineConfig: true },
   plugins: { cancerlens: pipelinePlugin },

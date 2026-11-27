@@ -72,7 +72,7 @@ General conventions:
 | V14 | Overview KPI cards (N, median follow-up, ORR, median OS) | ADSL; ADTTE OS (reverse KM); ADRS BOR | — | — |
 | V15 | Overview distributions (stage, primary site, biomarkers) | ADSL `STAGEDX` `PRIMSITE` `PRIMSIDE` `RASSTAT` `BRAFSTAT` | RS, MH, GF | F04 F05 F07 |
 | V16 | Data table (three layers; ADSL main tab; ADTTE / ADRS / ADTR / ADAE tabs) | all ADaM | all SDTM | all CDASH |
-| V17 | Explore (condition builder dimensions) | ADSL variables of V2 + V5 + `TRT01P` `ITTFL` `SAFFL` `DTHFL`; joined: BOR (ADRS), worst AE grade (ADAE) | — | — |
+| V17 | Explore (condition builder dimensions) | ADSL variables of V2 + V5 + `TRT01P` `ITTFL` `SAFFL` `DTHFL`; joined: BOR (ADRS), worst AE grade (ADAE). This is the minimum: the full list of searchable fields is `spec/fields.json`, and the joined values are its derived fields `DERIVED.BOR`, `DERIVED.CBOR`, `DERIVED.AEWORST`, `DERIVED.PFSEVFL`, `DERIVED.OSEVFL` (`request-protocol.md` §1.2) | — | — |
 | V18 | Subject drawer (timeline + "case report" CRF view by visit) | ADSL, ADRS, ADTR, ADAE, ADTTE | SV + all | all, grouped by `VISIT` |
 | V19 | Pipeline page (mapping spec + conformance) | all | all | all |
 
@@ -534,7 +534,7 @@ A fixed-day gap ("126 days if ≤ week 48") would wrongly censor cases A and B.
 - Event if DTHDT ≤ DCUTDT, with ADT = DTHDT, CNSR = 0, EVNTDESC "DEATH".
 - Otherwise censored at LSTALVDT, with CNSR = 1 and CNSDTDSC "LAST KNOWN ALIVE". LSTALVDT is already capped at DCUTDT.
 
-**DoR** (BOR ∈ {CR, PR}): STARTDT = date of the first OVR ∈ {CR, PR}. Event and censoring follow the PFS rules 1–5 above, evaluated after STARTDT. Rule 6 cannot occur here. LAAD considers only assessments on or after STARTDT; if none qualifies, ADT = STARTDT with CNSDTDSC = FIRST RESPONSE.
+**DoR** (BOR ∈ {CR, PR}): STARTDT = date of the first OVR ∈ {CR, PR}. Event and censoring follow the PFS rules 1–5 above, evaluated after STARTDT. Rule 6 cannot occur here. LAAD considers only assessments on or after STARTDT; if none qualifies, ADT = STARTDT with CNSDTDSC = FIRST RESPONSE. The first-response scan is itself an adequate assessment on STARTDT, so this fallback is reached only through rule 2 when a death falls on the day of that scan (LAAD(E − 1) then finds nothing on or after STARTDT); it is rare.
 
 **Median follow-up** (KPI): reverse KM on OS, i.e. use 1 − CNSR as the event indicator. It is computed in the engine; there is no extra parameter.
 
@@ -788,7 +788,7 @@ Base rates and grade shares are design choices. The three-language names above a
 | Death Details Test Name | C116107 | Primary Cause of Death |
 | SDTM Domain Abbreviation | C66734 | DM, RS, TR, TU (SUPPDM / RELREC RDOMAIN) |
 | Relationship Type | C78737 | ONE, MANY |
-| ADaM Subject Trial Status | C124296 | COMPLETED, DISCONTINUED, ONGOING |
+| ADaM Subject Trial Status | C124296 | COMPLETED, DISCONTINUED, ONGOING. COMPLETED is in the codelist but is not derived: EOTSTT / EOSSTT take DISCONTINUED or ONGOING only (§5.0) |
 | ADaM Derivation Type | C81224 | MINIMUM |
 
 All values were checked against the NCI EVS SDTM / ADaM terminology files dated 2026-09-25. These include C114118 RANDOMIZED (C114209) and INFORMED CONSENT OBTAINED (C16735), which some partial CT extracts omit; both C-codes were re-confirmed against the EVS file when the machine-readable SDTM mapping specification was built. Exception: Race C74457 and Ethnic Group C66790 are not in the 2026-09-25 package; they are cited from CT 2025-09-26 (see those two rows).
