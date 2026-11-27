@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   bucketCondition,
@@ -14,10 +15,10 @@ import {
 } from '../../src/engine/index.ts';
 import type { Row } from '../../src/pipeline/adam/types.ts';
 import { Rng } from '../../src/pipeline/generate/rng.ts';
-import { runPipeline } from '../../src/pipeline/index.ts';
+import { PUBLISHED_SEED, runPipeline } from '../../src/pipeline/index.ts';
 
 /**
- * aggregate and flow on the full output of seeds 1 and 2: the examples of
+ * aggregate and flow on the full output of the published seed and of seed 2: the examples of
  * docs/request-protocol.md §2-§3, reconciliation (buckets sum to the group, margins equal the
  * one-dimensional request, records sum to the filtered records), the bucketCondition equality on
  * seeded random requests, ten requests counted again by plain loops, and a loose time bound.
@@ -61,7 +62,7 @@ const F = (P: Prepared, req: unknown): FlowResult => {
 };
 const kv = (r: AggregateResult) => r.cells.map((c) => [...c.key, c.value]);
 
-/** The examples of docs/request-protocol.md §2.8 and §3.4, with the seed 1 numbers given there. */
+/** The examples of docs/request-protocol.md §2.8 and §3.4, with the numbers given there. */
 const DOC_EXAMPLES = {
   stage: agg(G('ITT'), [{ field: 'ADSL.STAGEDX' }]),
   armByBor: agg(G('ITT'), [{ field: 'ADSL.TRT01P', missing: false }, { field: 'DERIVED.BOR' }]),
@@ -91,36 +92,36 @@ const DOC_EXAMPLES = {
   },
 };
 
-describe('the examples of docs/request-protocol.md (seed 1)', () => {
-  const P = () => data(1).P;
+describe('the examples of docs/request-protocol.md (the published seed)', () => {
+  const P = () => data(PUBLISHED_SEED).P;
   it('1. one dimension: stage at diagnosis', () => {
     expect(kv(A(P(), DOC_EXAMPLES.stage))).toEqual([
-      ['I', 13],
-      ['II', 54],
-      ['III', 98],
-      ['IV', 301],
+      ['I', 15],
+      ['II', 45],
+      ['III', 114],
+      ['IV', 293],
       [null, 0],
     ]);
   });
   it('2. two dimensions: arm x best overall response, and a cell back to a condition', () => {
     const r = A(P(), DOC_EXAMPLES.armByBor);
     expect(kv(r)).toEqual([
-      [X, 'CR', 12],
-      [X, 'PR', 136],
-      [X, 'SD', 63],
-      [X, 'PD', 12],
-      [X, 'NE', 10],
+      [X, 'CR', 11],
+      [X, 'PR', 140],
+      [X, 'SD', 58],
+      [X, 'PD', 19],
+      [X, 'NE', 8],
       [X, null, 0],
-      [C, 'CR', 4],
-      [C, 'PR', 128],
-      [C, 'SD', 78],
-      [C, 'PD', 17],
-      [C, 'NE', 6],
+      [C, 'CR', 5],
+      [C, 'PR', 113],
+      [C, 'SD', 81],
+      [C, 'PD', 24],
+      [C, 'NE', 8],
       [C, null, 0],
     ]);
     expect(r.dims[0]!.buckets.map((b) => [b.key, b.subjects])).toEqual([
-      [X, 233],
-      [C, 233],
+      [X, 236],
+      [C, 231],
     ]);
     const b = bucketCondition(DOC_EXAMPLES.armByBor, [X, 'PR']);
     expect(b.ok && b.condition).toEqual({
@@ -129,89 +130,90 @@ describe('the examples of docs/request-protocol.md (seed 1)', () => {
         { field: 'DERIVED.BOR', op: 'in', value: ['PR'] },
       ],
     });
-    expect(b.ok && evaluate(P(), b.group)).toMatchObject({ count: 136 });
+    expect(b.ok && evaluate(P(), b.group)).toMatchObject({ count: 140 });
   });
   it('3. age histogram', () => {
     const r = A(P(), DOC_EXAMPLES.age);
     expect(r.dims[0]!.buckets.map((b) => [b.key, b.min, b.max, b.value])).toEqual([
-      [3, 30, 40, 6],
-      [4, 40, 50, 35],
-      [5, 50, 60, 144],
-      [6, 60, 70, 181],
-      [7, 70, 80, 77],
-      [8, 80, 90, 23],
+      [3, 30, 40, 10],
+      [4, 40, 50, 44],
+      [5, 50, 60, 140],
+      [6, 60, 70, 182],
+      [7, 70, 80, 81],
+      [8, 80, 90, 10],
       [null, undefined, undefined, 0],
     ]);
   });
   it('4. randomization by month', () => {
     const r = A(P(), DOC_EXAMPLES.randMonth);
     const b = r.dims[0]!.buckets;
-    expect(b).toHaveLength(19);
+    expect(b).toHaveLength(20);
     expect(b.slice(0, 3).map((x) => [x.key, x.to, x.value])).toEqual([
-      ['2022-09-01', '2022-09-30', 4],
-      ['2022-10-01', '2022-10-31', 17],
-      ['2022-11-01', '2022-11-30', 13],
+      ['2022-09-01', '2022-09-30', 5],
+      ['2022-10-01', '2022-10-31', 15],
+      ['2022-11-01', '2022-11-30', 16],
     ]);
     expect(b.slice(-3).map((x) => [x.key, x.to, x.value])).toEqual([
-      ['2024-01-01', '2024-01-31', 44],
-      ['2024-02-01', '2024-02-29', 25],
+      ['2024-02-01', '2024-02-29', 33],
+      ['2024-03-01', '2024-03-31', 5],
       [null, undefined, 0],
     ]);
   });
   it('5. AE table: subjects with the term over the subjects of the arm', () => {
     const r = A(P(), DOC_EXAMPLES.aeTable);
     expect(r.cells.slice(0, 4).map((c) => [...c.key, c.subjects])).toEqual([
-      ['Diarrhoea', X, 123],
-      ['Diarrhoea', C, 84],
-      ['Nausea', X, 108],
-      ['Nausea', C, 107],
+      ['Diarrhoea', X, 129],
+      ['Diarrhoea', C, 82],
+      ['Nausea', X, 111],
+      ['Nausea', C, 94],
     ]);
+    // One control subject of the safety population has no TEAE: subjects 227, total 228.
     expect(r.dims[1]!.buckets.map((b) => [b.key, b.subjects, b.total])).toEqual([
-      [X, 227, 227],
-      [C, 232, 232],
+      [X, 232, 232],
+      [C, 227, 228],
     ]);
-    expect(r.dims[0]!.buckets[0]).toMatchObject({ key: 'Diarrhoea', subjects: 207 });
+    expect(r.dims[0]!.buckets[0]).toMatchObject({ key: 'Diarrhoea', subjects: 211 });
     expect(r.dims[0]!.buckets).toHaveLength(38);
     const b = bucketCondition(DOC_EXAMPLES.aeTable, ['Diarrhoea', C]);
-    expect(b.ok && evaluate(P(), b.group)).toMatchObject({ count: 84 });
+    expect(b.ok && evaluate(P(), b.group)).toMatchObject({ count: 82 });
   });
   it('6. grade >= 3 TEAE records by arm: subjects with a record and the arm denominators', () => {
     const r = A(P(), DOC_EXAMPLES.grade3);
     expect(r.dims[0]!.buckets.map((b) => [b.key, b.subjects, b.value, b.total])).toEqual([
-      [X, 183, 345, 227],
-      [C, 165, 276, 232],
+      [X, 204, 352, 232],
+      [C, 176, 280, 228],
     ]);
-    expect(r.total).toEqual({ subjects: 348, value: 621 });
+    expect(r.total).toEqual({ subjects: 380, value: 632 });
   });
   it('7. summary: age by arm', () => {
     const r = A(P(), DOC_EXAMPLES.ageSummary);
     const s = r.cells.map((c) => c.value as Summary);
     expect(s.map((x) => [x.n, x.median, x.q1, x.q3, x.min, x.max])).toEqual([
-      [233, 61, 55, 68, 37, 85],
-      [233, 63, 56, 69, 36, 86],
+      [236, 61, 54, 68, 34, 84],
+      [231, 62, 55, 69, 36, 86],
     ]);
-    expect(s[0]!.mean).toBeCloseTo(61.97, 2);
-    expect(s[0]!.sd).toBeCloseTo(9.58, 2);
+    expect(s[0]!.mean).toBeCloseTo(60.87, 2);
+    expect(s[0]!.sd).toBeCloseTo(9.45, 2);
   });
   it('8. flow: arm -> line 2 -> line 3, both missing options', () => {
     const r = F(P(), DOC_EXAMPLES.flow);
-    expect(r.steps.map((s) => s.subjects)).toEqual([466, 466, 466]);
+    expect(r.steps.map((s) => s.subjects)).toEqual([467, 467, 467]);
     expect(r.nodes.filter((n) => n.step === 1).map((n) => [n.key, n.subjects])).toEqual([
-      ['DOUBLET CHEMOTHERAPY ± ANTI-VEGF', 147],
-      ['ANTI-EGFR-CONTAINING', 4],
-      ['ORAL LATER-LINE AGENT', 9],
-      ['CLINICAL TRIAL', 23],
-      ['NONE', 85],
-      [null, 198],
+      ['DOUBLET CHEMOTHERAPY ± ANTI-VEGF', 138],
+      ['ANTI-EGFR-CONTAINING', 5],
+      ['ORAL LATER-LINE AGENT', 14],
+      ['CLINICAL TRIAL', 25],
+      ['NONE', 103],
+      [null, 182],
     ]);
     expect(r.links.find((l) => l.step === 1 && l.from === null)).toEqual({
       step: 1,
       from: null,
       to: null,
-      subjects: 198,
+      subjects: 182,
     });
     const d = F(P(), { ...DOC_EXAMPLES.flow, missing: 'drop' });
-    expect(d.steps.map((s) => s.subjects)).toEqual([466, 268, 262]);
+    expect(d.steps.map((s) => s.subjects)).toEqual([467, 285, 282]);
   });
 });
 
@@ -223,7 +225,7 @@ const CATEGORICAL = SUBJECT_LEVEL.filter(
 );
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
-for (const seed of [1, 2])
+for (const seed of [PUBLISHED_SEED, 2])
   describe(`reconciliation on seed ${seed}`, () => {
     it('every subject-level dimension: the buckets (missing included) sum to the group', () => {
       const { P } = data(seed);
@@ -385,13 +387,14 @@ function randomRequest(rng: Rng): Req {
 }
 
 describe('bucketCondition: group AND condition evaluates to the cell, on random requests', () => {
-  for (const [seed, n] of [
-    [1, 300],
-    [2, 100],
+  // The request generator's own seed (not a data seed).
+  for (const [seed, n, requestSeed] of [
+    [PUBLISHED_SEED, 300, 9001],
+    [2, 100, 9002],
   ] as const)
     it(`seed ${seed}: ${n} seeded random requests, every cell`, () => {
       const { P } = data(seed);
-      const rng = new Rng(9000 + seed);
+      const rng = new Rng(requestSeed);
       let cells = 0;
       let requests = 0;
       while (requests < n) {
@@ -417,8 +420,8 @@ describe('bucketCondition: group AND condition evaluates to the cell, on random 
     });
 });
 
-describe('ten requests counted again by plain loops (seed 1)', () => {
-  const rows = (d: string) => data(1).D[d]!;
+describe('ten requests counted again by plain loops (the published seed)', () => {
+  const rows = (d: string) => data(PUBLISHED_SEED).D[d]!;
   const adsl = () => rows('ADSL');
   const inPop = (fl: string) => adsl().filter((s) => s[fl] === 'Y');
   const tally = <T>(xs: T[]) => {
@@ -426,7 +429,7 @@ describe('ten requests counted again by plain loops (seed 1)', () => {
     for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1);
     return m;
   };
-  const P = () => data(1).P;
+  const P = () => data(PUBLISHED_SEED).P;
 
   it('1. STAGEDX in ITT', () => {
     const t = tally(inPop('ITTFL').map((s) => s['STAGEDX'] ?? null));
@@ -534,13 +537,15 @@ describe('ten requests counted again by plain loops (seed 1)', () => {
     const f = F(P(), DOC_EXAMPLES.flow);
     for (const l of f.links.filter((x) => x.step === 0))
       expect(l.subjects).toBe(t.get(`${l.from}|${l.to}`));
-    expect(sum(f.links.filter((x) => x.step === 0).map((l) => l.subjects))).toBe(466);
+    expect(sum(f.links.filter((x) => x.step === 0).map((l) => l.subjects))).toBe(
+      inPop('ITTFL').length,
+    );
   });
 });
 
-describe('performance on seed 1 (loose bound; measured numbers are in the README)', () => {
+describe('performance on the published seed (loose bound; measured numbers are in the README)', () => {
   it('the AE table and a two-dimensional ADSL request each run well under 50 ms', () => {
-    const { P } = data(1);
+    const { P } = data(PUBLISHED_SEED);
     for (const req of [DOC_EXAMPLES.aeTable, DOC_EXAMPLES.armByBor]) {
       for (let i = 0; i < 5; i++) run(P, req);
       const times: number[] = [];
@@ -552,5 +557,107 @@ describe('performance on seed 1 (loose bound; measured numbers are in the README
       times.sort((a, b) => a - b);
       expect(times[15]).toBeLessThan(50);
     }
+  });
+});
+
+describe('docs/request-protocol.md §2-§3: every number of the examples is what the engine gives', () => {
+  const doc = readFileSync(new URL('../../docs/request-protocol.md', import.meta.url), 'utf8');
+  /** The document's text with every run of white space as one space (line breaks move). */
+  const flat = doc.replace(/\s+/g, ' ');
+  const P = () => data(PUBLISHED_SEED).P;
+  const S = `Seed ${PUBLISHED_SEED}:`;
+  const has = (w: string) => expect(flat, w).toContain(w);
+  /** The value of the cell with key `k`. */
+  const cell = (r: AggregateResult, ...k: unknown[]) =>
+    r.cells.find((c) => c.key.every((x, i) => x === k[i]))!;
+  it('2.8 example 1: stage', () => {
+    const r = A(P(), DOC_EXAMPLES.stage);
+    const v = (k: string | null) => cell(r, k).value;
+    has(
+      `${S} I ${v('I')}, II ${v('II')}, III ${v('III')}, IV ${v('IV')}, missing ${v(null)} (${r.group.count} in all).`,
+    );
+  });
+  it('2.8 example 2: arm x BOR, and the cell back to a condition', () => {
+    const r = A(P(), DOC_EXAMPLES.armByBor);
+    const arm = (a: string) =>
+      `${a} ${['CR', 'PR', 'SD', 'PD', 'NE'].map((k) => `${k} ${cell(r, a, k).value}`).join(', ')}`;
+    const [bx, bc] = r.dims[0]!.buckets;
+    has(`${S} ${arm(X)}; ${arm(C)}; ${bx!.subjects} and ${bc!.subjects} subjects.`);
+    has(`and the group with it has ${cell(r, X, 'PR').value} subjects.`);
+  });
+  it('2.8 example 3: age histogram', () => {
+    const b = A(P(), DOC_EXAMPLES.age).dims[0]!.buckets;
+    const bins = b.filter((x) => x.key !== null);
+    has(
+      `${S} bins ${bins[0]!.key} to ${bins.at(-1)!.key}, that is ${bins.map((x) => `[${x.min}, ${x.max}) ${x.value}`).join(', ')}; missing ${b.at(-1)!.value}.`,
+    );
+  });
+  it('2.8 example 4: randomization by month', () => {
+    const b = A(P(), DOC_EXAMPLES.randMonth).dims[0]!.buckets;
+    const months = b.filter((x) => x.key !== null);
+    const last = months.at(-1)!;
+    has(
+      `${S} ${months.length} months from \`${months[0]!.key}\` (${months[0]!.value} subjects) to \`${last.key}\` (${last.value}; \`to\` is \`${last.to}\`), then the missing bucket (${b.at(-1)!.value}).`,
+    );
+  });
+  it('2.8 example 5: the AE table', () => {
+    const r = A(P(), DOC_EXAMPLES.aeTable);
+    const [tx, tc] = r.dims[1]!.buckets.map((b) => b.total);
+    const [dx, dc] = [cell(r, 'Diarrhoea', X).subjects, cell(r, 'Diarrhoea', C).subjects];
+    has(
+      `${S} ${r.dims[0]!.buckets.length} terms. Diarrhoea: ${dx} subjects in the KVR-3318 arm and ${dc} in the control arm (${r.dims[0]!.buckets[0]!.subjects} in all, the bucket's \`subjects\`). The arm buckets have \`total\` ${tx} and ${tc},`,
+    );
+    has(`so the incidence of diarrhoea is ${dx} / ${tx} and ${dc} / ${tc}.`);
+    const b = bucketCondition(DOC_EXAMPLES.aeTable, ['Diarrhoea', C]);
+    const e = b.ok ? evaluate(P(), b.group) : null;
+    has(`AEDECOD in Diarrhoea] } }\`: ${e?.ok ? e.count : -1} subjects.`);
+  });
+  it('2.8 example 6: grade >= 3 records by arm', () => {
+    const r = A(P(), DOC_EXAMPLES.grade3);
+    const [x, c] = r.dims[0]!.buckets;
+    has(
+      `${S} KVR-3318 arm ${x!.value} records of ${x!.subjects} subjects, \`total\` ${x!.total}; control ${c!.value} records of ${c!.subjects} subjects, \`total\` ${c!.total}. Overall ${r.total.value} records of ${r.total.subjects} subjects.`,
+    );
+    has(
+      `${x!.subjects} / ${x!.total} is the share of the arm with a grade ≥ 3 event, ${x!.subjects} / ${r.total.subjects} the arm's share`,
+    );
+  });
+  it('2.8 example 7: age by arm', () => {
+    const [x, c] = A(P(), DOC_EXAMPLES.ageSummary).cells.map((v) => v.value as Summary);
+    has(
+      `${S} KVR-3318 arm n ${x!.n}, mean ${x!.mean!.toFixed(2)}, SD ${x!.sd!.toFixed(2)}, median ${x!.median} (q1 ${x!.q1}, q3 ${x!.q3}), range ${x!.min}–${x!.max}; control n ${c!.n}, median ${c!.median} (${c!.q1}, ${c!.q3}), range ${c!.min}–${c!.max}.`,
+    );
+  });
+  it('3.4 example 8: subsequent therapy, both missing options', () => {
+    const r = F(P(), DOC_EXAMPLES.flow);
+    const n = (k: string | null) => r.nodes.find((x) => x.step === 1 && x.key === k)!.subjects;
+    const d = F(P(), { ...DOC_EXAMPLES.flow, missing: 'drop' }).steps.map((x) => x.subjects);
+    has(
+      `The second step (line 2): doublet chemotherapy ± anti-VEGF ${n('DOUBLET CHEMOTHERAPY ± ANTI-VEGF')}, anti-EGFR-containing ${n('ANTI-EGFR-CONTAINING')}, oral later-line agent ${n('ORAL LATER-LINE AGENT')}, clinical trial ${n('CLINICAL TRIAL')}, NONE ${n('NONE')}, missing ${n(null)}; every step sums to ${r.group.count}.`,
+    );
+    has(
+      `the steps sum to ${d[0]}, ${d[1]} and ${d[2]}: the ${n(null)} without a line-2 value leave at the second step, and ${d[1]! - d[2]!} more without a line-3 value at the third.`,
+    );
+    has(`The request of §3.1, seed ${PUBLISHED_SEED}.`);
+  });
+  it('the abridged results of §2.2 and §3.2 are taken from these results', () => {
+    const json = (section: string) =>
+      JSON.parse(
+        new RegExp(`### ${section}[\\s\\S]*?\`\`\`json\\n([\\s\\S]*?)\`\`\``).exec(doc)![1]!,
+      );
+    const a = json('2\\.2 Results');
+    const r = A(P(), DOC_EXAMPLES.armByBor);
+    expect(a.group).toEqual(r.group);
+    expect(a.dims[0].buckets[0]).toEqual(r.dims[0]!.buckets.find((b) => b.key === C));
+    expect(a.cells[0]).toEqual(cell(r, C, 'PR'));
+    expect(a.total).toEqual(r.total);
+    const f = json('3\\.2 Result');
+    const fr = F(P(), DOC_EXAMPLES.flow);
+    expect(f.group).toEqual(fr.group);
+    expect(f.steps[0]).toEqual(fr.steps[0]);
+    expect(f.nodes[0]).toEqual(fr.nodes.find((x) => x.step === 0 && x.key === C));
+    expect(f.links[0]).toEqual(
+      fr.links.find((l) => l.step === 0 && l.from === C && l.to === 'NONE'),
+    );
   });
 });

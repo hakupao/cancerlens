@@ -3,19 +3,18 @@ import { fileURLToPath } from 'node:url';
 import { generate, type CdashData } from '../../src/pipeline/generate/index.ts';
 import { toAdam, type AdamData } from '../../src/pipeline/adam/index.ts';
 import { toSdtm, type SdtmData } from '../../src/pipeline/sdtm/index.ts';
+import { PUBLISHED_SEED } from '../../src/pipeline/published.ts';
 import { hashOf } from './determinism-trap.ts';
 
-/** The committed golden records for the temporary seed (only hashes and metadata, no data). */
-export const GOLDEN_PATH = fileURLToPath(
-  new URL('../../spec/golden/cdash-seed1.json', import.meta.url),
-);
+/** The committed golden records of the published seed (only hashes and metadata, no data). */
+export const GOLDEN_PATH = fileURLToPath(new URL('../../spec/golden/cdash.json', import.meta.url));
 export const SDTM_GOLDEN_PATH = fileURLToPath(
-  new URL('../../spec/golden/sdtm-seed1.json', import.meta.url),
+  new URL('../../spec/golden/sdtm.json', import.meta.url),
 );
 export const ADAM_GOLDEN_PATH = fileURLToPath(
-  new URL('../../spec/golden/adam-seed1.json', import.meta.url),
+  new URL('../../spec/golden/adam.json', import.meta.url),
 );
-export const GOLDEN_SEED = 1;
+export const GOLDEN_SEED = PUBLISHED_SEED;
 
 export interface Golden {
   description: string;
@@ -32,7 +31,7 @@ export interface SdtmGolden extends Golden {
 export function goldenOf(data: CdashData): Golden {
   return {
     description:
-      'SHA-256 of the stable serialization (sorted keys) of generate(seed) for the temporary seed. ' +
+      'SHA-256 of the stable serialization (sorted keys) of generate(seed) for the published seed. ' +
       'Must be identical in every time zone and locale. Update with: node scripts/update-golden.ts',
     seed: data.meta.seed,
     generatorVersion: data.meta.generatorVersion,
@@ -44,7 +43,7 @@ export function goldenOf(data: CdashData): Golden {
 export function sdtmGoldenOf(cdash: CdashData, sdtm: SdtmData): SdtmGolden {
   return {
     description:
-      'SHA-256 of the stable serialization (sorted keys) of toSdtm(generate(seed)) for the temporary ' +
+      'SHA-256 of the stable serialization (sorted keys) of toSdtm(generate(seed)) for the published ' +
       'seed. Must be identical in every time zone and locale. Update with: node scripts/update-golden.ts',
     seed: cdash.meta.seed,
     generatorVersion: cdash.meta.generatorVersion,
@@ -62,7 +61,7 @@ export function adamGoldenOf(cdash: CdashData, sdtm: SdtmData, adam: AdamData): 
   return {
     description:
       'SHA-256 of the stable serialization (sorted keys) of toAdam(toSdtm(generate(seed))) for the ' +
-      'temporary seed. Must be identical in every time zone and locale. Update with: node scripts/update-golden.ts',
+      'published seed. Must be identical in every time zone and locale. Update with: node scripts/update-golden.ts',
     seed: cdash.meta.seed,
     generatorVersion: cdash.meta.generatorVersion,
     specVersion: sdtm.meta.specVersion,

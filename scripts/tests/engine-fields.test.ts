@@ -10,14 +10,14 @@ import {
   type Registry,
 } from '../../src/engine/index.ts';
 import { compileCondition } from '../../src/engine/query/validate.ts';
-import { runPipeline } from '../../src/pipeline/index.ts';
+import { PUBLISHED_SEED, runPipeline } from '../../src/pipeline/index.ts';
 import type { AdamData, Value } from '../../src/pipeline/adam/types.ts';
 
 /**
  * The field registry (spec/fields.json) is data: its shape is checked against
  * spec/fields.schema.json, every registered variable against spec/adam-meta.json, every values
  * list against the machine-readable list it names, and the values against the output of
- * seeds 1-3.
+ * seeds 1-3 (fixed test seeds) and of the published seed.
  */
 const read = (p: string) =>
   JSON.parse(readFileSync(new URL(`../../spec/${p}`, import.meta.url), 'utf8'));
@@ -179,7 +179,8 @@ describe('derived fields and populations compile in the condition grammar', () =
 });
 
 /**
- * Values in the registry that none of seeds 1-3 produces (for a flag: Y, or its "no"). Each is
+ * Values in the registry that none of seeds 1-3 and the published seed produces (for a flag: Y,
+ * or its "no"); the published seed alone gives the same list. Each is
  * allowed by the codelist or the study but does not occur in this generated study: ECOG 2-4 fail
  * eligibility and screen failures have no ECOGBL; the generator fails screening on 7 of the 12
  * criteria only; study discontinuation is for death, loss to follow-up, withdrawal or screen
@@ -206,15 +207,15 @@ const NEVER_SEEN: Record<string, Value[]> = {
   'ADAE.TRTEMFL': [null],
 };
 
-describe('the data of seeds 1-3 stays inside the registry', () => {
+describe('the data of seeds 1-3 and of the published seed stays inside the registry', () => {
+  const SEEDS = [1, 2, 3, PUBLISHED_SEED];
   let outputs: AdamData[] = [];
   beforeAll(() => {
-    outputs = [1, 2, 3].map((s) => runPipeline(s).adam);
+    outputs = SEEDS.map((s) => runPipeline(s).adam);
   });
-  const seen = (f: FieldDef) => {
+  const seen = (f: FieldDef, of: AdamData[] = outputs) => {
     const out = new Set<Value>();
-    for (const a of outputs)
-      for (const r of a.datasets[f.dataset] ?? []) out.add(r[f.variable] ?? null);
+    for (const a of of) for (const r of a.datasets[f.dataset] ?? []) out.add(r[f.variable] ?? null);
     return out;
   };
 
@@ -239,17 +240,23 @@ describe('the data of seeds 1-3 stays inside the registry', () => {
       }
   });
 
-  it('the values never produced by any of the three seeds are exactly the documented ones', () => {
+  const neverSeen = (of: AdamData[]) => {
     const never: Record<string, Value[]> = {};
     for (const f of REG.fields) {
       const list = f.kind === 'flag' ? ['Y', f.no ?? null] : f.values;
       if (!list) continue;
-      const s = seen(f);
+      const s = seen(f, of);
       const missing = list.filter((v) => !s.has(v));
       if (missing.length) never[f.id] = missing;
     }
-    const expected = Object.fromEntries(Object.entries(NEVER_SEEN).filter(([, v]) => v.length));
-    expect(never).toEqual(expected);
+    return never;
+  };
+  const expected = Object.fromEntries(Object.entries(NEVER_SEEN).filter(([, v]) => v.length));
+  it('the values never produced by any of these seeds are exactly the documented ones', () => {
+    expect(neverSeen(outputs)).toEqual(expected);
+  });
+  it('the published seed alone produces every other listed value too', () => {
+    expect(neverSeen([outputs[SEEDS.indexOf(PUBLISHED_SEED)]!])).toEqual(expected);
   });
 
   it('the derived fields take only listed values (flags: Y or the "no"), and every one occurs', () => {

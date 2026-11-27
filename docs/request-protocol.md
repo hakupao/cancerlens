@@ -156,13 +156,13 @@ out; no population is applied. The record tabs of the data table use it.
 {
   "ok": true,
   "population": "ITT",
-  "base": 466,
-  "count": 208,
+  "base": 467,
+  "count": 222,
   "subjects": ["ORVANTA-301-101-0001", "..."],
   "nodes": [
-    { "path": "where", "subjects": 208 },
-    { "path": "where.and[0]", "subjects": 276 },
-    { "path": "where.and[1]", "subjects": 337 }
+    { "path": "where", "subjects": 222 },
+    { "path": "where.and[0]", "subjects": 286 },
+    { "path": "where.and[1]", "subjects": 346 }
   ]
 }
 ```
@@ -229,9 +229,9 @@ counts refer to the group as written.
 
 ### 1.10 Examples
 
-The counts below are from the temporary seed 1 (579 screened, 466 ITT, 459 safety). The seed is
-chosen later against the study's numeric targets, so the numbers will change; a test runs every
-example and compares the counts given here.
+The counts below are from the published seed 1016 (591 screened, 467 ITT, 460 safety), the seed
+chosen against the study's numeric targets (`study-design.md` §6, record in
+`spec/seed-scan.json`); a test runs every example and compares the counts given here.
 
 **1. Two baseline conditions.** RAS wild-type and a left-sided primary, in the ITT population.
 
@@ -248,7 +248,7 @@ example and compares the counts given here.
 }
 ```
 
-Seed 1: **208** of 466. The two leaves alone: 276 and 337.
+Seed 1016: **222** of 467. The two leaves alone: 286 and 346.
 
 **2. Missing values and `not`.** Everyone screened who is not known to be RAS mutant. Screen
 failures without a biomarker result are included, because `not` is a complement.
@@ -261,8 +261,8 @@ failures without a biomarker result are included, because `not` is a complement.
 }
 ```
 
-Seed 1: **360** of 579. With `"op": "notIn"` instead (known and not mutant) it is 313: the 47
-subjects without a RAS result make the difference. In `ITT` the same `not` gives 276 of 466.
+Seed 1016: **383** of 591. With `"op": "notIn"` instead (known and not mutant) it is 338: the 45
+subjects without a RAS result make the difference. In `ITT` the same `not` gives 286 of 467.
 
 **3. A derived field and a date range.** Responders (best overall response CR or PR) randomized in
 2023, among the response-evaluable subjects.
@@ -284,7 +284,7 @@ subjects without a RAS result make the difference. In `ITT` the same `not` gives
 }
 ```
 
-Seed 1: **210** of 466.
+Seed 1016: **198** of 467.
 
 **4. One record or two.** A grade ≥ 3 diarrhoea, in the safety population: one `exists`, so the
 same AE record must be a diarrhoea and of grade 3 or more.
@@ -305,8 +305,8 @@ same AE record must be a diarrhoea and of grade 3 or more.
 }
 ```
 
-Seed 1: **87** of 459 (87 records). Written as two `exists` under an `and` ("some grade ≥ 3 AE,
-and some diarrhoea") it is 173: 207 subjects had a diarrhoea, 348 a grade ≥ 3 AE.
+Seed 1016: **95** of 460 (96 records). Written as two `exists` under an `and` ("some grade ≥ 3 AE,
+and some diarrhoea") it is 184: 211 subjects had a diarrhoea, 380 a grade ≥ 3 AE.
 
 **5. `atLeast`.** At least two analysed scans with the target lesions 30% or more below baseline.
 
@@ -327,7 +327,7 @@ and some diarrhoea") it is 173: 207 subjects had a diarrhoea, 348 a grade ≥ 3 
 }
 ```
 
-Seed 1: **270** of 466 (1333 records); 284 subjects have at least one such scan.
+Seed 1016: **261** of 467 (1269 records); 272 subjects have at least one such scan.
 
 **6. Nesting and `not exists`.** A worst treatment-emergent grade of 3 or more, but no serious AE,
 in subjects aged 65 or more or with ECOG 1.
@@ -351,7 +351,7 @@ in subjects aged 65 or more or with ECOG 1.
 }
 ```
 
-Seed 1: **122** of 459. Per node: 348 (worst grade ≥ 3), 297 (no serious AE), 308 (age ≥ 65 or
+Seed 1016: **119** of 460. Per node: 380 (worst grade ≥ 3), 247 (no serious AE), 294 (age ≥ 65 or
 ECOG 1).
 
 ## 2. Aggregation
@@ -401,7 +401,7 @@ registry, never from its name.
 {
   "ok": true,
   "type": "aggregate",
-  "group": { "population": "ITT", "base": 466, "count": 466 },
+  "group": { "population": "ITT", "base": 467, "count": 467 },
   "source": "ADSL",
   "metric": { "count": "subjects" },
   "dims": [
@@ -409,11 +409,11 @@ registry, never from its name.
       "field": "ADSL.TRT01P",
       "kind": "category",
       "level": "subject",
-      "buckets": [{ "key": "Chemotherapy + Biologic", "subjects": 233, "value": 233, "total": 233 }]
+      "buckets": [{ "key": "Chemotherapy + Biologic", "subjects": 231, "value": 231, "total": 231 }]
     }
   ],
-  "cells": [{ "key": ["Chemotherapy + Biologic", "PR"], "subjects": 128, "value": 128 }],
-  "total": { "subjects": 466, "value": 466 }
+  "cells": [{ "key": ["Chemotherapy + Biologic", "PR"], "subjects": 113, "value": 113 }],
+  "total": { "subjects": 467, "value": 467 }
 }
 ```
 
@@ -583,13 +583,13 @@ is simplified, on purpose (the cost is a cache miss).
 
 ### 2.8 Examples
 
-The numbers are from the temporary seed 1 (§1.10: they will change when the seed is chosen); a
-test runs every example and compares them.
+The numbers are from the published seed 1016 (§1.10); a test runs every example and compares
+them.
 
 **1. One dimension.** Stage at diagnosis in the ITT population:
 `"by": [{ "field": "ADSL.STAGEDX" }]`, `"metric": { "count": "subjects" }`, `source: ADSL`.
 
-Seed 1: I 13, II 54, III 98, IV 301, missing 0 (466 in all).
+Seed 1016: I 15, II 45, III 114, IV 293, missing 0 (467 in all).
 
 **2. Two dimensions, and a cell back to a condition.** Arm by best overall response, the default
 of the charts page:
@@ -605,19 +605,19 @@ of the charts page:
 }
 ```
 
-Seed 1: KVR-3318 + Chemotherapy + Biologic CR 12, PR 136, SD 63, PD 12, NE 10; Chemotherapy +
-Biologic CR 4, PR 128, SD 78, PD 17, NE 6; 233 per arm. The cell (KVR-3318 arm, PR) becomes
+Seed 1016: KVR-3318 + Chemotherapy + Biologic CR 11, PR 140, SD 58, PD 19, NE 8; Chemotherapy +
+Biologic CR 5, PR 113, SD 81, PD 24, NE 8; 236 and 231 subjects. The cell (KVR-3318 arm, PR) becomes
 `{ "and": [{ "field": "ADSL.TRT01P", "op": "in", "value": ["KVR-3318 + Chemotherapy + Biologic"] }, { "field": "DERIVED.BOR", "op": "in", "value": ["PR"] }] }`,
-and the group with it has 136 subjects.
+and the group with it has 140 subjects.
 
 **3. Age histogram.** `"by": [{ "field": "ADSL.AGE", "bins": { "width": 10 } }]` in ITT.
 
-Seed 1: bins 3 to 8, that is [30, 40) 6, [40, 50) 35, [50, 60) 144, [60, 70) 181, [70, 80) 77,
-[80, 90) 23; missing 0.
+Seed 1016: bins 3 to 8, that is [30, 40) 10, [40, 50) 44, [50, 60) 140, [60, 70) 182, [70, 80) 81,
+[80, 90) 10; missing 0.
 
 **4. Randomization by month.** `"by": [{ "field": "ADSL.RANDDT", "interval": "month" }]` in ITT.
 
-Seed 1: 18 months from `2022-09-01` (4 subjects) to `2024-02-01` (25; `to` is `2024-02-29`),
+Seed 1016: 19 months from `2022-09-01` (5 subjects) to `2024-03-01` (5; `to` is `2024-03-31`),
 then the missing bucket (0).
 
 **5. The AE table.** Subjects with a treatment-emergent AE, by term and actual arm, in the safety
@@ -638,26 +638,26 @@ population. The source is ADAE; the arm is an ADSL field joined through `USUBJID
 }
 ```
 
-Seed 1: 38 terms. Diarrhoea: 123 subjects in the KVR-3318 arm and 84 in the control arm (207 in
-all, the bucket's `subjects`). The arm buckets have `total` 227 and 232, the arms' sizes in the
-safety population, so the incidence of diarrhoea is 123 / 227 and 84 / 232. The cell
+Seed 1016: 38 terms. Diarrhoea: 129 subjects in the KVR-3318 arm and 82 in the control arm (211 in
+all, the bucket's `subjects`). The arm buckets have `total` 232 and 228, the arms' sizes in the
+safety population, so the incidence of diarrhoea is 129 / 232 and 82 / 228. The cell
 (Diarrhoea, control) becomes the control arm beside
-`{ "exists": "ADAE", "where": { "and": [TRTEMFL is Y, AEDECOD in Diarrhoea] } }`: 84 subjects.
+`{ "exists": "ADAE", "where": { "and": [TRTEMFL is Y, AEDECOD in Diarrhoea] } }`: 82 subjects.
 
 **6. Records and denominators.** Grade ≥ 3 treatment-emergent AEs by arm, counted as records:
 `"where": { "and": [TRTEMFL is Y, ATOXGRN between { min: 3 }] }`,
 `"by": [{ "field": "ADSL.TRT01A", "missing": false }]`, `"metric": { "count": "records" }`.
 
-Seed 1: KVR-3318 arm 345 records of 183 subjects, `total` 227; control 276 records of 165
-subjects, `total` 232. Overall 621 records of 348 subjects. Here the two denominators differ:
-183 / 227 is the share of the arm with a grade ≥ 3 event, 183 / 348 the arm's share of the
+Seed 1016: KVR-3318 arm 352 records of 204 subjects, `total` 232; control 280 records of 176
+subjects, `total` 228. Overall 632 records of 380 subjects. Here the two denominators differ:
+204 / 232 is the share of the arm with a grade ≥ 3 event, 204 / 380 the arm's share of the
 subjects with one.
 
 **7. A numeric summary.** Age by planned arm in ITT:
 `"by": [{ "field": "ADSL.TRT01P", "missing": false }]`, `"metric": { "summary": "ADSL.AGE" }`.
 
-Seed 1: KVR-3318 arm n 233, mean 61.97, SD 9.58, median 61 (q1 55, q3 68), range 37–85;
-control n 233, median 63 (56, 69), range 36–86.
+Seed 1016: KVR-3318 arm n 236, mean 60.87, SD 9.45, median 61 (q1 54, q3 68), range 34–84;
+control n 231, median 62 (55, 69), range 36–86.
 
 ## 3. Flow
 
@@ -686,11 +686,11 @@ categories, for a Sankey diagram (subsequent therapy: arm → line 2 → line 3)
 {
   "ok": true,
   "type": "flow",
-  "group": { "population": "ITT", "base": 466, "count": 466 },
+  "group": { "population": "ITT", "base": 467, "count": 467 },
   "missing": "bucket",
-  "steps": [{ "field": "ADSL.TRT01P", "subjects": 466 }],
-  "nodes": [{ "step": 0, "key": "Chemotherapy + Biologic", "subjects": 233 }],
-  "links": [{ "step": 0, "from": "Chemotherapy + Biologic", "to": "NONE", "subjects": 49 }]
+  "steps": [{ "field": "ADSL.TRT01P", "subjects": 467 }],
+  "nodes": [{ "step": 0, "key": "Chemotherapy + Biologic", "subjects": 231 }],
+  "links": [{ "step": 0, "from": "Chemotherapy + Biologic", "to": "NONE", "subjects": 56 }]
 }
 ```
 
@@ -723,10 +723,10 @@ Conservation (tested both ways):
 
 ### 3.4 Example
 
-**8. Subsequent therapy.** The request of §3.1, seed 1. The second step (line 2): doublet chemotherapy ±
-anti-VEGF 147, anti-EGFR-containing 4, oral later-line agent 9, clinical trial 23, NONE 85,
-missing 198; every step sums to 466. With `"missing": "drop"` the steps sum to 466, 268 and 262:
-the 198 without a line-2 value leave at the second step, and 6 more without a line-3 value at the
+**8. Subsequent therapy.** The request of §3.1, seed 1016. The second step (line 2): doublet chemotherapy ±
+anti-VEGF 138, anti-EGFR-containing 5, oral later-line agent 14, clinical trial 25, NONE 103,
+missing 182; every step sums to 467. With `"missing": "drop"` the steps sum to 467, 285 and 282:
+the 182 without a line-2 value leave at the second step, and 3 more without a line-3 value at the
 third.
 
 ## 4. Analysis
@@ -853,25 +853,25 @@ as their defaults; an explicit `riskTimes` stays distinct from the default list.
 
 ### 4.6 Examples
 
-The numbers are from the temporary seed 1 (§1.10); a test runs every example.
+The numbers are from the published seed 1016 (§1.10); a test runs every example.
 
 **9. PFS, stratified.** `{ "type": "tte", "param": "PFS", "by": "ADSL.TRT01P", "reference":
-"Chemotherapy + Biologic", "stratified": true }` in ITT. KVR-3318 arm 124 events of 233, median
-418 days (13.7 months; 95% CI 340–421 days); control 150 of 233, median 335 days (11.0 months;
-285–346). 8 strata. HR 0.790 (95% CI 0.620–1.007); stratified log-rank χ² 3.573, p = 0.0587.
-Unstratified: HR 0.773 (0.609–0.981), log-rank p = 0.0337. (Seed 1 is not the published seed:
-its stratified p is outside the target T5.)
+"Chemotherapy + Biologic", "stratified": true }` in ITT. KVR-3318 arm 131 events of 236, median
+341 days (11.2 months; 95% CI 333–424 days); control 158 of 231, median 283 days (9.3 months;
+230–335). 8 strata. HR 0.726 (95% CI 0.572–0.921); stratified log-rank χ² 7.053, p = 0.0079.
+Unstratified: HR 0.719 (0.570–0.907), log-rank p = 0.0050. (The stratified HR and p are the
+seed-selection targets T4 and T5.)
 
-**10. OS and median follow-up.** The same request with `"param": "OS"`: 50 and 45 deaths, median
-747 days in the KVR-3318 arm and not reached in the control arm, HR 1.114 (0.740–1.676), p =
-0.605. `{ "type": "km", "param": "OS", "reverse": true }`: median follow-up 462 days (15.2
-months; 437–490).
+**10. OS and median follow-up.** The same request with `"param": "OS"`: 46 and 59 deaths, median
+not reached in either arm, HR 0.719 (0.487–1.061), p = 0.095.
+`{ "type": "km", "param": "OS", "reverse": true }`: median follow-up 457 days (15.0 months;
+434–483).
 
 **11. Forest plot.** `{ "type": "forest", "param": "PFS", "by": "ADSL.TRT01P", "reference":
 "Chemotherapy + Biologic", "subgroups": ["ADSL.AGEGR1", "ADSL.SEX", ...] }` with the 12 variables
-of study-design §3: 28 rows. Women 0.622 (0.433–0.895), men 0.892 (0.649–1.224); ECOG 2, 3 and 4
+of study-design §3: 28 rows. Women 0.739 (0.514–1.062), men 0.708 (0.522–0.960); ECOG 2, 3 and 4
 are listed levels without subjects (status `empty`).
 
 **12. Response.** `{ "type": "response", "param": "BOR", "by": "ADSL.TRT01P", "reference":
-"Chemotherapy + Biologic" }` in RSEVAL: KVR-3318 arm 148 of 233, 63.5% (57.0–69.7%); control 132
-of 233, 56.7% (50.0–63.1%); difference 6.9 points (−2.0 to 15.7).
+"Chemotherapy + Biologic" }` in RSEVAL: KVR-3318 arm 151 of 236, 64.0% (57.5–70.1%); control 118
+of 231, 51.1% (44.4–57.7%); difference 12.9 points (4.0 to 21.8).

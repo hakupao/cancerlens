@@ -2,18 +2,18 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { evaluate, prepare, type Prepared } from '../../src/engine/index.ts';
 import type { Row } from '../../src/pipeline/adam/types.ts';
-import { runPipeline } from '../../src/pipeline/index.ts';
+import { PUBLISHED_SEED, runPipeline } from '../../src/pipeline/index.ts';
 import { isoToDays } from '../../src/pipeline/sdtm/dates.ts';
 import { BIG_TREE } from '../lib/engine-chain.ts';
 
 /**
- * The engine on the full output of seed 1 (579 screened, 466 ITT), against plain filter code
- * written here: ten conditions counted twice, independently.
+ * The engine on the full output of the published seed (591 screened, 467 ITT), against plain
+ * filter code written here: ten conditions counted twice, independently.
  */
 let P: Prepared;
 let D: Record<string, Row[]>;
 beforeAll(() => {
-  const { adam } = runPipeline(1);
+  const { adam } = runPipeline(PUBLISHED_SEED);
   D = adam.datasets;
   P = prepare(adam);
 });
@@ -189,8 +189,8 @@ const CHECKS: { name: string; population: string; where: unknown; plain: (s: Row
   },
 ];
 
-describe('seed 1, full data: the engine against plain filter code', () => {
-  it('the populations: 579 screened, 466 ITT', () => {
+describe('the published seed, full data: the engine against plain filter code', () => {
+  it('the populations: 591 screened, 467 ITT', () => {
     const base = (p: string) => {
       const r = evaluate(P, { v: 1, population: p, where: { and: [] } });
       return r.ok ? r.base : -1;
@@ -198,8 +198,8 @@ describe('seed 1, full data: the engine against plain filter code', () => {
     expect(['SCREENED', 'ITT', 'SAF', 'RSEVAL'].map(base)).toEqual(
       ['SCREENED', 'ITT', 'SAF', 'RSEVAL'].map((p) => rows('ADSL').filter(pop[p]!).length),
     );
-    expect(base('SCREENED')).toBe(579);
-    expect(base('ITT')).toBe(466);
+    expect(base('SCREENED')).toBe(591);
+    expect(base('ITT')).toBe(467);
   });
 
   for (const c of CHECKS)
@@ -226,7 +226,7 @@ describe('seed 1, full data: the engine against plain filter code', () => {
   });
 });
 
-describe('performance: a 20-leaf tree with 3 exists on seed 1', () => {
+describe('performance: a 20-leaf tree with 3 exists on the published seed', () => {
   it('has 20 leaves and 3 exists, hits a non-empty set', () => {
     const s = JSON.stringify(BIG_TREE);
     expect(s.match(/"field"/g)).toHaveLength(20);
@@ -249,21 +249,82 @@ describe('performance: a 20-leaf tree with 3 exists on seed 1', () => {
   });
 });
 
-describe('docs/request-protocol.md: the example counts are what seed 1 gives', () => {
+describe('docs/request-protocol.md §1: the example counts are what the published seed gives', () => {
   const doc = readFileSync(new URL('../../docs/request-protocol.md', import.meta.url), 'utf8');
   const examples = [
     ...doc.matchAll(
-      /```json\n(\{\n\s+"v": 1,(?:(?!```)[\s\S])*)```\n+Seed 1: \*\*(\d+)\*\* of (\d+)/g,
+      /```json\n(\{\n\s+"v": 1,(?:(?!```)[\s\S])*)```\n+Seed (\d+): \*\*(\d+)\*\* of (\d+)/g,
     ),
   ];
-  it('the document has 4-6 examples', () => {
-    expect(examples.length).toBeGreaterThanOrEqual(4);
-    expect(examples.length).toBeLessThanOrEqual(6);
+  /** The document's text with every run of white space as one space (line breaks move). */
+  const flat = doc.replace(/\s+/g, ' ');
+  const ev = (population: string, where: unknown) => {
+    const r = evaluate(P, { v: 1, population, where });
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    return r;
+  };
+  const where = (i: number) => (JSON.parse(examples[i]![1]!) as { where: unknown }).where;
+  const node = (r: ReturnType<typeof ev>, path: string) =>
+    r.ok ? r.nodes.find((n) => n.path === path) : undefined;
+  it('the document has 6 examples, all of the published seed', () => {
+    expect(examples).toHaveLength(6);
+    for (const m of examples) expect(Number(m[2])).toBe(PUBLISHED_SEED);
   });
-  for (const [i, m] of examples.entries())
+  for (const i of [0, 1, 2, 3, 4, 5])
     it(`example ${i + 1}`, () => {
+      const m = examples[i]!;
       const r = evaluate(P, JSON.parse(m[1]!));
       if (!r.ok) throw new Error(JSON.stringify(r.errors));
-      expect([r.count, r.base]).toEqual([Number(m[2]), Number(m[3])]);
+      expect([r.count, r.base]).toEqual([Number(m[3]), Number(m[4])]);
     });
+  it('the other numbers of the examples, and the population sizes of §1.10', () => {
+    const base = (p: string) => ev(p, { and: [] }).base;
+    const want = [
+      `The counts below are from the published seed ${PUBLISHED_SEED} (${base('SCREENED')} screened, ${base('ITT')} ITT, ${base('SAF')} safety)`,
+    ];
+    // 1: the two leaves.
+    const e1 = ev('ITT', where(0));
+    want.push(
+      `The two leaves alone: ${node(e1, 'where.and[0]')!.subjects} and ${node(e1, 'where.and[1]')!.subjects}.`,
+    );
+    // 2: notIn, the difference, and ITT.
+    const notIn = ev('SCREENED', { field: 'ADSL.RASSTAT', op: 'notIn', value: ['MUTANT'] });
+    const e2 = ev('SCREENED', where(1));
+    const itt2 = ev('ITT', where(1));
+    want.push(
+      `instead (known and not mutant) it is ${notIn.count}: the ${e2.count - notIn.count} subjects without a RAS result`,
+      `In \`ITT\` the same \`not\` gives ${itt2.count} of ${itt2.base}.`,
+    );
+    // 4: records, the two-exists form and its leaves.
+    const e4 = ev('SAF', where(3));
+    const two = ev('SAF', {
+      and: [
+        { exists: 'ADAE', where: { field: 'ADAE.ATOXGRN', op: 'between', value: { min: 3 } } },
+        { exists: 'ADAE', where: { field: 'ADAE.AEDECOD', op: 'in', value: ['Diarrhoea'] } },
+      ],
+    });
+    want.push(
+      `**${e4.count}** of ${e4.base} (${node(e4, 'where')!.records} records)`,
+      `it is ${two.count}: ${node(two, 'where.and[1]')!.subjects} subjects had a diarrhoea, ${node(two, 'where.and[0]')!.subjects} a grade ≥ 3 AE.`,
+    );
+    // 5: records, and at least one scan.
+    const e5 = ev('ITT', where(4));
+    const one = ev('ITT', { ...(where(4) as object), atLeast: 1 });
+    want.push(
+      `**${e5.count}** of ${e5.base} (${node(e5, 'where')!.records} records); ${one.count} subjects have at least one such scan.`,
+    );
+    // 6: per node.
+    const e6 = ev('SAF', where(5));
+    want.push(
+      `Per node: ${node(e6, 'where.and[0]')!.subjects} (worst grade ≥ 3), ${node(e6, 'where.and[1]')!.subjects} (no serious AE), ${node(e6, 'where.and[2]')!.subjects} (age ≥ 65 or ECOG 1).`,
+    );
+    for (const w of want) expect(flat, w).toContain(w);
+  });
+  it('the result of §1.7 is example 1', () => {
+    const e1 = ev('ITT', where(0));
+    const json = /### 1\.7[\s\S]*?```json\n([\s\S]*?)```/.exec(doc)![1]!;
+    const shown = JSON.parse(json) as { base: number; count: number; nodes: unknown[] };
+    expect([shown.base, shown.count]).toEqual([e1.base, e1.count]);
+    expect(shown.nodes).toEqual(e1.nodes.map((n) => ({ path: n.path, subjects: n.subjects })));
+  });
 });

@@ -721,6 +721,8 @@ Rates are for the **control arm**; the KVR-3318 arm multiplies them by the RR co
 | ORV-AE-037 | Kidney and urine / 肾脏与泌尿 / 腎臓・尿 | Protein in urine | 蛋白尿 | 蛋白尿 | 15% bevacizumab / 1% anti-EGFR | 9.0% | 10% | 1 |
 | ORV-AE-038 | Whole body / 全身 / 全身 | Infusion reaction | 输液反应 | インフュージョンリアクション | 2% bevacizumab / 5% anti-EGFR | 3.3% | 10% | 3 |
 
+Two mechanisms add AE records on top of these rates. A treatment discontinuation caused by an AE adds one AE with action DRUG WITHDRAWN, drawn from all terms with weight rate × RR × max(grade ≥ 3 share, 0.05). When the subject dies of that AE, the added record is instead a fatal grade 5 AE drawn from five terms (ORV-AE-001, -008, -023, -027, -028). Observed any-grade rates are therefore slightly above the table. In the control arm (means over seeds 1–200) the largest differences are about 1.3 points for low neutrophil count (ORV-AE-007), about 0.9 for diarrhoea and about 0.3–0.5 for the four rare terms among those five; for the other terms the difference is mostly within sampling noise (about ± 0.3 points).
+
 How the table meets the safety targets in `study-design.md` §6 (control arm, weighted true rates):
 
 - **Terms > 20%:** 7, plus 2 at exactly 20% (vomiting, constipation).

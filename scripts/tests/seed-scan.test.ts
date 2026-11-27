@@ -14,7 +14,7 @@ import {
 } from '../lib/seed-scan.ts';
 
 /**
- * The scan script's record on a tiny range of the temporary seeds (1-2, both of which fail some
+ * The scan script's record on a tiny range of fixed test seeds (1-2, both of which fail some
  * target): one row per seed, the same bytes on a second run, no time stamp or path.
  */
 describe('scanSeeds', () => {

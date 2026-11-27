@@ -275,6 +275,8 @@ All AE incidences are generated per event term. Grade ≥ 3 magnitudes are ancho
 
 **How the published seed was chosen (disclosure).** The target intervals below were written down **before** the generator was built, and they are now **frozen**. Any change after the first seed scan must be added to the revision record at the end of this section, with the date and the reason. The published dataset uses the **first seed, in a sequential scan from a fixed starting value, that satisfies every row**. The scan starts at seed 1001. Seeds 1–200 were used for dry runs while the generator and the checks were being developed, so the scan range does not overlap with them. The scan range and the number of seeds tried are shown on the data-pipeline page.
 
+**Scan result (2026-11-27).** The scan tried 16 seeds, 1001 to 1016, and stopped at **1016**, which is the published seed. The record of every seed tried, with each value and the checks it failed, is `spec/seed-scan.json`; a test repeats the scan and compares it with the record.
+
 Readers should know what this means. Under the generator truth, the trial has about 67% power (§4.3, simplified simulation), and the joint pass rate of all targets is low (estimated below). So the published dataset is a deliberately chosen "positive trial". It is not a random draw from the model.
 
 The data-pipeline page lets readers regenerate the data with another seed. That demo carries the note: *"With a different seed the result may not be significant — that is sampling variability, which the published seed was selected to avoid."*

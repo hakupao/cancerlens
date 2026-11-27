@@ -15,14 +15,14 @@ import {
   type TteResult,
 } from '../../src/engine/index.ts';
 import type { Row } from '../../src/pipeline/adam/types.ts';
-import { runPipeline } from '../../src/pipeline/index.ts';
+import { PUBLISHED_SEED, runPipeline } from '../../src/pipeline/index.ts';
 
 /**
- * The four analysis requests on the full output of seed 1, each recomputed with plain code
- * (arrays read straight from ADSL / ADTTE / ADRS, the core functions called directly), and
+ * The four analysis requests on the full output of the published seed, each recomputed with plain
+ * code (arrays read straight from ADSL / ADTTE / ADRS, the core functions called directly), and
  * compared with the library reference (scripts/reference/expected.json) for the same data.
  */
-const { adam } = runPipeline(1);
+const { adam } = runPipeline(PUBLISHED_SEED);
 const P = prepare(adam);
 const D = adam.datasets as Record<string, Row[]>;
 const X = 'KVR-3318 + Chemotherapy + Biologic';
@@ -34,6 +34,11 @@ const EX = JSON.parse(
   readFileSync(new URL('../reference/expected.json', import.meta.url), 'utf8'),
 ) as Json;
 const refOf = (id: string) => EX.survival.find((s: { id: string }) => s.id === id);
+/** Position of the published seed among the trials of the reference inputs (three survival
+ * inputs and two response counts each, in the order of the seeds). */
+const TRIAL =
+  EX.survival.findIndex((s: { id: string }) => s.id === `seed${PUBLISHED_SEED}-PFS`) / 3;
+const N_ITT = D['ADSL']!.filter((r) => r['ITTFL'] === 'Y').length;
 
 const ok = <T>(r: ReturnType<typeof run>): T => {
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
@@ -55,7 +60,7 @@ function plain(param: string) {
 }
 const pick = <T>(a: T[], keep: (i: number) => boolean) => a.filter((_, i) => keep(i));
 
-describe('tte on seed 1 (ITT, stratified and not)', () => {
+describe('tte on the published seed (ITT, stratified and not)', () => {
   for (const param of ['PFS', 'OS'])
     for (const stratified of [true, false])
       it(`${param} stratified ${stratified}: equal to plain code; HR, log-rank equal to the reference`, () => {
@@ -91,7 +96,7 @@ describe('tte on seed 1 (ITT, stratified and not)', () => {
             median: kmMedian(km),
           });
         }
-        const ref = refOf(`seed1-${param}`);
+        const ref = refOf(`seed${PUBLISHED_SEED}-${param}`);
         const cox = ref.cox[stratified ? 'efron_strata' : 'efron'];
         expect(Math.abs(r.cox!.beta! - cox.beta) / Math.abs(cox.beta)).toBeLessThan(1e-6);
         expect(Math.abs(r.cox!.se! - cox.se) / cox.se).toBeLessThan(1e-6);
@@ -105,7 +110,7 @@ describe('tte on seed 1 (ITT, stratified and not)', () => {
       });
 });
 
-describe('km on seed 1', () => {
+describe('km on the published seed', () => {
   it('OS by arm, and reverse KM (median follow-up): equal to plain code', () => {
     const p = plain('OS');
     const r = ok<KmResult>(
@@ -128,11 +133,11 @@ describe('km on seed 1', () => {
     const fwd = ok<KmResult>(run(P, { v: 1, type: 'km', group: ITT, param: 'OS' }));
     expect(fwd.curves[0]!.events + rev.curves[0]!.events).toBe(fwd.curves[0]!.n);
   });
-  it('PFS by arm: every row equal to the library reference for seed 1 (lifelines, 1e-9)', () => {
+  it('PFS by arm: every row equal to the library reference for the same data (lifelines, 1e-9)', () => {
     const r = ok<KmResult>(
       run(P, { v: 1, type: 'km', group: ITT, param: 'PFS', by: 'ADSL.TRT01P' }),
     );
-    const ref = refOf('seed1-PFS').km;
+    const ref = refOf(`seed${PUBLISHED_SEED}-PFS`).km;
     for (const [curve, g] of [
       [r.curves[0]!, '1'],
       [r.curves[1]!, '0'],
@@ -151,7 +156,7 @@ describe('km on seed 1', () => {
     const r = ok<KmResult>(run(P, { v: 1, type: 'km', group: ITT, param: 'DOR' }));
     const dor = new Set(D['ADTTE']!.filter((x) => x['PARAMCD'] === 'DOR').map((x) => x['USUBJID']));
     expect(r.curves[0]!.n).toBe(dor.size);
-    expect(r.excluded.noRecord).toBe(466 - dor.size);
+    expect(r.excluded.noRecord).toBe(N_ITT - dor.size);
   });
   it('a by with missing values (SUBL2C): the missing level is its own curve, flagged', () => {
     const r = ok<KmResult>(
@@ -162,7 +167,7 @@ describe('km on seed 1', () => {
     expect(miss).toBeGreaterThan(0);
     expect(r.curves.at(-1)).toMatchObject({ key: null, missing: true, n: miss });
     expect(r.curves.filter((c) => c.missing)).toHaveLength(1);
-    expect(r.curves.reduce((a, c) => a + c.n, 0)).toBe(466);
+    expect(r.curves.reduce((a, c) => a + c.n, 0)).toBe(N_ITT);
   });
 });
 
@@ -190,11 +195,11 @@ const FOREST = {
   subgroups: SUBGROUPS,
 };
 
-describe('forest on seed 1 (the 12 subgroup variables of study-design §3)', () => {
+describe('forest on the published seed (the 12 subgroup variables of study-design §3)', () => {
   it('every row equals an unstratified Efron Cox on the subjects of that level', () => {
     const r = ok<ForestResult>(run(P, FOREST));
     const p = plain('PFS');
-    expect(r.overall).toMatchObject({ n: 466, hr: coxph(p.t, p.e, p.arm).hr });
+    expect(r.overall).toMatchObject({ n: N_ITT, hr: coxph(p.t, p.e, p.arm).hr });
     let checked = 0;
     for (const row of r.rows) {
       const v = row.field!.slice('ADSL.'.length);
@@ -213,11 +218,11 @@ describe('forest on seed 1 (the 12 subgroup variables of study-design §3)', () 
     expect(checked).toBeGreaterThanOrEqual(24);
     // Each subgroup's rows cover the analysed subjects once.
     for (const f of SUBGROUPS)
-      expect(r.rows.filter((x) => x.field === f).reduce((a, x) => a + x.n, 0)).toBe(466);
+      expect(r.rows.filter((x) => x.field === f).reduce((a, x) => a + x.n, 0)).toBe(N_ITT);
   });
 });
 
-describe('response on seed 1 (RSEVAL)', () => {
+describe('response on the published seed (RSEVAL)', () => {
   it('BOR counts, ORR with Clopper-Pearson, the difference; equal to plain code and the reference', () => {
     const r = ok<ResponseResult>(
       run(P, {
@@ -247,8 +252,9 @@ describe('response on seed 1 (RSEVAL)', () => {
       other: X,
       ...pickDiff(riskDifference(a!.orr.x, a!.n, b!.orr.x, b!.n)),
     });
-    // The same counts are in the reference inputs (seed 1): x / n of each arm.
-    const refs = EX.proportions.slice(0, 2);
+    // The same counts are in the reference inputs: x / n of each arm.
+    expect(Number.isInteger(TRIAL) && TRIAL >= 0).toBe(true);
+    const refs = EX.proportions.slice(2 * TRIAL, 2 * TRIAL + 2);
     expect([a!.orr.x, a!.n, b!.orr.x, b!.n]).toEqual([refs[0].x, refs[0].n, refs[1].x, refs[1].n]);
     expect(Math.abs(a!.orr.lower! - refs[0].statsmodels[0]) / refs[0].statsmodels[0]).toBeLessThan(
       1e-9,
@@ -271,7 +277,7 @@ describe('time (loose bounds; medians are measured for the evidence)', () => {
     }
     return ts.sort((a, b) => a - b)[n >> 1]!;
   };
-  it('tte stratified and forest with 12 subgroups on seed 1', () => {
+  it('tte stratified and forest with 12 subgroups on the published seed', () => {
     const tte = {
       v: 1,
       type: 'tte',
@@ -287,7 +293,7 @@ describe('time (loose bounds; medians are measured for the evidence)', () => {
   });
 });
 
-describe('the examples of docs/request-protocol.md §4.6 (seed 1)', () => {
+describe('the examples of docs/request-protocol.md §4.6 (the published seed)', () => {
   const tte = (param: string, stratified: boolean) =>
     ok<TteResult>(
       run(P, { v: 1, type: 'tte', group: ITT, param, by: 'ADSL.TRT01P', reference: C, stratified }),
@@ -296,27 +302,27 @@ describe('the examples of docs/request-protocol.md §4.6 (seed 1)', () => {
   it('9. PFS stratified and unstratified', () => {
     const s = tte('PFS', true);
     expect(s.arms.map((a) => [a.events, a.n, a.median.t, a.median.lower, a.median.upper])).toEqual([
-      [124, 233, 418, 340, 421],
-      [150, 233, 335, 285, 346],
+      [131, 236, 341, 333, 424],
+      [158, 231, 283, 230, 335],
     ]);
     expect(s.strata).toBe(8);
-    expect([s.hr!.estimate, s.hr!.lower, s.hr!.upper].map(r3)).toEqual([0.79, 0.62, 1.007]);
-    expect(r3(s.logRank!.statistic)).toBe(3.573);
-    expect(Math.round(s.logRank!.p! * 1e4) / 1e4).toBe(0.0587);
+    expect([s.hr!.estimate, s.hr!.lower, s.hr!.upper].map(r3)).toEqual([0.726, 0.572, 0.921]);
+    expect(r3(s.logRank!.statistic)).toBe(7.053);
+    expect(Math.round(s.logRank!.p! * 1e4) / 1e4).toBe(0.0079);
     const u = tte('PFS', false);
-    expect([u.hr!.estimate, u.hr!.lower, u.hr!.upper].map(r3)).toEqual([0.773, 0.609, 0.981]);
-    expect(Math.round(u.logRank!.p! * 1e4) / 1e4).toBe(0.0337);
+    expect([u.hr!.estimate, u.hr!.lower, u.hr!.upper].map(r3)).toEqual([0.719, 0.57, 0.907]);
+    expect(Math.round(u.logRank!.p! * 1e4) / 1e4).toBe(0.005);
   });
   it('10. OS and median follow-up', () => {
     const o = tte('OS', true);
     expect(o.arms.map((a) => [a.events, a.median.t])).toEqual([
-      [50, 747],
-      [45, null],
+      [46, null],
+      [59, null],
     ]);
-    expect([o.hr!.estimate, o.hr!.lower, o.hr!.upper].map(r3)).toEqual([1.114, 0.74, 1.676]);
-    expect(r3(o.logRank!.p)).toBe(0.605);
+    expect([o.hr!.estimate, o.hr!.lower, o.hr!.upper].map(r3)).toEqual([0.719, 0.487, 1.061]);
+    expect(r3(o.logRank!.p)).toBe(0.095);
     const f = ok<KmResult>(run(P, { v: 1, type: 'km', group: ITT, param: 'OS', reverse: true }));
-    expect(f.curves[0]!.median).toEqual({ t: 462, lower: 437, upper: 490 });
+    expect(f.curves[0]!.median).toEqual({ t: 457, lower: 434, upper: 483 });
   });
   it('11. forest: 28 rows; women and men; empty ECOG levels', () => {
     const f = ok<ForestResult>(run(P, FOREST));
@@ -325,10 +331,10 @@ describe('the examples of docs/request-protocol.md §4.6 (seed 1)', () => {
       f.rows.find((x) => x.field === field && x.key === key)!;
     expect(
       [row('ADSL.SEX', 'F').hr, row('ADSL.SEX', 'F').lower, row('ADSL.SEX', 'F').upper].map(r3),
-    ).toEqual([0.622, 0.433, 0.895]);
+    ).toEqual([0.739, 0.514, 1.062]);
     expect(
       [row('ADSL.SEX', 'M').hr, row('ADSL.SEX', 'M').lower, row('ADSL.SEX', 'M').upper].map(r3),
-    ).toEqual([0.892, 0.649, 1.224]);
+    ).toEqual([0.708, 0.522, 0.96]);
     expect([2, 3, 4].map((k) => row('ADSL.ECOGBL', k).status)).toEqual(['empty', 'empty', 'empty']);
   });
   it('12. response', () => {
@@ -346,11 +352,73 @@ describe('the examples of docs/request-protocol.md §4.6 (seed 1)', () => {
     expect(
       r.rows.map((x) => [x.orr.x, x.n, pct(x.orr.estimate), pct(x.orr.lower), pct(x.orr.upper)]),
     ).toEqual([
-      [148, 233, 63.5, 57, 69.7],
-      [132, 233, 56.7, 50, 63.1],
+      [151, 236, 64, 57.5, 70.1],
+      [118, 231, 51.1, 44.4, 57.7],
     ]);
     expect([r.difference!.estimate, r.difference!.lower, r.difference!.upper].map(pct)).toEqual([
-      6.9, -2, 15.7,
+      12.9, 4, 21.8,
     ]);
+  });
+});
+
+describe('docs/request-protocol.md §4.6: every number of the examples is what the engine gives', () => {
+  const doc = readFileSync(new URL('../../docs/request-protocol.md', import.meta.url), 'utf8');
+  /** The document's text with every run of white space as one space (line breaks move). */
+  const flat = doc.replace(/\s+/g, ' ');
+  const has = (w: string) => expect(flat, w).toContain(w);
+  const M = 30.4375;
+  const f3 = (x: number | null) => x!.toFixed(3);
+  const tte = (param: string, stratified: boolean) =>
+    ok<TteResult>(
+      run(P, { v: 1, type: 'tte', group: ITT, param, by: 'ADSL.TRT01P', reference: C, stratified }),
+    );
+  it('the section names the published seed', () => {
+    has(
+      `The numbers are from the published seed ${PUBLISHED_SEED} (§1.10); a test runs every example.`,
+    );
+  });
+  it('9. PFS', () => {
+    const s = tte('PFS', true);
+    const u = tte('PFS', false);
+    const [x, c] = s.arms;
+    const med = (a: typeof x) => a!.median;
+    has(
+      `KVR-3318 arm ${x!.events} events of ${x!.n}, median ${med(x).t} days (${(med(x).t! / M).toFixed(1)} months; 95% CI ${med(x).lower}–${med(x).upper} days); control ${c!.events} of ${c!.n}, median ${med(c).t} days (${(med(c).t! / M).toFixed(1)} months; ${med(c).lower}–${med(c).upper}). ${s.strata} strata. HR ${f3(s.hr!.estimate)} (95% CI ${f3(s.hr!.lower)}–${f3(s.hr!.upper)}); stratified log-rank χ² ${f3(s.logRank!.statistic)}, p = ${s.logRank!.p!.toFixed(4)}. Unstratified: HR ${f3(u.hr!.estimate)} (${f3(u.hr!.lower)}–${f3(u.hr!.upper)}), log-rank p = ${u.logRank!.p!.toFixed(4)}.`,
+    );
+  });
+  it('10. OS and median follow-up', () => {
+    const o = tte('OS', true);
+    expect(o.arms.map((a) => a.median.t)).toEqual([null, null]);
+    has(
+      `\`"param": "OS"\`: ${o.arms[0]!.events} and ${o.arms[1]!.events} deaths, median not reached in either arm, HR ${f3(o.hr!.estimate)} (${f3(o.hr!.lower)}–${f3(o.hr!.upper)}), p = ${f3(o.logRank!.p)}.`,
+    );
+    const m = ok<KmResult>(run(P, { v: 1, type: 'km', group: ITT, param: 'OS', reverse: true }))
+      .curves[0]!.median;
+    has(`median follow-up ${m.t} days (${(m.t! / M).toFixed(1)} months; ${m.lower}–${m.upper}).`);
+  });
+  it('11. forest', () => {
+    const f = ok<ForestResult>(run(P, FOREST));
+    const row = (key: string) => f.rows.find((x) => x.field === 'ADSL.SEX' && x.key === key)!;
+    const hr = (r: ReturnType<typeof row>) => `${f3(r.hr)} (${f3(r.lower)}–${f3(r.upper)})`;
+    has(`of study-design §3: ${f.rows.length} rows. Women ${hr(row('F'))}, men ${hr(row('M'))};`);
+  });
+  it('12. response', () => {
+    const r = ok<ResponseResult>(
+      run(P, {
+        v: 1,
+        type: 'response',
+        group: { v: 1, population: 'RSEVAL', where: { and: [] } },
+        param: 'BOR',
+        by: 'ADSL.TRT01P',
+        reference: C,
+      }),
+    );
+    const p1 = (x: number | null) => (100 * x!).toFixed(1);
+    const arm = (a: (typeof r.rows)[number]) =>
+      `${a.orr.x} of ${a.n}, ${p1(a.orr.estimate)}% (${p1(a.orr.lower)}–${p1(a.orr.upper)}%)`;
+    const d = r.difference!;
+    has(
+      `in RSEVAL: KVR-3318 arm ${arm(r.rows[0]!)}; control ${arm(r.rows[1]!)}; difference ${p1(d.estimate)} points (${p1(d.lower).replace('-', '−')} to ${p1(d.upper)}).`,
+    );
   });
 });

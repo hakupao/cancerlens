@@ -33,11 +33,11 @@ Dependencies run one way: types <- catalog <- validate <- canonical / mask <- pr
 evaluate / records. Tests: `scripts/tests/engine-query.test.ts` (hand-written fixture
 `scripts/lib/engine-fixture.ts`, one test per cell of kind x operator x hit / miss / missing /
 boundary, every error code), `engine-fields.test.ts` (registry schema, adam-meta, sources,
-values of seeds 1-3), `engine-full-data.test.ts` (seed 1 against plain filter code, the
-document's examples, a loose time bound), `engine-fuzz.test.ts`, `engine-determinism.test.ts`.
+values of seeds 1-3 and the published seed), `engine-full-data.test.ts` (the published seed
+against plain filter code, the document's examples, a loose time bound), `engine-fuzz.test.ts`, `engine-determinism.test.ts`.
 
-Measured on seed 1 (Node 26, median of warm runs): `prepare` about 2 ms, `evaluate` of a tree
-with 20 leaves and 3 `exists` about 0.3 ms.
+Measured on the published seed (Node 26, median of warm runs): `prepare` about 2 ms, `evaluate`
+of a tree with 20 leaves and 3 `exists` about 0.3 ms.
 
 ## Requests (`aggregate/`)
 
@@ -69,11 +69,11 @@ tests across kind x binning x unit x source x normal / empty / missing / boundar
 combinations, such as breaks on an empty group or weeks of a record-level date, left to the
 random requests of the full-data test; every error code; every cell checked through
 `bucketCondition`), `engine-flow.test.ts`,
-`engine-aggregate-full.test.ts` (seeds 1 and 2: the document's examples, reconciliation, the
+`engine-aggregate-full.test.ts` (the published seed and seed 2: the document's examples, reconciliation, the
 `bucketCondition` equality on 400 seeded random requests, ten requests recounted by plain loops,
 a loose time bound), `engine-records.test.ts`, and the requests in `engine-determinism.test.ts`.
 
-Measured on seed 1 (Node 26, median of 501 warm runs): the AE table (ADAE, term x arm) 0.3 ms,
+Measured on the published seed (Node 26, median of 501 warm runs): the AE table (ADAE, term x arm) 0.3 ms,
 arm x best response 0.05 ms, age summary by arm 0.1 ms, the three-step flow 0.04 ms.
 
 ## Statistics (`stats/`)
@@ -105,11 +105,11 @@ reads the ADTTE record of a parameter per subject (exclusions counted) and the l
 (the aggregation's axis), `analysis/tte.ts` the two arms and their reference (shared with
 `forest`). Results are in days; `DAYS_PER_MONTH` converts for display. Tests:
 `engine-analysis-requests.test.ts` (hand-written data: shapes, statuses, every error code),
-`engine-analysis-full.test.ts` (seed 1 against plain code and the reference, the document's
+`engine-analysis-full.test.ts` (the published seed against plain code and the reference, the document's
 examples, a loose time bound), and the four requests in `engine-determinism.test.ts`.
 
-Measured on seed 1 (Node 26, median of 501 warm runs): `tte` stratified 0.3 ms, `forest` with
-the 12 subgroup variables 1.2 ms, `km` by arm 0.06 ms, `response` 0.03 ms.
+Measured on the published seed (Node 26, median of 501 warm runs): `tte` stratified 0.2 ms,
+`forest` with the 12 subgroup variables 1.1 ms, `km` by arm 0.06 ms, `response` 0.03 ms.
 
 ## Seed-selection targets (`targets/`)
 
@@ -137,5 +137,7 @@ judge a seed a reader picks with the same code that chose the published seed.
 Tests: `seed-targets-spec.test.ts` (schema; every check against the two tables of the
 document, parsed), `seed-targets-judge.test.ts` (hand-made quantities: every bound on, just
 inside and just outside; the rounded mode; the rules; the T13 counts),
-`seed-targets-seed1.test.ts` (seed 1 against plain code and the CDASH distribution report), the
-judge in `engine-determinism.test.ts`. The scan itself is `scripts/scan-seeds.ts`.
+`seed-targets-seed1.test.ts` (seed 1, a fixed test seed that fails some targets, and the
+published seed against plain code and the CDASH distribution report), the judge in
+`engine-determinism.test.ts`. The scan itself is `scripts/scan-seeds.ts`; its record is
+`spec/seed-scan.json`, and `seed-scan-record.test.ts` repeats the scan and compares.

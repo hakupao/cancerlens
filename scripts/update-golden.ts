@@ -1,5 +1,5 @@
-// Rewrite spec/golden/cdash-seed1.json, sdtm-seed1.json and adam-seed1.json from the current code. Run only when a
-// change to the generated data is intended, and say why in the commit message.
+// Rewrite spec/golden/cdash.json, sdtm.json and adam.json (the published seed) from the current code. Run only
+// when a change to the generated data is intended, and say why in the commit message.
 import { writeFileSync } from 'node:fs';
 import {
   ADAM_GOLDEN_PATH,

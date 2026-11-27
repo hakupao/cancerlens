@@ -1,10 +1,10 @@
 /**
- * The inputs of the statistics reference (scripts/reference/): survival data of seeds 1-3 from
- * this repository's pipeline, small hand-made datasets for the edge cases, contingency tables,
+ * The inputs of the statistics reference (scripts/reference/): survival data of seeds 1-3 and of
+ * the published seed from this repository's pipeline, small hand-made datasets for the edge cases, contingency tables,
  * samples and distribution points. Everything is synthetic; no subject id is written out.
  * scripts/reference/make-inputs.ts writes this to inputs.json; a test checks the file is current.
  */
-import { runPipeline } from '../../src/pipeline/index.ts';
+import { PUBLISHED_SEED, runPipeline } from '../../src/pipeline/index.ts';
 import type { Row } from '../../src/pipeline/adam/types.ts';
 
 export interface SurvivalInput {
@@ -113,7 +113,7 @@ function tied(): SurvivalInput {
 }
 
 export function buildInputs(): ReferenceInputs {
-  const seeds = [1, 2, 3].map(trial);
+  const seeds = [1, 2, 3, PUBLISHED_SEED].map(trial);
   const survival: SurvivalInput[] = [
     ...seeds.flatMap((s) => s.survival),
     tied(),
@@ -185,7 +185,7 @@ export function buildInputs(): ReferenceInputs {
     ]),
   ];
   return {
-    note: 'Synthetic data: seeds 1-3 of this repository and hand-made datasets. No real patient data.',
+    note: `Synthetic data: seeds 1-3 and ${PUBLISHED_SEED} of this repository and hand-made datasets. No real patient data.`,
     survival,
     proportions: [
       ...seeds.flatMap((s) => s.orr),

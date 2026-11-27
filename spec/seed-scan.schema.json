@@ -1,0 +1,131 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cancerlens.invalid/spec/seed-scan.schema.json",
+  "title": "CancerLens seed-scan record",
+  "description": "Shape of spec/seed-scan.json, the record written by scripts/scan-seeds.ts (scripts/lib/seed-scan.ts, ScanRecord). Checked by pnpm verify (scripts/tests/seed-scan-record.test.ts), which also repeats the scan and compares it with the record.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "description",
+    "from",
+    "to",
+    "outcome",
+    "seed",
+    "tried",
+    "versions",
+    "comparison",
+    "ambiguityScope",
+    "columns",
+    "included",
+    "adamSha256",
+    "seeds"
+  ],
+  "properties": {
+    "description": { "$ref": "#/definitions/text" },
+    "from": { "description": "First seed of the scan.", "$ref": "#/definitions/seed" },
+    "to": {
+      "description": "Last seed the scan would have tried (the command line's --to).",
+      "$ref": "#/definitions/seed"
+    },
+    "outcome": { "enum": ["selected", "ambiguous", "none"] },
+    "seed": {
+      "description": "The selected seed (outcome selected), the seed the scan stopped at (ambiguous), or null (none).",
+      "oneOf": [{ "$ref": "#/definitions/seed" }, { "type": "null" }]
+    },
+    "tried": {
+      "description": "Number of seeds tried (rows of seeds).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generator",
+        "sdtmSpec",
+        "adamSpec",
+        "targets",
+        "studyDesignRevision",
+        "targetsSha256",
+        "sourceSha256",
+        "sourceFiles"
+      ],
+      "properties": {
+        "generator": { "$ref": "#/definitions/version" },
+        "sdtmSpec": { "$ref": "#/definitions/version" },
+        "adamSpec": { "$ref": "#/definitions/version" },
+        "targets": { "$ref": "#/definitions/version" },
+        "studyDesignRevision": { "$ref": "#/definitions/version" },
+        "targetsSha256": {
+          "description": "SHA-256 of spec/seed-targets.json as it was when the scan ran.",
+          "$ref": "#/definitions/sha256"
+        },
+        "sourceSha256": {
+          "description": "Content hash of the pipeline, engine and spec files the scan ran with (scripts/lib/seed-scan.ts, sourceHash). It changes with any later change to those files.",
+          "$ref": "#/definitions/sha256"
+        },
+        "sourceFiles": {
+          "description": "Number of files in sourceSha256.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "comparison": { "enum": ["raw", "rounded"] },
+    "ambiguityScope": { "enum": ["inexact", "all"] },
+    "columns": {
+      "description": "Every check of spec/seed-targets.json, in its order: the order of each row's values.",
+      "$ref": "#/definitions/ids"
+    },
+    "included": { "description": "The checks that decide.", "$ref": "#/definitions/ids" },
+    "adamSha256": {
+      "description": "SHA-256 of the ADaM output of the seed the scan stopped at (the golden hash's serialization), or null.",
+      "oneOf": [{ "$ref": "#/definitions/sha256" }, { "type": "null" }]
+    },
+    "seeds": {
+      "description": "One row per seed tried, in order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["seed", "decision", "failed", "ambiguous", "values", "conformance"],
+        "properties": {
+          "seed": { "$ref": "#/definitions/seed" },
+          "decision": { "enum": ["pass", "fail", "ambiguous"] },
+          "failed": {
+            "description": "Included checks that fail, and conformance when the conformance condition fails.",
+            "$ref": "#/definitions/ids"
+          },
+          "ambiguous": {
+            "description": "Included checks that are ambiguous.",
+            "$ref": "#/definitions/ids"
+          },
+          "values": {
+            "description": "The raw value of every check, in the order of columns (null: not estimable, for example a median not reached).",
+            "type": "array",
+            "items": { "type": ["number", "null"] }
+          },
+          "conformance": {
+            "description": "ERROR and WARNING findings of the seed's conformance report.",
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "text": { "type": "string", "minLength": 1 },
+    "seed": { "type": "integer", "minimum": 1 },
+    "version": { "type": "integer", "minimum": 1 },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^(T[0-9]+(\\.[A-Za-z0-9]+)?|conformance)$" }
+    }
+  }
+}

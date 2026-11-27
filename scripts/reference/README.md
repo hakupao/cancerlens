@@ -6,11 +6,12 @@ with them; `docs/statistical-methods.md` §7 lists the tolerances and the differ
 convention.
 
 - `make-inputs.ts` writes `inputs.json` from `../lib/reference-inputs.ts`: the PFS and OS data of
-  seeds 1–3 of this repository's pipeline (time, event, arm, stratum; no subject ids), hand-made
-  survival datasets for the edge cases (heavy ties, a stratum with one group, a group without
-  events, all censored, n = 1 and 2, every event on one day, an event and a censoring at the same
-  time), response counts, contingency tables, samples and distribution points. No real patient
-  data: the classic textbook survival datasets are real patients and are not used.
+  seeds 1–3 and of the published seed (1016) of this repository's pipeline (time, event, arm,
+  stratum; no subject ids), hand-made survival datasets for the edge cases (heavy ties, a stratum
+  with one group, a group without events, all censored, n = 1 and 2, every event on one day, an
+  event and a censoring at the same time), response counts, contingency tables, samples and
+  distribution points. No real patient data: the classic textbook survival datasets are real
+  patients and are not used.
 - `reference.py` reads `inputs.json` and writes `expected.json` (with the SHA-256 of the inputs and
   the library versions). It refuses to run with other versions than the pinned ones:
 

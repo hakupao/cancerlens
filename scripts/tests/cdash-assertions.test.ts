@@ -216,7 +216,7 @@ beforeAll(() => {
   data = generate(1);
 });
 
-describe('CDASH consistency assertions hold on the temporary seed', () => {
+describe('CDASH consistency assertions hold on seed 1 (a fixed test seed)', () => {
   for (const [name, { ref, check }] of Object.entries(CHECKS)) {
     it(`${ref}: ${name}`, () => {
       expect(check(data)).toEqual([]);

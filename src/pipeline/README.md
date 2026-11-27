@@ -102,28 +102,30 @@ output (`generate/fixed.ts`), and the engine-dependent `Math.log` / `exp` / `pow
 called only through `generate/math.ts`. Their last bits do not matter: every result ends up
 rounded to whole days or mm and compared as integers, and a test perturbs every call by +-64 ulp
 and requires the same hash (`scripts/tests/cdash-ulp.test.ts`). The golden hash
-of the temporary seed (`spec/golden/cdash-seed1.json`) is checked by `pnpm verify` under three
+of the published seed (`spec/golden/cdash.json`) is checked by `pnpm verify` under three
 time zone / locale pairs: UTC + en_US, Asia/Tokyo + ja_JP, America/Los_Angeles + tr_TR
 (`pnpm test:golden`; each run first proves the environment took effect).
 
-The golden hash of the SDTM output (`spec/golden/sdtm-seed1.json`) runs in the same three
+The golden hash of the SDTM output (`spec/golden/sdtm.json`) runs in the same three
 environments. The SDTM mapping also works in whole days without Date objects (lint enforces it).
 
 The ADaM layer (`adam/`) follows the same rules: whole days, no Date objects (lint enforces it
 for `adam/` too), percentages computed in integers and rounded to 0.1 there (`adam/tte.ts`
 `percent`, never `-0`), so `0.7 * 90 = 62.99999999999999` cannot reach a comparison. Its golden
-hash (`spec/golden/adam-seed1.json`) runs in the same three environments.
+hash (`spec/golden/adam.json`) runs in the same three environments. The published seed itself
+is one constant, `PUBLISHED_SEED` (`published.ts`), which the build and the golden files read
+(and the site will); a test requires it to be the seed selected in `spec/seed-scan.json`.
 
 **Browser-side chain.** `runPipeline(seed)` (`run.ts`) runs generate -> toSdtm -> toAdam in one
 call. The reproduction demo (re-running a seed in the browser and comparing hashes) still needs a
 serializer and SHA-256 without `node:crypto` (SubtleCrypto); the static `public/data/cdash.json`
 is 12 MB, so the site should generate in the browser and offer the JSON only as a download.
-Measured on seed 1 (`node scripts/measure-pipeline.ts <outDir>`: Node, median of 7 runs; the
-minified ES bundle of `src/pipeline/index.ts`): `generate` about 30 ms, `toSdtm` about 115 ms,
-`toAdam` about 85 ms, `runConformance` on the three layers about 190 ms (`injectDefects` plus the
-rules on the dirty copy about 320 ms); bundle 324 KB (73 KB gzip), of which the two
+Measured on the published seed (`node scripts/measure-pipeline.ts <outDir>`: Node, median of 7
+runs; the minified ES bundle of `src/pipeline/index.ts`): `generate` about 30 ms, `toSdtm` about
+115 ms, `toAdam` about 80 ms, `runConformance` on the three layers about 175 ms (`injectDefects`
+plus the rules on the dirty copy about 270 ms); bundle 325 KB (73 KB gzip), of which the two
 specifications are 85 KB / 15 KB (SDTM) and 58 KB / 10 KB (ADaM); the conformance module alone
-(with the two specifications it reads) 255 KB / 52 KB gzip. The rules that look at every date
+(with the two specifications it reads) 256 KB / 52 KB gzip. The rules that look at every date
 share one index of the date fields, built once per run.
 
 ## Things lint blocks that are actually fine

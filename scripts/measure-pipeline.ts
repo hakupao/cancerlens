@@ -2,17 +2,25 @@
 // conformance rules on the clean output, and injectDefects + the rules on the dirty copy; median
 // of several runs in Node) and the size of the minified ES bundles of src/pipeline/index.ts and
 // of src/pipeline/conformance/index.ts alone.
-// Usage: node scripts/measure-pipeline.ts <outDir> [seed]   (the bundle is written to outDir)
+// Usage: node scripts/measure-pipeline.ts <outDir> [seed]   (the bundle is written to outDir;
+// default seed: the published one)
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
-import { generate, injectDefects, runConformance, toAdam, toSdtm } from '../src/pipeline/index.ts';
+import {
+  generate,
+  injectDefects,
+  PUBLISHED_SEED,
+  runConformance,
+  toAdam,
+  toSdtm,
+} from '../src/pipeline/index.ts';
 
 const outDir = process.argv[2];
 if (!outDir) throw new Error('usage: node scripts/measure-pipeline.ts <outDir> [seed]');
-const seed = Number(process.argv[3] ?? 1);
+const seed = Number(process.argv[3] ?? PUBLISHED_SEED);
 const RUNS = 7;
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] as number;
 const t = {

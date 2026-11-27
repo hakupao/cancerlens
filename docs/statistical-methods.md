@@ -165,8 +165,8 @@ bundle) has had no release since 2022, the stdlib packages pull in dozens of dep
 ## 7. Checks against established software
 
 `scripts/reference/` recomputes the same quantities with lifelines 0.30.3, statsmodels 0.15.0,
-scipy 1.18.1 and mpmath 1.3.0 (50 digits) on synthetic inputs (seeds 1–3 of this repository and
-hand-made edge cases); the tests compare with relative tolerance 10⁻⁹ (Kaplan-Meier, test
+scipy 1.18.1 and mpmath 1.3.0 (50 digits) on synthetic inputs (seeds 1–3 and the published seed
+1016 of this repository, and hand-made edge cases); the tests compare with relative tolerance 10⁻⁹ (Kaplan-Meier, test
 statistics, p-values, distribution functions) and 10⁻⁶ for the Cox β and its standard error,
 because the fitters stop at different points. The differences in convention listed above (the
 median midpoint, an undefined band, the interval at `S = 1` and `S = 0`) are asserted as

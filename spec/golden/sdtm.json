@@ -1,0 +1,25 @@
+{
+  "description": "SHA-256 of the stable serialization (sorted keys) of toSdtm(generate(seed)) for the published seed. Must be identical in every time zone and locale. Update with: node scripts/update-golden.ts",
+  "seed": 1016,
+  "generatorVersion": 2,
+  "specVersion": 3,
+  "sha256": "37f03f2ebb2f365d5a96f0f558dc0957de2127f94bd068ec06f2a47ffbaa886e",
+  "records": {
+    "DM": 591,
+    "SV": 13413,
+    "CM": 376,
+    "EX": 22929,
+    "AE": 2523,
+    "DS": 1674,
+    "MH": 934,
+    "DD": 105,
+    "GF": 2184,
+    "IE": 109,
+    "RS": 8850,
+    "SS": 1204,
+    "TR": 8088,
+    "TU": 1491,
+    "RELREC": 4,
+    "SUPPDM": 2335
+  }
+}

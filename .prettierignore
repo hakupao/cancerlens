@@ -9,5 +9,7 @@ next-env.d.ts
 docs/study-design.md
 docs/data-spec.md
 scripts/scan-denylist.mjs
+# the seed-scan record, committed byte for byte as scripts/scan-seeds.ts wrote it
+spec/seed-scan.json
 # generated reference data (scripts/reference/README.md)
 scripts/reference/*.json
