@@ -1,0 +1,1050 @@
+{
+  "$schema": "./seed-targets.schema.json",
+  "title": "CancerLens seed-selection targets",
+  "description": "The numeric targets T1-T18 of docs/study-design.md §6 (frozen; revision 6), T18 expanded into the rows of §5.1, in machine-readable form. The published seed is the first seed of a sequential scan from scan.start that satisfies every included check and has a clean conformance report (conformance). scripts/tests/seed-targets-spec.test.ts parses the two tables of the document and fails when this file and the document disagree. Every percentage is of the ITT population unless a check names another population or denominator.",
+  "version": 2,
+  "studyDesignRevision": 6,
+  "comparison": "raw",
+  "comparisonModes": {
+    "raw": "The unrounded value is compared with the bounds of the document. The published seed is selected in this mode (study-design §6).",
+    "rounded": "The value is first rounded to its display precision (rounding below), then compared. Kept for display and comparison only; it does not select the seed. This widens every bound by half a rounding unit and can turn a strict comparison that holds into one that does not."
+  },
+  "rounding": {
+    "hr": 3,
+    "p": 4,
+    "months": 2,
+    "percent": 1,
+    "ties": "away from zero (a value exactly half-way goes to the larger magnitude)"
+  },
+  "ambiguity": {
+    "relative": 1e-9,
+    "scope": "inexact",
+    "scopes": {
+      "inexact": "Only values computed through exp, log or a distribution function (hazard ratios, their intervals, p-values) can be ambiguous. Counts, ratios of counts and medians in days are compared exactly, as ratios of integers (a bound in months is a bound of bound x 487 / 16 days, since a month is 487 / 16 days); a value exactly on a closed bound passes.",
+      "all": "Every compared value can be ambiguous, counts included."
+    },
+    "description": "A compared value whose relative distance to a decision point is below the tolerance is ambiguous. The decision points are the bound itself in the raw mode and, in the rounded mode, the rounding boundaries of the bound (the bound plus or minus half a rounding unit: a value next to the bound itself rounds to the bound in every engine). For a count of rows (the forest plot), a row close to a decision point makes the count ambiguous only if flipping it could move the count across the check's bounds. A scan stops at a seed whose outcome depends on an ambiguous comparison; it neither accepts nor skips it."
+  },
+  "daysPerMonth": 30.4375,
+  "scan": {
+    "start": 1001,
+    "description": "The published seed is the first seed, from this value upwards in order, that satisfies every included check and the conformance condition. Seeds 1-200 were used for dry runs during development; the scan range does not overlap with them."
+  },
+  "conformance": {
+    "errors": 0,
+    "warnings": 0,
+    "description": "The conformance rules of the pipeline (src/pipeline/conformance), run on the seed's CDASH, SDTM and ADaM data without injected defects, must report at most this many ERROR and WARNING findings (study-design §6 and §7 item 14). Not one of T1-T18."
+  },
+  "checks": [
+    {
+      "id": "T1",
+      "target": "T1",
+      "quantity": "randomized",
+      "description": "Randomized subjects (ITT).",
+      "kind": "count",
+      "round": "none",
+      "unit": "subjects",
+      "lower": { "value": 460, "inclusive": true },
+      "upper": { "value": 472, "inclusive": true },
+      "doc": { "section": "6", "row": "T1", "span": "460–472", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T2",
+      "target": "T2",
+      "quantity": "armDifference",
+      "description": "Absolute difference of the arm sizes, |n(KVR) - n(SOC)| (ITT, randomized arm).",
+      "kind": "count",
+      "round": "none",
+      "unit": "subjects",
+      "lower": { "value": 1, "inclusive": true },
+      "upper": { "value": 8, "inclusive": true },
+      "doc": { "section": "6", "row": "T2", "span": "1–8", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T3",
+      "target": "T3",
+      "quantity": "pfsEvents",
+      "description": "PFS events (CNSR = 0) at the data cut-off, ITT.",
+      "kind": "count",
+      "round": "none",
+      "unit": "events",
+      "lower": { "value": 265, "inclusive": true },
+      "upper": { "value": 305, "inclusive": true },
+      "doc": { "section": "6", "row": "T3", "span": "265–305", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T4",
+      "target": "T4",
+      "quantity": "pfsHr",
+      "description": "PFS hazard ratio KVR / SOC, Cox model stratified by STRAT1R x STRAT2R x STRAT3R, Efron ties, ITT.",
+      "kind": "float",
+      "round": "hr",
+      "unit": "ratio",
+      "lower": { "value": 0.68, "inclusive": true },
+      "upper": { "value": 0.8, "inclusive": true },
+      "doc": { "section": "6", "row": "T4", "span": "0.68–0.80", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T5",
+      "target": "T5",
+      "quantity": "pfsP",
+      "description": "PFS two-sided p-value of the log-rank test stratified by STRAT1R x STRAT2R x STRAT3R, ITT.",
+      "kind": "float",
+      "round": "p",
+      "unit": "p",
+      "lower": { "value": 0.001, "inclusive": true },
+      "upper": { "value": 0.04, "inclusive": true },
+      "doc": { "section": "6", "row": "T5", "span": "0.001–0.04", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T6",
+      "target": "T6",
+      "quantity": "pfsMedianSoc",
+      "description": "Kaplan-Meier median PFS of the SOC arm in months (days / 30.4375), ITT. Not reached fails.",
+      "kind": "ratio",
+      "round": "months",
+      "unit": "months",
+      "lower": { "value": 8.5, "inclusive": true },
+      "upper": { "value": 12.5, "inclusive": true },
+      "notReached": "fail",
+      "doc": { "section": "6", "row": "T6", "span": "8.5–12.5 months", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T7.range",
+      "target": "T7",
+      "quantity": "pfsMedianKvr",
+      "description": "Kaplan-Meier median PFS of the KVR arm in months, ITT. Not reached fails.",
+      "kind": "ratio",
+      "round": "months",
+      "unit": "months",
+      "lower": { "value": 10.5, "inclusive": true },
+      "upper": { "value": 16, "inclusive": true },
+      "notReached": "fail",
+      "doc": { "section": "6", "row": "T7", "span": "10.5–16.0 months", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T7.order",
+      "target": "T7",
+      "quantity": "pfsMedianKvr",
+      "description": "The KVR median PFS is strictly greater than the SOC median PFS. Not reached fails.",
+      "kind": "ratio",
+      "round": "months",
+      "unit": "months",
+      "greaterThan": "pfsMedianSoc",
+      "notReached": "fail",
+      "doc": { "section": "6", "row": "T7", "span": "and > SOC", "tokens": [] }
+    },
+    {
+      "id": "T8",
+      "target": "T8",
+      "quantity": "osDeaths",
+      "description": "OS events (deaths, CNSR = 0) at the data cut-off, ITT.",
+      "kind": "count",
+      "round": "none",
+      "unit": "events",
+      "lower": { "value": 85, "inclusive": true },
+      "upper": { "value": 130, "inclusive": true },
+      "doc": { "section": "6", "row": "T8", "span": "85–130", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T9",
+      "target": "T9",
+      "quantity": "osHr",
+      "description": "OS hazard ratio KVR / SOC, stratified Cox model as T4, ITT.",
+      "kind": "float",
+      "round": "hr",
+      "unit": "ratio",
+      "lower": { "value": 0.65, "inclusive": true },
+      "upper": { "value": 1, "inclusive": true },
+      "doc": { "section": "6", "row": "T9", "span": "0.65–1.00", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T10",
+      "target": "T10",
+      "quantity": "osP",
+      "description": "OS two-sided p-value of the stratified log-rank test as T5, ITT (descriptive).",
+      "kind": "float",
+      "round": "p",
+      "unit": "p",
+      "lower": { "value": 0.001, "inclusive": false },
+      "doc": { "section": "6", "row": "T10", "span": "> 0.001", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T11",
+      "target": "T11",
+      "quantity": "osMedianSoc",
+      "description": "Kaplan-Meier median OS of the SOC arm in months, ITT; not reached passes.",
+      "kind": "ratio",
+      "round": "months",
+      "unit": "months",
+      "lower": { "value": 22, "inclusive": true },
+      "notReached": "pass",
+      "doc": {
+        "section": "6",
+        "row": "T11",
+        "span": "≥ 22 months, or not reached",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T12.soc",
+      "target": "T12",
+      "quantity": "orrSoc",
+      "description": "Objective response rate (unconfirmed BOR CR or PR) of the SOC arm, response-evaluable population (RSEVALFL = Y).",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 50, "inclusive": true },
+      "upper": { "value": 62, "inclusive": true },
+      "doc": { "section": "6", "row": "T12", "span": "50–62%", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T12.kvr",
+      "target": "T12",
+      "quantity": "orrKvr",
+      "description": "Objective response rate of the KVR arm, response-evaluable population.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 60, "inclusive": true },
+      "upper": { "value": 75, "inclusive": true },
+      "doc": { "section": "6", "row": "T12", "span": "60–75%", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T12.difference",
+      "target": "T12",
+      "quantity": "orrDifference",
+      "description": "ORR difference KVR - SOC in percentage points, response-evaluable population. Rounded mode: the exact difference is rounded.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "points",
+      "lower": { "value": 8, "inclusive": true },
+      "upper": { "value": 18, "inclusive": true },
+      "doc": {
+        "section": "6",
+        "row": "T12",
+        "span": "difference 8–18 points",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T13.crossesOne",
+      "target": "T13",
+      "quantity": "forestCrossingOne",
+      "description": "PFS forest plot (unstratified Cox per level of the 12 subgroup variables of study-design §3, ITT): number of estimable subgroup rows whose 95% interval contains 1 strictly inside (lower < 1 < upper).",
+      "kind": "count",
+      "round": "none",
+      "unit": "rows",
+      "lower": { "value": 1, "inclusive": true },
+      "params": { "crossing": { "op": "", "value": 1 } },
+      "doc": {
+        "section": "6",
+        "row": "T13",
+        "span": "≥ 1 subgroup CI crosses 1",
+        "tokens": ["bounds", "params.crossing"]
+      }
+    },
+    {
+      "id": "T13.extreme",
+      "target": "T13",
+      "quantity": "forestExtreme",
+      "description": "Number of estimable subgroup rows with n >= 40 (subjects of the level) whose hazard ratio is below 0.45 or above 1.40; must be 0.",
+      "kind": "count",
+      "round": "none",
+      "unit": "rows",
+      "upper": { "value": 0, "inclusive": true },
+      "params": {
+        "hrBelow": { "op": "<", "value": 0.45 },
+        "hrAbove": { "op": ">", "value": 1.4 },
+        "minN": { "op": "≥", "value": 40 }
+      },
+      "doc": {
+        "section": "6",
+        "row": "T13",
+        "span": "No subgroup HR < 0.45 or > 1.40 with n ≥ 40",
+        "tokens": ["params.hrBelow", "params.hrAbove", "params.minN"]
+      }
+    },
+    {
+      "id": "T13.spread",
+      "target": "T13",
+      "quantity": "forestAwayFromOverall",
+      "description": "Number of estimable subgroup rows whose hazard ratio differs from the overall forest-plot hazard ratio (unstratified Cox, ITT) by more than 0.03; at least 1 (the point estimates are not all within 0.03).",
+      "kind": "count",
+      "round": "none",
+      "unit": "rows",
+      "lower": { "value": 1, "inclusive": true },
+      "params": { "tolerance": { "op": "±", "value": 0.03 } },
+      "doc": {
+        "section": "6",
+        "row": "T13",
+        "span": "Point estimates are not all within ± 0.03 of the overall HR",
+        "tokens": ["params.tolerance"]
+      }
+    },
+    {
+      "id": "T14",
+      "target": "T14",
+      "quantity": "ltfuPercent",
+      "description": "ITT subjects with DCSREAS = LOST TO FOLLOW-UP whose OS is censored (at LSTALVDT), as a percentage of ITT (data-spec §5.0 ADTTE).",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 2, "inclusive": true },
+      "upper": { "value": 8, "inclusive": true },
+      "doc": { "section": "6", "row": "T14", "span": "2–8%", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T15",
+      "target": "T15",
+      "quantity": "medianFollowUp",
+      "description": "Median follow-up: median of the reverse Kaplan-Meier estimate on OS (censoring as the event), ITT, in months. Not reached fails.",
+      "kind": "ratio",
+      "round": "months",
+      "unit": "months",
+      "lower": { "value": 13, "inclusive": true },
+      "upper": { "value": 21, "inclusive": true },
+      "notReached": "fail",
+      "doc": { "section": "6", "row": "T15", "span": "13–21 months", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T16.anySoc",
+      "target": "T16",
+      "quantity": "teaeAnySoc",
+      "description": "Subjects with any treatment-emergent AE, SOC arm (Safety population, actual treatment).",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 90, "inclusive": true },
+      "doc": { "section": "6", "row": "T16", "span": "≥ 90% both arms", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T16.anyKvr",
+      "target": "T16",
+      "quantity": "teaeAnyKvr",
+      "description": "Subjects with any treatment-emergent AE, KVR arm (Safety population, actual treatment).",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 90, "inclusive": true },
+      "doc": { "section": "6", "row": "T16", "span": "≥ 90% both arms", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T16.common",
+      "target": "T16",
+      "quantity": "teaeTermsOver20",
+      "description": "Number of the demo dictionary's event terms with any-grade TEAE incidence above 20% in the SOC arm (Safety population).",
+      "kind": "count",
+      "round": "none",
+      "unit": "terms",
+      "lower": { "value": 3, "inclusive": true },
+      "params": { "threshold": { "op": ">", "value": 20 } },
+      "doc": {
+        "section": "6",
+        "row": "T16",
+        "span": "≥ 3 terms > 20%",
+        "tokens": ["bounds", "params.threshold"]
+      }
+    },
+    {
+      "id": "T16.rare",
+      "target": "T16",
+      "quantity": "teaeTermsUnder5Share",
+      "description": "Share of the 38 event terms of the demo dictionary whose any-grade TEAE incidence in the SOC arm is below 5% (terms without any event included).",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 40, "inclusive": true },
+      "params": { "threshold": { "op": "<", "value": 5 }, "terms": 38 },
+      "doc": {
+        "section": "6",
+        "row": "T16",
+        "span": "≥ 40% of terms < 5% in the control arm",
+        "tokens": ["bounds", "params.threshold"]
+      }
+    },
+    {
+      "id": "T17.soc",
+      "target": "T17",
+      "quantity": "teaeGrade3Soc",
+      "description": "Subjects with a grade >= 3 treatment-emergent AE, SOC arm (Safety population, actual treatment).",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 64, "inclusive": true },
+      "upper": { "value": 84, "inclusive": true },
+      "doc": { "section": "6", "row": "T17", "span": "64–84% SOC", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T17.kvr",
+      "target": "T17",
+      "quantity": "teaeGrade3Kvr",
+      "description": "Subjects with a grade >= 3 treatment-emergent AE, KVR arm.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 70, "inclusive": true },
+      "upper": { "value": 88, "inclusive": true },
+      "doc": { "section": "6", "row": "T17", "span": "70–88% KVR", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T17.order",
+      "target": "T17",
+      "quantity": "teaeGrade3Kvr",
+      "description": "The KVR grade >= 3 incidence is strictly greater than the SOC incidence.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "greaterThan": "teaeGrade3Soc",
+      "doc": { "section": "6", "row": "T17", "span": "KVR > SOC", "tokens": [] }
+    },
+    {
+      "id": "T18.screened",
+      "target": "T18",
+      "quantity": "screened",
+      "description": "Screened subjects (every ADSL record).",
+      "kind": "count",
+      "round": "none",
+      "unit": "subjects",
+      "lower": { "value": 560, "inclusive": true },
+      "upper": { "value": 620, "inclusive": true },
+      "doc": { "section": "5.1", "row": "Screened", "span": "560–620", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T18.screenFailRate",
+      "target": "T18",
+      "quantity": "screenFailRate",
+      "description": "Screen failures (RANDFL = N) as a percentage of the screened. In the Basis column of §5.1, not the Target column.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "include": false,
+      "lower": { "value": 18, "inclusive": true },
+      "upper": { "value": 25, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "column": "basis",
+        "row": "Screened",
+        "span": "screen-failure rate 18–25%",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.screenFailKinds",
+      "target": "T18",
+      "quantity": "screenFailKinds",
+      "description": "Number of the six screen-failure reasons of §5.1 that occur at least once among the screen failures; all six must occur.",
+      "kind": "count",
+      "round": "none",
+      "unit": "reasons",
+      "lower": { "value": 6, "inclusive": true },
+      "upper": { "value": 6, "inclusive": true },
+      "params": {
+        "kinds": {
+          "MSI-H / dMMR": ["dMMR / MSI-H tumour"],
+          "no measurable disease": ["At least one measurable lesion per RECIST 1.1"],
+          "ECOG ≥ 2": ["ECOG performance status 0 or 1"],
+          "organ function": ["Adequate organ function"],
+          "consent withdrawn": ["WITHDRAWAL BY SUBJECT"],
+          "other": []
+        }
+      },
+      "doc": {
+        "section": "5.1",
+        "row": "Screen-failure reasons",
+        "span": "Mixture of: MSI-H / dMMR; no measurable disease; ECOG ≥ 2; organ function; consent withdrawn; other",
+        "tokens": ["ignore"]
+      }
+    },
+    {
+      "id": "T18.msiScreenFailShare",
+      "target": "T18",
+      "quantity": "msiScreenFailShare",
+      "description": "MSI-H / dMMR screen failures as a percentage of the screened. A reference value in the Basis column, not an interval: reported, not judged.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "include": false,
+      "doc": {
+        "section": "5.1",
+        "column": "basis",
+        "row": "Screen-failure reasons",
+        "span": "≈ 4–5%",
+        "tokens": ["ignore"]
+      }
+    },
+    {
+      "id": "T18.randomized",
+      "target": "T18",
+      "quantity": "randomized",
+      "description": "Randomized subjects (ITT); the same check as T1.",
+      "kind": "count",
+      "round": "none",
+      "unit": "subjects",
+      "lower": { "value": 460, "inclusive": true },
+      "upper": { "value": 472, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Randomized (ITT)",
+        "span": "460–472",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.armSplit",
+      "target": "T18",
+      "quantity": "armDifference",
+      "description": "|n(KVR) - n(SOC)| between 1 and 8 (so the arms differ); the same check as T2.",
+      "kind": "count",
+      "round": "none",
+      "unit": "subjects",
+      "lower": { "value": 1, "inclusive": true },
+      "upper": { "value": 8, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Arm split",
+        "span": "1 ≤ |difference| ≤ 8",
+        "tokens": ["lower", "bounds"]
+      }
+    },
+    {
+      "id": "T18.neverTreated",
+      "target": "T18",
+      "quantity": "neverTreated",
+      "description": "Randomized but never treated (ITT with SAFFL = N), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 0.5, "inclusive": true },
+      "upper": { "value": 2, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Randomized but never treated",
+        "span": "0.5–2% of ITT",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.ageMedian",
+      "target": "T18",
+      "quantity": "ageMedian",
+      "description": "Median age (ADSL.AGE, years), ITT.",
+      "kind": "ratio",
+      "round": "none",
+      "unit": "years",
+      "lower": { "value": 61, "inclusive": true },
+      "upper": { "value": 65, "inclusive": true },
+      "doc": { "section": "5.1", "row": "Age", "span": "Median 61–65 years", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T18.ageMin",
+      "target": "T18",
+      "quantity": "ageMin",
+      "description": "Youngest age, ITT: the range lies within 25-86.",
+      "kind": "count",
+      "round": "none",
+      "unit": "years",
+      "lower": { "value": 25, "inclusive": true },
+      "upper": { "value": 86, "inclusive": true },
+      "doc": { "section": "5.1", "row": "Age", "span": "range within 25–86", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T18.ageMax",
+      "target": "T18",
+      "quantity": "ageMax",
+      "description": "Oldest age, ITT: the range lies within 25-86.",
+      "kind": "count",
+      "round": "none",
+      "unit": "years",
+      "lower": { "value": 25, "inclusive": true },
+      "upper": { "value": 86, "inclusive": true },
+      "doc": { "section": "5.1", "row": "Age", "span": "range within 25–86", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T18.age65",
+      "target": "T18",
+      "quantity": "age65",
+      "description": "Aged 65 or older (ADSL.AGE >= 65), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 35, "inclusive": true },
+      "upper": { "value": 48, "inclusive": true },
+      "params": { "ageCut": { "op": "≥", "value": 65 } },
+      "doc": {
+        "section": "5.1",
+        "row": "Age",
+        "span": "≥ 65 years 35–48%",
+        "tokens": ["params.ageCut", "bounds"]
+      }
+    },
+    {
+      "id": "T18.male",
+      "target": "T18",
+      "quantity": "male",
+      "description": "Male (ADSL.SEX = M), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 52, "inclusive": true },
+      "upper": { "value": 62, "inclusive": true },
+      "doc": { "section": "5.1", "row": "Sex (male)", "span": "52–62%", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T18.ecog0",
+      "target": "T18",
+      "quantity": "ecog0",
+      "description": "Baseline ECOG 0 (ADSL.ECOGBL), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 50, "inclusive": true },
+      "upper": { "value": 62, "inclusive": true },
+      "doc": { "section": "5.1", "row": "ECOG 0 / 1", "span": "50–62%", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T18.ecog1",
+      "target": "T18",
+      "quantity": "ecog1",
+      "description": "Baseline ECOG 1 (ADSL.ECOGBL), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 38, "inclusive": true },
+      "upper": { "value": 50, "inclusive": true },
+      "doc": { "section": "5.1", "row": "ECOG 0 / 1", "span": "38–50%", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T18.rasMutant",
+      "target": "T18",
+      "quantity": "rasMutant",
+      "description": "RAS mutant (ADSL.RASSTAT, from tumour testing), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 36, "inclusive": true },
+      "upper": { "value": 46, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "RAS mutant (KRAS or NRAS)",
+        "span": "36–46%",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.rasBySide",
+      "target": "T18",
+      "quantity": "rasMutantRight",
+      "description": "The RAS-mutant share among right-sided primaries (ADSL.PRIMSIDE) is strictly greater than among left-sided ones.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "greaterThan": "rasMutantLeft",
+      "doc": {
+        "section": "5.1",
+        "row": "RAS mutant (KRAS or NRAS)",
+        "span": "higher in right-sided than left-sided primaries",
+        "tokens": []
+      }
+    },
+    {
+      "id": "T18.braf",
+      "target": "T18",
+      "quantity": "brafMutant",
+      "description": "BRAF V600E (ADSL.BRAFSTAT = MUTANT), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 6, "inclusive": true },
+      "upper": { "value": 11, "inclusive": true },
+      "doc": { "section": "5.1", "row": "BRAF V600E", "span": "6–11%", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T18.brafExclusive",
+      "target": "T18",
+      "quantity": "brafInRasMutant",
+      "description": "ITT subjects who are both BRAF mutant and RAS mutant; must be 0.",
+      "kind": "count",
+      "round": "none",
+      "unit": "subjects",
+      "lower": { "value": 0, "inclusive": true },
+      "upper": { "value": 0, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "BRAF V600E",
+        "span": "only in RAS wild-type",
+        "tokens": []
+      }
+    },
+    {
+      "id": "T18.brafBySide",
+      "target": "T18",
+      "quantity": "brafMutantRight",
+      "description": "The BRAF-mutant share among right-sided primaries is strictly greater than among left-sided ones.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "greaterThan": "brafMutantLeft",
+      "doc": {
+        "section": "5.1",
+        "row": "BRAF V600E",
+        "span": "enriched in right-sided",
+        "tokens": []
+      }
+    },
+    {
+      "id": "T18.mss",
+      "target": "T18",
+      "quantity": "mss",
+      "description": "MSS (ADSL.MSISTAT), % of ITT: 100%.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 100, "inclusive": true },
+      "upper": { "value": 100, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "MSI status of randomized patients",
+        "span": "100% MSS / pMMR",
+        "tokens": ["equal"]
+      }
+    },
+    {
+      "id": "T18.rightSided",
+      "target": "T18",
+      "quantity": "rightSided",
+      "description": "Right-sided primary (ADSL.PRIMSIDE = RIGHT), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 22, "inclusive": true },
+      "upper": { "value": 32, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Right-sided primary",
+        "span": "22–32%",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.sides",
+      "target": "T18",
+      "quantity": "sideMismatch",
+      "description": "ITT subjects whose primary side (ADSL.PRIMSIDE) does not follow the anatomical convention for their primary site (ADSL.PRIMSITE); must be 0.",
+      "kind": "count",
+      "round": "none",
+      "unit": "subjects",
+      "lower": { "value": 0, "inclusive": true },
+      "upper": { "value": 0, "inclusive": true },
+      "params": {
+        "right": ["CECUM", "COLON, ASCENDING", "COLON, HEPATIC FLEXURE", "COLON, TRANSVERSE"],
+        "left": [
+          "COLON, SPLENIC FLEXURE",
+          "COLON, DESCENDING",
+          "COLON, SIGMOID",
+          "RECTOSIGMOID JUNCTION",
+          "RECTUM"
+        ]
+      },
+      "doc": {
+        "section": "5.1",
+        "row": "Primary site",
+        "span": "Right: cecum, ascending, hepatic flexure, transverse. Left: splenic flexure, descending, sigmoid, rectosigmoid, rectum.",
+        "tokens": []
+      }
+    },
+    {
+      "id": "T18.rectum",
+      "target": "T18",
+      "quantity": "rectum",
+      "description": "Primary site rectum (ADSL.PRIMSITE = RECTUM), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 25, "inclusive": true },
+      "upper": { "value": 35, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Primary site",
+        "span": "Rectum 25–35% of all",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.synchronous",
+      "target": "T18",
+      "quantity": "synchronous",
+      "description": "Synchronous metastases (ADSL.SYNMETFL = Y), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 55, "inclusive": true },
+      "upper": { "value": 70, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Synchronous metastases",
+        "span": "55–70%",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.priorAdjuvant",
+      "target": "T18",
+      "quantity": "priorAdjuvant",
+      "description": "Prior adjuvant chemotherapy (ADSL.PRADJFL = Y) among metachronous ITT subjects (SYNMETFL = N), %.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 60, "inclusive": true },
+      "upper": { "value": 85, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Prior adjuvant chemotherapy",
+        "span": "60–85% of metachronous patients",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.liver",
+      "target": "T18",
+      "quantity": "liver",
+      "description": "Liver metastases (ADSL.LIVMETFL = Y), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 60, "inclusive": true },
+      "upper": { "value": 75, "inclusive": true },
+      "doc": { "section": "5.1", "row": "Liver metastases", "span": "60–75%", "tokens": ["bounds"] }
+    },
+    {
+      "id": "T18.liverOnly",
+      "target": "T18",
+      "quantity": "liverOnly",
+      "description": "Liver-only metastases (ADSL.LIVONLFL = Y), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 20, "inclusive": true },
+      "upper": { "value": 30, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Liver metastases",
+        "span": "liver-only 20–30%",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.multiSite",
+      "target": "T18",
+      "quantity": "multiSite",
+      "description": "Two or more metastatic organ sites (ADSL.METORGGR = >=2), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 45, "inclusive": true },
+      "upper": { "value": 60, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "≥ 2 metastatic organ sites",
+        "span": "45–60%",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.folfox",
+      "target": "T18",
+      "quantity": "folfox",
+      "description": "Backbone FOLFOX (ADSL.CHEMOBB), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 60, "inclusive": true },
+      "upper": { "value": 75, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Backbone FOLFOX / FOLFIRI",
+        "span": "60–75%",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.folfiri",
+      "target": "T18",
+      "quantity": "folfiri",
+      "description": "Backbone FOLFIRI (ADSL.CHEMOBB), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 25, "inclusive": true },
+      "upper": { "value": 40, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Backbone FOLFOX / FOLFIRI",
+        "span": "25–40%",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.antiEgfr",
+      "target": "T18",
+      "quantity": "antiEgfr",
+      "description": "Anti-EGFR biologic (ADSL.BIOLCAT = ANTI-EGFR), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 37, "inclusive": true },
+      "upper": { "value": 49, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Biologic anti-EGFR / bevacizumab",
+        "span": "37–49%",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.bevacizumab",
+      "target": "T18",
+      "quantity": "bevacizumab",
+      "description": "Bevacizumab (ADSL.BIOLCAT = ANTI-VEGF), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 51, "inclusive": true },
+      "upper": { "value": 63, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Biologic anti-EGFR / bevacizumab",
+        "span": "51–63%",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.antiEgfrRule",
+      "target": "T18",
+      "quantity": "antiEgfrOutsideRule",
+      "description": "ITT subjects with an anti-EGFR biologic who are not RAS wild-type, BRAF wild-type and left-sided by the tumour-testing and site variables (RASSTAT, BRAFSTAT, PRIMSIDE); must be 0.",
+      "kind": "count",
+      "round": "none",
+      "unit": "subjects",
+      "lower": { "value": 0, "inclusive": true },
+      "upper": { "value": 0, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Biologic anti-EGFR / bevacizumab",
+        "span": "Anti-EGFR only in RAS wild-type, BRAF wild-type, left-sided patients",
+        "tokens": []
+      }
+    },
+    {
+      "id": "T18.cetuximabShare",
+      "target": "T18",
+      "quantity": "cetuximabShare",
+      "description": "Cetuximab among the anti-EGFR subjects, %. The document gives an approximate ratio without an interval: reported, not judged.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "include": false,
+      "doc": {
+        "section": "5.1",
+        "row": "Biologic anti-EGFR / bevacizumab",
+        "span": "cetuximab : panitumumab ≈ 1 : 1",
+        "tokens": ["ignore"]
+      }
+    },
+    {
+      "id": "T18.regionNorthAmerica",
+      "target": "T18",
+      "quantity": "regionNorthAmerica",
+      "description": "Region North America (ADSL.REGION1), % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 25, "inclusive": true },
+      "upper": { "value": 40, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Region",
+        "span": "Shares 25–40% each",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.regionEurope",
+      "target": "T18",
+      "quantity": "regionEurope",
+      "description": "Region Europe, % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 25, "inclusive": true },
+      "upper": { "value": 40, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Region",
+        "span": "Shares 25–40% each",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.regionAsiaPacific",
+      "target": "T18",
+      "quantity": "regionAsiaPacific",
+      "description": "Region Asia-Pacific, % of ITT.",
+      "kind": "ratio",
+      "round": "percent",
+      "unit": "percent",
+      "lower": { "value": 25, "inclusive": true },
+      "upper": { "value": 40, "inclusive": true },
+      "doc": {
+        "section": "5.1",
+        "row": "Region",
+        "span": "Shares 25–40% each",
+        "tokens": ["bounds"]
+      }
+    },
+    {
+      "id": "T18.countries",
+      "target": "T18",
+      "quantity": "countries",
+      "description": "Countries (ADSL.COUNTRY) with at least one screened subject (every ADSL record): all 10.",
+      "kind": "count",
+      "round": "none",
+      "unit": "countries",
+      "lower": { "value": 10, "inclusive": true },
+      "upper": { "value": 10, "inclusive": true },
+      "doc": { "section": "5.1", "row": "Region", "span": "10 countries", "tokens": ["equal"] }
+    },
+    {
+      "id": "T18.sites",
+      "target": "T18",
+      "quantity": "sites",
+      "description": "Sites (ADSL.SITEID) with at least one screened subject (every ADSL record): all 48.",
+      "kind": "count",
+      "round": "none",
+      "unit": "sites",
+      "lower": { "value": 48, "inclusive": true },
+      "upper": { "value": 48, "inclusive": true },
+      "doc": { "section": "5.1", "row": "Region", "span": "48 sites", "tokens": ["equal"] }
+    }
+  ],
+  "notChecked": [
+    {
+      "section": "5.1",
+      "row": "Screen-failure reasons",
+      "span": "The MSI-H share is anchored to the ≈ 4–5% dMMR / MSI-H prevalence in stage IV CRC",
+      "reason": "A reference value in the Basis column, without an interval (reported as T18.msiScreenFailShare)."
+    },
+    {
+      "section": "5.1",
+      "row": "Biologic anti-EGFR / bevacizumab",
+      "span": "simulated ≈ 43%",
+      "reason": "A simulation result quoted in the Basis column."
+    },
+    {
+      "section": "5.1",
+      "row": "Region",
+      "span": "Site IDs are 3-digit numbers with no names",
+      "reason": "A format rule of the data, checked by the conformance rules, not a marginal."
+    }
+  ]
+}

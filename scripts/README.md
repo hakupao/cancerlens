@@ -13,6 +13,10 @@ Build-time and verification scripts, run with Node's built-in TypeScript support
 - `update-golden.ts`: rewrites `spec/golden/cdash-seed1.json`, `sdtm-seed1.json` and `adam-seed1.json` (hash and record counts of the temporary seed)
 - `measure-pipeline.ts <outDir> [seed]`: times generate / toSdtm / toAdam / the conformance rules (clean and with injected defects) and measures the minified bundles
 - `report-distribution.ts [seed]`: prints the CDASH distribution table against study-design §5.1 / §6
+- `scan-seeds.ts [--from <seed>] --to <seed> [--out <file>]`: the sequential seed scan of study-design §6 against
+  `spec/seed-targets.json` (`lib/seed-scan.ts`); stops at the first seed that passes every target, or at an ambiguous one;
+  `--from` defaults to the spec's `scan.start` (1001); exit code 0 selected, 2 bad arguments, 3 ambiguous, 4 none in the range; the record carries a content hash of the pipeline, engine and spec sources
+- `lib/targets-chain.ts`: pipeline -> seed-selection judge, for the determinism trap
 - `lib/cdash-checks.ts`, `lib/sdtm-checks.ts`, `lib/adam-checks.ts`: the consistency assertions of data-spec §5.5
   by layer, as the assertion tests name them; each runs the conformance rules it lists
   (`src/pipeline/conformance`), and each has a guard test on real data

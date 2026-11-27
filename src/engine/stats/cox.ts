@@ -324,7 +324,9 @@ export function coxph(
   const lower = Math.exp(beta - q * se);
   const upper = Math.exp(beta + q * se);
   const finite = (v: number) => Number.isFinite(v) && v !== 0;
-  if (!finite(beta) && beta !== 0) return { ...fit, status: 'out-of-range' };
+  // A beta that underflows to 0 (its true value is below the smallest subnormal) is the correctly
+  // rounded value: it stays ok, with hazard ratio 1.
+  if (!Number.isFinite(beta)) return { ...fit, status: 'out-of-range' };
   if (!finite(se) || !finite(hr) || !finite(lower) || !finite(upper))
     return {
       ...fit,

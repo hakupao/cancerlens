@@ -204,7 +204,7 @@ The screening scan is therefore the baseline whether it is anchored to randomiza
 | ≥ 2 metastatic organ sites | 45–60% | Design choice |
 | Backbone FOLFOX / FOLFIRI | 60–75% / 25–40% | Design choice |
 | Biologic anti-EGFR / bevacizumab | 37–49% / 51–63%. Anti-EGFR only in RAS wild-type, BRAF wild-type, left-sided patients; cetuximab : panitumumab ≈ 1 : 1 | Follows from the RAS × BRAF × side rule and the targets above (simulated ≈ 43%) |
-| Region | Three regions: North America, Europe, Asia-Pacific. Shares 25–40% each. 10 countries, 48 sites. Site IDs are 3-digit numbers with no names | Design choice |
+| Region | Three regions: North America, Europe, Asia-Pacific. Shares 25–40% each. 10 countries, 48 sites (counted over screened subjects). Site IDs are 3-digit numbers with no names | Design choice |
 
 ### 5.2 Time-to-event model
 
@@ -273,7 +273,7 @@ All AE incidences are generated per event term. Grade ≥ 3 magnitudes are ancho
 
 ## 6. Numeric targets for seed verification
 
-**How the published seed was chosen (disclosure).** The target intervals below were written down **before** the generator was built, and they are now **frozen**. Any change after the first seed scan must be added to the revision record at the end of this section, with the date and the reason. The published dataset uses the **first seed, in a sequential scan from a fixed starting value, that satisfies every row**. The scan range and the number of seeds tried are shown on the data-pipeline page.
+**How the published seed was chosen (disclosure).** The target intervals below were written down **before** the generator was built, and they are now **frozen**. Any change after the first seed scan must be added to the revision record at the end of this section, with the date and the reason. The published dataset uses the **first seed, in a sequential scan from a fixed starting value, that satisfies every row**. The scan starts at seed 1001. Seeds 1–200 were used for dry runs while the generator and the checks were being developed, so the scan range does not overlap with them. The scan range and the number of seeds tried are shown on the data-pipeline page.
 
 Readers should know what this means. Under the generator truth, the trial has about 67% power (§4.3, simplified simulation), and the joint pass rate of all targets is low (estimated below). So the published dataset is a deliberately chosen "positive trial". It is not a random draw from the model.
 
@@ -293,7 +293,7 @@ The data-pipeline page lets readers regenerate the data with another seed. That 
 
 T12 (≈ 75%) is a rough estimate from an earlier simplified model and was not re-simulated. It multiplies on top of these, as do the ≈ 20 baseline marginals in T18. The expected joint pass rate for all of T1–T18 is therefore of the order of **5–15%**, so a sequential scan of a few dozen to a few hundred seeds is expected. The exact figure is whatever the scan records.
 
-A seed is accepted only if **every** row holds. All values are computed on the ITT population unless stated.
+A seed is accepted only if **every** row holds and the conformance checks (§7) report no error and no warning on its datasets. Values are compared as computed, without rounding: counts, proportions and medians in days are compared exactly; a hazard ratio or p-value closer than 10⁻⁹ (relative) to a bound stops the scan for review instead of being accepted or skipped. All values are computed on the ITT population unless stated.
 
 | # | Metric | Target interval |
 |---|---|---|
@@ -316,7 +316,7 @@ A seed is accepted only if **every** row holds. All values are computed on the I
 | T17 | Grade ≥ 3 TEAE incidence | 64–84% SOC; 70–88% KVR, and KVR > SOC |
 | T18 | Baseline marginals | All rows of §5.1 inside their intervals |
 
-**Revision record of the targets** (all changes made before any seed scan):
+**Revision record of the targets** (all changes made before the selection scan):
 
 | Version | Date | Change | Reason |
 |---|---|---|---|
@@ -325,12 +325,13 @@ A seed is accepted only if **every** row holds. All values are computed on the I
 | 3 | 2026-11-26 | Backbone changed to chemotherapy + biologic: T6–T8, T11, T12, T15–T17 re-derived; DCUTDT moved to 2025-01-20 | Design decision: modern first-line standard of care |
 | 4 | 2026-11-26 | Planned N 450 → 460 (T1 460–472); DCUTDT moved to 2025-01-02 so that the event target is unchanged; biologic rule adds BRAF wild-type; T13 simulated with the biologic subgroup | Design decisions; T13 now covers the collinear biologic subgroup |
 | 5 | 2026-11-27 | PFS events are counted as `data-spec.md` §5.2 rule 4 specifies (a death after latent progression and before the next scan is an event), and the sizing simulation now does the same. DCUTDT moved from 2025-01-02 to 2024-12-05 so that the expected number of PFS events stays ≈ 283; T3 unchanged. §5.5 "still on treatment at the cut-off" widened from 8–20% to 15–30%; §5.5 disposition shares are calibration references, not seed-selection targets | Found while building the generator: the first simulation censored deaths between latent progression and the next scan (≈ 6–7 fewer events per trial). Together with the generator's other differences, the expected count at the old cut-off was ≈ 294 |
+| 6 | 2026-11-27 | Acceptance now also requires a clean conformance report (no error, no warning). "10 countries, 48 sites" is counted over screened subjects. §6.1 said "ORR difference 8–20 points" while T12 said 8–18: §6.1 corrected, T12 unchanged. The comparison rule (no rounding) and the scan start (1001) are written down. No interval of T1–T18 changed. | Found in dry runs on seeds 1–200, before the selection scan: about one dataset in ten exceeds 3% mis-stratification and raises a conformance warning (§7, item 14); the site count had no stated counting rule; the two ORR figures contradicted each other. |
 
 ### 6.1 Anti-fake rules (why the data should not look fabricated)
 
 | Risk | Rule in this design |
 |---|---|
-| Effect too large | HR targets 0.68–0.80; ORR difference 8–20 points; OS effect weaker than PFS |
+| Effect too large | HR targets 0.68–0.80; ORR difference 8–18 points; OS effect weaker than PFS |
 | KM curves too smooth | Weibull shapes 1.3 / 1.2 (≠ 1); staggered accrual; administrative + LTFU censoring; scan-grid jitter |
 | Subgroups identical | Natural sampling noise only; no planted interactions; T13 requires ≥ 1 CI crossing 1 |
 | Waterfall unnatural | Mixture of depths; PD bars exist; −100% only for CR (or PR with persisting non-target disease); BOR derived from measurements |
@@ -345,7 +346,7 @@ A seed is accepted only if **every** row holds. All values are computed on the I
 
 ## 7. Consistency assertions (summary)
 
-These must hold on every generated dataset. The derivation tests and the in-browser conformance checks implement them. The full list with variable-level expressions is in `data-spec.md` §5.5.
+These must hold on every generated dataset, except item 14, which is a rate. The derivation tests and the in-browser conformance checks implement them. The full list with variable-level expressions is in `data-spec.md` §5.5.
 
 1. Every record in every SDTM domain has a `USUBJID` present in DM; every ADaM record has a `USUBJID` in ADSL.
 2. `--SEQ` is unique within `USUBJID` per domain; keys are unique.
@@ -360,7 +361,7 @@ These must hold on every generated dataset. The derivation tests and the in-brow
 11. DoR exists only for responders, and DoR start ≥ randomization + first scan.
 12. Subsequent therapy starts after the end of study treatment, and the first subsequent line starts on or after the PD date, except for the 6% "new therapy before PD" subjects.
 13. ITT ⊇ Safety ∪ {never treated}; Safety = subjects with ≥ 1 EX record.
-14. Stratum as randomized equals stratum derived from source data for ≥ 97% of subjects (a 1–3% mis-stratification rate is generated on purpose, as happens in real IRT entry).
+14. Stratum as randomized equals stratum derived from source data for most subjects: each subject is mis-stratified with probability 2% on purpose, as happens in real IRT entry. The conformance checks warn when the agreement falls below 97%. The published dataset is above that level (a clean conformance report is an acceptance condition, §6); with another seed about one dataset in ten falls below it and shows the warning.
 15. KPI counts on any page equal the independent count from ADSL for the same group (site-wide consistency script).
 16. Treatment ends on or before death; no dosing after the end-of-treatment date; a cause of death of "adverse event" matches a fatal AE; death in disposition matches the death flag.
 17. The last-known-alive date is never later than death or the cut-off, and is always backed by a contact that confirmed the subject was alive.

@@ -74,10 +74,13 @@ with the reference, or a number). Each stratum has its own risk sets and they sh
   iterate is still accepted when `|U| / √I ≤ 10⁻⁹` (a likelihood so flat that rounding keeps the
   step from vanishing). Every accepted fit is then checked to be a stationary point,
   `|U| / √I ≤ 10⁻⁸` at the returned γ (a scale-free quantity); otherwise the status is
-  `not-converged`.
+  `not-converged`. So `ok` guarantees that the returned β is a stationary point to within about
+  10⁻⁸ of its standard error (`|U| / √I ≤ 10⁻⁸`), not a relative precision of β: in a nearly flat
+  likelihood with β close to 0 the relative error of β can be much larger than 10⁻⁹.
 - **Overflow.** The sums over a risk set are kept as `Σ e^{γx' − c}` with a running offset `c`,
-  moved to the largest term and re-centred on its `x'` whenever a term would exceed `e^{30}`
-  (log-sum-exp), so the likelihood, score and information are finite for every finite γ.
+  moved to the largest term and re-centred on its `x'` whenever a term would exceed `e^{30}`,
+  and also when the first term of a stratum would be below `e^{−30}` (log-sum-exp), so the
+  likelihood, score and information are finite for every finite γ.
 
 - **Ties, Efron** (the default, study-design §3): for `d` deaths `D` at a time with risk set `R`,
   the contribution is `Σ_{i∈D} βxᵢ − Σ_{k=0}^{d−1} ln(Σ_R e^{βx} − (k/d) Σ_D e^{βx})`.
@@ -97,8 +100,10 @@ with the reference, or a number). Each stratum has its own risk sets and they sh
   no stationary point was reached. `out-of-range`: the fit exists, but β, its standard error or
   `exp(β ± z·se)` is not a positive finite double (a numeric covariate on a tiny scale, or a
   maximum at a very large β); `z`, `p`, the log likelihoods and β and se where finite are given,
-  the hazard ratio and its interval are `null`. (For estimates under monotone likelihood see
-  Heinze & Schemper 2001; the engine does not penalise.)
+  the hazard ratio and its interval are `null`. A coefficient so small that it underflows (its
+  true value is below the smallest positive double) is reported as 0, with hazard ratio and
+  interval 1, and the status stays `ok`. (For estimates under monotone likelihood see Heinze &
+  Schemper 2001; the engine does not penalise.)
 
 ## 4. Proportions
 

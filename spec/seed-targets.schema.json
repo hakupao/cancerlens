@@ -1,0 +1,218 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cancerlens.invalid/spec/seed-targets.schema.json",
+  "title": "CancerLens seed-selection targets",
+  "description": "Shape of spec/seed-targets.json. Checked by pnpm verify (scripts/tests/seed-targets-spec.test.ts), which also compares every check with the tables of docs/study-design.md §6 and §5.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "description",
+    "version",
+    "studyDesignRevision",
+    "comparison",
+    "comparisonModes",
+    "rounding",
+    "ambiguity",
+    "daysPerMonth",
+    "scan",
+    "conformance",
+    "checks",
+    "notChecked"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "title": { "$ref": "#/definitions/text" },
+    "description": { "$ref": "#/definitions/text" },
+    "version": {
+      "description": "Version of this file; bumped on every change to a check.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "studyDesignRevision": {
+      "description": "The revision of the target table in docs/study-design.md §6 these checks implement.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "comparison": {
+      "description": "How a value is compared with its bounds: one of the keys of comparisonModes.",
+      "enum": ["raw", "rounded"]
+    },
+    "comparisonModes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw", "rounded"],
+      "properties": {
+        "raw": { "$ref": "#/definitions/text" },
+        "rounded": { "$ref": "#/definitions/text" }
+      }
+    },
+    "rounding": {
+      "description": "Decimal places of the rounded comparison, by the check's round.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hr", "p", "months", "percent", "ties"],
+      "properties": {
+        "hr": { "$ref": "#/definitions/places" },
+        "p": { "$ref": "#/definitions/places" },
+        "months": { "$ref": "#/definitions/places" },
+        "percent": { "$ref": "#/definitions/places" },
+        "ties": { "$ref": "#/definitions/text" }
+      }
+    },
+    "ambiguity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relative", "scope", "scopes", "description"],
+      "properties": {
+        "relative": { "type": "number", "exclusiveMinimum": 0 },
+        "scope": { "enum": ["inexact", "all"] },
+        "scopes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["inexact", "all"],
+          "properties": {
+            "inexact": { "$ref": "#/definitions/text" },
+            "all": { "$ref": "#/definitions/text" }
+          }
+        },
+        "description": { "$ref": "#/definitions/text" }
+      }
+    },
+    "daysPerMonth": {
+      "description": "Months = days / daysPerMonth; equal to the engine's DAYS_PER_MONTH.",
+      "type": "number"
+    },
+    "scan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "description"],
+      "properties": {
+        "start": {
+          "description": "The first seed of the selection scan.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": { "$ref": "#/definitions/text" }
+      }
+    },
+    "conformance": {
+      "description": "The conformance condition: the most ERROR and WARNING findings an accepted seed may have.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["errors", "warnings", "description"],
+      "properties": {
+        "errors": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "integer", "minimum": 0 },
+        "description": { "$ref": "#/definitions/text" }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/check" }
+    },
+    "notChecked": {
+      "description": "Content of the §5.1 table that is deliberately not a check, with the reason.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["section", "row", "span", "reason"],
+        "properties": {
+          "section": { "enum": ["5.1", "6"] },
+          "row": { "$ref": "#/definitions/text" },
+          "span": { "$ref": "#/definitions/text" },
+          "reason": { "$ref": "#/definitions/text" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "text": { "type": "string", "minLength": 1 },
+    "places": { "type": "integer", "minimum": 0, "maximum": 10 },
+    "bound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "inclusive"],
+      "properties": { "value": { "type": "number" }, "inclusive": { "type": "boolean" } }
+    },
+    "threshold": {
+      "description": "A comparison written in the document, as op and value (op \"\" for a bare number).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "value"],
+      "properties": {
+        "op": { "enum": ["", "<", ">", "≤", "≥", "±"] },
+        "value": { "type": "number" }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "target", "quantity", "description", "kind", "round", "unit", "doc"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^T([1-9]|1[0-8])(\\.[A-Za-z0-9]+)?$" },
+        "target": { "type": "string", "pattern": "^T([1-9]|1[0-8])$" },
+        "quantity": {
+          "description": "The quantity the judge measures (src/engine/targets/measure.ts).",
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        "description": { "$ref": "#/definitions/text" },
+        "kind": {
+          "description": "count: an integer; ratio: an exact ratio of integers (percentages, medians in days); float: computed through exp, log or a distribution function.",
+          "enum": ["count", "ratio", "float"]
+        },
+        "round": { "enum": ["none", "hr", "p", "months", "percent"] },
+        "unit": { "$ref": "#/definitions/text" },
+        "include": {
+          "description": "false: measured and reported, not part of the decision (default true).",
+          "type": "boolean"
+        },
+        "lower": { "$ref": "#/definitions/bound" },
+        "upper": { "$ref": "#/definitions/bound" },
+        "greaterThan": {
+          "description": "Strictly greater than this other quantity (compared in the same mode).",
+          "type": "string"
+        },
+        "notReached": {
+          "description": "A median that is not reached (null) passes or fails.",
+          "enum": ["pass", "fail"]
+        },
+        "params": { "type": "object" },
+        "doc": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["section", "row", "span", "tokens"],
+          "properties": {
+            "section": { "enum": ["5.1", "6"] },
+            "column": {
+              "description": "basis: the Basis column of §5.1 (default: the target column).",
+              "enum": ["basis"]
+            },
+            "row": { "$ref": "#/definitions/text" },
+            "span": {
+              "description": "The exact text of the document cell the check implements.",
+              "$ref": "#/definitions/text"
+            },
+            "tokens": {
+              "description": "What each number of span is, in order: bounds (an interval a–b or one comparison), lower (a bare inclusive lower bound), equal (a bare number that is both bounds), params.<name> (a threshold of params), ignore.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(bounds|lower|equal|ignore|params\\.[A-Za-z]+)$"
+              }
+            }
+          }
+        }
+      },
+      "anyOf": [
+        { "required": ["lower"] },
+        { "required": ["upper"] },
+        { "required": ["greaterThan"] },
+        { "required": ["include"], "properties": { "include": { "const": false } } }
+      ]
+    }
+  }
+}

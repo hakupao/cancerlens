@@ -110,3 +110,32 @@ examples, a loose time bound), and the four requests in `engine-determinism.test
 
 Measured on seed 1 (Node 26, median of 501 warm runs): `tte` stratified 0.3 ms, `forest` with
 the 12 subgroup variables 1.2 ms, `km` by arm 0.06 ms, `response` 0.03 ms.
+
+## Seed-selection targets (`targets/`)
+
+The targets T1–T18 of [`docs/study-design.md`](../../docs/study-design.md) §6 (T18 expanded into
+the rows of §5.1) are data, [`spec/seed-targets.json`](../../spec/seed-targets.json): per check
+its quantity, bounds (end points included or not), rounding and the cell of the document it
+implements. The judge lives in the engine, not in `scripts/`, so that the data-pipeline page can
+judge a seed a reader picks with the same code that chose the published seed.
+
+- `targets/measure.ts`: `measure(prepared, spec)` takes every quantity from the requests above
+  (`aggregate`, `tte`, `km`, `forest`, `response`; no statistics of its own) and keeps
+  intermediate values (`detail`) for the scan record.
+- `targets/exact.ts`: values as doubles and, when they are ratios of integers (counts,
+  percentages of counts, medians in days), as exact ratios, so that a value on a bound is
+  compared exactly in every JavaScript engine; rounding with ties away from zero.
+- `targets/judge.ts`: `judge(measurement, spec)` / `judgeSeed(pipelineResult)`: each check in
+  both comparison modes (`raw`, `rounded`; the seed is selected in `raw`), the conformance
+  condition (`judgeSeed` runs the pipeline's conformance rules on the same CDASH, SDTM and ADaM
+  data, so no caller can leave it out; `judge` takes the counts, so it is tested on hand-made
+  ones), with the ambiguity flags (`near`: a compared value within
+  a relative 10⁻⁹ of a decision point; `ambiguous`: the same, restricted by the spec's scope), per
+  target, and the decision in the mode the spec selects (`pass`, `fail`, or `ambiguous` when the
+  outcome depends on an ambiguous comparison).
+
+Tests: `seed-targets-spec.test.ts` (schema; every check against the two tables of the
+document, parsed), `seed-targets-judge.test.ts` (hand-made quantities: every bound on, just
+inside and just outside; the rounded mode; the rules; the T13 counts),
+`seed-targets-seed1.test.ts` (seed 1 against plain code and the CDASH distribution report), the
+judge in `engine-determinism.test.ts`. The scan itself is `scripts/scan-seeds.ts`.

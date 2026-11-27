@@ -11,3 +11,4 @@ export * from './query/index.ts';
 export * from './aggregate/index.ts';
 export * from './analysis/index.ts';
 export * from './stats/index.ts';
+export * from './targets/index.ts';

@@ -627,7 +627,7 @@ Each assertion is implemented by one or more conformance rules (ids CL-<layer><n
 | A14 | DoR scope | DOR record ⇔ BOR ∈ {CR, PR}; DOR.STARTDT ≥ RANDDT + 42 |
 | A15 | Subsequent therapy timing | NACTDT > TRTEDT (or > RANDDT if not treated); NACTDT ≥ PDDT except for the "new therapy before PD" subjects (≈ 6% by design; above 10% of ITT the conformance rules CL-C023 / CL-A014 report a WARNING, and the test suite fails) |
 | A16 | Populations | SAFFL = Y ⇒ ITTFL = Y; ITTFL = Y ⇔ RANDFL = Y; RSEVALFL = Y ⇒ ITTFL = Y |
-| A17 | Strata | STRAT1R–STRAT3R agree with RASSTAT / PRIMSIDE / ECOGBL for ≥ 97% of ITT (planned 1–3% mis-stratification; below that the conformance rules CL-C012 / CL-S014 / CL-A016 report a WARNING) |
+| A17 | Strata | STRAT1R–STRAT3R agree with RASSTAT / PRIMSIDE / ECOGBL for ≥ 97% of ITT (each subject is mis-stratified with probability 2%; when the agreement falls below 97% the conformance rules CL-C012 / CL-S014 / CL-A016 report a WARNING, and such a dataset is not accepted as the published one) |
 | A18 | Biomarker exclusivity | BRAFSTAT = MUTANT ⇒ RASSTAT = WILD-TYPE; ITT ⇒ MSISTAT = MSS |
 | A19 | Screen failures | RANDFL ≠ Y ⇒ DM.ARMNRS = SCREEN FAILURE and no EX / TR / RS (except screening) / AE records; in ADSL, ARM and TRT01P are null and ARMNRS = SCREEN FAILURE (CL-A018, CL-A029) |
 | A20 | Determinism | the same seed gives byte-identical CDASH, SDTM and ADaM (hash check) |

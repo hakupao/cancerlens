@@ -101,6 +101,53 @@ describe('coxph: continuous covariates at extreme scales', () => {
     expect(c.status).toBe('out-of-range');
     expect(Math.abs(c.beta! - 2898.9268934715206) / 2898.9268934715206).toBeLessThan(1e-8);
   });
+  it('cox x boundary: a finite hazard ratio whose interval overflows -> out-of-range', () => {
+    // beta is about 195 (exp(beta) about 6e84, a finite double) but se is about 629, so
+    // exp(beta + z se) overflows and exp(beta - z se) underflows.
+    const { t, e, x } = nearSeparated(20, 1e-4);
+    const c = coxph(t, e, x);
+    expect(c.status).toBe('out-of-range');
+    expect(Number.isFinite(Math.exp(c.beta!))).toBe(true);
+    expect(c.se!).toBeGreaterThan(500);
+    expect(Number.isFinite(Math.exp(c.beta! + 1.96 * c.se!))).toBe(false);
+    checkFit(c, t, e, x);
+  });
+  it('cox x boundary: beta underflows to 0 (|x| = 2^1023, a nearly null effect) -> ok, HR and interval 1', () => {
+    // Pairs dying at 1..6, one with x = 2^1023 and one with x = -2^1023, so the effect is 0; the
+    // first x is moved by one unit in the last place, so the true beta is about -1e-325, below the
+    // smallest subnormal: the correctly rounded beta is 0 and every reported field is finite.
+    const t = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6];
+    const e = t.map(() => 1);
+    const x = t.map((_, i) => (i % 2 ? -1 : 1) * 2 ** 1023);
+    x[0] = 2 ** 1023 * (1 - 2 ** -52);
+    const c = coxph(t, e, x);
+    expect(c.status).toBe('ok');
+    expect(c.beta === 0).toBe(true);
+    expect(c.z).not.toBe(0);
+    expect([c.hr, c.lower, c.upper]).toEqual([1, 1, 1]);
+    for (const k of NUMERIC) expect(Number.isNaN(c[k]), k).toBe(false);
+    expect(c.se!).toBeGreaterThan(0);
+  });
+  it('cox x boundary: Breslow log likelihood where the risk sums are rescaled (shift), against 60 digits', () => {
+    // 80 deaths in tied pairs at times 1..40, x = (80 - i) / 80, subject 10 just below subject 11.
+    // beta is about 85.5: the first term of the risk set is below exp(-30) and later terms exceed
+    // exp(30), so the running sums are rescaled. Reference: mpmath 1.3.0 at 60 digits on the same doubles; the Breslow log partial
+    // likelihood sum over event times of (sum of beta x over the deaths - d ln sum over the risk
+    // set of exp(beta x)), maximised by findroot on its derivative.
+    const n = 80;
+    const t = Array.from({ length: n }, (_, i) => Math.floor(i / 2) + 1);
+    const e = t.map(() => 1);
+    const x = t.map((_, i) => (n - i) / n);
+    x[9] = x[10]! - 1e-3;
+    const c = coxph(t, e, x, { ties: 'breslow' });
+    expect(c.status).toBe('ok');
+    const beta = 85.5115759296209455408;
+    const logLik = -76.9034662335306681445;
+    const logLik0 = -276.093053874310415611;
+    expect(Math.abs(c.beta! - beta) / beta).toBeLessThan(1e-9);
+    expect(Math.abs(c.logLik! - logLik) / -logLik).toBeLessThan(1e-12);
+    expect(Math.abs(c.logLik0! - logLik0) / -logLik0).toBeLessThan(1e-12);
+  });
   it('cox x boundary: exp(beta) out of the double range -> out-of-range, beta and z still given', () => {
     const c = coxph(
       T50,

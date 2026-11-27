@@ -35,6 +35,13 @@ describe('pipeline + query engine + requests (aggregate, flow, km, tte, forest, 
     expect(hashOf(m.run(2, 120))).not.toBe(hashOf(a));
   });
 
+  it('the seed-selection judge on seed 1 (every target request): fresh import, two identical hashes', async () => {
+    const path = fileURLToPath(new URL('../lib/targets-chain.ts', import.meta.url));
+    type M = typeof import('../lib/targets-chain.ts');
+    const hash = await assertDeterministicModule<M>(path, (m) => m.run(1));
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
   it('an equivalent spelling of each request: the same canonical key and the same result', async () => {
     const m = (await import(CHAIN)) as ChainModule;
     const { canonicalizeRequest, prepare, run } = await import('../../src/engine/index.ts');
