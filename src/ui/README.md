@@ -36,10 +36,12 @@ Percent bars and pies: a cell's share uses its row's bucket `value` as the denom
 margin also counts units of buckets hidden with `missing: false`, so a hidden missing bucket
 leaves a 100% bar short of 100% instead of silently changing the denominator; the legend names
 the gap and a note under the chart explains it. A pie would rescale the remaining slices to a
-full circle, so for such a request the tile says so and shows the table instead of a pie. A
-missing bucket with units is always drawn, last, in the missing colour; a missing bucket of 0 is
-left off the chart and kept in the table. A histogram has a numeric axis with ticks on bin
-edges, where a missing bucket has no place: its count is written under the chart.
+full circle, so for such a request the tile says so and shows the table instead of a pie. On
+bars and pies a missing bucket with units is drawn last, in the missing colour; a missing bucket
+of 0 is left off the chart and kept in the table. A histogram whose bins all have two finite
+edges is drawn on a numeric axis with ticks on bin edges; a missing bucket has no place on that
+axis, so its count is written under the chart. A histogram with an open-ended bin is drawn as
+category bars.
 
 Colours come only from the tokens in `src/app/globals.css`; `scripts/tests/design-tokens.test.ts`
 fails on a literal colour anywhere else under `src/ui` or `src/app`.
