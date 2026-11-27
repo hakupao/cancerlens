@@ -62,7 +62,7 @@ These criteria are condensed from the generic structure used across phase III on
 | Period | Visit | Timing | Key assessments |
 |---|---|---|---|
 | Screening | SCREENING | Day −28 to −1 | Consent, eligibility, demographics, primary diagnosis, biomarkers, ECOG, baseline tumour imaging (TU / TR) |
-| Treatment | CYCLE n DAY 1 | Every 14 days (±3 d) from day 1. Cycle 1 day 1 (first dose) is 0–3 days after randomization | Dosing (EX), AEs (continuous) |
+| Treatment | CYCLE n DAY 1 | Every 14 days (±3 d) on a grid counted from cycle 1 day 1; the schedule is not shifted by dose interruptions (a simplification). Cycle 1 day 1 (first dose) is 0–3 days after randomization | Dosing (EX), AEs (continuous) |
 | Treatment / follow-up | WEEK w TUMOR ASSESSMENT | Every 8 weeks (±7 d) from randomization up to week 48, then every 12 weeks, until PD, **regardless of treatment delays or discontinuation** | TR / RS (RECIST 1.1) |
 | End of treatment | END OF TREATMENT | Within 7 days after the decision to stop | Disposition (treatment) |
 | Safety follow-up | SAFETY FOLLOW-UP | 30 days (+7) after last dose | AEs; end of TEAE window |

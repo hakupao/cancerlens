@@ -449,7 +449,7 @@ Variables:
 
 Variables:
 - `AVAL`, `BASE`, `CHG`, `PCHG`, `ABLFL`, `ADT`, `ADY`, `AVISIT`, `AVISITN`, `ANL01FL`, `DTYPE` (C81224: MINIMUM for the derived best-response record): ✓2.
-- `NADIR` (S): lowest previous AVAL, including baseline.
+- `NADIR` (S): lowest previous AVAL, including baseline. It is carried on every post-baseline record, including a scan whose AVAL is null (NOT DONE); CHG, PCHG and PCHGNAD are null on such a record.
 - `PCHGNAD` (S): % change from nadir.
 - `CHG` / `PCHG` / `NADIR` / `PCHGNAD` only on post-baseline records; the `DTYPE = MINIMUM` record keeps the ADT of the scan it comes from and has null AVISIT.
 - `TRTP`.
@@ -460,7 +460,7 @@ Variables:
 - Carried from SDTM: `AETERM`, `AEDECOD`, `AEBODSYS`, `AESER`, `AEREL`, `AEACN`, `AEOUT`, `AESDTH`, `AETOXGR`.
 - `TRTA` = TRT01A (✓2), `ASTDT`, `ASTDY`, `AENDT`, `AENDY`, `ADURN`, `ADURU`, `TRTEMFL`, `AOCCIFL` (1st max severity / intensity occurrence flag): ✓2.
 - `ATOXGR` (✓2) and `ATOXGRN` (S). **ATOXGRN** is defined for this demo: the numeric form of ATOXGR. It is needed because the AE table filters "grade ≥ 3" and picks the worst grade with a numeric comparison, and a character grade would sort wrongly if a grade ever had two digits or a text value.
-- `AOCCPIFL` and `AOCCSIFL` (S). These are defined for this demo, following the flag pattern seen in public admiral examples; no public normative source was found. They mark the first maximum-grade occurrence within an event term / organ-system group. They are needed so that the AE table counts each subject **once per term and once per group at the worst grade**. Without them every row would have to recompute the subject-level maximum, and the counts could not be traced to a single ADAE record in the Inspector.
+- `AOCCPIFL` and `AOCCSIFL` (S). These are defined for this demo, following the flag pattern seen in public admiral examples; no public normative source was found. They mark the first maximum-grade occurrence within an event term / organ-system group. They are needed so that the AE table counts each subject **once per term and once per group at the worst grade**. Without them every row would have to recompute the subject-level maximum, and the counts could not be traced to a single ADAE record in the Inspector. Both flags are set among TEAEs only; ties on the maximum grade take the earliest start date, then the lowest AESEQ.
 
 ### 5.1 CDASH → SDTM rules
 
@@ -471,7 +471,7 @@ Variables:
 | M-SEQ | All general-observation domains | `--SEQ` = 1..n within USUBJID after sorting by the domain key: DS (DSSTDTC, DSCAT; end of treatment before end of study on the same day); EX (EXSTDTC, EXTRT); AE (AESTDTC, AETERM); TR (VISITNUM, TRLNKID, TRTESTCD); RS (VISITNUM, RSLNKGRP, RSTESTCD); GF (GFDTC, GFTESTCD, GFSYM); TU (TUDTC, TULNKID); others (date, test code or topic). Nulls sort last; remaining ties keep CRF order. Contiguous, no gaps. |
 | M-DY | All `--DY`, `--STDY`, `--ENDY` | SDTMIG §4.4.4: date − RFSTDTC + 1 if on or after RFSTDTC, else date − RFSTDTC. No day 0. Null if the date is partial or RFSTDTC is null. |
 | M-RFSTDTC | DM | RFSTDTC = RFXSTDTC (first dose). Null for subjects never dosed, randomized or not (SDTMIG DM assumption 9); their `--DY` values are therefore null as well. |
-| M-RF other | DM | RFXSTDTC / RFXENDTC = min / max EX dates. RFICDTC = consent date. RFENDTC = end-of-study DS date, or the last contact date ≤ cut-off if ongoing; a contact attempt with SS = UNKNOWN is not a contact. RFENDTC is null for screen failures (SDTMIG DM). RFPENDTC = max of all subject dates. DTHDTC / DTHFL from DD / F19. |
+| M-RF other | DM | RFXSTDTC / RFXENDTC = min / max EX dates. RFICDTC = consent date. RFENDTC = end-of-study DS date, or the last contact date ≤ cut-off if ongoing (the latest of all CDASH dates on or before the cut-off); a contact attempt with SS = UNKNOWN is not a contact. RFENDTC is null for screen failures (SDTMIG DM). RFPENDTC = max of all subject dates. DTHDTC / DTHFL from DD / F19. |
 | M-ARM | DM | ARMCD / ARM from IRT. ACTARMCD: KVR if any KVR-3318 EX record, SOC if EX contains chemotherapy + biologic records but no KVR-3318 record, null with ARMNRS = "ASSIGNED, NOT TREATED" if no EX. Screen failures: ARM and ACTARM null, ARMNRS = "SCREEN FAILURE". |
 | M-AGE | DM | AGE = floor of (consent date − birth date), with the birth day imputed to the 1st for this calculation only. BRTHDTC = `YYYY-MM`. |
 | M-EPOCH | All with EPOCH | Based on `--DTC` (Findings) or `--STDTC` (Events / Interventions), per SDTMIG §4.1.3.1. **SCREENING**: consent ≤ date < RFXSTDTC (for not-treated subjects: < randomization). **TREATMENT**: RFXSTDTC ≤ date ≤ RFXENDTC. **FOLLOW-UP**: date > RFXENDTC (or > randomization for not treated). Screen failures: **SCREENING** for every date ≥ consent. By CRF structure (SDTMIG DS example 1): the DS RANDOMIZED record is always SCREENING and the end-of-treatment DS record (F16) is TREATMENT. Null before consent (prior CM), for a partial date, and for any record dated on the randomization day of a subject never dosed, except the two DS records fixed by CRF structure (RANDOMIZED, end of treatment). |
@@ -483,7 +483,7 @@ Variables:
 | M-MH | MH | MHEVDTYP = INITIAL DIAGNOSIS (primary) / DIAGNOSIS (metastatic). |
 | M-GF | GF | Variant tests: GFTESTCD = SNV, GFTSTDTL = DETECTION, GFSYM = gene, GFGENSR = "EXONS 2-4" (RAS) or "V600" (BRAF). MSI: GFTESTCD = MICRISTB, GFTSTDTL = MICROSATELLITE INSTABILITY OVERALL STATUS. GFSPEC = DNA; GFMETHOD = TARGETED GENOME SEQUENCING. |
 | M-TRLNK | TR, RS | TRLNKGRP = RSLNKGRP = "A" + scan index (A1 = screening). This links each scan's measurements to its responses (SDTMIG RS assumption 4); the relationship itself is declared in RELREC (M-RELREC). |
-| M-SV | SV | One record per distinct (VISITNUM, VISDAT) across all forms, with SVPRESP = SVOCCUR = "Y". SVSTDTC = SVENDTC = VISDAT. A survival follow-up whose only record is SS = UNKNOWN (contact attempted, not reached) creates no SV record. A planned tumour assessment (WEEK w, w = 8, 16, …, 48, then 60, 72, …) that is missing between two assessments that took place gets one record with SVPRESP = "Y", SVOCCUR = "N" and null dates; a miss after the last assessment cannot be told apart from the end of follow-up and is not recorded. |
+| M-SV | SV | One record per distinct (VISITNUM, VISDAT) across all forms, with SVPRESP = SVOCCUR = "Y". SVSTDTC = SVENDTC = VISDAT. A survival follow-up whose only record is SS = UNKNOWN (contact attempted, not reached) creates no SV record. A planned tumour assessment (WEEK w, w = 8, 16, …, 48, then 60, 72, …) that is missing between two post-baseline (WEEK w) assessments that took place (the screening scan does not count as the earlier one) gets one record with SVPRESP = "Y", SVOCCUR = "N" and null dates; a miss after the last assessment cannot be told apart from the end of follow-up and is not recorded. |
 | M-SUPP | SUPPDM | IDVAR null (subject level); QORIG = "Collected" (strata and planned regimen are entered in the IRT at randomization); QEVAL null. |
 | M-RELREC | RELREC | Dataset-to-dataset relationships (SDTMIG §8.3): TU.TULNKID (ONE) – TR.TRLNKID (MANY); TR.TRLNKGRP (MANY) – RS.RSLNKGRP (MANY). USUBJID and IDVARVAL null. Conformance (CL-S025): every TRLNKID has a TULNKID and every RSLNKGRP has a TRLNKGRP in the same subject; TULNKID is unique per subject. |
 | M-DSTERM | DS | DSTERM = the collected verbatim where the CRF has it (F16, F17); for INFORMED CONSENT OBTAINED (F02) and RANDOMIZED (F08), where the CRF collects only the date, DSTERM = the DSDECOD text. DSCAT = PROTOCOL MILESTONE for F02 and F08 (C114118 values), DISPOSITION EVENT for F16 and F17. |
@@ -506,10 +506,10 @@ Notation:
 
 **PFS** (STARTDT = RANDDT). The rules apply in this order; the first that fits wins.
 
-| Order | Situation | ADT | CNSR | EVNTDESC / CNSDTDSC |
+| Order | Situation | ADT | CNSR | EVNTDESC / CNSDTDSC (EVNTDESC names the rule; for a censored record CNSDTDSC names the date source: LAST ADEQUATE ASSESSMENT, RANDOMIZATION or FIRST RESPONSE) |
 |---|---|---|---|---|
 | 1 | NACTDT exists and NACTDT < min(PDDT, DTHDT) | LAAD(NACTDT), or RANDDT if none (an assessment on the day new therapy starts still counts) | 1 | "NEW ANTICANCER THERAPY BEFORE PD" |
-| 2 | Event E = min(PDDT, DTHDT ≤ DCUTDT) exists and is after the gap limit | LAAD(E − 1), or RANDDT | 1 | "EVENT AFTER ≥ 2 MISSED ASSESSMENTS" |
+| 2 | Event E = min(PDDT, DTHDT ≤ DCUTDT) exists and is after the gap limit | LAAD(E − 1), or RANDDT | 1 | "EVENT AFTER >= 2 MISSED ASSESSMENTS" (ASCII, as stored) |
 | 3 | PDDT exists and PDDT ≤ DTHDT (or no death) | PDDT | 0 | "DISEASE PROGRESSION" |
 | 4 | Death ≤ DCUTDT without prior PD | DTHDT | 0 | "DEATH" |
 | 5 | ≥ 1 adequate post-baseline assessment, no event | LAAD(DCUTDT) | 1 | "LAST ADEQUATE ASSESSMENT" |
@@ -534,7 +534,7 @@ A fixed-day gap ("126 days if ≤ week 48") would wrongly censor cases A and B.
 - Event if DTHDT ≤ DCUTDT, with ADT = DTHDT, CNSR = 0, EVNTDESC "DEATH".
 - Otherwise censored at LSTALVDT, with CNSR = 1 and CNSDTDSC "LAST KNOWN ALIVE". LSTALVDT is already capped at DCUTDT.
 
-**DoR** (BOR ∈ {CR, PR}): STARTDT = date of the first OVR ∈ {CR, PR}. Event and censoring follow the PFS rules 1–5 above, evaluated after STARTDT. Rule 6 cannot occur here.
+**DoR** (BOR ∈ {CR, PR}): STARTDT = date of the first OVR ∈ {CR, PR}. Event and censoring follow the PFS rules 1–5 above, evaluated after STARTDT. Rule 6 cannot occur here. LAAD considers only assessments on or after STARTDT; if none qualifies, ADT = STARTDT with CNSDTDSC = FIRST RESPONSE.
 
 **Median follow-up** (KPI): reverse KM on OS, i.e. use 1 − CNSR as the event indicator. It is computed in the engine; there is no extra parameter.
 
@@ -577,7 +577,7 @@ An SD before day 42 followed only by PD gives PD; followed by nothing, NE.
 
 Confirmation is not required, because this is a randomized trial with PFS as the primary endpoint (RECIST 1.1 §4.6.1).
 
-**CBOR (confirmed, sensitivity).** A CR (PR) counts only if a later OVR of CR (CR or PR), ≥ 28 days later, follows with no PD in between. Unconfirmed CR / PR is downgraded to SD if the SD minimum is met, otherwise to PD / NE as above (RECIST 1.1 Table 3).
+**CBOR (confirmed, sensitivity).** A CR (PR) counts only if a later OVR of CR (CR or PR), ≥ 28 days later, follows with no PD in between. Unconfirmed CR / PR is downgraded to SD if the SD minimum is met, otherwise to PD / NE as above (RECIST 1.1 Table 3). The confirming scan must itself lie inside the BOR window. A CR followed ≥ 28 days later by a PR confirms PR. An SD between the two scans does not break the confirmation.
 
 **ORR** = n(BOR ∈ {CR, PR}) / n(RSEVALFL = Y), with a Clopper–Pearson exact 95% CI.
 
@@ -585,7 +585,7 @@ Confirmation is not required, because this is a randomized trial with PFS as the
 - AVAL = Σ TR LDIAM of all baseline targets at a scan; null if any target is NOT DONE (then ANL01FL is null: ADaM analysis flags are Y or null).
 - New lesions are not added to the SLD.
 - ABLFL = Y on the last non-null value on or before the **same reference date as SDTM `--LOBXFL`**: TRTSDT, or RANDDT for subjects who were never treated. The generator puts first dose 0–3 days after randomization and never schedules a scan in that gap, so the screening scan is the baseline under either date (assertion A28).
-- CHG = AVAL − BASE; PCHG = 100 × CHG / BASE, rounded to 0.1.
+- CHG = AVAL − BASE; PCHG = 100 × CHG / BASE, rounded to 0.1 (a value exactly half-way rounds away from zero).
 - **Best % change** (waterfall): one derived record per subject with `DTYPE = "MINIMUM"`. It holds the minimum PCHG over post-baseline records with ANL01FL = Y and ADT ≤ min(PDDT, NACTDT, DCUTDT).
 - No post-baseline value → no derived record (no waterfall bar).
 
