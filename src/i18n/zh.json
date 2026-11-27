@@ -2,15 +2,85 @@
   "common": {
     "siteName": "CancerLens",
     "syntheticData": "合成数据",
-    "placeholder": "本页为占位页，内容将在后续步骤中补充。"
+    "syntheticNote": "这里的每一位患者、每一个数字都由固定种子的程序生成，不含任何真实人员的数据。",
+    "skipToContent": "跳到正文",
+    "footer": "合成数据。ORVANTA-301、KVR-3318 以及所有患者均为虚构。由种子 {seed} 生成。",
+    "noscript": "本站需要 JavaScript：所有数字都在你的浏览器内计算。"
   },
   "pages": {
-    "home": "首页",
+    "home": "概览",
     "data": "数据",
     "explore": "探索",
     "charts": "图表",
     "analysis": "分析",
     "dashboard": "看板",
     "pipeline": "数据流水线"
+  },
+  "intro": {
+    "home": "一项虚构的转移性结直肠癌 III 期随机对照试验。本站的所有数字都由合成数据在你的浏览器内算出。",
+    "data": "以表格展示研究数据，从病例报告表到分析数据集。",
+    "explore": "用条件组合定义一组患者，查看其中有哪些人。",
+    "charts": "研究人群、治疗与结局的图表。",
+    "analysis": "比较两个治疗组的生存、疗效与安全性分析。",
+    "dashboard": "把图表排成你自己的看板。",
+    "pipeline": "原始记录如何变成分析数据集，以及每一步的合规检查。"
+  },
+  "shell": {
+    "navLabel": "模块",
+    "groupAll": "全体",
+    "groupCurrent": "当前组",
+    "groupTitle": "全体与当前组的患者人数",
+    "conformance": "{errors, number} 个错误 · {warnings, number} 个警告",
+    "conformanceTitle": "合规检查：打开数据流水线页面",
+    "language": "语言",
+    "theme": "主题",
+    "themeSystem": "跟随系统",
+    "themeLight": "浅色",
+    "themeDark": "深色",
+    "inspector": "检查器",
+    "inspectorOpen": "打开检查器抽屉",
+    "inspectorClose": "关闭检查器抽屉",
+    "tools": "工具",
+    "loading": "正在加载数据"
+  },
+  "inspector": {
+    "label": "检查器",
+    "close": "关闭检查器",
+    "empty": "本页还没有可以检查的视图。检查器会显示每张图表背后的请求、结果、耗时与溯源。"
+  },
+  "data": {
+    "loading": "正在你的浏览器内生成数据集",
+    "errorTitle": "无法生成数据",
+    "errorUnsupported": "这个浏览器无法运行生成数据所需的 Web Worker。",
+    "errorFailed": "生成数据时出错。",
+    "errorHint": "请刷新页面重试。页面仍可使用，但不会显示数字。",
+    "reload": "刷新页面",
+    "details": "详细信息"
+  },
+  "placeholder": {
+    "note": "本页正在建设中。下面的面板已经读取实时数据。",
+    "panelTitle": "当前组",
+    "panelCaption": "本站所有视图所限定的那一组患者的人数。",
+    "patients": "{count, number} 例",
+    "ofAll": "随机化共 {all, number} 例"
+  },
+  "hashes": {
+    "title": "数据集指纹",
+    "caption": "每次打开页面，浏览器都会用种子 {seed} 重新生成合成数据集，并把每一层的 <nw>SHA-256</nw> 指纹与随源代码公开的值比对。",
+    "layer": "层",
+    "computed": "本浏览器算出的值",
+    "expected": "公开的值",
+    "status": "状态",
+    "reproduced": "已复现",
+    "mismatch": "不一致",
+    "mismatchNote": "至少有一层与公开的值不一致。本站显示的数据与公开的数据集不同。",
+    "timing": "生成耗时 {seconds} 秒",
+    "cdash": "CDASH（数据采集）",
+    "sdtm": "SDTM（数据制表）",
+    "adam": "ADaM（分析数据集）"
+  },
+  "notFound": {
+    "title": "找不到页面",
+    "body": "这个地址没有页面。请选择语言前往概览。"
   }
 }

@@ -1,0 +1,62 @@
+import { test as base, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+/** Every test fails on a console error or an uncaught exception, unless it opts out. */
+export const test = base.extend<{ consoleErrors: string[]; allowConsoleErrors: boolean }>({
+  allowConsoleErrors: [false, { option: true }],
+  consoleErrors: [
+    async ({ page, allowConsoleErrors }, use) => {
+      const errors: string[] = [];
+      page.on('console', (m) => {
+        if (m.type() === 'error') errors.push(`${m.text()} @ ${m.location().url}`);
+      });
+      page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+      await use(errors);
+      if (!allowConsoleErrors) expect(errors, 'console errors').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+export { expect };
+
+const golden = (layer: string) =>
+  (
+    JSON.parse(readFileSync(new URL(`../spec/golden/${layer}.json`, import.meta.url), 'utf8')) as {
+      sha256: string;
+    }
+  ).sha256;
+export const GOLDEN = { cdash: golden('cdash'), sdtm: golden('sdtm'), adam: golden('adam') };
+
+export const LOCALES = ['en', 'ja', 'zh'] as const;
+export const HTML_LANG = { en: 'en', ja: 'ja', zh: 'zh-Hans' } as const;
+export const PAGES = [
+  { key: 'home', path: '', nav: { en: 'Overview', ja: '概要', zh: '概览' } },
+  { key: 'data', path: 'data/', nav: { en: 'Data', ja: 'データ', zh: '数据' } },
+  { key: 'explore', path: 'explore/', nav: { en: 'Explore', ja: '探索', zh: '探索' } },
+  { key: 'charts', path: 'charts/', nav: { en: 'Charts', ja: 'チャート', zh: '图表' } },
+  { key: 'analysis', path: 'analysis/', nav: { en: 'Analysis', ja: '解析', zh: '分析' } },
+  {
+    key: 'dashboard',
+    path: 'dashboard/',
+    nav: { en: 'Dashboard', ja: 'ダッシュボード', zh: '看板' },
+  },
+  {
+    key: 'pipeline',
+    path: 'pipeline/',
+    nav: { en: 'Pipeline', ja: 'パイプライン', zh: '数据流水线' },
+  },
+] as const;
+
+/** Wait until the data layer has filled the group badge. */
+export async function waitForData(page: Page) {
+  await expect(page.getByTestId('group-current')).toHaveText(/\d/, { timeout: 30_000 });
+}
+
+/** Text of a badge number as an integer ("1,234" -> 1234). */
+export const int = (s: string | null) => Number((s ?? '').replace(/[^\d]/g, ''));
+
+export const RAS_WILD = {
+  v: 1,
+  population: 'ITT',
+  where: { field: 'ADSL.RASSTAT', op: 'in', value: ['WILD-TYPE'] },
+};

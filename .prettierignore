@@ -13,3 +13,8 @@ scripts/scan-denylist.mjs
 spec/seed-scan.json
 # generated reference data (scripts/reference/README.md)
 scripts/reference/*.json
+# vendored upstream font files and their CSS (public/fonts/README.md)
+public/fonts/
+src/app/fonts.css
+test-results/
+playwright-report/

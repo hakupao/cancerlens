@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
 import { dirname, resolve, sep } from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
+import { hashOf, stableSerialize } from '../../src/pipeline/hash.ts';
 
 /**
  * Runtime determinism trap: the final guarantee behind the static lint rules for src/pipeline.
@@ -459,65 +459,9 @@ export function runUnderTrap<T>(fn: () => T): T {
   }
 }
 
-/**
- * Serialize plain JSON data with sorted keys. Anything JSON cannot express faithfully throws
- * instead of being written as `{}` or a sentinel: Map, Set, Date, class instances, functions,
- * undefined, symbol, bigint, NaN, Infinity, -0, and circular references.
- */
-export function stableSerialize(value: unknown): string {
-  const stack: object[] = [];
-  const walk = (v: unknown, path: string): string => {
-    const fail = (what: string): never => {
-      throw new Error(`stableSerialize: ${what} at ${path || '<root>'}`);
-    };
-    if (v === null) return 'null';
-    switch (typeof v) {
-      case 'boolean':
-        return v ? 'true' : 'false';
-      case 'string':
-        return JSON.stringify(v);
-      case 'number':
-        if (!Number.isFinite(v)) return fail(`non-finite number (${String(v)})`);
-        if (Object.is(v, -0)) return fail('negative zero');
-        return JSON.stringify(v);
-      case 'undefined':
-        return fail('undefined');
-      case 'bigint':
-        return fail('bigint');
-      case 'symbol':
-        return fail('symbol');
-      case 'function':
-        return fail('function');
-    }
-    const obj = v as object;
-    if (stack.includes(obj)) return fail('circular reference');
-    stack.push(obj);
-    try {
-      if (Array.isArray(obj)) {
-        const items: string[] = [];
-        for (let i = 0; i < obj.length; i += 1) items.push(walk(obj[i], `${path}[${i}]`));
-        return `[${items.join(',')}]`;
-      }
-      const proto = Object.getPrototypeOf(obj);
-      if (proto !== Object.prototype && proto !== null) {
-        return fail(`non-plain object (${Object.prototype.toString.call(obj)})`);
-      }
-      if (Object.getOwnPropertySymbols(obj).length > 0) return fail('symbol key');
-      const keys = Object.keys(obj).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-      const entries = keys.map(
-        (k) => `${JSON.stringify(k)}:${walk((obj as Record<string, unknown>)[k], `${path}.${k}`)}`,
-      );
-      return `{${entries.join(',')}}`;
-    } finally {
-      stack.pop();
-    }
-  };
-  return walk(value, '');
-}
-
-export function hashOf(value: unknown): string {
-  return createHash('sha256').update(stableSerialize(value)).digest('hex');
-}
+// The stable serialization and the SHA-256 fingerprint live in the pipeline layer, so the site
+// hashes the data with exactly this code (src/pipeline/hash.ts).
+export { hashOf, stableSerialize };
 
 function sameOrThrow(first: string, second: string): string {
   if (first !== second) {

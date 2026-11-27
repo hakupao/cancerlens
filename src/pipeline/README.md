@@ -3,6 +3,11 @@
 Bottom layer: generate -> sdtm -> adam -> conformance. Same seed, same output,
 in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
 
+`hash.ts` holds the dataset fingerprint: `stableSerialize` (sorted keys, plain JSON only) and a
+pure SHA-256 (`hashOf`). The golden records in `spec/golden/`, the seed scan and the site all hash
+through it, so the value the browser shows is computed by the code that produced the committed
+one. It reads finished data only and is not part of the generation path.
+
 ## Determinism: two lines of defence
 
 Both lines also cover `src/engine/**` (query, aggregation, statistics): a seed scan runs the whole
@@ -113,13 +118,11 @@ The ADaM layer (`adam/`) follows the same rules: whole days, no Date objects (li
 for `adam/` too), percentages computed in integers and rounded to 0.1 there (`adam/tte.ts`
 `percent`, never `-0`), so `0.7 * 90 = 62.99999999999999` cannot reach a comparison. Its golden
 hash (`spec/golden/adam.json`) runs in the same three environments. The published seed itself
-is one constant, `PUBLISHED_SEED` (`published.ts`), which the build and the golden files read
-(and the site will); a test requires it to be the seed selected in `spec/seed-scan.json`.
+is one constant, `PUBLISHED_SEED` (`published.ts`), which the golden files and the site read; a test requires it to be the seed selected in `spec/seed-scan.json`.
 
 **Browser-side chain.** `runPipeline(seed)` (`run.ts`) runs generate -> toSdtm -> toAdam in one
-call. The reproduction demo (re-running a seed in the browser and comparing hashes) still needs a
-serializer and SHA-256 without `node:crypto` (SubtleCrypto); the static `public/data/cdash.json`
-is 12 MB, so the site should generate in the browser and offer the JSON only as a download.
+call. The site runs it in a Web Worker on every visit (`src/ui/data/`) and fingerprints the
+three layers with `hash.ts`; no data file is shipped with the build.
 Measured on the published seed (`node scripts/measure-pipeline.ts <outDir>`: Node, median of 7
 runs; the minified ES bundle of `src/pipeline/index.ts`): `generate` about 30 ms, `toSdtm` about
 115 ms, `toAdam` about 80 ms, `runConformance` on the three layers about 175 ms (`injectDefects`
@@ -146,7 +149,6 @@ as in data-spec §3. Every record carries `SITEID` and `SUBJID`; visit-based for
 `VISIT` and `VISDAT`. Log forms (F08 randomization, F13 AE, F15 subsequent therapy, F17 end of
 study, F19 death) have no visit. Dates are CRF text, `DD-MON-YYYY` (`UN-MON-YYYY` when the day is
 unknown), as data-spec §1 requires; SDTM mapping (rule M-DTC) turns them into ISO 8601.
-`scripts/build-data.ts` writes `public/data/cdash.json` before every build (not committed).
 
 Order (study-design §5): screening and accrual -> baseline -> stratified block randomization ->
 biologic by rule -> per subject, the whole latent course first (progression, death, loss to

@@ -2,15 +2,85 @@
   "common": {
     "siteName": "CancerLens",
     "syntheticData": "合成データ",
-    "placeholder": "このページは仮置きです。内容は後続のステップで追加します。"
+    "syntheticNote": "ここに出てくる患者と数値はすべて、固定シードのプログラムが生成したものです。実在の人のデータは含みません。",
+    "skipToContent": "本文へ移動",
+    "footer": "合成データ。ORVANTA-301、KVR-3318、すべての患者は架空のものです。シード {seed} から生成。",
+    "noscript": "このサイトは JavaScript が必要です。数値はすべてブラウザ内で計算しています。"
   },
   "pages": {
-    "home": "ホーム",
+    "home": "概要",
     "data": "データ",
     "explore": "探索",
     "charts": "チャート",
     "analysis": "解析",
     "dashboard": "ダッシュボード",
     "pipeline": "パイプライン"
+  },
+  "intro": {
+    "home": "転移性結腸・直腸がんを対象とした架空の第 III 相ランダム化比較試験です。このサイトの数値はすべて、合成データからブラウザ内で計算しています。",
+    "data": "症例報告書から解析用データセットまで、試験データを表で示します。",
+    "explore": "条件を組み合わせて患者のグループを定義し、該当する患者を確認します。",
+    "charts": "試験集団、治療、転帰のチャートです。",
+    "analysis": "2 群を比較する生存、奏効、安全性の解析です。",
+    "dashboard": "チャートを並べて自分のダッシュボードを作ります。",
+    "pipeline": "生データが解析用データセットになるまでの流れと、各段階の適合性チェックです。"
+  },
+  "shell": {
+    "navLabel": "モジュール",
+    "groupAll": "全体",
+    "groupCurrent": "現在のグループ",
+    "groupTitle": "試験全体と現在のグループの患者数",
+    "conformance": "エラー {errors, number} · 警告 {warnings, number}",
+    "conformanceTitle": "適合性チェック：パイプラインのページを開く",
+    "language": "言語",
+    "theme": "テーマ",
+    "themeSystem": "システム",
+    "themeLight": "ライト",
+    "themeDark": "ダーク",
+    "inspector": "インスペクター",
+    "inspectorOpen": "インスペクターを開く",
+    "inspectorClose": "インスペクターを閉じる",
+    "tools": "ツール",
+    "loading": "データを読み込み中"
+  },
+  "inspector": {
+    "label": "インスペクター",
+    "close": "インスペクターを閉じる",
+    "empty": "このページにはまだ確認できる表示がありません。インスペクターは各チャートのリクエスト、結果、処理時間、由来を表示します。"
+  },
+  "data": {
+    "loading": "ブラウザ内でデータセットを生成しています",
+    "errorTitle": "データを生成できませんでした",
+    "errorUnsupported": "このブラウザでは、データを生成する Web Worker を実行できません。",
+    "errorFailed": "データの生成に失敗しました。",
+    "errorHint": "ページを再読み込みしてもう一度お試しください。数値は表示されませんが、ページは引き続き使えます。",
+    "reload": "ページを再読み込み",
+    "details": "詳細"
+  },
+  "placeholder": {
+    "note": "このページは作成中です。下のパネルはすでに実際のデータを読み込んでいます。",
+    "panelTitle": "現在のグループ",
+    "panelCaption": "このサイトのすべての表示の対象となるグループの患者数です。",
+    "patients": "{count, number} 例",
+    "ofAll": "ランダム化 {all, number} 例のうち"
+  },
+  "hashes": {
+    "title": "データセットのフィンガープリント",
+    "caption": "アクセスのたびに、ブラウザがシード {seed} から合成データセットを生成し直し、各層の <nw>SHA-256</nw> フィンガープリントをソースコードとともに公開している値と照合します。",
+    "layer": "層",
+    "computed": "このブラウザで計算した値",
+    "expected": "公開している値",
+    "status": "状態",
+    "reproduced": "再現済み",
+    "mismatch": "不一致",
+    "mismatchNote": "公開している値と一致しない層があります。このサイトに表示されるデータは、公開データセットとは異なります。",
+    "timing": "生成時間 {seconds} 秒",
+    "cdash": "CDASH（データ収集）",
+    "sdtm": "SDTM（データ集積）",
+    "adam": "ADaM（解析データセット）"
+  },
+  "notFound": {
+    "title": "ページが見つかりません",
+    "body": "このアドレスにはページがありません。言語を選んで概要に移動してください。"
   }
 }

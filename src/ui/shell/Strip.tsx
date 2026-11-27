@@ -1,0 +1,235 @@
+'use client';
+
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { Popover } from 'radix-ui';
+import { useState } from 'react';
+import { LOCALE_STORAGE_KEY } from '../../i18n/detect';
+import { Link, usePathname } from '../../i18n/navigation';
+import { routing, htmlLang } from '../../i18n/routing';
+import { Segmented } from '../components/Segmented';
+import { Pending } from '../components/Skeleton';
+import { Tooltip } from '../components/Tooltip';
+import { ArrowIcon, InspectorIcon, StatusMark, ToolsIcon } from '../components/icons';
+import { useGroupCounts } from '../data/group';
+import { useData } from '../data/store';
+import { useTheme } from '../theme/useTheme';
+import type { ThemeChoice } from '../theme/decide';
+import { useInspector } from './inspector';
+
+export const STUDY_ID = 'ORVANTA-301';
+const LANGUAGE_NAMES = { en: 'EN', ja: '日本語', zh: '中文' } as const;
+
+function GroupBadge() {
+  const t = useTranslations('shell');
+  const counts = useGroupCounts();
+  const loading = useData((s) => s.status === 'loading');
+  const format = useFormatter();
+  const n = (v: number | undefined) => (v !== undefined ? format.number(v) : <Pending />);
+  return (
+    <div className="cl-badge" title={t('groupTitle')} data-testid="group-badge">
+      <span className="cl-badge__k">{t('groupAll')}</span>
+      <span className="cl-badge__v" data-testid="group-all">
+        {n(counts?.all)}
+      </span>
+      <ArrowIcon />
+      <span className="cl-badge__k">{t('groupCurrent')}</span>
+      <span className="cl-badge__v cl-badge__v--now" data-testid="group-current">
+        {n(counts?.current)}
+      </span>
+      {!counts && loading ? <span className="cl-sr-only">{t('loading')}</span> : null}
+    </div>
+  );
+}
+
+function ConformanceBadge() {
+  const t = useTranslations('shell');
+  const c = useData((s) => s.conformance);
+  const failed = useData((s) => s.status === 'error');
+  const ok = !!c && c.errors === 0 && c.warnings === 0;
+  return (
+    <Link
+      href="/pipeline"
+      className="cl-badge cl-conformance"
+      title={t('conformanceTitle')}
+      data-testid="conformance"
+    >
+      {c ? (
+        <StatusMark
+          ok={ok}
+          className={ok ? 'cl-conformance__mark' : 'cl-conformance__mark cl-conformance__mark--bad'}
+        />
+      ) : null}
+      {c ? (
+        <span>{t('conformance', { errors: c.errors, warnings: c.warnings })}</span>
+      ) : failed ? (
+        <span>–</span>
+      ) : (
+        <>
+          <Pending width="9ch" />
+          <span className="cl-sr-only">{t('loading')}</span>
+        </>
+      )}
+    </Link>
+  );
+}
+
+function LanguageSwitch() {
+  const t = useTranslations('shell');
+  const locale = useLocale();
+  const pathname = usePathname();
+  return (
+    <Segmented label={t('language')} as="nav">
+      {routing.locales.map((l) => (
+        <Link
+          key={l}
+          href={pathname}
+          locale={l}
+          lang={htmlLang[l]}
+          hrefLang={htmlLang[l]}
+          aria-current={l === locale ? 'true' : undefined}
+          onClick={() => {
+            try {
+              localStorage.setItem(LOCALE_STORAGE_KEY, l);
+            } catch {
+              // storage unavailable: the root page falls back to the browser languages
+            }
+          }}
+        >
+          {LANGUAGE_NAMES[l]}
+        </Link>
+      ))}
+    </Segmented>
+  );
+}
+
+function ThemeSwitch() {
+  const t = useTranslations('shell');
+  const { choice, setChoice } = useTheme();
+  const label: Record<ThemeChoice, string> = {
+    system: t('themeSystem'),
+    light: t('themeLight'),
+    dark: t('themeDark'),
+  };
+  return (
+    <Segmented label={t('theme')}>
+      {(['system', 'light', 'dark'] as const).map((c) => (
+        <button
+          key={c}
+          type="button"
+          aria-pressed={choice === null ? undefined : choice === c}
+          data-theme-option={c}
+          onClick={() => setChoice(c)}
+        >
+          {label[c]}
+        </button>
+      ))}
+    </Segmented>
+  );
+}
+
+/** After the drawer closes, focus returns to the button; its hint must not pop up again. */
+const HINT_QUIET_MS = 500;
+
+function InspectorButton() {
+  const t = useTranslations('shell');
+  const open = useInspector((s) => s.open);
+  const toggle = useInspector((s) => s.toggle);
+  // The hint belongs to the drawer state it was opened in: opening or closing the drawer hides
+  // it, so it never holds the Escape that should close the drawer.
+  const [hintFor, setHintFor] = useState<boolean | null>(null);
+  const onHint = (show: boolean) => {
+    const s = useInspector.getState();
+    if (show && performance.now() - s.closedAt < HINT_QUIET_MS) return;
+    setHintFor(show ? s.open : null);
+  };
+  return (
+    <Tooltip
+      open={hintFor === open}
+      onOpenChange={onHint}
+      label={
+        <>
+          {open ? t('inspectorClose') : t('inspectorOpen')} <kbd>I</kbd>
+        </>
+      }
+    >
+      <button
+        type="button"
+        className="cl-tool-btn"
+        aria-expanded={open}
+        aria-controls={open ? 'cl-inspector' : undefined}
+        aria-keyshortcuts="I"
+        onClick={(e) => toggle(e.currentTarget)}
+        data-testid="inspector-toggle"
+      >
+        <InspectorIcon />
+        <span className="cl-inspector-name">{t('inspector')}</span>
+        <kbd aria-hidden="true">I</kbd>
+      </button>
+    </Tooltip>
+  );
+}
+
+function Tools() {
+  return (
+    <>
+      <GroupBadge />
+      <ConformanceBadge />
+      <LanguageSwitch />
+      <ThemeSwitch />
+      <InspectorButton />
+    </>
+  );
+}
+
+/** The dark tool strip: identity on the left, tools on the right (folded into a menu on
+ * narrow screens; the synthetic-data label never folds). */
+export function Strip() {
+  const t = useTranslations();
+  return (
+    <div className="cl-strip">
+      <div className="cl-strip__row">
+        <div className="cl-strip__id">
+          <Link href="/" className="cl-wordmark">
+            {t('common.siteName')}
+          </Link>
+          <Tooltip label={t('common.syntheticNote')}>
+            <span className="cl-synthetic" tabIndex={0} data-testid="synthetic-label">
+              <span className="cl-hatch" aria-hidden="true" />
+              <span className="cl-synthetic__text">{t('common.syntheticData')}</span>
+            </span>
+          </Tooltip>
+          <span className="cl-study">{STUDY_ID}</span>
+        </div>
+        <div className="cl-strip__tools">
+          <Tools />
+        </div>
+        <Popover.Root>
+          <Popover.Trigger asChild>
+            <button
+              type="button"
+              className="cl-tool-btn cl-tools-toggle"
+              aria-label={t('shell.tools')}
+              data-testid="tools-toggle"
+            >
+              <ToolsIcon />
+            </button>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content
+              className="cl-strip cl-popover"
+              align="end"
+              sideOffset={8}
+              collisionPadding={8}
+              aria-label={t('shell.tools')}
+            >
+              <span className="cl-study">{STUDY_ID}</span>
+              <div className="cl-popover__tools">
+                <Tools />
+              </div>
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      </div>
+    </div>
+  );
+}

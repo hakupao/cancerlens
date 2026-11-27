@@ -801,6 +801,8 @@ All values were checked against the NCI EVS SDTM / ADaM terminology files dated 
 
 The UI dictionary keys are `term.<key>`. One-line hover definitions are written later, in all three languages, when the UI strings are built.
 
+**Patient and subject.** Text written for readers (page titles, captions, explanations) says *patients* / 患者 / 患者, and counts people with 例 in Japanese and Chinese (467 例). The data layer (datasets, variable names, specifications, the Inspector) keeps *subject* / 受试者 / 被験者. The first module of the site is called Overview / 概览 / 概要.
+
 | Key | 中文（简体） | 日本語 | English |
 |---|---|---|---|
 | synthetic | 合成数据 | 合成データ | Synthetic data |
@@ -818,6 +820,7 @@ The UI dictionary keys are `term.<key>`. One-line hover definitions are written 
 | line | 治疗线 | 治療ライン | Line of therapy |
 | subsequent | 后续治疗 | 後治療 | Subsequent therapy |
 | subject | 受试者 | 被験者 | Subject |
+| patient | 患者 | 患者 | Patient |
 | visit | 访视 | 来院（ビジット） | Visit |
 | baseline | 基线 | ベースライン | Baseline |
 | data_cutoff | 数据截止日 | データカットオフ日 | Data cut-off date |

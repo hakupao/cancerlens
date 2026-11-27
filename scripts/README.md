@@ -8,8 +8,9 @@ Build-time and verification scripts, run with Node's built-in TypeScript support
 - `verify-spec-data-only.ts`: `spec/` holds only `.json` data (and `.md` notes), no code
 - `lib/pipeline-lint.ts`: ESLint rules for `src/pipeline/**` and `src/engine/**` (first line of defence, run by `pnpm lint`)
 - `lib/determinism-trap.ts`: runtime trap (`assertDeterministicModule`) that makes clock and random sources throw; the final
-  guarantee that `src/pipeline` is deterministic (see `src/pipeline/README.md`)
-- `build-data.ts`: writes `public/data/cdash.json` for the published seed (`prebuild`; not committed)
+  guarantee that `src/pipeline` is deterministic (see `src/pipeline/README.md`). It re-exports `stableSerialize` / `hashOf`
+  from `src/pipeline/hash.ts`, the one SHA-256 shared with the site
+- `build-font-css.ts`: writes the `@font-face` rules from the vendored IBM Plex CSS (`public/fonts/README.md`)
 - `update-golden.ts`: rewrites `spec/golden/cdash.json`, `sdtm.json` and `adam.json` (hash and record counts of the published seed)
 - `measure-pipeline.ts <outDir> [seed]` (default: the published seed): times generate / toSdtm / toAdam / the conformance rules (clean and with injected defects) and measures the minified bundles
 - `report-distribution.ts [seed]` (default: the published seed): prints the CDASH distribution table against study-design §5.1 / §6

@@ -16,6 +16,8 @@ export default defineConfig([
     'private/**',
     '.omc/**',
     '.playwright-mcp/**',
+    'test-results/**',
+    'playwright-report/**',
     'scripts/lib/fixtures/**',
   ]),
 ]);

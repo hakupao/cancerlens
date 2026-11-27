@@ -23,4 +23,17 @@ pnpm install
 pnpm dev       # local dev server
 pnpm verify    # typecheck, lint, format, tests, dependency rules, denylist scan, determinism and i18n checks
 pnpm build     # static site into out/
+pnpm e2e       # build, then end-to-end tests of out/ in headless Google Chrome
 ```
+
+`pnpm e2e` needs Google Chrome installed locally (Playwright's `chrome` channel); it is not part
+of `pnpm verify`. It serves `out/` with `e2e/static-server.ts`, a static server without rewrites.
+`node e2e/screenshots.ts <dir>` writes screenshots of the built site.
+
+On every visit the site regenerates the dataset in a Web Worker and compares the SHA-256
+fingerprint of each layer with `spec/golden/`; the result is shown on the overview page.
+Latin text uses self-hosted IBM Plex Sans and Mono (SIL OFL 1.1, see `public/fonts/README.md`);
+Japanese and Chinese use system fonts.
+
+The `hreflang` alternates are root-relative paths for now; they become absolute URLs once the
+site has its production domain.

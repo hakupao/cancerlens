@@ -1,15 +1,29 @@
 import type { Metadata } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import { setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { preload } from 'react-dom';
 import { htmlLang, routing } from '@/i18n/routing';
+import { Shell, THEME_BOOT_SCRIPT } from '@/ui';
+import cdashGolden from '../../../spec/golden/cdash.json';
+import sdtmGolden from '../../../spec/golden/sdtm.json';
+import adamGolden from '../../../spec/golden/adam.json';
 import '../globals.css';
 
 export const metadata: Metadata = {
   title: 'CancerLens',
   description: 'Cancer data, from raw records to interactive dashboards. Synthetic data only.',
 };
+
+/** The committed fingerprints of the published dataset; the browser compares its own with them. */
+const EXPECTED = { cdash: cdashGolden.sha256, sdtm: sdtmGolden.sha256, adam: adamGolden.sha256 };
+
+/** Latin faces used above the fold; every other face loads on demand by unicode-range. */
+const PRELOAD = [
+  '/fonts/plex-sans/IBMPlexSans-Regular-Latin1.woff2',
+  '/fonts/plex-sans/IBMPlexSans-SemiBold-Latin1.woff2',
+];
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -25,11 +39,24 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  const t = await getTranslations({ locale, namespace: 'common' });
+  for (const href of PRELOAD)
+    preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
 
+  // data-theme is written by the inline script before the first paint, so the server HTML and
+  // the hydrated <html> differ on purpose.
   return (
-    <html lang={htmlLang[locale]}>
+    <html lang={htmlLang[locale]} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <noscript>
+          <p className="cl-noscript">{t('noscript')}</p>
+        </noscript>
+        <NextIntlClientProvider>
+          <Shell expected={EXPECTED}>{children}</Shell>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
