@@ -184,8 +184,9 @@ describe('derived fields and populations compile in the condition grammar', () =
  * allowed by the codelist or the study but does not occur in this generated study: ECOG 2-4 fail
  * eligibility and screen failures have no ECOGBL; the generator fails screening on 7 of the 12
  * criteria only; study discontinuation is for death, loss to follow-up, withdrawal or screen
- * failure, and treatment discontinuation never for loss to follow-up; DoR is never censored at
- * the first response, because that scan is itself an adequate assessment; RSEVALFL = N needs an
+ * failure, and treatment discontinuation never for loss to follow-up; DoR is censored at the
+ * first response only in data that break the conformance rules (data-spec §5.2: that scan is
+ * itself an adequate assessment, and a death on its day is an event); RSEVALFL = N needs an
  * ITT subject without a baseline target lesion, which eligibility excludes; every generated AE
  * starts within the treatment-emergent window, so TRTEMFL is never empty (the fixture of
  * engine-query.test.ts has one that is). A change to the data or the registry that adds or

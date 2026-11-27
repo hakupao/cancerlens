@@ -3097,7 +3097,7 @@
         "field": "ADT"
       },
       "rule": "TTE-PFS",
-      "description": "Event or censoring date. PFS (rules 1-6, first that fits): 1 new anticancer therapy before PD or death: censored at the last adequate assessment on or before its start; 2 PD or death after >= 2 missed scheduled assessments (slot of the last adequate assessment + 2, + 7 days, on the protocol schedule): censored at that assessment; 3 PD: event; 4 death without PD: event; 5 no event: censored at the last adequate assessment; 6 none: censored at randomization. OS: death on or before DCUTDT is an event, otherwise censored at LSTALVDT. DOR: from the first CR / PR, PFS rules 1-5."
+      "description": "Event or censoring date. PFS (rules 1-6, first that fits): 1 new anticancer therapy before PD or death: censored at the last adequate assessment on or before its start; 2 PD or death after >= 2 missed scheduled assessments (slot of the last adequate assessment + 2, + 7 days, on the protocol schedule): censored at that assessment; 3 PD: event; 4 death without PD: event; 5 no event: censored at the last adequate assessment; 6 none: censored at randomization. OS: death on or before DCUTDT is an event, otherwise censored at LSTALVDT. DOR: from the first CR / PR, PFS rules 1-5; a death on the day of the first-response scan is an event (that scan is an adequate assessment, so rule 2 does not apply)."
     },
     {
       "dataset": "ADTTE",

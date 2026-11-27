@@ -426,7 +426,7 @@ Variables:
 - `STUDYID`, `USUBJID`, `PARAMCD`, `PARAM`, `PARAMN`: ✓2.
 - `STARTDT` (Time-to-Event Origin Date for Subject), `ADT`, `AVAL` (= ADT − STARTDT + 1), `CNSR` (0 = event, 1 = censored), `EVNTDESC`, `CNSDTDSC`, `SRCDOM`, `SRCVAR`, `SRCSEQ`: ✓2.
 - `TRTP` = TRT01P (✓2, standard BDS treatment variable), `STRAT1R`–`STRAT3R`: carried for stratified analysis.
-- `CNSDTDSC`: LAST ADEQUATE ASSESSMENT, RANDOMIZATION (PFS with no qualifying assessment), FIRST RESPONSE (DoR) or LAST KNOWN ALIVE (OS). `EVNTDESC` for an OS censoring: LAST KNOWN ALIVE.
+- `CNSDTDSC`: LAST ADEQUATE ASSESSMENT, RANDOMIZATION (PFS with no qualifying assessment), FIRST RESPONSE (DoR, only in data that break the conformance rules: §5.2) or LAST KNOWN ALIVE (OS). `EVNTDESC` for an OS censoring: LAST KNOWN ALIVE.
 - T14 (study design §6) counts ITT subjects with DCSREAS = LOST TO FOLLOW-UP whose OS is censored (at LSTALVDT).
 
 **Subgroup variables are joined from ADSL by `USUBJID` at runtime** rather than duplicated (decided). ADaM convention would carry them physically into each BDS dataset. CancerLens keeps them only in ADSL to keep the static JSON small. The data table and Inspector show the joined columns with an "(from ADSL)" marker.
@@ -534,7 +534,7 @@ A fixed-day gap ("126 days if ≤ week 48") would wrongly censor cases A and B.
 - Event if DTHDT ≤ DCUTDT, with ADT = DTHDT, CNSR = 0, EVNTDESC "DEATH".
 - Otherwise censored at LSTALVDT, with CNSR = 1 and CNSDTDSC "LAST KNOWN ALIVE". LSTALVDT is already capped at DCUTDT.
 
-**DoR** (BOR ∈ {CR, PR}): STARTDT = date of the first OVR ∈ {CR, PR}. Event and censoring follow the PFS rules 1–5 above, evaluated after STARTDT. Rule 6 cannot occur here. LAAD considers only assessments on or after STARTDT; if none qualifies, ADT = STARTDT with CNSDTDSC = FIRST RESPONSE. The first-response scan is itself an adequate assessment on STARTDT, so this fallback is reached only through rule 2 when a death falls on the day of that scan (LAAD(E − 1) then finds nothing on or after STARTDT); it is rare.
+**DoR** (BOR ∈ {CR, PR}): STARTDT = date of the first OVR ∈ {CR, PR}. Event and censoring follow the PFS rules 1–5 above, evaluated after STARTDT. Rule 6 cannot occur here. LAAD considers only assessments on or after STARTDT, and the first-response scan is itself an adequate assessment on STARTDT. A death on the day of that scan is therefore an event (ADT = STARTDT, AVAL = 1): no assessment has been missed, so rule 2 does not apply. The fallback of rule 2 when LAAD(E − 1) finds no assessment (ADT = STARTDT, CNSDTDSC = FIRST RESPONSE) remains only for data that break the ADaM conformance rules: a death before the first response (CL-A006) or a PD on the day of the first response, that is a second overall response on that date (CL-A002); CL-A030 also reports the value.
 
 **Median follow-up** (KPI): reverse KM on OS, i.e. censoring is the event: use CNSR itself as the event indicator (an ordinary KM uses 1 − CNSR). It is computed in the engine; there is no extra parameter.
 

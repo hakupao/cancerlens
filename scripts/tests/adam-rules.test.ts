@@ -1037,6 +1037,114 @@ describe('boundaries of data-spec §5.2 / §5.3 (value, one day before, one day 
   });
 });
 
+describe('DoR: a death on the day of the first-response scan (data-spec §5.2)', () => {
+  const D = toAdam(
+    sdtmOf(
+      // PR on day 168 (after the day-119 limit of an empty slot 0), death the same day
+      subject(71, { ovr: [...SD(56, 112), [168, 'PR']], deathDay: 168 }),
+      // PR on day 56 (inside the limit), death the same day
+      subject(72, { ovr: [[56, 'PR']], deathDay: 56 }),
+      // PR on day 56, the scans of day 112 and 168 missed, death on day 230: rule 2
+      subject(73, { ovr: [[56, 'PR']], deathDay: 230 }),
+      // PR on day 168, death the next day
+      subject(74, { ovr: [...SD(56, 112), [168, 'PR']], deathDay: 169 }),
+      // data that break CL-A006: a response dated after death (day 160): the fallback remains
+      subject(75, { ovr: [...SD(56, 112), [168, 'PR']], deathDay: 160 }),
+      // data that break CL-A002: a PR and a PD on the same day (168), alive: the fallback remains
+      subject(76, { ovr: [...SD(56, 112), [168, 'PR'], [168, 'PD']] }),
+    ),
+  );
+  const dor = (n: number) =>
+    pick(
+      (D.datasets['ADTTE'] ?? []).find(
+        (r) => r['USUBJID'] === U(n) && r['PARAMCD'] === 'DOR',
+      ) as Row,
+      'STARTDT',
+      'ADT',
+      'AVAL',
+      'CNSR',
+      'EVNTDESC',
+      'CNSDTDSC',
+    );
+  it('after day 119: an event on STARTDT, AVAL 1 (no assessment was missed)', () => {
+    expect(dor(71)).toEqual({
+      STARTDT: dt(168),
+      ADT: dt(168),
+      AVAL: 1,
+      CNSR: 0,
+      EVNTDESC: 'DEATH',
+      CNSDTDSC: null,
+    });
+  });
+  it('before day 119: an event on STARTDT, AVAL 1, as before', () => {
+    expect(dor(72)).toEqual({
+      STARTDT: dt(56),
+      ADT: dt(56),
+      AVAL: 1,
+      CNSR: 0,
+      EVNTDESC: 'DEATH',
+      CNSDTDSC: null,
+    });
+  });
+  it('two missed scans after the first response, then death: rule 2 still censors', () => {
+    // slot of day 56 is 1, limit = planned day of slot 3 (168) + 7 = 175 < 230
+    expect(dor(73)).toEqual({
+      STARTDT: dt(56),
+      ADT: dt(56),
+      AVAL: 1,
+      CNSR: 1,
+      EVNTDESC: 'EVENT AFTER >= 2 MISSED ASSESSMENTS',
+      CNSDTDSC: 'LAST ADEQUATE ASSESSMENT',
+    });
+  });
+  it('death the day after the first response: an event, AVAL 2', () => {
+    expect(dor(74)).toEqual({
+      STARTDT: dt(168),
+      ADT: dt(169),
+      AVAL: 2,
+      CNSR: 0,
+      EVNTDESC: 'DEATH',
+      CNSDTDSC: null,
+    });
+  });
+  it('a death before the first response (non-conformant data): censored at STARTDT, FIRST RESPONSE', () => {
+    expect(dor(75)).toEqual({
+      STARTDT: dt(168),
+      ADT: dt(168),
+      AVAL: 1,
+      CNSR: 1,
+      EVNTDESC: 'EVENT AFTER >= 2 MISSED ASSESSMENTS',
+      CNSDTDSC: 'FIRST RESPONSE',
+    });
+  });
+  it('a PD on the day of the first response (non-conformant data): censored at STARTDT, FIRST RESPONSE', () => {
+    expect(dor(76)).toEqual({
+      STARTDT: dt(168),
+      ADT: dt(168),
+      AVAL: 1,
+      CNSR: 1,
+      EVNTDESC: 'EVENT AFTER >= 2 MISSED ASSESSMENTS',
+      CNSDTDSC: 'FIRST RESPONSE',
+    });
+  });
+  it('PFS of the same subjects is unchanged by the rule (deaths on day 168 / 56 / 230 / 169)', () => {
+    const pfs = (n: number) =>
+      pick(
+        (D.datasets['ADTTE'] ?? []).find(
+          (r) => r['USUBJID'] === U(n) && r['PARAMCD'] === 'PFS',
+        ) as Row,
+        'AVAL',
+        'CNSR',
+      );
+    expect([71, 72, 73, 74].map(pfs)).toEqual([
+      { AVAL: 168, CNSR: 0 },
+      { AVAL: 56, CNSR: 0 },
+      { AVAL: 56, CNSR: 1 },
+      { AVAL: 169, CNSR: 0 },
+    ]);
+  });
+});
+
 describe('coverage: every rule group, op, derive and builder has a test above', () => {
   it('rule groups in spec/adam.json == RULE_TESTS', () => {
     const ids = [...new Set(ADAM_SPEC.rules.map((r) => r.rule))].sort();

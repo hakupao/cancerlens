@@ -132,8 +132,10 @@ export function progressionFree(x: TteInput, sc: Schedule): TteResult {
       'NEW ANTICANCER THERAPY BEFORE PD',
     );
   }
-  // 2: event after >= 2 missed scheduled assessments (slots on the protocol schedule)
-  if (event !== Infinity) {
+  // 2: event after >= 2 missed scheduled assessments (slots on the protocol schedule). A death on
+  // STARTDT has missed none: for DoR that day is the first-response scan, itself an adequate
+  // assessment, which LAAD(E - 1) cannot see (for PFS, day 1 is always inside the limit).
+  if (event !== Infinity && death !== x.startdt) {
     const before = laad(event - 1);
     const k = before ? slotOf(sc, before.adt - x.randdt + 1) : 0;
     if (event - x.randdt + 1 > plannedDay(sc, k + 2) + sc.window) {

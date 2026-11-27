@@ -273,7 +273,8 @@ export function distribution(data: CdashData): StatRow[] {
       r['STRATECO'] !== String(ecog.get(k))
     );
   });
-  add('A17', 'Mis-stratified (% ITT)', pct(misStrat.length, n), '1–3 (planned)', 1, 3);
+  // Reported only: study-design §7 item 14 gives a probability per subject, not a range.
+  add('A17', 'Mis-stratified (% ITT)', pct(misStrat.length, n), '≈ 2 (probability per subject)');
 
   // Response (approximate BOR from investigator OVR; final BOR is derived in ADaM).
   const rs = groupBy((F['F11'] as Row[]).filter((r) => r['RSTEST'] === 'Overall Response'));
