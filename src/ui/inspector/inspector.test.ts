@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIELDS } from '../../engine/fields.ts';
 import { ADAM_SPEC } from '../../pipeline/adam/index.ts';
+import { CDASH_META } from '../../pipeline/meta.ts';
 import { SDTM_SPEC } from '../../pipeline/sdtm/index.ts';
 import { ARM_BY_BOR, FOREST, kmRequest, SUBSEQUENT } from '../pages/requests.ts';
 import { usedFields } from '../views/fields.ts';
@@ -177,6 +178,43 @@ describe('lineage, generated from the specifications', () => {
       for (const l of leaves)
         expect(['cdash', 'note'], `${f.id}: ${l.level} ${l.id}`).toContain(l.level);
     }
+  });
+});
+
+describe('lineage from any layer', () => {
+  const specs = {
+    registry: FIELDS,
+    adam: ADAM_SPEC,
+    sdtm: SDTM_SPEC,
+    cdash: CDASH_META,
+  } as unknown as LineageSpecs;
+  const flat = (n: LineageNode): LineageNode[] => [n, ...n.children.flatMap(flat)];
+  it('an unregistered ADaM variable starts at its rule', () => {
+    const n = lineage('ADAE.TRTA', specs);
+    expect(n).toMatchObject({ level: 'adam', id: 'ADAE.TRTA' });
+    expect(flat(n).some((x) => x.level === 'cdash')).toBe(true);
+  });
+  it('an SDTM variable starts at its mapping rule and ends at a CRF field', () => {
+    const n = lineage('DM.ARM', specs);
+    expect(n).toMatchObject({ level: 'sdtm', id: 'DM.ARM' });
+    expect(flat(n).some((x) => x.level === 'cdash' && x.id === 'F08.ARMCD')).toBe(true);
+  });
+  it('a CDASH field is the start of the chain: the field and its label, nothing upstream', () => {
+    expect(lineage('F08.ARMCD', specs)).toEqual({
+      level: 'cdash',
+      id: 'F08.ARMCD',
+      label: 'Assigned arm',
+      detail: null,
+      op: null,
+      rule: null,
+      children: [],
+    });
+    expect(lineage('F08.NOPE', specs)).toMatchObject({ level: 'note', id: 'unknownField' });
+    expect(lineage('F99.ARMCD', specs)).toMatchObject({ level: 'note', id: 'unknownField' });
+  });
+  it('without CDASH metadata a CRF field is still not invented', () => {
+    const rest = { ...specs, cdash: undefined };
+    expect(lineage('F08.ARMCD', rest as LineageSpecs)).toMatchObject({ level: 'note' });
   });
 });
 

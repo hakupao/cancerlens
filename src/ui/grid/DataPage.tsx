@@ -1,0 +1,820 @@
+'use client';
+
+/**
+ * The Data page: the 40 tables of the three layers in one grid, with a subject panel in the
+ * right column. Its state is in the address (./params.ts); column preferences are kept in memory
+ * (./prefs.ts). Rows follow the site's current group, which this page only reads.
+ */
+import { useFormatter, useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
+import { Popover } from 'radix-ui';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { evaluate } from '../../engine/query/index.ts';
+import { useGroup } from '../data/group';
+import { useData } from '../data/store';
+import { PageHead } from '../pages/PageHead';
+import { STUDY_ID } from '../shell/Strip';
+import { CloseIcon } from '../components/icons';
+import { AboutVariable, ColumnMenu, type MenuAction } from './ColumnMenu';
+import type { ColumnMeta, Value } from './columns';
+import { DEFAULT_TABLE, LAYER_IDS } from './layers';
+import { tableKey, type GridData, type GridTable } from './dataset';
+import { Grid, type GridHandle, type GridTexts } from './Grid';
+import {
+  cellText,
+  copyText,
+  countFor,
+  countRows,
+  csvName,
+  detailRows,
+  groupId,
+  groupRows,
+  lines as toLines,
+  scales as toScales,
+  scopeFrom,
+  selectRows,
+  sortRows,
+  toCsv,
+} from './model';
+import { readState, writeState, type Known, type PageState } from './params';
+import { clampWidth, useColumnState, WIDTH_STEP } from './columnState';
+import { prefsOf, useGridPrefs } from './prefs';
+import { SubjectPanel } from './SubjectPanel';
+import { useGridData } from './useGridData';
+
+/** Below this width the panel takes the content area instead of a right column. */
+const NARROW = '(max-width: 1023px)';
+/** Below this width no column is pinned: the key scrolls with the table. */
+const NO_PIN = '(max-width: 639px)';
+function useMedia(query: string) {
+  return useSyncExternalStore(
+    (on) => {
+      const m = window.matchMedia(query);
+      m.addEventListener('change', on);
+      return () => m.removeEventListener('change', on);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
+/** A width that fits the header and the longest value (by character count, sampled). */
+function fitWidth(t: GridTable, c: ColumnMeta, headers: 'label' | 'name', rows: number): number {
+  const head = (headers === 'label' ? c.label : c.name).length;
+  let longest = 0;
+  const n = Math.min(t.index.rows.length, rows);
+  for (let i = 0; i < n; i++)
+    longest = Math.max(longest, cellText(c, t.index.rows[i]![c.name]).length);
+  const chip = c.coloured || c.render === 'flag' ? 18 : 0;
+  return clampWidth(24 + chip + 7.6 * Math.max(longest, Math.min(head, 26)) + 22);
+}
+
+/** Width of a text in the grid's font (14px, regular), measured on a canvas. */
+let measure: CanvasRenderingContext2D | null = null;
+function textWidth(text: string): number {
+  if (typeof document === 'undefined') return text.length * 8;
+  measure ??= document.createElement('canvas').getContext('2d');
+  if (!measure) return text.length * 8;
+  const family = getComputedStyle(document.body).fontFamily;
+  measure.font = `400 14px ${family}`;
+  return measure.measureText(text).width;
+}
+
+const shortId = (u: string) => (u.startsWith(`${STUDY_ID}-`) ? u.slice(STUDY_ID.length + 1) : u);
+
+/** The page while the data loads: the same blocks at the same sizes, so nothing moves when the
+ * tables arrive. */
+function Skeleton() {
+  return (
+    <div className="cl-datapage" aria-busy="true" data-testid="data-skeleton">
+      <div className="cl-datapage__main">
+        <div className="cl-dt__layers">
+          <span className="cl-skeleton" style={{ width: 208, height: 32 }} />
+          <span className="cl-skeleton" style={{ width: '42ch' }} />
+        </div>
+        <div className="cl-dt__tabs">
+          <span className="cl-skeleton" style={{ width: '40%', height: 24, margin: '6px 0' }} />
+        </div>
+        <div className="cl-dt__panel">
+          <div className="cl-dt__about">
+            <p className="cl-dt__what">
+              <span className="cl-skeleton" style={{ width: '80ch' }} />
+              <br />
+              <span className="cl-skeleton" style={{ width: '24ch' }} />
+            </p>
+            <p className="cl-dt__shape">
+              <span className="cl-skeleton" style={{ width: '30ch' }} />
+            </p>
+          </div>
+          <div className="cl-dt__toolbar">
+            <span className="cl-skeleton" style={{ width: 640, maxWidth: '100%', height: 32 }} />
+          </div>
+          <p className="cl-dt__count">
+            <span className="cl-skeleton" style={{ width: '44ch' }} />
+          </p>
+          <div className="cl-grid cl-grid--skeleton" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function DataPage() {
+  return (
+    <>
+      <PageHead pageKey="data" />
+      <Suspense fallback={<Skeleton />}>
+        <DataTables />
+      </Suspense>
+    </>
+  );
+}
+
+function DataTables() {
+  const { grid, lineage, failed } = useGridData();
+  const params = useSearchParams();
+  if (!grid) return failed ? null : <Skeleton />;
+  return <Tables grid={grid} lineage={lineage} query={params.toString()} />;
+}
+
+function Tables({
+  grid,
+  lineage,
+  query,
+}: {
+  grid: GridData;
+  lineage: import('../inspector/lineage').LineageSpecs | null;
+  query: string;
+}) {
+  const t = useTranslations('grid');
+  const format = useFormatter();
+  const prepared = useData((s) => s.prepared);
+  const group = useGroup((s) => s.group);
+
+  const known: Known = useMemo(
+    () => ({
+      tables: grid.tables.map((x) => ({
+        layer: x.meta.layer,
+        table: x.meta.table,
+        columns: x.meta.columns.map((c) => c.name),
+      })),
+      subjects: new Set(grid.byKey.get(tableKey('sdtm', 'DM'))!.index.bySubject.keys()),
+      derived: lineage?.registry.derived ?? [],
+    }),
+    [grid, lineage],
+  );
+  const read = useMemo(() => {
+    const q = new URLSearchParams(query);
+    return readState((k) => q.get(k), known);
+  }, [query, known]);
+  const state = read.state;
+
+  // the variable from ?var= is marked until another table is opened
+  // the column menu and "About this variable" belong to the view they were opened on: they are
+  // shown only while the table, the subject and the last ?var= are the same
+  const [menuState, setMenu] = useState<{
+    col: ColumnMeta;
+    rect: DOMRect;
+    about: boolean;
+    at: string;
+  } | null>(null);
+  const [mark, setMark] = useState<{ key: string; column: string; via: string | null } | null>(
+    null,
+  );
+  const [notice, setNotice] = useState<string | null>(null);
+  const setState = useCallback((next: PageState) => {
+    window.history.replaceState(null, '', `${window.location.pathname}?${writeState(next)}`);
+  }, []);
+  const hasVar = useMemo(() => new URLSearchParams(query).has('var'), [query]);
+  const [handled, setHandled] = useState<string | null>(null);
+  if (hasVar && handled !== query) {
+    // a new ?var=: mark its column (or say it is unknown), once per address
+    setHandled(query);
+    const tg = read.target;
+    setMark(tg ? { key: tableKey(tg.layer, tg.table), column: tg.column, via: tg.via } : null);
+    setNotice(
+      tg
+        ? tg.via
+          ? t('var.via', { id: tg.via, column: `${tg.table}.${tg.column}` })
+          : null
+        : read.badVar
+          ? t('var.notFound', { id: read.badVar })
+          : t('var.empty'),
+    );
+  }
+  // then the address keeps the table it opened, without the variable
+  useEffect(() => {
+    if (hasVar) setState(read.state);
+  }, [hasVar, read, setState]);
+
+  const evaluated = useMemo(
+    () => (prepared ? evaluate(prepared, group) : ({ ok: false } as const)),
+    [prepared, group],
+  );
+  const { scope, error: groupError } = useMemo(
+    () => scopeFrom(state.scope, evaluated),
+    [state.scope, evaluated],
+  );
+  // a selected subject does not depend on the group
+  const failed = groupError && state.subject === null;
+  const groupEmpty = !evaluated.ok || evaluated.subjects.length === 0;
+
+  const key = tableKey(state.layer, state.table);
+  const table = grid.byKey.get(key)!;
+  const meta = table.meta;
+  const menuAt = `${key}|${state.subject ?? ''}|${handled ?? ''}`;
+  const menu = menuState?.at === menuAt ? menuState : null;
+  const headers = useGridPrefs((s) => s.headers);
+  const prefs = prefsOf(
+    useGridPrefs((s) => s.tables),
+    key,
+  );
+  const update = useGridPrefs((s) => s.update);
+
+  const byName = useMemo(() => new Map(meta.columns.map((c) => [c.name, c])), [meta]);
+  const defaults = useMemo(
+    () => new Map(meta.columns.map((c) => [c.name, fitWidth(table, c, headers, 300)])),
+    [table, meta, headers],
+  );
+
+  const quantities = useMemo(() => meta.columns.filter((c) => c.render === 'quantity'), [meta]);
+  const scales = useMemo(() => toScales(table.index, quantities), [table, quantities]);
+  const rows = useMemo(
+    () => selectRows(table.index, scope, state.subject),
+    [table, scope, state.subject],
+  );
+  const sortCol = prefs.sort ? (byName.get(prefs.sort.column) ?? null) : null;
+  const ordered = useMemo(
+    () => (sortCol ? sortRows(table.index, rows, sortCol, prefs.sort!.dir) : rows),
+    [table, rows, sortCol, prefs.sort],
+  );
+  const groupCol = prefs.groupBy ? (byName.get(prefs.groupBy) ?? null) : null;
+  const groups = useMemo(
+    () => (groupCol ? groupRows(table.index, rows, ordered, groupCol, quantities) : null),
+    [table, rows, ordered, groupCol, quantities],
+  );
+  // while grouped, a quantity column is at least as wide as its longest mean and n
+  const meanText = useCallback(
+    (m: number, n: number) =>
+      t('group.mean', { mean: format.number(m, { maximumFractionDigits: 2 }), n }),
+    [t, format],
+  );
+  const groupFit = useMemo(() => {
+    const out = new Map<string, number>();
+    if (!groups) return out;
+    for (const q of quantities) {
+      let widest = 0;
+      for (const g of groups) {
+        const m = g.means[q.name];
+        const text = !m || m.mean === null ? t('group.noMean') : meanText(m.mean, m.n);
+        widest = Math.max(widest, textWidth(text));
+      }
+      out.set(q.name, clampWidth(Math.ceil(widest) + 2 * 8 + 4));
+    }
+    return out;
+  }, [groups, quantities, meanText, t]);
+  const cols = useColumnState(key, meta, (c) =>
+    Math.max(defaults.get(c.name)!, groupFit.get(c.name) ?? 0),
+  );
+  const { columns, widths, pinnedNames } = cols;
+  const expanded = useMemo(() => new Set(prefs.expanded), [prefs.expanded]);
+  const lines = useMemo(() => toLines(ordered, groups, expanded), [ordered, groups, expanded]);
+  const counts = countRows(table.index, rows);
+
+  const layerTables = grid.tables.filter((x) => x.meta.layer === state.layer);
+  const gridRef = useRef<GridHandle>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const narrow = useMedia(NARROW);
+  const noPin = useMedia(NO_PIN);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [live, setLive] = useState('');
+
+  const go = (next: Partial<PageState>) => {
+    if (next.layer !== undefined || next.table !== undefined) setMark(null);
+    setState({ ...state, ...next });
+  };
+  // focus moves to the panel once it is on the page (the address changes first)
+  const focusPanel = useRef(false);
+  const openSubject = (s: string) => {
+    setPanelOpen(true);
+    focusPanel.current = true;
+    if (s === state.subject) panelRef.current?.focus();
+    else go({ subject: s });
+  };
+  const closePanel = () => {
+    setPanelOpen(false);
+    gridRef.current?.focus();
+  };
+  const clearSubject = () => {
+    go({ subject: null });
+    gridRef.current?.focus();
+  };
+
+  const sortNext = (c: ColumnMeta) => {
+    const cur = prefs.sort?.column === c.name ? prefs.sort.dir : null;
+    update(key, () => ({
+      sort:
+        cur === null
+          ? { column: c.name, dir: 'asc' }
+          : cur === 'asc'
+            ? { column: c.name, dir: 'desc' }
+            : null,
+    }));
+  };
+  const moveCol = (c: ColumnMeta, to: number) => cols.move(c.name, to);
+  const onAction = (a: MenuAction, c: ColumnMeta) => {
+    const ci = columns.indexOf(c);
+    const w = cols.widthOf(c.name);
+    if (a === 'asc' || a === 'desc') update(key, () => ({ sort: { column: c.name, dir: a } }));
+    else if (a === 'none') update(key, () => ({ sort: null }));
+    else if (a === 'group') update(key, () => ({ groupBy: c.name, expanded: [] }));
+    else if (a === 'ungroup') update(key, () => ({ groupBy: null, expanded: [] }));
+    else if (a === 'hide') cols.setHidden(c.name, true);
+    else if (a === 'left') moveCol(c, ci - 1);
+    else if (a === 'right') moveCol(c, ci + 1);
+    else if (a === 'narrower') cols.setWidth(c.name, w - WIDTH_STEP);
+    else if (a === 'wider') cols.setWidth(c.name, w + WIDTH_STEP);
+    else if (a === 'auto')
+      cols.setWidth(c.name, fitWidth(table, c, headers, table.index.rows.length));
+    if (a === 'about' && menu) {
+      setMenu({ ...menu, about: true });
+      return;
+    }
+    setMenu(null);
+    // keep the column active where it moved
+    requestAnimationFrame(() => {
+      gridRef.current?.focus();
+      if (a === 'left' || a === 'right')
+        gridRef.current?.showColumn(Math.max(0, ci + (a === 'left' ? -1 : 1)));
+      if (a === 'hide') gridRef.current?.showColumn(Math.min(ci, columns.length - 2));
+    });
+  };
+
+  const exportCsv = () => {
+    const csv = toCsv(table.index, detailRows(ordered, groups), columns);
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = csvName(STUDY_ID, meta.table);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const onCopy = (r: number[], cols: ColumnMeta[]) => {
+    // a block of group rows only has no records to copy (group rows are never copied)
+    if (!r.length) {
+      setLive(t('copyNothing'));
+      return;
+    }
+    void navigator.clipboard?.writeText(copyText(table.index, r, cols)).then(
+      () => setLive(t('copied', { cells: r.length * cols.length })),
+      () => setLive(t('copyFailed')),
+    );
+  };
+
+  const valueText = (v: Value) => (v === null ? t('group.missing') : String(v));
+  const texts: GridTexts = {
+    label: t('gridLabel', { table: meta.table, label: meta.label }),
+    describe: t('keys'),
+    missing: t('cell.missing'),
+    event: t('cell.event'),
+    censored: t('cell.censored'),
+    openSubject: (id) => t('cell.openSubject', { id }),
+    groupLabel: (g, value) => t('group.row', { value, records: g.records, subjects: g.subjects }),
+    mean: meanText,
+    noMean: t('group.noMean'),
+    missingGroup: t('group.missing'),
+    menu: (name) => t('menu.label', { name }),
+  };
+
+  const showPanel = state.subject !== null && panelOpen;
+  useEffect(() => {
+    if (showPanel && focusPanel.current) {
+      focusPanel.current = false;
+      panelRef.current?.focus();
+    }
+  }, [showPanel, state.subject]);
+  const empty = counts.rows === 0;
+  const tablesId = 'cl-dt-tables';
+  const onTabKey = (e: React.KeyboardEvent, i: number) => {
+    const n = layerTables.length;
+    const to =
+      e.key === 'ArrowRight'
+        ? (i + 1) % n
+        : e.key === 'ArrowLeft'
+          ? (i - 1 + n) % n
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? n - 1
+              : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    const next = layerTables[to]!.meta.table;
+    go({ table: next });
+    requestAnimationFrame(() => document.getElementById(`cl-dt-tab-${next}`)?.focus());
+  };
+
+  return (
+    <div
+      className={`cl-datapage${showPanel ? ' has-panel' : ''}${showPanel && narrow ? ' is-narrow' : ''}`}
+    >
+      <div className="cl-datapage__main" hidden={showPanel && narrow}>
+        <div className="cl-dt__layers">
+          <div
+            className="cl-seg"
+            role="group"
+            aria-label={t('layers.label')}
+            data-testid="layer-switch"
+          >
+            {LAYER_IDS.map((l) => (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={state.layer === l}
+                title={t(`layers.${l}Note`)}
+                onClick={() => go({ layer: l, table: DEFAULT_TABLE[l] })}
+              >
+                {t(`layers.${l}`)}
+              </button>
+            ))}
+          </div>
+          <p className="cl-dt__layernote">{t(`layers.${state.layer}Note`)}</p>
+        </div>
+        <div
+          className="cl-dt__tabs"
+          role="tablist"
+          aria-label={t('tablesLabel', { layer: t(`layers.${state.layer}`) })}
+          data-testid="table-tabs"
+        >
+          {layerTables.map((x, i) => {
+            const n = failed ? null : countFor(x.index, scope, state.subject);
+            const on = x.meta.table === state.table;
+            return (
+              <button
+                key={x.meta.table}
+                id={`cl-dt-tab-${x.meta.table}`}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                aria-controls={tablesId}
+                tabIndex={on ? 0 : -1}
+                className="cl-dt__tab"
+                title={x.meta.label}
+                onClick={() => go({ table: x.meta.table })}
+                onKeyDown={(e) => onTabKey(e, i)}
+                data-table={x.meta.table}
+                data-count={n ?? ''}
+              >
+                <span className="cl-dt__tabname">{x.meta.table}</span>
+                <span className="cl-dt__tabcount">{n === null ? '–' : format.number(n)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div
+          id={tablesId}
+          role="tabpanel"
+          aria-labelledby={`cl-dt-tab-${state.table}`}
+          className="cl-dt__panel"
+        >
+          <div className="cl-dt__about">
+            <p className="cl-dt__what">
+              <strong>
+                <code>{meta.table}</code> {meta.label}.
+              </strong>{' '}
+              {t(`tables.${meta.table}`)}
+            </p>
+            <p className="cl-dt__shape" data-testid="table-shape">
+              {t('shape', {
+                keys: meta.keys.join(', ') || '—',
+                rows: counts.total,
+                cols: meta.columns.length,
+              })}
+            </p>
+          </div>
+          {notice ? (
+            <p className="cl-dt__notice" role="status" data-testid="var-notice">
+              {notice}
+            </p>
+          ) : null}
+          <div className="cl-dt__toolbar" data-testid="toolbar">
+            <div
+              className="cl-seg"
+              role="group"
+              aria-label={t('toolbar.scope')}
+              title={state.subject ? t('toolbar.scopeDisabled') : undefined}
+              data-testid="scope-switch"
+            >
+              {(['group', 'all'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={state.subject ? false : state.scope === s}
+                  aria-disabled={state.subject ? true : undefined}
+                  disabled={state.subject !== null}
+                  onClick={() => go({ scope: s })}
+                >
+                  {t(`toolbar.scope_${s}`)}
+                </button>
+              ))}
+            </div>
+            <div
+              className="cl-seg"
+              role="group"
+              aria-label={t('toolbar.headers')}
+              data-testid="header-switch"
+            >
+              {(['label', 'name'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={headers === m}
+                  onClick={() => useGridPrefs.getState().setHeaders(m)}
+                >
+                  {t(`toolbar.headers_${m}`)}
+                </button>
+              ))}
+            </div>
+            <label className="cl-dt__select">
+              <span>{t('toolbar.groupBy')}</span>
+              <select
+                value={prefs.groupBy ?? ''}
+                onChange={(e) =>
+                  update(key, () => ({ groupBy: e.target.value || null, expanded: [] }))
+                }
+                data-testid="group-by"
+              >
+                <option value="">{t('toolbar.groupNone')}</option>
+                {meta.columns.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {headers === 'label' ? `${c.label} (${c.name})` : c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <ColumnsPopover
+              columns={meta.columns}
+              hidden={cols.hidden}
+              pinned={pinnedNames}
+              headers={headers}
+              onToggle={(n, show) => cols.setHidden(n, !show)}
+              onShowAll={cols.showAll}
+              onReset={cols.reset}
+            />
+            <button type="button" className="cl-tbtn" onClick={exportCsv} data-testid="export-csv">
+              {t('toolbar.export')}
+            </button>
+            {state.subject ? (
+              <span className="cl-dt__marker" data-testid="subject-marker">
+                <span>{t('toolbar.subject', { id: shortId(state.subject) })}</span>
+                {!panelOpen ? (
+                  <button
+                    type="button"
+                    className="cl-linkbtn"
+                    onClick={() => openSubject(state.subject!)}
+                    data-testid="panel-reopen"
+                  >
+                    {t('toolbar.reopen')}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="cl-icon-btn"
+                  aria-label={t('toolbar.clearSubject')}
+                  onClick={clearSubject}
+                  data-testid="subject-clear"
+                >
+                  <CloseIcon />
+                </button>
+              </span>
+            ) : null}
+          </div>
+          {failed ? (
+            <p className="cl-dt__empty" role="alert" data-testid="group-error">
+              {t('groupError')}
+            </p>
+          ) : (
+            <>
+              <p
+                className="cl-dt__count"
+                data-testid="count-line"
+                data-rows={counts.rows}
+                data-subjects={counts.subjects}
+                data-total={counts.total}
+                aria-live="polite"
+              >
+                {state.subject
+                  ? t('countSubject', {
+                      rows: counts.rows,
+                      id: shortId(state.subject),
+                      total: counts.total,
+                      table: meta.table,
+                    })
+                  : t(state.scope === 'all' ? 'countAll' : 'countGroup', {
+                      rows: counts.rows,
+                      subjects: counts.subjects,
+                      total: counts.total,
+                      table: meta.table,
+                    })}
+              </p>
+              {empty ? (
+                <div className="cl-dt__empty" data-testid="empty-state">
+                  {state.subject ? (
+                    <p>{t('emptySubject', { id: shortId(state.subject), table: meta.table })}</p>
+                  ) : state.scope === 'group' ? (
+                    <>
+                      <p>
+                        {groupEmpty
+                          ? t('emptyGroupNone')
+                          : t('emptyGroup', { table: meta.table, total: counts.total })}
+                      </p>
+                      <button
+                        type="button"
+                        className="cl-button"
+                        onClick={() => go({ scope: 'all' })}
+                        data-testid="show-all"
+                      >
+                        {t('showAll')}
+                      </button>
+                    </>
+                  ) : (
+                    <p>{t('emptyTable', { table: meta.table })}</p>
+                  )}
+                </div>
+              ) : null}
+            </>
+          )}
+          <Grid
+            ref={gridRef}
+            id={`cl-grid-${meta.table}`}
+            index={table.index}
+            columns={columns}
+            widths={widths}
+            pinned={noPin ? 0 : cols.pinned}
+            lines={lines}
+            groups={groups}
+            expanded={expanded}
+            scales={scales}
+            sort={prefs.sort}
+            headers={headers}
+            colours={grid.colours}
+            highlight={mark?.key === key ? mark.column : null}
+            texts={texts}
+            groupValue={valueText}
+            onSort={sortNext}
+            onToggle={(g) =>
+              update(key, (p) => {
+                const id = groupId(g.key);
+                return {
+                  expanded: p.expanded.includes(id)
+                    ? p.expanded.filter((x) => x !== id)
+                    : [...p.expanded, id],
+                };
+              })
+            }
+            onSubject={openSubject}
+            onMenu={(col, el) =>
+              setMenu({ col, rect: el.getBoundingClientRect(), about: false, at: menuAt })
+            }
+            onResize={(col, w) => cols.setWidth(col.name, w)}
+            onMove={moveCol}
+            onCopy={onCopy}
+            onEscape={() => {
+              if (showPanel) {
+                closePanel();
+                return true;
+              }
+              return false;
+            }}
+          />
+          <p className="cl-dt__live" aria-live="polite" data-testid="grid-live">
+            {live}
+          </p>
+        </div>
+      </div>
+      {showPanel ? (
+        <SubjectPanel
+          ref={panelRef}
+          grid={grid}
+          usubjid={state.subject!}
+          narrow={narrow}
+          onClose={closePanel}
+          onForm={(form) => go({ layer: 'cdash', table: form })}
+        />
+      ) : null}
+      {menu && !menu.about ? (
+        <ColumnMenu
+          col={menu.col}
+          rect={menu.rect}
+          pinned={pinnedNames.includes(menu.col.name)}
+          sorted={prefs.sort?.column === menu.col.name ? prefs.sort.dir : null}
+          grouped={prefs.groupBy === menu.col.name}
+          first={columns.indexOf(menu.col) <= pinnedNames.length}
+          last={columns.indexOf(menu.col) === columns.length - 1}
+          onAction={(a) => onAction(a, menu.col)}
+          onClose={() =>
+            // the menu also closes when "About this variable" replaces it: keep that one
+            setMenu((m) => {
+              if (m?.about) return m;
+              requestAnimationFrame(() => gridRef.current?.focus());
+              return null;
+            })
+          }
+        />
+      ) : null}
+      {menu?.about ? (
+        <AboutVariable
+          col={menu.col}
+          rect={menu.rect}
+          specs={lineage}
+          onClose={() => {
+            setMenu(null);
+            requestAnimationFrame(() => gridRef.current?.focus());
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ColumnsPopover({
+  columns,
+  hidden,
+  pinned,
+  headers,
+  onToggle,
+  onShowAll,
+  onReset,
+}: {
+  columns: ColumnMeta[];
+  hidden: string[];
+  pinned: string[];
+  headers: 'label' | 'name';
+  onToggle: (name: string, show: boolean) => void;
+  onShowAll: () => void;
+  onReset: () => void;
+}) {
+  const t = useTranslations('grid.toolbar');
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button type="button" className="cl-tbtn" data-testid="columns-button">
+          {t('columns')}
+          {hidden.length ? (
+            <span className="cl-tbtn__n">{t('hiddenCount', { count: hidden.length })}</span>
+          ) : null}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          className="cl-colpop"
+          align="start"
+          sideOffset={4}
+          collisionPadding={8}
+          data-testid="columns-popover"
+        >
+          <div className="cl-colpop__tools">
+            <button type="button" className="cl-linkbtn" onClick={onShowAll}>
+              {t('showAllColumns')}
+            </button>
+            <button
+              type="button"
+              className="cl-linkbtn"
+              onClick={onReset}
+              data-testid="reset-columns"
+            >
+              {t('resetColumns')}
+            </button>
+          </div>
+          <ul className="cl-colpop__list">
+            {columns.map((c) => (
+              <li key={c.name}>
+                <label className="cl-check">
+                  <input
+                    type="checkbox"
+                    checked={!hidden.includes(c.name)}
+                    disabled={pinned.includes(c.name)}
+                    onChange={(e) => onToggle(c.name, e.target.checked)}
+                    data-col={c.name}
+                  />
+                  <code>{c.name}</code>
+                  {headers === 'label' ? <span className="cl-colpop__label">{c.label}</span> : null}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

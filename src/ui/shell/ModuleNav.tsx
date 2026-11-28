@@ -12,7 +12,13 @@ export function ModuleNav() {
     <nav className="cl-modules" aria-label={t('shell.navLabel')}>
       <div className="cl-modules__row">
         {PAGES.map((p) => (
-          <Link key={p.key} href={p.path} aria-current={p.key === current ? 'page' : undefined}>
+          <Link
+            key={p.key}
+            href={p.path}
+            aria-current={p.key === current ? 'page' : undefined}
+            // the data page's code (the grid) is large and only needed there: not fetched ahead
+            prefetch={p.key === 'data' ? false : undefined}
+          >
             {t(`pages.${p.key}`)}
           </Link>
         ))}

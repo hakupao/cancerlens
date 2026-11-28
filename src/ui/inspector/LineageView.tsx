@@ -16,16 +16,19 @@ const loadSpecs = () =>
     import('../../pipeline/adam/index.ts'),
     import('../../pipeline/sdtm/index.ts'),
     import('../../engine/fields.ts'),
+    import('../../pipeline/meta.ts'),
   ]).then(
-    ([a, s, f]) =>
+    ([a, s, f, m]) =>
       ({
         adam: a.ADAM_SPEC as unknown as LineageSpecs['adam'],
         sdtm: s.SDTM_SPEC as unknown as LineageSpecs['sdtm'],
         registry: f.FIELDS as unknown as LineageSpecs['registry'],
+        cdash: m.CDASH_META,
       }) satisfies LineageSpecs,
   ));
 
-function Tree({ node }: { node: LineageNode }) {
+/** One node of a lineage and its sources, as nested list items. */
+export function LineageTree({ node }: { node: LineageNode }) {
   const t = useTranslations('inspector.lineage');
   const head =
     node.level === 'note' ? (
@@ -66,7 +69,7 @@ function Tree({ node }: { node: LineageNode }) {
       {node.children.length ? (
         <ul>
           {node.children.map((c, i) => (
-            <Tree key={i} node={c} />
+            <LineageTree key={i} node={c} />
           ))}
         </ul>
       ) : null}
@@ -94,7 +97,7 @@ export function LineageView({ fields, param }: { fields: UsedField[]; param?: st
             <span className="cl-lin__role">{t(`role.${f.role}`)}</span> <code>{f.field}</code>
           </h3>
           <ul>
-            <Tree node={lineage(f.field, s, f.role === 'param' ? param : undefined)} />
+            <LineageTree node={lineage(f.field, s, f.role === 'param' ? param : undefined)} />
           </ul>
         </section>
       ))}

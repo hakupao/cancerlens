@@ -2,7 +2,8 @@
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { LOCALE_STORAGE_KEY } from '../../i18n/detect';
 import { Link, usePathname } from '../../i18n/navigation';
 import { routing, htmlLang } from '../../i18n/routing';
@@ -73,7 +74,23 @@ function ConformanceBadge() {
   );
 }
 
+/** The language links keep the page's query (the data page's state), so switching language
+ * shows the same table. The query is read on the client only: the exported HTML has the plain
+ * links, the Suspense fallback. */
 function LanguageSwitch() {
+  return (
+    <Suspense fallback={<LanguageLinks query={null} />}>
+      <LanguageWithQuery />
+    </Suspense>
+  );
+}
+
+function LanguageWithQuery() {
+  const q = useSearchParams();
+  return <LanguageLinks query={q.size ? Object.fromEntries(q.entries()) : null} />;
+}
+
+function LanguageLinks({ query }: { query: Record<string, string> | null }) {
   const t = useTranslations('shell');
   const locale = useLocale();
   const pathname = usePathname();
@@ -82,7 +99,7 @@ function LanguageSwitch() {
       {routing.locales.map((l) => (
         <Link
           key={l}
-          href={pathname}
+          href={query ? { pathname, query } : pathname}
           locale={l}
           lang={htmlLang[l]}
           hrefLang={htmlLang[l]}

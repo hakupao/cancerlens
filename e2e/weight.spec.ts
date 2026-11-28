@@ -5,6 +5,9 @@ import { expect, LOCALES, test, waitForData } from './fixtures';
  * Printed for the record. Only the Latin IBM Plex faces are shipped; Japanese and Chinese text
  * uses the system's fonts, so every language loads the same few font files.
  */
+/** The overview's JavaScript before the data page had its grid (232,721 bytes), plus 4 KiB. */
+const HOME_JS_MAX = 232_721 + 4_096;
+
 for (const locale of LOCALES) {
   test(`home page bytes, ${locale}`, async ({ page }) => {
     await page.goto(`/${locale}/`);
@@ -32,6 +35,10 @@ for (const locale of LOCALES) {
       fontFiles: count(/\.woff2$/),
     };
     console.log(`WEIGHT ${JSON.stringify(report)}`);
+    // JavaScript of the overview, prefetched pages included (compressed), at most 4 KiB above
+    // what it was before the data page had its grid. A page's code that leaks into the others (a prefetched route, a module shared
+    // with the chart pages) shows here first.
+    expect(report.js).toBeLessThanOrEqual(HOME_JS_MAX);
     expect(report.fontFiles).toBeLessThanOrEqual(8);
     expect(entries.every((e) => !/plex-sans-jp|IBMPlexSansJP/.test(e.name))).toBe(true);
     expect(report.fontFiles).toBeGreaterThan(0);

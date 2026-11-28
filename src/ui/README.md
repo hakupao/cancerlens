@@ -31,6 +31,7 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   validates with the engine first), the result, the timing of each stage, and the lineage of
   every field, generated from `spec/fields.json`, `spec/adam.json` and `spec/sdtm.json`.
 - `pages/`: the default views of the Charts and Analysis pages and their requests.
+- `grid/`: the Data page (below).
 
 Percent bars and pies: a cell's share uses its row's bucket `value` as the denominator. That
 margin also counts units of buckets hidden with `missing: false`, so a hidden missing bucket
@@ -54,3 +55,77 @@ Simplified Chinese use the system font stacks set per language in `src/app/globa
 §1), `.get()` reads it and `.reset()` clears it. The end-to-end tests use it while the site has no
 group editor; it will be removed or turned into a proper debugging entry once the Explore page
 can build groups.
+
+## Data table (`grid/`)
+
+The Data page shows the 40 tables of the three layers (19 CDASH forms, 16 SDTM domains, 5 ADaM
+datasets) in one grid, with a subject panel in the right column.
+
+- `columns.ts` builds the column metadata from the specifications (`spec/cdash-meta.json`,
+  `spec/sdtmig-meta.json`, `spec/adam-meta.json`, the mapping rules and the field registry): name,
+  label, type, Core, render kind, controlled terminology, registry field. Its file header gives
+  the one rule per layer that sets the render kind; only `quantity` columns get length bars and
+  group means. A column without metadata is an error. The specifications are loaded on demand
+  (`specs.ts`), so other pages do not carry them. The cell colours (`charts/tokens.ts`, the
+  site's one map) come with the tables (`dataset.ts`), and the navigation link to the page is
+  not prefetched: the page's code is only loaded on the page.
+- `model.ts` is the **only place of the interface that does table arithmetic** (pure, no DOM,
+  checked against the engine in `scripts/tests/grid-engine.test.ts`):
+  - **Rows shown.** Scope "current group": the records whose subject is in the site's current
+    group (`evaluate(prepared, group).subjects`); "all records": every record. Records of no
+    subject (the four dataset-level rows of SDTM RELREC) are shown in both scopes and not while
+    a subject is selected. A selected subject shows only that subject's records, whatever the
+    scope. The page reads the current group and never writes it. A group the engine could not
+    evaluate is an error shown on the page, never a fall back to every record (`scopeFrom`).
+  - **Subject key.** SDTM and ADaM: `USUBJID`. CDASH forms have no `USUBJID` and `SUBJID` repeats
+    between sites, so a form record belongs to the DM record with the same `SITEID` and `SUBJID`;
+    no `USUBJID` column is shown on a form.
+  - **Sort** (one column; a header click cycles ascending, descending, dataset order): numbers
+    by value, then strings by Unicode code point (the engine's `compareValues`), missing values
+    last in both directions, stable. No locale or time zone is involved. A CDASH date
+    (`DD-MON-YYYY`, or `UN-MON-YYYY` when the day is unknown) sorts as the ISO text it stands for
+    (`YYYY-MM-DD`, `YYYY-MM`), so dates sort in time order and an unknown day comes before the
+    known days of its month; any other spelling is an error. The cell, the copy and the CSV keep
+    the date as written.
+  - **Groups** (one column): the registry's values in its order (flags `Y`, `N`), then other
+    values in value order (CDASH dates in time order, as they sort; the group shows the date as
+    written), missing last. Each group has its rows, its distinct subjects and, for
+    each quantity column, the mean: the arithmetic mean of the group's non-missing values,
+    summed in dataset row order, with their number `n`; no mean when `n` is 0. Groups start
+    collapsed.
+  - **Bars** run from 0 (to the left for negative values) on the column's minimum and maximum over
+    the whole table, whatever the scope, subject or sort.
+  - **Cell text**, one function for the cell, the copy and the CSV: empty when missing (the cell
+    shows a grey dash, read as "missing"); an ADaM date (stored as whole days since 1970-01-01)
+    as ISO 8601 `YYYY-MM-DD`; any other number as `String(n)`; text as stored.
+  - **CSV**: the rows shown (scope and subject applied) in the current order, the detail rows of
+    every group (collapsed ones too, no group lines); the visible columns in their order; a header
+    of variable names; RFC 4180 quoting, CRLF line ends, UTF-8 with a byte order mark; named
+    `orvanta-301-<table>.csv`. **Copy** (Ctrl / Cmd + C) writes the selected block as
+    tab-separated text with the same cell text (tabs and line breaks inside a value become
+    spaces). In a grouped view only the record lines of the block are copied (the tab-separated
+    form of the same part of the CSV); a block of group lines only copies nothing and says so.
+- Column order: the subject key first (`USUBJID`; `SITEID`, `SUBJID` on forms), then the
+  dataset order. The key cannot be hidden or moved; it is pinned on the left, except on screens
+  narrower than 640px, where it scrolls with the table. `aria-colindex`, Home / End and the CSV
+  follow this display order. While a table is grouped, a quantity column is at least as wide as
+  its longest group mean and n.
+- `Grid.tsx`: an ARIA grid with one tab stop (`aria-activedescendant`), rows virtualized with
+  TanStack Virtual (the active row is always rendered), columns not virtualized (at most 67).
+  Keys: arrows, Home / End, Ctrl / Cmd + Home / End, Page Up / Down, Shift to extend a block,
+  Enter (sort on a header, open a subject on its key, expand a group), Shift+F10, the context-menu
+  key or Alt+Down for the column menu (sort, group, hide, move, width, About this variable),
+  Ctrl / Cmd + C, Escape (clear the block, then close the panel).
+- Column state (shown columns, order, widths, the pinned key) lives in `columnState.ts` and is
+  read and changed only through `useColumnState`; header mode, sort and grouping are in
+  `prefs.ts`. Both are kept in memory: they last while the page is open and are not stored.
+- The address holds `layer`, `table`, `subject` and `scope` (`params.ts`); any unknown value falls
+  back to the default. `var=<id>` (`ADSL.TRT01P`, `DM.ARM`, `F08.ARMCD`, `DERIVED.BOR`, as the
+  Inspector's lineage links write it) opens the variable's table and marks the column; a derived
+  field opens the variable it is computed from. The language links keep the query.
+- `caseReport.ts` / `SubjectPanel.tsx`: the subject's CDASH forms by visit, in the order of the
+  subject's SDTM SV records (VISITNUM). Forms collected without a visit (F08, F13, F15, F17, F19)
+  have their own section. A survival contact that did not reach the patient has no SV record
+  (rule M-SV); such records are listed after the visits, in dataset order. Only a record that the
+  SV skip rule of `spec/sdtm.json` leaves out may go there: any other record without a visit
+  number is an error. Every record appears once.

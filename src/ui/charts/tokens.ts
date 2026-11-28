@@ -61,8 +61,23 @@ export function namePalette(): Palette {
 
 export const ARM_EXP = 'KVR-3318 + Chemotherapy + Biologic';
 export const ARM_CTL = 'Chemotherapy + Biologic';
-/** Fields whose values are the two arms. */
-export const ARM_FIELDS = new Set(['ADSL.TRT01P', 'ADSL.TRT01A']);
+/** Fields whose values are the two arms: the registered ones and their copies in the other
+ * datasets of the data table (ADaM TRTP / TRTA, SDTM DM ARM / ACTARM). */
+export const ARM_FIELDS = new Set([
+  'ADSL.TRT01P',
+  'ADSL.TRT01A',
+  'ADSL.ARM',
+  'ADSL.ACTARM',
+  'ADTTE.TRTP',
+  'ADRS.TRTP',
+  'ADTR.TRTP',
+  'ADAE.TRTA',
+  'DM.ARM',
+  'DM.ACTARM',
+]);
+/** Fields whose values are arm codes (KVR, SOC): drawn as the arm the code stands for, through
+ * the arm lookup of the SDTM specification. */
+export const ARM_CODE_FIELDS = new Set(['DM.ARMCD', 'DM.ACTARMCD', 'F08.ARMCD']);
 
 /** How a treatment arm is drawn everywhere: one colour, one line type, one marker. */
 export interface ArmStyle {
@@ -82,17 +97,42 @@ export const ARM_STYLE: Record<string, ArmStyle> = {
  * never its position, so a filtered chart keeps each category's colour. */
 const BOR = { CR: 'bor-cr', PR: 'bor-pr', SD: 'bor-sd', PD: 'bor-pd', NE: 'bor-ne' } as const;
 const MARKER = { 'WILD-TYPE': 'data-4', MUTANT: 'data-1' } as const;
+const RAS_STRATUM = { 'RAS WILD-TYPE': 'data-4', 'RAS MUTANT': 'data-1' } as const;
+const SIDE = { LEFT: 'data-2', RIGHT: 'data-4' } as const;
+const ECOG = { '0': 'data-3', '1': 'data-1' } as const;
 export const CATEGORY: Record<string, Record<string, Token>> = {
   'DERIVED.BOR': BOR,
   'DERIVED.CBOR': BOR,
   'ADRS.AVALC': BOR,
   'ADSL.RASSTAT': MARKER,
   'ADSL.BRAFSTAT': MARKER,
-  'ADSL.PRIMSIDE': { LEFT: 'data-2', RIGHT: 'data-4' },
-  'ADSL.STRAT2R': { LEFT: 'data-2', RIGHT: 'data-4' },
+  'ADSL.PRIMSIDE': SIDE,
+  'ADSL.STRAT2R': SIDE,
   'ADSL.STAGEDX': { I: 'data-4', II: 'data-3', III: 'data-2', IV: 'data-1' },
-  'ADSL.ECOGBL': { '0': 'data-3', '1': 'data-1' },
+  'ADSL.ECOGBL': ECOG,
+  // the same categories where they appear again: the strata used for randomization (ADSL),
+  // their copies in ADTTE and the values entered at randomization (F08)
+  'ADSL.STRAT1R': RAS_STRATUM,
+  'ADSL.STRAT3R': ECOG,
+  'ADTTE.STRAT1R': RAS_STRATUM,
+  'ADTTE.STRAT2R': SIDE,
+  'ADTTE.STRAT3R': ECOG,
+  'F08.STRATRAS': RAS_STRATUM,
+  'F08.STRATSID': SIDE,
+  'F08.STRATECO': ECOG,
 };
+
+/** The fixed colour of a value, or null when the field has no fixed map (or the value is not
+ * in it, or is missing): such values are shown as plain text. */
+export function fixedToken(field: string, key: unknown): Token | null {
+  if (key === null || key === undefined) return null;
+  if (ARM_FIELDS.has(field)) return ARM_STYLE[String(key)]?.token ?? null;
+  return CATEGORY[field]?.[String(key)] ?? null;
+}
+
+/** Whether a field's values have fixed colours. */
+export const hasFixedColours = (field: string): boolean =>
+  ARM_FIELDS.has(field) || ARM_CODE_FIELDS.has(field) || CATEGORY[field] !== undefined;
 
 /** The neutral ramp for every other category, in order (it repeats after four values). */
 const RAMP: Token[] = ['data-1', 'data-2', 'data-3', 'data-4'];

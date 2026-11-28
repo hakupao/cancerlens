@@ -59,8 +59,9 @@ canonical form.
   pipeline's calendar functions.
 - `aggregate/summary.ts`: n, missing, mean, sd (n − 1), quartiles by SAS QNTLDEF=5 / R type 2.
 - `aggregate/condition.ts`: `bucketCondition(request, key)`, a cell back to a §1 condition.
-- `aggregate/ctx.ts`: error collection and the value order (numbers, then strings by code
-  point).
+- `aggregate/ctx.ts`: error collection; the value order (numbers, then strings by code
+  point) is `query/order.ts`, exported by `query/index.ts` and used by the aggregation and the
+  data table.
 
 Dependencies: types <- ctx <- calendar / summary / dims <- protocol <- aggregate / flow <- run
 <- condition; `aggregate/` imports `query/`, never the reverse. Tests:

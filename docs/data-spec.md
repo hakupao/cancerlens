@@ -121,6 +121,7 @@ Column conventions:
 - "✓" means the field name is present in CDASHIG v2.1.
 - "Used by" lists the views from §2.1 that consume the field.
 - Every visit-based form also carries `VISIT` and `VISDAT` ✓ (visit name and visit date). SV is derived from these (§5.1).
+- Every form also carries `SITEID` and `SUBJID` (F01). `SUBJID` is unique within a site only, so a form record is identified by `SITEID` + `SUBJID`.
 
 ### F01 Demographics (DM)
 
@@ -128,7 +129,8 @@ Column conventions:
 |---|---|---|---|---|---|
 | SITEID | Study Site Identifier | Char | 101–148 | ✓ | V2 V16 |
 | SUBJID | Subject Identifier for the Study | Char | 4-digit | ✓ | all |
-| BRTHYY / BRTHMO | Birth year / month (day is not collected) | Num | — | ✓ | V2 (AGE) |
+| BRTHYY | Birth year (day is not collected) | Num | — | ✓ | V2 (AGE) |
+| BRTHMO | Birth month (day is not collected) | Num | — | ✓ | V2 (AGE) |
 | SEX | Sex | Char | C66731 (M, F) | ✓ | V2 V5 |
 | RACE | Race | Char | C74457 | ✓ | V2 |
 | ETHNIC | Ethnicity | Char | C66790 | ✓ | V2 |
@@ -205,7 +207,9 @@ CDASHIG v2.1 has no GF form, so this form is sponsor-defined. Field names follow
 | DSDECOD | Standardized disposition term | Char | C114118: RANDOMIZED | ✓ | V1 |
 | DSSTDAT | Randomization date | Date | — | ✓ | V3 V9 V10 |
 | ARMCD (S, IRT) | Assigned arm | Char | KVR, SOC | — | all |
-| STRATRAS / STRATSID / STRATECO (S, IRT) | Stratum values entered at randomization | Char | RAS WILD-TYPE / RAS MUTANT; LEFT / RIGHT; 0 / 1 | — | V4 |
+| STRATRAS (S, IRT) | Stratum value entered at randomization: RAS status | Char | RAS WILD-TYPE / RAS MUTANT | — | V4 |
+| STRATSID (S, IRT) | Stratum value entered at randomization: primary tumour side | Char | LEFT / RIGHT | — | V4 |
+| STRATECO (S, IRT) | Stratum value entered at randomization: ECOG | Char | 0 / 1 | — | V4 |
 | CHEMOBB (S) | Planned chemotherapy doublet | Char | FOLFOX / FOLFIRI | — | V2 V5 |
 | BIOLOGIC (S) | Planned biologic, fixed before randomization | Char | BEVACIZUMAB / CETUXIMAB / PANITUMUMAB. Rule: anti-EGFR only if RAS wild-type **and** BRAF wild-type **and** left-sided; otherwise bevacizumab | — | V2 V5 V17 |
 
@@ -246,7 +250,8 @@ CDASHIG v2.1 has no GF form, so this form is sponsor-defined. Field names follow
 | Field | Label | Type | CT / values | ✓ | Used by |
 |---|---|---|---|---|---|
 | EXTRT | Treatment | Char | S: KVR-3318; FOLFOX; FOLFIRI; BEVACIZUMAB; CETUXIMAB; PANITUMUMAB | ✓ | V1 V10 |
-| EXSTDAT / EXENDAT | Start / end date | Date | same day | ✓ | V10 (`TRTSDT` / `TRTEDT`) |
+| EXSTDAT | Start date | Date | same day as EXENDAT | ✓ | V10 (`TRTSDT`) |
+| EXENDAT | End date | Date | same day as EXSTDAT | ✓ | V10 (`TRTEDT`) |
 | EXDSTXT | Dose description | Char | KVR-3318 "10"; bevacizumab "5"; cetuximab "500"; panitumumab "6"; chemotherapy doublet "1 CYCLE" | ✓ | V18 |
 | EXDOSU | Dose unit | Char | C71620: mg/kg (KVR-3318, bevacizumab, panitumumab), mg/m2 (cetuximab); null for the doublet | ✓ | V18 |
 | EXDOSFRM | Dose form | Char | C66726: INJECTION, SOLUTION | ✓ | V19 |
@@ -269,7 +274,8 @@ Recording the doublet at regimen level is a **documented simplification**.
 |---|---|---|---|---|---|
 | AEYN | Any AEs? | Char | C66742 | ✓ | V11 |
 | AETERM | Reported term | Char | Demo dictionary term (§6.2) | ✓ | V11 V12 |
-| AESTDAT / AEENDAT | Start / end date | Date | — | ✓ | V10 V11 (TEAE) |
+| AESTDAT | Start date | Date | — | ✓ | V10 V11 (TEAE) |
+| AEENDAT | End date | Date | — | ✓ | V10 V11 (TEAE) |
 | AEONGO | Ongoing? | Char | C66742 | ✓ | V18 |
 | AETOXGR | Toxicity grade | Char | S: 1–5 (CTCAE v5.0 scale) | ✓ | V11 V12 |
 | AESER | Serious? | Char | C66742 | ✓ | V11 |
@@ -285,7 +291,8 @@ Recording the doublet at regimen level is a **documented simplification**.
 | CMYN | Any prior therapy? | Char | C66742 | ✓ | V2 |
 | CMCAT | Category | Char | S: PRIOR ANTICANCER THERAPY | ✓ | V2 |
 | CMTRT | Treatment (regimen, generic names) | Char | S: CAPECITABINE + OXALIPLATIN; FLUOROURACIL + LEUCOVORIN + OXALIPLATIN; CAPECITABINE | ✓ | V2 (`PRADJFL`) |
-| CMSTDAT / CMENDAT | Start / end | Date | Partial allowed | ✓ | V2 V18 |
+| CMSTDAT | Start | Date | Partial allowed | ✓ | V2 V18 |
+| CMENDAT | End | Date | Partial allowed | ✓ | V2 V18 |
 
 ### F15 Subsequent anticancer therapy (CM): survival follow-up
 
@@ -294,7 +301,9 @@ Recording the doublet at regimen level is a **documented simplification**.
 | CMCAT | Category | Char | S: SUBSEQUENT ANTICANCER THERAPY | ✓ | V3 V13 |
 | CMSCAT (S) | Line | Char | S: LINE 2, LINE 3 | — | V13 |
 | CMTRT | Regimen (generic names) | Char | S (see §5.4 class table) | ✓ | V13 |
-| CMSTDAT / CMENDAT / CMONGO | Start / end / ongoing | Date / Char | — | ✓ | V3 (`NACTDT`) V10 (`SUBLx SDT/EDT`) |
+| CMSTDAT | Start | Date | — | ✓ | V3 (`NACTDT`) V10 (`SUBLx SDT`) |
+| CMENDAT | End | Date | — | ✓ | V10 (`SUBLx EDT`) |
+| CMONGO | Ongoing | Char | — | ✓ | V10 (`SUBLx EDT`) |
 
 ### F16 End of treatment (DS) / F17 End of study (DS)
 
@@ -368,7 +377,7 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 
 ### 5.0 ADaM variable lists
 
-**ADSL**: 1 record per screened subject. The data-table default filter is `ITTFL = "Y"`.
+**ADSL**: 1 record per screened subject. The data table shows the site's current group by default; the default group is the ITT population (`ITTFL = "Y"`), and "All records" shows every screened subject.
 
 | Variable | Label | Derivation | Mark |
 |---|---|---|---|

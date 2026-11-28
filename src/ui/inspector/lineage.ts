@@ -9,7 +9,7 @@ export interface SpecSource {
   domain?: string;
   dataset?: string;
   variable?: string;
-  form?: string;
+  form?: string | string[];
   field?: string;
 }
 interface AdamRule {
@@ -48,6 +48,8 @@ export interface LineageSpecs {
     rules: SdtmRule[];
     domains: { domain: string; records?: { form?: string; forms?: { form: string }[] } }[];
   };
+  /** CDASH forms (spec/cdash-meta.json): lets a CDASH field be the start of a lineage. */
+  cdash?: { forms: { form: string; fields: { name: string; label: string }[] }[] };
 }
 
 export type LineageLevel = 'field' | 'adam' | 'sdtm' | 'cdash' | 'note';
@@ -124,22 +126,41 @@ export function lineage(fieldId: string, specs: LineageSpecs, param?: string): L
     const sources = r.source === undefined ? [] : Array.isArray(r.source) ? r.source : [r.source];
     for (const s of sources) {
       if (s.field !== undefined) {
-        // A source with its form is one CRF field; a field without one belongs to the domain's
-        // forms, which are listed as the spec gives them (the spec does not say which one).
-        const forms = s.form ? [s.form] : (domainForms.get(domain) ?? []);
-        node.children.push(
-          forms.length
-            ? {
-                level: 'cdash',
-                id: s.form ? `${s.form}.${s.field}` : s.field,
-                label: s.form ? null : forms.join(' | '),
-                detail: null,
-                op: null,
-                rule: null,
-                children: [],
-              }
-            : { ...note('unrecorded'), detail: s.field },
-        );
+        // A source with its form is one CRF field. A field without one is read on the domain's
+        // forms: with the CDASH metadata it becomes one node per form that has the field;
+        // without it, the forms are listed as the spec gives them.
+        const named = s.form === undefined ? null : Array.isArray(s.form) ? s.form : [s.form];
+        const forms = named ?? domainForms.get(domain) ?? [];
+        const meta = specs.cdash?.forms;
+        const fieldOf = (f: string) =>
+          meta?.find((x) => x.form === f)?.fields.find((x) => x.name === s.field);
+        if (meta) {
+          const own = forms.filter((f) => fieldOf(f));
+          for (const f of own)
+            node.children.push({
+              level: 'cdash',
+              id: `${f}.${s.field}`,
+              label: fieldOf(f)!.label,
+              detail: null,
+              op: null,
+              rule: null,
+              children: [],
+            });
+          if (!own.length) node.children.push({ ...note('unrecorded'), detail: s.field });
+        } else
+          node.children.push(
+            forms.length
+              ? {
+                  level: 'cdash',
+                  id: named?.length === 1 ? `${named[0]}.${s.field}` : s.field,
+                  label: named?.length === 1 ? null : forms.join(' | '),
+                  detail: null,
+                  op: null,
+                  rule: null,
+                  children: [],
+                }
+              : { ...note('unrecorded'), detail: s.field },
+          );
       } else if (s.variable !== undefined) {
         node.children.push(sdtmNode(s.domain ?? domain, s.variable, depth + 1));
       }
@@ -211,5 +232,25 @@ export function lineage(fieldId: string, specs: LineageSpecs, param?: string): L
     const [ds, v] = fieldId.split('.');
     return adamNode(ds!, v!, 0);
   }
+  // an SDTM variable, traced back to its forms
+  if (sdtmRule.has(fieldId)) {
+    const [d, v] = fieldId.split('.');
+    return sdtmNode(d!, v!, 0);
+  }
+  // a CDASH field is where the chain starts: the node itself, nothing upstream
+  const [form, name] = fieldId.split('.');
+  const field = specs.cdash?.forms
+    .find((f) => f.form === form)
+    ?.fields.find((x) => x.name === name);
+  if (field)
+    return {
+      level: 'cdash',
+      id: fieldId,
+      label: field.label,
+      detail: null,
+      op: null,
+      rule: null,
+      children: [],
+    };
   return { ...note('unknownField', fieldId) };
 }

@@ -2,6 +2,8 @@
 export { canonicalize } from './canonical.ts';
 export { catalogOf, type Catalog, type FieldInfo } from './catalog.ts';
 export { evaluate } from './evaluate.ts';
+/** The value order of every bucket list and of the data table: numbers, then strings by code point. */
+export { compareValues } from './order.ts';
 export { prepare, type Prepared, type TableSet } from './prepare.ts';
 export { matchRecords, type MatchResult } from './records.ts';
 export { validate } from './validate.ts';

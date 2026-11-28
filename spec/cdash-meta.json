@@ -1,0 +1,971 @@
+{
+  "$schema": "./cdash-meta.schema.json",
+  "title": "CancerLens CDASH form metadata: forms, fields, labels and types",
+  "source": "docs/data-spec.md §3 (form tables). Every form lists its fields in the order the generator writes them. SITEID and SUBJID head every form (labels of F01); VISIT and VISDAT are the visit name and visit date that every visit-based form carries (§3, column conventions).",
+  "types": "Char: text. Num: a number. Date: a CRF date as collected, DD-MON-YYYY (UN for an unknown day).",
+  "forms": [
+    {
+      "form": "F01",
+      "name": "Demographics (DM)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "BRTHYY",
+          "label": "Birth year (day is not collected)",
+          "type": "Num"
+        },
+        {
+          "name": "BRTHMO",
+          "label": "Birth month (day is not collected)",
+          "type": "Num"
+        },
+        {
+          "name": "SEX",
+          "label": "Sex",
+          "type": "Char"
+        },
+        {
+          "name": "RACE",
+          "label": "Race",
+          "type": "Char"
+        },
+        {
+          "name": "ETHNIC",
+          "label": "Ethnicity",
+          "type": "Char"
+        },
+        {
+          "name": "DMDAT",
+          "label": "Demographics collection date",
+          "type": "Date"
+        }
+      ]
+    },
+    {
+      "form": "F02",
+      "name": "Informed consent (DS)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "DSCAT",
+          "label": "Category",
+          "type": "Char"
+        },
+        {
+          "name": "DSDECOD",
+          "label": "Standardized disposition term",
+          "type": "Char"
+        },
+        {
+          "name": "DSSTDAT",
+          "label": "Disposition event start date",
+          "type": "Date"
+        }
+      ]
+    },
+    {
+      "form": "F03",
+      "name": "Eligibility (IE)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "IEYN",
+          "label": "Any incl/excl criteria findings",
+          "type": "Char"
+        },
+        {
+          "name": "IECAT",
+          "label": "Category",
+          "type": "Char"
+        },
+        {
+          "name": "IETESTCD",
+          "label": "Criterion short name",
+          "type": "Char"
+        },
+        {
+          "name": "IETEST",
+          "label": "Criterion text",
+          "type": "Char"
+        },
+        {
+          "name": "IEORRES",
+          "label": "Criterion met?",
+          "type": "Char"
+        }
+      ]
+    },
+    {
+      "form": "F04",
+      "name": "Primary diagnosis (MH)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "MHCAT",
+          "label": "Category",
+          "type": "Char"
+        },
+        {
+          "name": "MHTERM",
+          "label": "Reported term",
+          "type": "Char"
+        },
+        {
+          "name": "MHSTDAT",
+          "label": "Start date (date of diagnosis)",
+          "type": "Date"
+        },
+        {
+          "name": "MHLOC",
+          "label": "Location (primary site)",
+          "type": "Char"
+        }
+      ]
+    },
+    {
+      "form": "F05",
+      "name": "Stage at initial diagnosis (RS)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "RSCAT",
+          "label": "Category",
+          "type": "Char"
+        },
+        {
+          "name": "RSTEST",
+          "label": "Assessment name",
+          "type": "Char"
+        },
+        {
+          "name": "RSORRES",
+          "label": "Result",
+          "type": "Char"
+        }
+      ]
+    },
+    {
+      "form": "F06",
+      "name": "ECOG performance status (RS)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "RSCAT",
+          "label": "Category",
+          "type": "Char"
+        },
+        {
+          "name": "RSTEST",
+          "label": "Assessment name",
+          "type": "Char"
+        },
+        {
+          "name": "RSORRES",
+          "label": "Result (descriptor text)",
+          "type": "Char"
+        }
+      ]
+    },
+    {
+      "form": "F07",
+      "name": "Tumour biomarkers (GF)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "GFSYM",
+          "label": "Gene",
+          "type": "Char"
+        },
+        {
+          "name": "GFTEST",
+          "label": "Test",
+          "type": "Char"
+        },
+        {
+          "name": "GFORRES",
+          "label": "Result",
+          "type": "Char"
+        },
+        {
+          "name": "GFDAT",
+          "label": "Result date",
+          "type": "Date"
+        }
+      ]
+    },
+    {
+      "form": "F08",
+      "name": "Randomization (IRT)",
+      "byVisit": false,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "DSDECOD",
+          "label": "Standardized disposition term",
+          "type": "Char"
+        },
+        {
+          "name": "DSSTDAT",
+          "label": "Randomization date",
+          "type": "Date"
+        },
+        {
+          "name": "ARMCD",
+          "label": "Assigned arm",
+          "type": "Char"
+        },
+        {
+          "name": "STRATRAS",
+          "label": "Stratum value entered at randomization: RAS status",
+          "type": "Char"
+        },
+        {
+          "name": "STRATSID",
+          "label": "Stratum value entered at randomization: primary tumour side",
+          "type": "Char"
+        },
+        {
+          "name": "STRATECO",
+          "label": "Stratum value entered at randomization: ECOG",
+          "type": "Char"
+        },
+        {
+          "name": "CHEMOBB",
+          "label": "Planned chemotherapy doublet",
+          "type": "Char"
+        },
+        {
+          "name": "BIOLOGIC",
+          "label": "Planned biologic, fixed before randomization",
+          "type": "Char"
+        }
+      ]
+    },
+    {
+      "form": "F09",
+      "name": "Tumour identification (TU)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "TULNKID",
+          "label": "Link ID",
+          "type": "Char"
+        },
+        {
+          "name": "TUTEST",
+          "label": "Tumour identification test",
+          "type": "Char"
+        },
+        {
+          "name": "TUORRES",
+          "label": "Result",
+          "type": "Char"
+        },
+        {
+          "name": "TULOC",
+          "label": "Location",
+          "type": "Char"
+        },
+        {
+          "name": "TUMETHOD",
+          "label": "Method",
+          "type": "Char"
+        },
+        {
+          "name": "TUEVAL",
+          "label": "Evaluator",
+          "type": "Char"
+        },
+        {
+          "name": "TUDAT",
+          "label": "Date",
+          "type": "Date"
+        }
+      ]
+    },
+    {
+      "form": "F10",
+      "name": "Tumour measurements (TR)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "TRLNKID",
+          "label": "Link ID",
+          "type": "Char"
+        },
+        {
+          "name": "TRTEST",
+          "label": "Test",
+          "type": "Char"
+        },
+        {
+          "name": "TRORRES",
+          "label": "Result",
+          "type": "Char"
+        },
+        {
+          "name": "TRORRESU",
+          "label": "Unit",
+          "type": "Char"
+        },
+        {
+          "name": "TRSTAT",
+          "label": "Status",
+          "type": "Char"
+        },
+        {
+          "name": "TRDAT",
+          "label": "Date",
+          "type": "Date"
+        }
+      ]
+    },
+    {
+      "form": "F11",
+      "name": "Time-point response (RS)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "RSCAT",
+          "label": "Category",
+          "type": "Char"
+        },
+        {
+          "name": "RSTEST",
+          "label": "Assessment",
+          "type": "Char"
+        },
+        {
+          "name": "RSORRES",
+          "label": "Result",
+          "type": "Char"
+        },
+        {
+          "name": "RSEVAL",
+          "label": "Evaluator",
+          "type": "Char"
+        }
+      ]
+    },
+    {
+      "form": "F12",
+      "name": "Study treatment administration (EX)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "EXTRT",
+          "label": "Treatment",
+          "type": "Char"
+        },
+        {
+          "name": "EXSTDAT",
+          "label": "Start date",
+          "type": "Date"
+        },
+        {
+          "name": "EXENDAT",
+          "label": "End date",
+          "type": "Date"
+        },
+        {
+          "name": "EXDSTXT",
+          "label": "Dose description",
+          "type": "Char"
+        },
+        {
+          "name": "EXDOSU",
+          "label": "Dose unit",
+          "type": "Char"
+        },
+        {
+          "name": "EXDOSFRM",
+          "label": "Dose form",
+          "type": "Char"
+        },
+        {
+          "name": "EXROUTE",
+          "label": "Route",
+          "type": "Char"
+        },
+        {
+          "name": "EXDOSADJ",
+          "label": "Dose adjusted?",
+          "type": "Char"
+        },
+        {
+          "name": "EXADJ",
+          "label": "Reason for adjustment",
+          "type": "Char"
+        }
+      ]
+    },
+    {
+      "form": "F13",
+      "name": "Adverse events (AE)",
+      "byVisit": false,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "AEYN",
+          "label": "Any AEs?",
+          "type": "Char"
+        },
+        {
+          "name": "AETERM",
+          "label": "Reported term",
+          "type": "Char"
+        },
+        {
+          "name": "AESTDAT",
+          "label": "Start date",
+          "type": "Date"
+        },
+        {
+          "name": "AEENDAT",
+          "label": "End date",
+          "type": "Date"
+        },
+        {
+          "name": "AEONGO",
+          "label": "Ongoing?",
+          "type": "Char"
+        },
+        {
+          "name": "AETOXGR",
+          "label": "Toxicity grade",
+          "type": "Char"
+        },
+        {
+          "name": "AESER",
+          "label": "Serious?",
+          "type": "Char"
+        },
+        {
+          "name": "AEREL",
+          "label": "Related to study treatment?",
+          "type": "Char"
+        },
+        {
+          "name": "AEACN",
+          "label": "Action taken",
+          "type": "Char"
+        },
+        {
+          "name": "AEOUT",
+          "label": "Outcome",
+          "type": "Char"
+        },
+        {
+          "name": "AESDTH",
+          "label": "Results in death?",
+          "type": "Char"
+        }
+      ]
+    },
+    {
+      "form": "F14",
+      "name": "Prior anticancer therapy (CM)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "CMYN",
+          "label": "Any prior therapy?",
+          "type": "Char"
+        },
+        {
+          "name": "CMCAT",
+          "label": "Category",
+          "type": "Char"
+        },
+        {
+          "name": "CMTRT",
+          "label": "Treatment (regimen, generic names)",
+          "type": "Char"
+        },
+        {
+          "name": "CMSTDAT",
+          "label": "Start",
+          "type": "Date"
+        },
+        {
+          "name": "CMENDAT",
+          "label": "End",
+          "type": "Date"
+        }
+      ]
+    },
+    {
+      "form": "F15",
+      "name": "Subsequent anticancer therapy (CM)",
+      "byVisit": false,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "CMCAT",
+          "label": "Category",
+          "type": "Char"
+        },
+        {
+          "name": "CMSCAT",
+          "label": "Line",
+          "type": "Char"
+        },
+        {
+          "name": "CMTRT",
+          "label": "Regimen (generic names)",
+          "type": "Char"
+        },
+        {
+          "name": "CMSTDAT",
+          "label": "Start",
+          "type": "Date"
+        },
+        {
+          "name": "CMENDAT",
+          "label": "End",
+          "type": "Date"
+        },
+        {
+          "name": "CMONGO",
+          "label": "Ongoing",
+          "type": "Char"
+        }
+      ]
+    },
+    {
+      "form": "F16",
+      "name": "End of treatment (DS)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "DSCAT",
+          "label": "Category",
+          "type": "Char"
+        },
+        {
+          "name": "DSSCAT",
+          "label": "Subcategory",
+          "type": "Char"
+        },
+        {
+          "name": "DSDECOD",
+          "label": "Reason",
+          "type": "Char"
+        },
+        {
+          "name": "DSTERM",
+          "label": "Verbatim",
+          "type": "Char"
+        },
+        {
+          "name": "DSSTDAT",
+          "label": "Date",
+          "type": "Date"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        }
+      ]
+    },
+    {
+      "form": "F17",
+      "name": "End of study (DS)",
+      "byVisit": false,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "DSCAT",
+          "label": "Category",
+          "type": "Char"
+        },
+        {
+          "name": "DSSCAT",
+          "label": "Subcategory",
+          "type": "Char"
+        },
+        {
+          "name": "DSDECOD",
+          "label": "Reason",
+          "type": "Char"
+        },
+        {
+          "name": "DSTERM",
+          "label": "Verbatim",
+          "type": "Char"
+        },
+        {
+          "name": "DSSTDAT",
+          "label": "Date",
+          "type": "Date"
+        }
+      ]
+    },
+    {
+      "form": "F18",
+      "name": "Survival follow-up (SS)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "SSTEST",
+          "label": "Status test",
+          "type": "Char"
+        },
+        {
+          "name": "SSORRES",
+          "label": "Result",
+          "type": "Char"
+        },
+        {
+          "name": "SSDAT",
+          "label": "Date of contact",
+          "type": "Date"
+        }
+      ]
+    },
+    {
+      "form": "F19",
+      "name": "Death (DD)",
+      "byVisit": false,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "DTHDAT",
+          "label": "Date of death",
+          "type": "Date"
+        },
+        {
+          "name": "DDTEST",
+          "label": "Death detail",
+          "type": "Char"
+        },
+        {
+          "name": "DDORRES",
+          "label": "Result",
+          "type": "Char"
+        }
+      ]
+    }
+  ]
+}
