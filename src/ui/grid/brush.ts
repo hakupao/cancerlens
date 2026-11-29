@@ -17,7 +17,18 @@
  * values of a flag that writes "no" as null (it has no missing bucket).
  */
 import type { Key } from '../../engine/aggregate/index.ts';
+import { FIELDS } from '../../engine/fields.ts';
 import type { DistBucket } from './distribution.ts';
+
+/**
+ * The record-level dataset of a registered field, or null for a subject-level one (ADSL), read
+ * from the field registry: never from the table a column is shown on, since an ADSL field joined
+ * onto a record-level table is still subject-level.
+ */
+export function recordDataset(field: string): string | null {
+  const d = FIELDS.fields.find((f) => f.id === field)?.dataset ?? null;
+  return d === null || d === 'ADSL' ? null : d;
+}
 
 export interface BrushField {
   /** Registry id: `ADSL.AGE`, `ADAE.ATOXGRN`. */

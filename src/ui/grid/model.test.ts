@@ -12,6 +12,7 @@ import {
   groupId,
   groupRows,
   indexTable,
+  joinColumns,
   extent,
   failedView,
   lines,
@@ -47,6 +48,7 @@ const col = (name: string, over: Partial<ColumnMeta> = {}): ColumnMeta => ({
   armCodes: null,
   rule: null,
   op: null,
+  joined: null,
   ...over,
 });
 
@@ -374,5 +376,92 @@ describe('a group the engine could not evaluate', () => {
     const lines = [{ row: 0 }, { row: 1 }];
     expect(failedView(true, lines)).toEqual({ lines: [], exportable: false });
     expect(failedView(false, lines)).toEqual({ lines, exportable: true });
+  });
+});
+
+describe('columns joined from ADSL', () => {
+  const adsl = indexTable(
+    [
+      { USUBJID: 'S1', SEX: 'F', AGE: 61, PRIMSITE: 'COLON, SIGMOID', RANDDT: 19000 },
+      { USUBJID: 'S2', SEX: 'M', AGE: null, PRIMSITE: 'RECTUM', RANDDT: null },
+    ],
+    usubjidOf,
+  );
+  const ae = indexTable(
+    [
+      { USUBJID: 'S2', AETERM: 'Nausea' },
+      { USUBJID: 'S1', AETERM: 'Rash' },
+      { USUBJID: 'S9', AETERM: 'Fatigue' },
+      { USUBJID: 'S1', AETERM: 'Cough' },
+    ],
+    usubjidOf,
+  );
+  const joined = (v: string, over: Partial<ColumnMeta> = {}) =>
+    col(`ADSL.${v}`, {
+      id: `ADSL.${v}`,
+      table: 'ADAE',
+      joined: v,
+      registered: `ADSL.${v}`,
+      ...over,
+    });
+  const SEX = joined('SEX', { kind: 'category', render: 'category' });
+  const AGE = joined('AGE', { kind: 'number', render: 'quantity', type: 'Num' });
+  const SITE = joined('PRIMSITE', { kind: 'category', render: 'category' });
+  const RAND = joined('RANDDT', { kind: 'date', render: 'date', type: 'Num', dateStorage: 'days' });
+
+  it('no joined column: the table itself, untouched', () => {
+    expect(joinColumns(ae, adsl, [])).toBe(ae);
+  });
+  it("each record gets its subject's ADSL value; a subject without ADSL row is missing", () => {
+    const ix = joinColumns(ae, adsl, [SEX, AGE]);
+    expect(ix.rows.map((r) => [r['ADSL.SEX'], r['ADSL.AGE']])).toEqual([
+      ['M', null],
+      ['F', 61],
+      [null, null],
+      ['F', 61],
+    ]);
+    // the table's own rows are not changed, and its index is kept
+    expect(ae.rows[0]).toEqual({ USUBJID: 'S2', AETERM: 'Nausea' });
+    expect(ix.subject).toBe(ae.subject);
+    expect(ix.bySubject).toBe(ae.bySubject);
+    // every function reads them as any column
+    const rows = selectRows(ix, { all: true }, null);
+    expect(sortRows(ix, rows, AGE, 'desc')).toEqual([1, 3, 0, 2]);
+    expect(missingRows(ix, rows, SEX)).toBe(1);
+    expect(extent(ix, AGE)).toEqual({ min: 61, max: 61, integers: true });
+    const g = groupRows(ix, rows, rows, SEX, [AGE]);
+    expect(g.map((x) => [x.key, x.records, x.subjects, x.means['ADSL.AGE']])).toEqual([
+      ['F', 2, 1, { mean: 61, n: 2 }],
+      ['M', 1, 1, { mean: null, n: 0 }],
+      [null, 1, 1, { mean: null, n: 0 }],
+    ]);
+  });
+  it("the value is ADSL's, even when the record has a column of the same name", () => {
+    const own = indexTable(
+      [
+        { USUBJID: 'S1', SEX: 'M', AGE: 99 },
+        { USUBJID: 'S2', SEX: 'F', AGE: 98 },
+      ],
+      usubjidOf,
+    );
+    const ix = joinColumns(own, adsl, [SEX, AGE]);
+    expect(ix.rows.map((r) => [r['SEX'], r['ADSL.SEX'], r['AGE'], r['ADSL.AGE']])).toEqual([
+      ['M', 'F', 99, 61],
+      ['F', 'M', 98, null],
+    ]);
+  });
+  it('CSV and copy: the header is the field id, the cells the same text as in ADSL', () => {
+    const ix = joinColumns(ae, adsl, [SITE, RAND]);
+    const own = col('AETERM');
+    const csv = toCsv(ix, [0, 1, 2], [own, SITE, RAND]);
+    expect(csv).toBe(
+      '\ufeffAETERM,ADSL.PRIMSITE,ADSL.RANDDT\r\n' +
+        'Nausea,RECTUM,\r\n' +
+        'Rash,"COLON, SIGMOID",2022-01-08\r\n' +
+        'Fatigue,,\r\n',
+    );
+    expect(copyText(ix, [1], [SITE, RAND])).toBe('COLON, SIGMOID\t2022-01-08');
+    // without joined columns the CSV is the table's own, byte for byte
+    expect(toCsv(joinColumns(ae, adsl, []), [0, 1], [own])).toBe(toCsv(ae, [0, 1], [own]));
   });
 });

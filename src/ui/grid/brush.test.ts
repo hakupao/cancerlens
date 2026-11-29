@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validate } from '../../engine/query/index.ts';
-import { brushCondition, type BrushField } from './brush.ts';
+import { brushCondition, recordDataset, type BrushField } from './brush.ts';
 import type { DistBucket } from './distribution.ts';
 
 const b = (key: DistBucket['key'], extra: Partial<DistBucket> = {}): DistBucket => ({
@@ -158,5 +158,30 @@ describe('a selection becomes a condition', () => {
     expect(ok(brushCondition(ECOG, ecog, [0, 1, 2, 3, 4]))).toEqual({
       and: [{ field: 'ADSL.ECOGBL', op: 'in', value: [0, 1, 2, 3, 4] }],
     });
+  });
+});
+
+describe('an ADSL field is subject-level wherever its column is shown', () => {
+  it('the dataset comes from the registry, not from the table', () => {
+    expect(recordDataset('ADSL.SEX')).toBeNull();
+    expect(recordDataset('ADSL.PRIMSITE')).toBeNull();
+    expect(recordDataset('ADAE.ATOXGRN')).toBe('ADAE');
+    expect(recordDataset('ADTTE.AVAL')).toBe('ADTTE');
+  });
+  it('a joined ADSL column on ADAE: a plain leaf on ADSL, no exists', () => {
+    const sex = [
+      { key: 'F', count: 900, subjects: 200 },
+      { key: 'M', count: 1100, subjects: 250 },
+    ];
+    const r = brushCondition(
+      { id: 'ADSL.SEX', kind: 'category', dataset: recordDataset('ADSL.SEX') },
+      sex,
+      ['F'],
+    );
+    expect(r).toEqual({
+      ok: true,
+      condition: { and: [{ field: 'ADSL.SEX', op: 'in', value: ['F'] }] },
+    });
+    expect(JSON.stringify(r)).not.toContain('exists');
   });
 });

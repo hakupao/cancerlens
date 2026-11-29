@@ -9,6 +9,8 @@
  *   and largest value, never on the rows shown, so bars keep their place between groups.
  * - date: periods of the finest interval (month, quarter, year) that gives the whole table at
  *   most 24 periods.
+ * - "The whole table" of a column joined from ADSL is the whole of ADSL (model.ts `binExtent`),
+ *   so its bins and periods are those of the same variable on the ADSL tab.
  * - The group sent with the request is the rows shown (`headerGroup`): the current group, every
  *   screened subject ("all records"), or the selected subject. ADSL counts subjects; the
  *   record-level datasets count records.
@@ -99,7 +101,8 @@ export const hasDistribution = (col: ColumnMeta): boolean =>
   col.registered !== null && col.name !== 'USUBJID';
 
 /** The aggregate request of a column's header, or null when the column has none. `ext` is the
- * whole table's extent of the column (model.ts `extent`), for numbers and dates. */
+ * whole table's extent of the column, for numbers and dates (model.ts `binExtent`: for a joined
+ * column, its variable's extent over the whole of ADSL). */
 export function columnRequest(
   col: ColumnMeta,
   group: Group,

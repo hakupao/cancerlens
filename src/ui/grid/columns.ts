@@ -16,6 +16,11 @@
  * - `code`: every other number (sequence and visit numbers, study days, numeric codes such as
  *   TRT01PN, AGEGR1N, PARAMN, AVISITN, CNSR is a registered category and stays one).
  * - `text`: every other character variable.
+ *
+ * Joined columns: every record-level ADaM table (ADTTE, ADRS, ADTR, ADAE) can show the registered
+ * ADSL fields (all but USUBJID) joined by USUBJID (docs/data-spec.md §5.0). Their metadata is the
+ * ADSL column's, so they are drawn as in ADSL, with `name` set to the field id (`ADSL.SEX`), which
+ * no column of the table itself can have, and `table` set to the table they are shown on.
  */
 import { ARM_CODE_FIELDS, hasFixedColours } from '../charts/tokens.ts';
 
@@ -34,7 +39,7 @@ export interface Codelist {
 }
 
 export interface ColumnMeta {
-  /** `<TABLE>.<NAME>`: `ADSL.TRT01P`, `DM.ARM`, `F08.ARMCD`. */
+  /** `<TABLE>.<NAME>`: `ADSL.TRT01P`, `DM.ARM`, `F08.ARMCD` (a joined column: its ADSL id). */
   id: string;
   layer: LayerId;
   table: string;
@@ -65,6 +70,8 @@ export interface ColumnMeta {
   rule: string | null;
   /** The data-spec rule group or derivation op (`M-DTC`, `derive:timeToEvent`). */
   op: string | null;
+  /** A column joined from ADSL: the ADSL variable (`SEX`); null for a table's own column. */
+  joined: string | null;
 }
 
 export interface TableMeta {
@@ -83,6 +90,8 @@ export interface TableMeta {
   subjectKey: string[];
   /** Forms only: collected per visit. */
   byVisit: boolean;
+  /** The columns that can be joined from ADSL, in registry order (none on ADSL, SDTM, CDASH). */
+  joinable: ColumnMeta[];
 }
 
 /** The parts of the specifications this module reads. */
@@ -213,6 +222,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
         armCodes: ARM_CODE_FIELDS.has(id) ? (specs.sdtm.lookups['arm']?.map ?? null) : null,
         rule: null,
         op: null,
+        joined: null,
       };
     });
     const key = ['SITEID', 'SUBJID'];
@@ -225,6 +235,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
       columns: pinFirst(columns, key),
       subjectKey: key,
       byVisit: f.byVisit,
+      joinable: [],
     });
   }
 
@@ -278,6 +289,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
         armCodes: ARM_CODE_FIELDS.has(id) ? (specs.sdtm.lookups['arm']?.map ?? null) : null,
         rule: r?.description ?? null,
         op: r?.rule ?? r?.op ?? null,
+        joined: null,
       };
     });
     const key = names.includes('USUBJID') ? ['USUBJID'] : [];
@@ -290,6 +302,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
       columns: pinFirst(columns, key),
       subjectKey: key,
       byVisit: false,
+      joinable: [],
     });
   }
 
@@ -340,6 +353,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
         armCodes: null,
         rule: r?.description ?? null,
         op: r?.rule ?? r?.op ?? null,
+        joined: null,
       };
     });
     out.push({
@@ -351,7 +365,17 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
       columns: pinFirst(columns, ['USUBJID']),
       subjectKey: ['USUBJID'],
       byVisit: false,
+      joinable: [],
     });
   }
+
+  // ADSL fields joined onto the record-level ADaM tables
+  const adsl = out.find((t) => t.layer === 'adam' && t.table === 'ADSL') ?? missing('ADSL');
+  const fromAdsl = specs.registry.fields
+    .filter((f) => f.dataset === 'ADSL' && f.variable !== 'USUBJID')
+    .map((f) => adsl.columns.find((c) => c.name === f.variable) ?? missing(f.id));
+  for (const t of out)
+    if (t.layer === 'adam' && t.table !== 'ADSL')
+      t.joinable = fromAdsl.map((c) => ({ ...c, name: c.id, table: t.table, joined: c.name }));
   return out;
 }

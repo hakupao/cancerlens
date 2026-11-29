@@ -22,7 +22,7 @@ import {
 } from 'react';
 import { run, type Key } from '../../engine/aggregate/index.ts';
 import { FIELDS } from '../../engine/fields.ts';
-import { canonicalize, evaluate, type Group } from '../../engine/query/index.ts';
+import { canonicalize, evaluate, type Group, type Prepared } from '../../engine/query/index.ts';
 import { DEFAULT_GROUP, useGroup } from '../data/group';
 import { describeCondition, describeParts, type Translate } from '../group/describe';
 import { topConditions, withoutCondition } from '../group/edit';
@@ -30,7 +30,14 @@ import { useData } from '../data/store';
 import { PageHead } from '../pages/PageHead';
 import { STUDY_ID } from '../shell/Strip';
 import { CloseIcon } from '../components/icons';
-import { AboutVariable, anchorAt, ColumnMenu, FILTER_ROOM, type MenuAction } from './ColumnMenu';
+import {
+  AboutVariable,
+  anchorAt,
+  below,
+  ColumnMenu,
+  FILTER_ROOM,
+  type MenuAction,
+} from './ColumnMenu';
 import {
   columnRequest,
   hasDistribution,
@@ -42,9 +49,10 @@ import { FilterPopover, type FilterMode } from './FilterPopover';
 import { GroupBar } from './GroupBar';
 import type { ColumnMeta, Value } from './columns';
 import { DEFAULT_TABLE, LAYER_IDS } from './layers';
-import { tableKey, type GridData, type GridTable } from './dataset';
+import { tableKey, type GridData } from './dataset';
 import { Grid, type GridHandle, type GridTexts, type HeadInfo } from './Grid';
 import {
+  binExtent,
   cellText,
   copyText,
   countFor,
@@ -55,6 +63,7 @@ import {
   failedView,
   groupId,
   groupRows,
+  joinColumns,
   lines as toLines,
   missingRows,
   scales as toScales,
@@ -62,13 +71,17 @@ import {
   selectRows,
   sortRows,
   toCsv,
+  type Extent,
+  type TableIndex,
 } from './model';
 import { readState, writeState, type Known, type PageState } from './params';
-import { clampWidth, useColumnState, WIDTH_STEP } from './columnState';
+import { clampWidth, useColumnJoined, useColumnState, WIDTH_STEP } from './columnState';
 import { prefsOf, useGridPrefs } from './prefs';
 import { SubjectPanel } from './SubjectPanel';
 import { useGridData } from './useGridData';
 
+/** The Columns popover's width at most (CSS `.cl-colpop`). */
+const COLPOP_WIDTH = 360;
 /** Below this width the panel takes the content area instead of a right column. */
 const NARROW = '(max-width: 1023px)';
 /** Below this width no column is pinned: the key scrolls with the table. */
@@ -85,13 +98,16 @@ function useMedia(query: string) {
   );
 }
 
+/** Characters allowed for the "from ADSL" mark after a joined column's label (an estimate of
+ * the mark and its padding in label characters; not measured per language). */
+const FROM_MARK = 10;
+
 /** A width that fits the header and the longest value (by character count, sampled). */
-function fitWidth(t: GridTable, c: ColumnMeta, headers: 'label' | 'name', rows: number): number {
-  const head = (headers === 'label' ? c.label : c.name).length;
+function fitWidth(ix: TableIndex, c: ColumnMeta, headers: 'label' | 'name', rows: number): number {
+  const head = headers === 'label' ? c.label.length + (c.joined ? FROM_MARK : 0) : c.name.length;
   let longest = 0;
-  const n = Math.min(t.index.rows.length, rows);
-  for (let i = 0; i < n; i++)
-    longest = Math.max(longest, cellText(c, t.index.rows[i]![c.name]).length);
+  const n = Math.min(ix.rows.length, rows);
+  for (let i = 0; i < n; i++) longest = Math.max(longest, cellText(c, ix.rows[i]![c.name]).length);
   const chip = c.coloured || c.render === 'flag' ? 18 : 0;
   return clampWidth(24 + chip + 7.6 * Math.max(longest, Math.min(head, 26)) + 22);
 }
@@ -159,6 +175,33 @@ function Skeleton() {
       </div>
     </div>
   );
+}
+
+/** Whole-table extents of the number and date columns that have a distribution (the table's
+ * own columns; joined columns take ADSL's, `binExtent`). */
+function rangeExtents(ix: TableIndex, columns: readonly ColumnMeta[]) {
+  return new Map(
+    columns
+      .filter((c) => hasDistribution(c) && (c.kind === 'number' || c.kind === 'date'))
+      .map((c) => [c.name, extent(ix, c)]),
+  );
+}
+
+/** The engine's distribution of each column that has one, over the rows shown. */
+function headerDists(
+  prepared: Prepared | null,
+  failed: boolean,
+  columns: readonly ColumnMeta[],
+  group: Group,
+  extents: ReadonlyMap<string, Extent | null>,
+) {
+  const out = new Map<string, ColumnDist | null>();
+  if (!prepared || failed) return out;
+  for (const c of columns) {
+    const req = columnRequest(c, group, extents.get(c.name) ?? null);
+    if (req) out.set(c.name, readDist(c, run(prepared, req)));
+  }
+  return out;
 }
 
 export function DataPage() {
@@ -317,7 +360,20 @@ function Tables({
   );
   const update = useGridPrefs((s) => s.update);
 
-  const byName = useMemo(() => new Map(meta.columns.map((c) => [c.name, c])), [meta]);
+  // the ADSL columns joined onto this table (record-level ADaM tables) and shown: the rows read
+  // them from `ix`, the table with their values added (model.ts `joinColumns`); with none shown,
+  // `ix` is the table itself
+  const adsl = grid.byKey.get(tableKey('adam', 'ADSL'))!;
+  const joinedNames = useColumnJoined(key, meta);
+  const joined = useMemo(
+    () => meta.joinable.filter((c) => joinedNames.split('|').includes(c.name)),
+    [meta, joinedNames],
+  );
+  const ix = useMemo(() => joinColumns(table.index, adsl.index, joined), [table, adsl, joined]);
+  const byName = useMemo(
+    () => new Map([...meta.columns, ...joined].map((c) => [c.name, c])),
+    [meta, joined],
+  );
   // every column is at least as wide as the longest form of its missing line (12px text, the
   // header's padding 8 + 2 + 6 px), so the line is never cut at the default width
   const missingFit = useMemo(
@@ -332,29 +388,49 @@ function Tables({
     [t],
   );
   const fit = useCallback(
-    (c: ColumnMeta, rows: number) => Math.max(fitWidth(table, c, headers, rows), missingFit),
+    (c: ColumnMeta, rows: number) => Math.max(fitWidth(ix, c, headers, rows), missingFit),
+    [ix, headers, missingFit],
+  );
+  const ownFit = useCallback(
+    (c: ColumnMeta, rows: number) => Math.max(fitWidth(table.index, c, headers, rows), missingFit),
     [table, headers, missingFit],
   );
   const defaults = useMemo(
-    () => new Map(meta.columns.map((c) => [c.name, fit(c, 300)])),
-    [meta, fit],
+    () => new Map(meta.columns.map((c) => [c.name, ownFit(c, 300)])),
+    [meta, ownFit],
+  );
+  const joinedDefaults = useMemo(
+    () => new Map(joined.map((c) => [c.name, fit(c, 300)])),
+    [joined, fit],
   );
 
-  const quantities = useMemo(() => meta.columns.filter((c) => c.render === 'quantity'), [meta]);
-  const scales = useMemo(() => toScales(table.index, quantities), [table, quantities]);
-  const rows = useMemo(
-    () => selectRows(table.index, scope, state.subject),
-    [table, scope, state.subject],
+  const quantities = useMemo(
+    () => [...meta.columns, ...joined].filter((c) => c.render === 'quantity'),
+    [meta, joined],
   );
+  // bars: a joined quantity is scaled as in ADSL, so its cells look as they do there
+  const scales = useMemo(() => {
+    const own = toScales(
+      table.index,
+      meta.columns.filter((c) => c.render === 'quantity'),
+    );
+    const fromAdsl = toScales(
+      adsl.index,
+      adsl.meta.columns.filter((c) => c.render === 'quantity'),
+    );
+    for (const c of joined) if (fromAdsl[c.joined!]) own[c.name] = fromAdsl[c.joined!]!;
+    return own;
+  }, [table, meta, adsl, joined]);
+  const rows = useMemo(() => selectRows(ix, scope, state.subject), [ix, scope, state.subject]);
   const sortCol = prefs.sort ? (byName.get(prefs.sort.column) ?? null) : null;
   const ordered = useMemo(
-    () => (sortCol ? sortRows(table.index, rows, sortCol, prefs.sort!.dir) : rows),
-    [table, rows, sortCol, prefs.sort],
+    () => (sortCol ? sortRows(ix, rows, sortCol, prefs.sort!.dir) : rows),
+    [ix, rows, sortCol, prefs.sort],
   );
   const groupCol = prefs.groupBy ? (byName.get(prefs.groupBy) ?? null) : null;
   const groups = useMemo(
-    () => (groupCol ? groupRows(table.index, rows, ordered, groupCol, quantities) : null),
-    [table, rows, ordered, groupCol, quantities],
+    () => (groupCol ? groupRows(ix, rows, ordered, groupCol, quantities) : null),
+    [ix, rows, ordered, groupCol, quantities],
   );
   // while grouped, a quantity column is at least as wide as its longest mean and n
   const meanText = useCallback(
@@ -377,12 +453,15 @@ function Tables({
     return out;
   }, [groups, quantities, meanText, t]);
   const cols = useColumnState(key, meta, (c) =>
-    Math.max(defaults.get(c.name)!, groupFit.get(c.name) ?? 0),
+    Math.max(
+      defaults.get(c.name) ?? joinedDefaults.get(c.name) ?? fit(c, 300),
+      groupFit.get(c.name) ?? 0,
+    ),
   );
   const { columns, widths, pinnedNames } = cols;
   const expanded = useMemo(() => new Set(prefs.expanded), [prefs.expanded]);
   const lines = useMemo(() => toLines(ordered, groups, expanded), [ordered, groups, expanded]);
-  const counts = countRows(table.index, rows);
+  const counts = countRows(ix, rows);
   // a group the engine could not evaluate: no line and no export
   const view = useMemo(() => failedView(failed, lines), [failed, lines]);
 
@@ -400,40 +479,43 @@ function Tables({
       ),
     [state.subject, state.scope, group],
   );
-  const extents = useMemo(
+  // the table's own columns and the shown joined ones apart: showing or removing a joined column
+  // does not ask the engine again for the table's own columns
+  const extents = useMemo(() => rangeExtents(table.index, meta.columns), [table, meta]);
+  // a joined column is binned as its variable is on ADSL (the whole of ADSL)
+  const joinedExtents = useMemo(
     () =>
       new Map(
-        meta.columns
+        joined
           .filter((c) => hasDistribution(c) && (c.kind === 'number' || c.kind === 'date'))
-          .map((c) => [c.name, extent(table.index, c)]),
+          .map((c) => [c.name, binExtent(table.index, adsl.index, c)]),
       ),
-    [table, meta],
+    [table, adsl, joined],
   );
-  const dists = useMemo(() => {
-    const out = new Map<string, ColumnDist | null>();
-    if (!prepared || failed) return out;
-    for (const c of meta.columns) {
-      const req = columnRequest(c, shownGroup, extents.get(c.name) ?? null);
-      if (req) out.set(c.name, readDist(c, run(prepared, req)));
-    }
-    return out;
-  }, [prepared, failed, meta, shownGroup, extents]);
+  const dists = useMemo(
+    () => headerDists(prepared, failed, meta.columns, shownGroup, extents),
+    [prepared, failed, meta, shownGroup, extents],
+  );
+  const joinedDists = useMemo(
+    () => headerDists(prepared, failed, joined, shownGroup, joinedExtents),
+    [prepared, failed, joined, shownGroup, joinedExtents],
+  );
   const heads = useMemo(() => {
     const out: Record<string, HeadInfo> = {};
-    for (const c of meta.columns) {
-      const dist = dists.get(c.name) ?? null;
+    for (const c of [...meta.columns, ...joined]) {
+      const dist = dists.get(c.name) ?? joinedDists.get(c.name) ?? null;
       out[c.name] = {
         dist,
         missing: failed
           ? null
           : dist
             ? { missing: dist.missing, rows: dist.units }
-            : { missing: missingRows(table.index, rows, c), rows: rows.length },
+            : { missing: missingRows(ix, rows, c), rows: rows.length },
         filter: hasDistribution(c) ? (filterMode === 'on' ? 'on' : 'readonly') : null,
       };
     }
     return out;
-  }, [meta, dists, failed, table, rows, filterMode]);
+  }, [meta, joined, dists, joinedDists, failed, ix, rows, filterMode]);
 
   const layerTables = grid.tables.filter((x) => x.meta.layer === state.layer);
   const gridRef = useRef<GridHandle>(null);
@@ -476,6 +558,29 @@ function Tables({
     }));
   };
   const moveCol = (c: ColumnMeta, to: number) => cols.move(c.name, to);
+  /** A joined column that is removed takes its sort and its grouping with it: it is nowhere any
+   * more. A column of the table itself is only hidden (its sort and grouping stay). */
+  const dropJoined = (names: readonly string[]) => {
+    // said in the status line: the rows never change order silently
+    const said: string[] = [];
+    if (prefs.sort && names.includes(prefs.sort.column)) {
+      said.push(t('joined.droppedSort', { name: prefs.sort.column }));
+      update(key, () => ({ sort: null }));
+    }
+    if (prefs.groupBy && names.includes(prefs.groupBy)) {
+      said.push(t('joined.droppedGroup', { name: prefs.groupBy }));
+      update(key, () => ({ groupBy: null, expanded: [] }));
+    }
+    if (said.length) setLive(said.join(' '));
+  };
+  const hideColumn = (name: string) => {
+    cols.setHidden(name, true);
+    if (byName.get(name)?.joined) dropJoined([name]);
+  };
+  const resetColumns = () => {
+    dropJoined(cols.joined);
+    cols.reset();
+  };
   const onAction = (a: MenuAction, c: ColumnMeta) => {
     const ci = columns.indexOf(c);
     const w = cols.widthOf(c.name);
@@ -483,12 +588,12 @@ function Tables({
     else if (a === 'none') update(key, () => ({ sort: null }));
     else if (a === 'group') update(key, () => ({ groupBy: c.name, expanded: [] }));
     else if (a === 'ungroup') update(key, () => ({ groupBy: null, expanded: [] }));
-    else if (a === 'hide') cols.setHidden(c.name, true);
+    else if (a === 'hide') hideColumn(c.name);
     else if (a === 'left') moveCol(c, ci - 1);
     else if (a === 'right') moveCol(c, ci + 1);
     else if (a === 'narrower') cols.setWidth(c.name, w - WIDTH_STEP);
     else if (a === 'wider') cols.setWidth(c.name, w + WIDTH_STEP);
-    else if (a === 'auto') cols.setWidth(c.name, fit(c, table.index.rows.length));
+    else if (a === 'auto') cols.setWidth(c.name, fit(c, ix.rows.length));
     if (a === 'about' && menu) {
       setMenu({ ...menu, about: true });
       return;
@@ -582,7 +687,7 @@ function Tables({
   }, [groupKey, filterState, tf]);
 
   const exportCsv = () => {
-    const csv = toCsv(table.index, detailRows(ordered, groups), columns);
+    const csv = toCsv(ix, detailRows(ordered, groups), columns);
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
@@ -598,7 +703,7 @@ function Tables({
       setLive(t('copyNothing'));
       return;
     }
-    void navigator.clipboard?.writeText(copyText(table.index, r, cols)).then(
+    void navigator.clipboard?.writeText(copyText(ix, r, cols)).then(
       () => setLive(t('copied', { cells: r.length * cols.length })),
       () => setLive(t('copyFailed')),
     );
@@ -625,6 +730,7 @@ function Tables({
     missingSr: (missing, rows) => t('head.missingSr', { missing, rows }),
     values: (n) => t('head.values', { n }),
     chart: (name, readOnly) => t(readOnly ? 'head.chartReadOnly' : 'head.chart', { name }),
+    fromAdsl: t('joined.mark'),
   };
 
   const showPanel = state.subject !== null && panelOpen;
@@ -717,6 +823,8 @@ function Tables({
           role="tabpanel"
           aria-labelledby={`cl-dt-tab-${state.table}`}
           className="cl-dt__panel"
+          // how many distributions the headers asked the engine for (the tests count them)
+          data-dist-requests={dists.size + joinedDists.size}
         >
           <div className="cl-dt__about">
             <p className="cl-dt__what">
@@ -796,21 +904,27 @@ function Tables({
                 data-testid="group-by"
               >
                 <option value="">{t('toolbar.groupNone')}</option>
-                {meta.columns.map((c) => (
+                {[...meta.columns, ...joined].map((c) => (
                   <option key={c.name} value={c.name}>
-                    {headers === 'label' ? `${c.label} (${c.name})` : c.name}
+                    {headers === 'label'
+                      ? c.joined
+                        ? `${c.label} (${c.name}, ${t('joined.mark')})`
+                        : `${c.label} (${c.name})`
+                      : c.name}
                   </option>
                 ))}
               </select>
             </label>
             <ColumnsPopover
               columns={meta.columns}
+              joinable={meta.joinable}
               hidden={cols.hidden}
+              joined={cols.joined}
               pinned={pinnedNames}
               headers={headers}
-              onToggle={(n, show) => cols.setHidden(n, !show)}
+              onToggle={(n, show) => (show ? cols.setHidden(n, false) : hideColumn(n))}
               onShowAll={cols.showAll}
-              onReset={cols.reset}
+              onReset={resetColumns}
             />
             <button
               type="button"
@@ -904,7 +1018,7 @@ function Tables({
           <Grid
             ref={gridRef}
             id={`cl-grid-${meta.table}`}
-            index={table.index}
+            index={ix}
             columns={columns}
             widths={widths}
             pinned={noPin ? 0 : cols.pinned}
@@ -996,7 +1110,7 @@ function Tables({
           groupCount={groupCount}
           mode={filterMode}
           shown={shownGroup}
-          ext={extents.get(filter.col.name) ?? null}
+          ext={extents.get(filter.col.name) ?? joinedExtents.get(filter.col.name) ?? null}
           initial={filter.keys}
           colours={grid.colours}
           describe={describe}
@@ -1021,7 +1135,9 @@ function Tables({
 
 function ColumnsPopover({
   columns,
+  joinable,
   hidden,
+  joined,
   pinned,
   headers,
   onToggle,
@@ -1029,7 +1145,11 @@ function ColumnsPopover({
   onReset,
 }: {
   columns: ColumnMeta[];
+  /** Columns that can be joined from ADSL (none outside the record-level ADaM tables). */
+  joinable: ColumnMeta[];
   hidden: string[];
+  /** Joined columns shown. */
+  joined: string[];
   pinned: string[];
   headers: 'label' | 'name';
   onToggle: (name: string, show: boolean) => void;
@@ -1037,10 +1157,34 @@ function ColumnsPopover({
   onReset: () => void;
 }) {
   const t = useTranslations('grid.toolbar');
+  const tj = useTranslations('grid.joined');
+  const item = (c: ColumnMeta, checked: boolean, disabled: boolean) => (
+    <li key={c.name}>
+      <label className="cl-check">
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => onToggle(c.name, e.target.checked)}
+          data-col={c.name}
+        />
+        <code>{c.joined ?? c.name}</code>
+        {headers === 'label' ? <span className="cl-colpop__label">{c.label}</span> : null}
+      </label>
+    </li>
+  );
+  // where the button is when the popover opens (the page is scrolled first so that the lists
+  // have room below it)
+  const [rect, setRect] = useState<DOMRect | null>(null);
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <button type="button" className="cl-tbtn" data-testid="columns-button">
+        <button
+          type="button"
+          className="cl-tbtn"
+          onClick={(e) => setRect(anchorAt(e.currentTarget, FILTER_ROOM))}
+          data-testid="columns-button"
+        >
           {t('columns')}
           {hidden.length ? (
             <span className="cl-tbtn__n">{t('hiddenCount', { count: hidden.length })}</span>
@@ -1050,12 +1194,10 @@ function ColumnsPopover({
       <Popover.Portal>
         <Popover.Content
           className="cl-colpop"
-          align="start"
-          side="bottom"
-          sideOffset={4}
-          collisionPadding={8}
-          // below its button, never over the tool strip: when the space is short the list scrolls
-          avoidCollisions={false}
+          // below its button and never over it, as wide as the window allows (up to 360 px),
+          // shifted sideways to stay inside the window; when the space below is short the lists
+          // scroll
+          {...(rect ? below(rect, Math.min(COLPOP_WIDTH, window.innerWidth - 16)) : {})}
           data-testid="columns-popover"
         >
           <div className="cl-colpop__tools">
@@ -1072,22 +1214,23 @@ function ColumnsPopover({
             </button>
           </div>
           <ul className="cl-colpop__list">
-            {columns.map((c) => (
-              <li key={c.name}>
-                <label className="cl-check">
-                  <input
-                    type="checkbox"
-                    checked={!hidden.includes(c.name)}
-                    disabled={pinned.includes(c.name)}
-                    onChange={(e) => onToggle(c.name, e.target.checked)}
-                    data-col={c.name}
-                  />
-                  <code>{c.name}</code>
-                  {headers === 'label' ? <span className="cl-colpop__label">{c.label}</span> : null}
-                </label>
-              </li>
-            ))}
+            {columns.map((c) => item(c, !hidden.includes(c.name), pinned.includes(c.name)))}
           </ul>
+          {joinable.length ? (
+            <section
+              className="cl-colpop__joined"
+              aria-labelledby="cl-colpop-joined"
+              data-testid="columns-joined"
+            >
+              <h3 id="cl-colpop-joined" className="cl-colpop__head">
+                {tj('section')}
+              </h3>
+              <p className="cl-colpop__note">{tj('sectionNote')}</p>
+              <ul className="cl-colpop__list">
+                {joinable.map((c) => item(c, joined.includes(c.name), false))}
+              </ul>
+            </section>
+          ) : null}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

@@ -75,6 +75,8 @@ export interface GridTexts extends CellText {
   missingSr: (missing: number, rows: number) => string;
   values: (n: number) => string;
   chart: (name: string, readOnly: boolean) => string;
+  /** The mark after the label of a column joined from ADSL. */
+  fromAdsl: string;
 }
 
 export interface GridHandle {
@@ -522,6 +524,12 @@ const HeaderCell = memo(function HeaderCell({
       <span className="cl-grid__htop">
         <span className="cl-grid__hlabel" onClick={() => !moved.current && onSort()}>
           <span className={headers === 'name' ? 'cl-mono' : undefined}>{shown}</span>
+          {col.joined && headers === 'label' ? (
+            <span className="cl-grid__from" data-testid="from-adsl">
+              <span className="cl-sr-only">, </span>
+              {texts.fromAdsl}
+            </span>
+          ) : null}
           {sort ? (
             <span className="cl-grid__sort" aria-hidden="true">
               {sort === 'asc' ? '▲' : '▼'}

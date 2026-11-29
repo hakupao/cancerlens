@@ -3,9 +3,10 @@ import { expect, test, waitForData } from './fixtures';
 
 /**
  * Screenshot baselines of the data page, in English: the grid (light and dark), a grouped table,
- * the subject panel (light and dark), a CDASH form, the column filter (light and dark) and the
- * row of the current group's conditions. Nine images in e2e/baselines/, made and compared on this
- * machine's Chrome only, with the thresholds of playwright.config.ts.
+ * the subject panel (light and dark), a CDASH form, the column filter (light and dark), the
+ * row of the current group's conditions and three columns joined from ADSL onto ADAE. Ten images
+ * in e2e/baselines/, made and compared on this machine's Chrome only, with the thresholds of
+ * playwright.config.ts.
  */
 // tall enough that the page section fits: no element screenshot is stitched under the sticky shell
 test.use({ viewport: { width: 1280, height: 1500 }, deviceScaleFactor: 1 });
@@ -48,6 +49,21 @@ for (const mode of ['light', 'dark'] as const) {
 
 test.describe('light', () => {
   test.use({ colorScheme: 'light' });
+  test('joined columns', async ({ page }) => {
+    await ready(page, 'layer=adam&table=ADAE');
+    await page.getByTestId('columns-button').click();
+    for (const c of ['ADSL.TRT01P', 'ADSL.PRIMSITE', 'ADSL.AGE'])
+      await page.locator(`[data-testid=columns-joined] input[data-col="${c}"]`).check();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('columns-popover')).toHaveCount(0);
+    await expect(page.getByTestId('columns-button')).toBeFocused();
+    await page.getByTestId('grid').evaluate((g) => {
+      g.scrollLeft = g.scrollWidth;
+    });
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.mouse.move(0, 0);
+    await expect(shot(page)).toHaveScreenshot('data-joined-light.png');
+  });
   test('grouped table', async ({ page }) => {
     await ready(page, 'layer=adam&table=ADTR');
     await page.getByTestId('group-by').selectOption('AVISIT');

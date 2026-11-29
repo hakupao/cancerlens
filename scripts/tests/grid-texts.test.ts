@@ -48,6 +48,13 @@ describe('table sentences agree with the data', () => {
     expect(en13).toMatch(/none has a single row/);
   });
 
+  it('the table sentences, plain language, say patient: never subject, 受试者 or 被験者', () => {
+    const word = { en: /\bsubjects?\b/i, zh: /受试者/, ja: /被験者/ } as const;
+    for (const l of ['en', 'zh', 'ja'] as const)
+      for (const [k, s] of Object.entries(dict(l).grid.tables))
+        expect(s, `${l}.${k}`).not.toMatch(word[l]);
+  });
+
   it('the count lines name subjects in every language (not "patients", not 例)', () => {
     for (const l of ['en', 'ja', 'zh']) {
       const g = dict(l).grid as Record<string, string>;

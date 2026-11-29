@@ -15,10 +15,14 @@
  * - Bar scales: the minimum and maximum of a quantity column over the whole table, whatever the
  *   scope, subject or sort.
  * - Extents: the smallest and largest number of a column over the whole table, which alone set
- *   the histogram bins of the column headers (./distribution.ts).
+ *   the histogram bins of the column headers (./distribution.ts); for a joined column, over the
+ *   whole of ADSL (`binExtent`).
  * - Missing rows of a column among the rows shown (the headers' missing share of a column the
  *   engine does not count: every column outside the field registry).
  * - Cell text: one function for the cell, the copy and the CSV file.
+ * - Joined columns: the ADSL value of each record's subject, under the column's name (`ADSL.SEX`),
+ *   added once here (`joinColumns`) for the joined columns that are shown, so every function
+ *   above reads them as any other column. A subject without an ADSL row has missing values.
  */
 import { compareValues } from '../../engine/query/index.ts';
 import { daysToIso } from '../../pipeline/sdtm/dates.ts';
@@ -63,6 +67,29 @@ export function cdashSubjects(dm: Row[]): (r: Row) => string | null {
 /** USUBJID of an SDTM or ADaM record. */
 export const usubjidOf = (r: Row): string | null =>
   typeof r['USUBJID'] === 'string' ? r['USUBJID'] : null;
+
+/**
+ * The table with the shown joined columns added to each row: the ADSL row of the record's subject
+ * (`adsl` indexed by USUBJID), the value of the column's ADSL variable under the column's name;
+ * missing when the record has no subject or the subject no ADSL row. With no joined column the
+ * table itself is returned, untouched.
+ */
+export function joinColumns(
+  ix: TableIndex,
+  adsl: TableIndex,
+  cols: readonly ColumnMeta[],
+): TableIndex {
+  if (!cols.length) return ix;
+  const rows = ix.rows.map((r, i) => {
+    const s = ix.subject[i];
+    const at = s === null || s === undefined ? undefined : adsl.bySubject.get(s)?.[0];
+    const from = at === undefined ? undefined : adsl.rows[at];
+    const out: Row = { ...r };
+    for (const c of cols) out[c.name] = from ? (from[c.joined!] ?? null) : null;
+    return out;
+  });
+  return { ...ix, rows };
+}
 
 /** Which rows: every record, or those of the subjects of a group. */
 export type Scope = { all: true } | { all: false; subjects: ReadonlySet<string> };
@@ -318,6 +345,13 @@ export function extent(ix: TableIndex, col: ColumnMeta): Extent | null {
   }
   return min <= max ? { min, max, integers } : null;
 }
+
+/** The extent that sets a column's bins: a joined column's is its ADSL variable's over the whole
+ * of ADSL, so its bins and periods are those of the ADSL table (a subject-level dimension spreads
+ * its buckets over every subject of the group, records or not: docs/request-protocol.md §2.3);
+ * any other column's is its own over its table. */
+export const binExtent = (ix: TableIndex, adsl: TableIndex, col: ColumnMeta): Extent | null =>
+  col.joined ? extent(adsl, { ...col, name: col.joined }) : extent(ix, col);
 
 /** Rows among `rows` whose value is missing (null or absent). A flag that writes "no" as null
  * has no missing value: null is its "no" (docs/request-protocol.md §1.3). */

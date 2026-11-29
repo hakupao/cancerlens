@@ -12,6 +12,9 @@
  * - The preview evaluates the group the condition would make (the engine's `evaluate`): current
  *   group N → M subjects. Nothing is written until "Apply"; Cancel and Escape change nothing.
  * - Outside the current group (all records, a subject) the distribution is shown read only.
+ * - A field of a record-level dataset is put in one `exists`; a subject-level field (ADSL, also
+ *   when it is a column joined onto a record-level table) is not. Which it is comes from the
+ *   field registry, never from the table the column is shown on.
  */
 import { useFormatter, useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
@@ -19,7 +22,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { run, type Key } from '../../engine/aggregate/index.ts';
 import { evaluate, type Group, type Prepared } from '../../engine/query/index.ts';
 import { filterBase, topConditions, withCondition } from '../group/edit';
-import { brushCondition } from './brush';
+import { brushCondition, recordDataset } from './brush';
 import { valueFill } from './Cell';
 import { AnchorBox, below } from './ColumnMenu';
 import type { ColumnMeta } from './columns';
@@ -58,7 +61,8 @@ export function FilterPopover({
   mode: FilterMode;
   /** The group of the rows shown (all records, or the subject) while read only. */
   shown: Group;
-  /** The whole table's extent of the column (bins and periods). */
+  /** The whole table's extent of the column (bins and periods); for a joined column, the whole
+   * of ADSL's (model.ts `binExtent`). */
   ext: Extent | null;
   /** Keys brushed on the header. */
   initial: Key[] | null;
@@ -71,6 +75,8 @@ export function FilterPopover({
   const t = useTranslations('grid.filter');
   const format = useFormatter();
   const field = col.registered!;
+  // the record-level dataset of the field (null: subject-level), from the registry
+  const dataset = useMemo(() => recordDataset(field), [field]);
   const readOnly = mode !== 'on';
   const range = col.kind === 'number' || col.kind === 'date';
   const { base, at } = useMemo(() => filterBase(group, field), [group, field]);
@@ -138,11 +144,7 @@ export function FilterPopover({
   const preview = useMemo(() => {
     if (readOnly || !dist) return null;
     const keys = selKeys.map((k) => JSON.parse(k) as Key);
-    const brush = brushCondition(
-      { id: field, kind: col.kind!, dataset: col.table === 'ADSL' ? null : col.table },
-      buckets,
-      keys,
-    );
+    const brush = brushCondition({ id: field, kind: col.kind!, dataset }, buckets, keys);
     if (!brush.ok) return { brush, next: null, error: null, to: 0, records: 0 };
     const next = withCondition(group, brush.condition, at);
     const ev = evaluate(prepared, next);
@@ -161,7 +163,7 @@ export function FilterPopover({
       };
     }
     return { brush, next, error: null, to: ev.count, records };
-  }, [readOnly, dist, selKeys, buckets, field, col, group, at, prepared, t]);
+  }, [readOnly, dist, selKeys, buckets, field, dataset, col, group, at, prepared, t]);
   // a selection that keeps every subject of the group changes nothing: it cannot be applied
   const canApply = !!preview?.next && preview.to > 0 && preview.to !== groupCount;
 
@@ -383,7 +385,9 @@ export function FilterPopover({
               ) : null}
               {preview.next && col.table !== 'ADSL' ? (
                 <p data-records={preview.records} data-testid="filter-records">
-                  {t('records', { records: preview.records, subjects: preview.to })}
+                  {col.joined
+                    ? t('recordsJoined', { records: preview.records, table: col.table })
+                    : t('records', { records: preview.records, subjects: preview.to })}
                 </p>
               ) : null}
               {status ? (

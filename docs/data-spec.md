@@ -438,7 +438,7 @@ Variables:
 - `CNSDTDSC`: LAST ADEQUATE ASSESSMENT, RANDOMIZATION (PFS with no qualifying assessment), FIRST RESPONSE (DoR, only in data that break the conformance rules: §5.2) or LAST KNOWN ALIVE (OS). `EVNTDESC` for an OS censoring: LAST KNOWN ALIVE.
 - T14 (study design §6) counts ITT subjects with DCSREAS = LOST TO FOLLOW-UP whose OS is censored (at LSTALVDT).
 
-**Subgroup variables are joined from ADSL by `USUBJID` at runtime** rather than duplicated (decided). ADaM convention would carry them physically into each BDS dataset. CancerLens keeps them only in ADSL to keep the static JSON small. The data table and Inspector show the joined columns with an "(from ADSL)" marker.
+**Subgroup variables are joined from ADSL by `USUBJID` at runtime** rather than duplicated (decided). ADaM convention would carry them physically into each BDS dataset. CancerLens keeps them only in ADSL to keep the static JSON small. The data table can show the ADSL fields of the field registry (`spec/fields.json`; all but `USUBJID`) on ADTTE, ADRS, ADTR and ADAE as joined columns, marked "from ADSL" (`ADSL.<name>` in variable-name mode and in the CSV); none is shown until it is switched on. In a request a joined field keeps its ADSL id (`request-protocol.md` §2.1).
 
 **ADRS** (BDS): investigator time-point and derived responses.
 

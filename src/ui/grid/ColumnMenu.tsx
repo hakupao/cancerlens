@@ -213,10 +213,15 @@ export function AboutVariable({
           data-testid="about-variable"
         >
           <h3 className="cl-about__title">{t('title', { name: col.name })}</h3>
+          {col.joined ? (
+            <p className="cl-about__joined" data-testid="about-joined">
+              {t('joined', { table: col.table })}
+            </p>
+          ) : null}
           <dl className="cl-about__list">
-            {row('name', <code>{col.name}</code>)}
+            {row('name', <code>{col.joined ?? col.name}</code>)}
             {row('label', col.label)}
-            {row('table', <code>{col.table}</code>)}
+            {row('table', <code>{col.joined ? 'ADSL' : col.table}</code>)}
             {row('type', col.type)}
             {col.core ? row('core', col.core) : null}
             {row(

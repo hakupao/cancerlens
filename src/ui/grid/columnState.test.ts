@@ -4,8 +4,11 @@ import {
   MAX_WIDTH,
   MIN_WIDTH,
   NONE,
+  joinedColumns,
   shownColumns,
+  withAllShown,
   withHidden,
+  withJoined,
   withMove,
   withWidth,
   type StoredColumns,
@@ -17,7 +20,8 @@ const form = {
   table: 'F01',
   subjectKey: ['SITEID', 'SUBJID'],
   columns: ['SITEID', 'SUBJID', 'A', 'B', 'C'].map(col),
-} as TableMeta;
+  joinable: [],
+} as unknown as TableMeta;
 const s0: StoredColumns = { ...NONE };
 
 describe('column state', () => {
@@ -71,5 +75,83 @@ describe('column state', () => {
     expect(withWidth(s0, 'A', 5).widths['A']).toBe(MIN_WIDTH);
     expect(withWidth(s0, 'A', 5000).widths['A']).toBe(MAX_WIDTH);
     expect(withWidth(s0, 'A', 120.4).widths['A']).toBe(120);
+  });
+});
+
+describe('joined ADSL columns', () => {
+  const joinable = (name: string) => ({ name, joined: name.slice(5) }) as ColumnMeta;
+  const adae = {
+    table: 'ADAE',
+    subjectKey: ['USUBJID'],
+    columns: ['USUBJID', 'A', 'B', 'C'].map(col),
+    joinable: ['ADSL.SEX', 'ADSL.AGE', 'ADSL.PRIMSITE'].map(joinable),
+  } as unknown as TableMeta;
+
+  it('a state stored before joined columns existed has none, and keeps its order and widths', () => {
+    const old = { order: ['USUBJID', 'C', 'A', 'B'], hidden: ['B'], widths: { A: 200 } };
+    expect(joinedColumns(adae, old)).toEqual([]);
+    expect(shownColumns(adae, old)).toEqual(['USUBJID', 'C', 'A']);
+    const s = withJoined(adae, old, 'ADSL.SEX', true);
+    expect(shownColumns(adae, s)).toEqual(['USUBJID', 'C', 'A', 'ADSL.SEX']);
+    expect(s.widths).toEqual({ A: 200 });
+    // the hidden column keeps its place
+    expect(shownColumns(adae, withHidden(adae, s, 'B', false))).toEqual([
+      'USUBJID',
+      'C',
+      'A',
+      'ADSL.SEX',
+      'B',
+    ]);
+  });
+
+  it('none by default; a shown one goes after every shown column, every time', () => {
+    expect(shownColumns(adae, s0)).toEqual(['USUBJID', 'A', 'B', 'C']);
+    let s = withJoined(adae, s0, 'ADSL.AGE', true);
+    s = withJoined(adae, s, 'ADSL.SEX', true);
+    expect(shownColumns(adae, s)).toEqual(['USUBJID', 'A', 'B', 'C', 'ADSL.AGE', 'ADSL.SEX']);
+    // after a hidden last column too: last among the shown ones
+    const h = withJoined(adae, withHidden(adae, s0, 'C', true), 'ADSL.SEX', true);
+    expect(shownColumns(adae, h)).toEqual(['USUBJID', 'A', 'B', 'ADSL.SEX']);
+    // moved like any column
+    s = withMove(adae, s, 'ADSL.SEX', 1);
+    expect(shownColumns(adae, s)).toEqual(['USUBJID', 'ADSL.SEX', 'A', 'B', 'C', 'ADSL.AGE']);
+    s = withWidth(s, 'ADSL.SEX', 300);
+    // removed: no place and no width are kept; shown again, it is last again
+    const off = withJoined(adae, s, 'ADSL.SEX', false);
+    expect(shownColumns(adae, off)).toEqual(['USUBJID', 'A', 'B', 'C', 'ADSL.AGE']);
+    expect(off.widths['ADSL.SEX']).toBeUndefined();
+    expect(off.order).not.toContain('ADSL.SEX');
+    expect(shownColumns(adae, withJoined(adae, off, 'ADSL.SEX', true))).toEqual([
+      'USUBJID',
+      'A',
+      'B',
+      'C',
+      'ADSL.AGE',
+      'ADSL.SEX',
+    ]);
+  });
+
+  it('hiding a joined column removes it; "show all" does not show one; unknown names do nothing', () => {
+    const s = withJoined(adae, s0, 'ADSL.SEX', true);
+    const hidden = withHidden(adae, s, 'ADSL.SEX', true);
+    expect(joinedColumns(adae, hidden)).toEqual([]);
+    expect(hidden.hidden).toEqual([]);
+    const all = withAllShown(withHidden(adae, s0, 'B', true));
+    expect(shownColumns(adae, all)).toEqual(['USUBJID', 'A', 'B', 'C']);
+    expect(shownColumns(adae, withAllShown(s))).toEqual(shownColumns(adae, s));
+    expect(withJoined(adae, s0, 'ADSL.USUBJID', true)).toBe(s0);
+    expect(withJoined(adae, s0, 'A', true)).toBe(s0);
+    expect(withJoined(adae, s, 'ADSL.SEX', true)).toBe(s);
+    expect(withJoined(adae, s0, 'ADSL.SEX', false)).toBe(s0);
+    // a stored name the table cannot join is not shown
+    expect(shownColumns(adae, { ...s0, joined: ['ADSL.NOPE', 'ADSL.AGE'] })).toEqual([
+      'USUBJID',
+      'A',
+      'B',
+      'C',
+      'ADSL.AGE',
+    ]);
+    // a table without joinable columns shows none, whatever is stored
+    expect(shownColumns(form, { ...s0, joined: ['ADSL.SEX'] })).toEqual(shownColumns(form, s0));
   });
 });

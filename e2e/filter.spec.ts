@@ -1046,7 +1046,8 @@ test.describe('long tags wrap their values and never widen the page (R1-H1)', ()
     await page.getByTestId('filter-apply').click();
     await expect(pop(page)).toHaveCount(0);
     const tail = page.getByTestId('group-tag').locator('.cl-gbar__tail');
-    await expect(tail).toHaveText(terms.join(', '));
+    // a term that holds a comma makes the list use semicolons
+    await expect(tail).toHaveText(terms.join(terms.some((x) => x.includes(',')) ? '; ' : ', '));
     await tagsFit(page, '375 six terms');
     const tb = (await tail.boundingBox())!;
     const bb = (await page.getByTestId('group-tag-remove').boundingBox())!;
@@ -1140,6 +1141,28 @@ test.describe('long tags wrap their values and never widen the page (R1-H1)', ()
     await expect(page.getByTestId('group-tag').locator('.cl-gbar__head')).toHaveCount(0);
     await tagsFit(page, '375 two fields');
   });
+
+  for (const width of [375, 768])
+    test(`${width} wide: a long value without a space breaks too`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page);
+      // no space, no hyphen: nothing to break at but overflow-wrap
+      const id = 'X'.repeat(170);
+      expect(
+        await setGroup(page, {
+          v: 1,
+          population: 'ITT',
+          where: { and: [{ field: 'ADSL.USUBJID', op: 'in', value: [id] }] },
+        }),
+      ).toBe(true);
+      await expect(page.getByTestId('group-tag').locator('.cl-gbar__tail')).toHaveText(id);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth === document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+      await tagsFit(page, `${width} unbroken`);
+    });
 });
 
 test('the group changes to B and back to A: the filter stays closed, nothing is kept (R1-M1)', async ({

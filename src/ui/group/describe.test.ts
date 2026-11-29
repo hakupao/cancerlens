@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import en from '../../i18n/en.json';
 import ja from '../../i18n/ja.json';
 import zh from '../../i18n/zh.json';
-import { brushCondition } from '../grid/brush.ts';
+import { brushCondition, recordDataset } from '../grid/brush.ts';
 import type { DistBucket } from '../grid/distribution.ts';
 import { describeCondition, describeParts, type Translate } from './describe.ts';
 
@@ -109,9 +109,26 @@ describe('a condition in words, in three languages', () => {
   it('and, or, not, with brackets around a list inside a list', () => {
     expect(say({ and: [SEX, { or: [ECOG, BIN] }] })).toEqual({
       en: 'Sex (SEX): F and (ECOG at Baseline (ECOGBL): 0, 1 or Age (AGE): 60 ≤ … < 70)',
-      ja: 'Sex (SEX): F かつ （ECOG at Baseline (ECOGBL): 0、1 または Age (AGE): 60 ≤ … < 70）',
-      zh: 'Sex (SEX): F 且 （ECOG at Baseline (ECOGBL): 0、1 或 Age (AGE): 60 ≤ … < 70）',
+      ja: 'Sex (SEX): F かつ（ECOG at Baseline (ECOGBL): 0、1 または Age (AGE): 60 ≤ … < 70）',
+      zh: 'Sex (SEX): F 且（ECOG at Baseline (ECOGBL): 0、1 或 Age (AGE): 60 ≤ … < 70）',
     });
+    // no half-width space between a connective and a full-width bracket, on either side
+    expect(say({ or: [{ or: [ECOG, BIN] }, SEX] })).toEqual({
+      en: '(ECOG at Baseline (ECOGBL): 0, 1 or Age (AGE): 60 ≤ … < 70) or Sex (SEX): F',
+      ja: '（ECOG at Baseline (ECOGBL): 0、1 または Age (AGE): 60 ≤ … < 70）または Sex (SEX): F',
+      zh: '（ECOG at Baseline (ECOGBL): 0、1 或 Age (AGE): 60 ≤ … < 70）或 Sex (SEX): F',
+    });
+    const grades = { field: 'ADAE.ATOXGRN', op: 'in', value: [1, 2] };
+    const twoLists = { or: [{ and: [grades, SEX] }, { and: [SEX, ECOG] }] };
+    expect(say(twoLists).ja).toBe(
+      '（Analysis Toxicity Grade (ATOXGRN): 1、2 かつ Sex (SEX): F）または（Sex (SEX): F かつ ECOG at Baseline (ECOGBL): 0、1）',
+    );
+    expect(say(twoLists).zh).toBe(
+      '（Analysis Toxicity Grade (ATOXGRN): 1、2 且 Sex (SEX): F）或（Sex (SEX): F 且 ECOG at Baseline (ECOGBL): 0、1）',
+    );
+    expect(say(twoLists).en).toBe(
+      '(Analysis Toxicity Grade (ATOXGRN): 1, 2 and Sex (SEX): F) or (Sex (SEX): F and ECOG at Baseline (ECOGBL): 0, 1)',
+    );
     expect(say({ not: SEX })).toEqual({
       en: 'not (Sex (SEX): F)',
       ja: '「Sex (SEX): F」ではない',
@@ -134,6 +151,121 @@ describe('a condition in words, in three languages', () => {
       'ADAE ≥ 2 records: Analysis Toxicity Grade (ATOXGRN): 3 to 5',
     );
     expect(say({ exists: 'ADTR', where: { and: [] } }).zh).toBe('ADTR ≥ 1 条');
+  });
+});
+
+describe('a list whose values hold the list separator is joined with semicolons', () => {
+  // every registered field of the published data with such a value
+  // (scripts/tests/grid-describe-separators.test.ts enumerates them from the data)
+  const PRIMSITE = ['COLON, ASCENDING', 'COLON, HEPATIC FLEXURE', 'COLON, TRANSVERSE', 'RECTUM'];
+  it('PRIMSITE: four values, not seven', () => {
+    const c = { field: 'ADSL.PRIMSITE', op: 'in', value: PRIMSITE };
+    expect(say(c)).toEqual({
+      en: 'PRIMSITE: COLON, ASCENDING; COLON, HEPATIC FLEXURE; COLON, TRANSVERSE; RECTUM',
+      // no value holds 、: the Chinese and Japanese lists are as before
+      ja: 'PRIMSITE: COLON, ASCENDING、COLON, HEPATIC FLEXURE、COLON, TRANSVERSE、RECTUM',
+      zh: 'PRIMSITE: COLON, ASCENDING、COLON, HEPATIC FLEXURE、COLON, TRANSVERSE、RECTUM',
+    });
+    expect(say({ ...c, op: 'notIn' }).en).toBe(
+      'PRIMSITE: none of: COLON, ASCENDING; COLON, HEPATIC FLEXURE; COLON, TRANSVERSE; RECTUM',
+    );
+    // one value with a comma is enough; one value alone has no separator to choose
+    expect(say({ ...c, value: ['RECTUM', 'COLON, SIGMOID'] }).en).toBe(
+      'PRIMSITE: RECTUM; COLON, SIGMOID',
+    );
+    expect(say({ ...c, value: ['COLON, SIGMOID'] }).en).toBe('PRIMSITE: COLON, SIGMOID');
+    expect(say({ ...c, value: ['RECTUM', 'CAECUM'] }).en).toBe('PRIMSITE: RECTUM, CAECUM');
+  });
+  it('ARMNRS, SCRFREAS, ADAE.AEDECOD', () => {
+    expect(
+      say({ field: 'ADSL.ARMNRS', op: 'in', value: ['ASSIGNED, NOT TREATED', 'SCREEN FAILURE'] })
+        .en,
+    ).toBe('ARMNRS: ASSIGNED, NOT TREATED; SCREEN FAILURE');
+    expect(
+      say({
+        field: 'ADSL.SCRFREAS',
+        op: 'in',
+        value: ['Known RAS, BRAF V600E and MMR / MSI status from tumour testing', 'Other'],
+      }).en,
+    ).toBe('SCRFREAS: Known RAS, BRAF V600E and MMR / MSI status from tumour testing; Other');
+    expect(say({ field: 'ADAE.AEDECOD', op: 'in', value: ['Dry, itchy skin', 'Nausea'] }).en).toBe(
+      'AEDECOD: Dry, itchy skin; Nausea',
+    );
+  });
+  it('Chinese and Japanese: a value with 、 (spaces ignored) switches to ；', () => {
+    const c = { field: 'ADSL.SEX', op: 'in', value: ['A 、 B', 'C'] };
+    expect(say(c)).toEqual({
+      en: 'Sex (SEX): A 、 B, C',
+      ja: 'Sex (SEX): A 、 B；C',
+      zh: 'Sex (SEX): A 、 B；C',
+    });
+    expect(say({ ...c, value: ['A, B', 'C'] }).zh).toBe('Sex (SEX): A, B、C');
+    // the separator without its space counts too
+    expect(say({ ...c, value: ['A,B', 'C'] }).en).toBe('Sex (SEX): A,B; C');
+  });
+});
+
+describe('a value that holds a semicolon: every value quoted, then semicolons', () => {
+  const V1 =
+    'Histologically confirmed metastatic adenocarcinoma of the colon or rectum, not amenable to curative resection';
+  const V2 =
+    'No prior systemic therapy for metastatic disease; adjuvant therapy completed more than 6 months before recurrence';
+  const V3 = 'Known RAS, BRAF V600E and MMR / MSI status from tumour testing';
+  const c = (v: string) => ({ field: 'ADSL.SCRFREAS', op: 'in', value: [v, 'Other'] });
+  it('SCRFREAS, a comma only: semicolons (English), as before (Chinese, Japanese)', () => {
+    expect(say(c(V1))).toEqual({
+      en: `SCRFREAS: ${V1}; Other`,
+      ja: `SCRFREAS: ${V1}、Other`,
+      zh: `SCRFREAS: ${V1}、Other`,
+    });
+    expect(say(c(V3)).en).toBe(`SCRFREAS: ${V3}; Other`);
+  });
+  it('SCRFREAS, a semicolon: quoted in every language', () => {
+    expect(say(c(V2))).toEqual({
+      en: `SCRFREAS: “${V2}”; “Other”`,
+      ja: `SCRFREAS: 『${V2}』；『Other』`,
+      zh: `SCRFREAS: 「${V2}」；「Other」`,
+    });
+    expect(say({ ...c(V2), op: 'notIn' }).en).toBe(`SCRFREAS: none of: “${V2}”; “Other”`);
+    // all three: quoted too
+    expect(say({ field: 'ADSL.SCRFREAS', op: 'in', value: [V1, V2, V3] }).en).toBe(
+      `SCRFREAS: “${V1}”; “${V2}”; “${V3}”`,
+    );
+  });
+  it('Japanese: inside a negation the quotes are 『』, and no space next to a quote', () => {
+    expect(say({ not: c(V2) }).ja).toBe(`「SCRFREAS: 『${V2}』；『Other』」ではない`);
+    expect(say({ not: c(V2) }).zh).toBe(`非（SCRFREAS: 「${V2}」；「Other」）`);
+    const both = { or: [SEX, c(V2)] };
+    expect(say(both)).toEqual({
+      en: `Sex (SEX): F or SCRFREAS: “${V2}”; “Other”`,
+      ja: `Sex (SEX): F または SCRFREAS: 『${V2}』；『Other』`,
+      zh: `Sex (SEX): F 或 SCRFREAS: 「${V2}」；「Other」`,
+    });
+    const last = { or: [c(V2), SEX] };
+    expect(say(last).ja).toBe(`SCRFREAS: 『${V2}』；『Other』または Sex (SEX): F`);
+    expect(say(last).zh).toBe(`SCRFREAS: 「${V2}」；「Other」或 Sex (SEX): F`);
+    expect(say(last).en).toBe(`SCRFREAS: “${V2}”; “Other” or Sex (SEX): F`);
+  });
+  it('Japanese: no space between かつ / または and a negation that opens with 「', () => {
+    const notM = { not: { field: 'ADSL.SEX', op: 'in', value: ['M'] } };
+    expect(say({ and: [ECOG, notM] }).ja).toBe(
+      'ECOG at Baseline (ECOGBL): 0、1 かつ「Sex (SEX): M」ではない',
+    );
+    expect(say({ or: [ECOG, notM] }).ja).toBe(
+      'ECOG at Baseline (ECOGBL): 0、1 または「Sex (SEX): M」ではない',
+    );
+    // after the negation the connective keeps its space: ではない is not a quote
+    expect(say({ or: [notM, ECOG] }).ja).toBe(
+      '「Sex (SEX): M」ではない または ECOG at Baseline (ECOGBL): 0、1',
+    );
+  });
+  it('a full-width semicolon counts in Chinese and Japanese only', () => {
+    const w = { field: 'ADSL.SEX', op: 'in', value: ['A；B', 'C'] };
+    expect(say(w)).toEqual({
+      en: 'Sex (SEX): A；B, C',
+      ja: 'Sex (SEX): 『A；B』；『C』',
+      zh: 'Sex (SEX): 「A；B」；「C」',
+    });
   });
 });
 
@@ -272,5 +404,37 @@ describe('ordinal spans and the two parts of a tag', () => {
       head: '',
       tail: 'Sex (SEX): F or Age (AGE): < 40',
     });
+  });
+});
+
+describe('a filter of a column joined from ADSL reads as an ADSL condition', () => {
+  it('no record prefix, in three languages', () => {
+    const b = brushCondition(
+      { id: 'ADSL.SEX', kind: 'category', dataset: recordDataset('ADSL.SEX') },
+      [
+        { key: 'F', count: 1200, subjects: 210 },
+        { key: 'M', count: 1300, subjects: 249 },
+      ],
+      ['F'],
+    );
+    if (!b.ok) throw new Error('brush');
+    expect(say(b.condition)).toEqual({
+      en: 'Sex (SEX): F',
+      ja: 'Sex (SEX): F',
+      zh: 'Sex (SEX): F',
+    });
+    expect(describeParts(b.condition, T.en, label)).toEqual({ head: 'Sex (SEX): ', tail: 'F' });
+    // the same column of ADAE itself would carry the prefix
+    const own = brushCondition(
+      { id: 'ADAE.ATOXGRN', kind: 'ordinal', dataset: recordDataset('ADAE.ATOXGRN') },
+      [
+        { key: 3, count: 10, subjects: 9 },
+        { key: 4, count: 2, subjects: 2 },
+      ],
+      [3],
+    );
+    if (!own.ok) throw new Error('brush');
+    expect(say(own.condition).en).toBe('ADAE ≥ 1 record: Analysis Toxicity Grade (ATOXGRN): 3');
+    expect(say(own.condition).zh).toBe('ADAE ≥ 1 条：Analysis Toxicity Grade (ATOXGRN): 3');
   });
 });

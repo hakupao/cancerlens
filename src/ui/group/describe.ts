@@ -10,7 +10,13 @@
  *   a closed range in words (`−40 to −20`, `2024-01-01 to 2024-06-30`). Negative numbers use the
  *   minus sign (U+2212); text values and flags (`Y` / `N`) are kept as written.
  * - A record-level condition starts with a short prefix: `ADAE ≥ 1 record: …`.
- * - and / or join their parts; a part that is itself a list of several is put in brackets.
+ * - Values are joined with the list separator (`, `, `、`); when one of them holds that separator
+ *   itself (`COLON, ASCENDING`), with semicolons (`; `, `；`) instead; when one of them holds a
+ *   semicolon (`;`, or `；` in Chinese and Japanese), every value is quoted (`“…”`; `「…」` in
+ *   Chinese, `『…』` in Japanese, whose `not` is `「…」ではない`) and they are joined with
+ *   semicolons.
+ * - and / or join their parts; a part that is itself a list of several is put in brackets (no
+ *   space between a connective and a full-width bracket or quote).
  * - `describeParts` splits the text in two: the head (the variable, with its prefix) and the
  *   tail (the values), so a tag can shorten the head and always show the values whole.
  */
@@ -68,7 +74,17 @@ function test(leaf: Record<string, unknown>, c: Ctx): string {
       const vals = Array.isArray(v) ? v : [];
       const s = op === 'in' ? span(vals, String(leaf['field']), c.order) : null;
       if (s) return t('span', { min: valueText(s[0]), max: valueText(s[1]) });
-      return t(op, { values: vals.map(valueText).join(t('sep')) });
+      const texts = vals.map(valueText);
+      // a value that holds the list separator: semicolons; one that holds a semicolon too: every
+      // value quoted, then semicolons
+      const sep = t('sep');
+      const semi = t('sepSemi');
+      const hasSemi = texts.some((x) => x.includes(';') || x.includes(semi.trim()));
+      const hasSep = texts.some((x) => x.includes(sep.trim()));
+      const values = hasSemi
+        ? texts.map((x) => t('quoted', { x })).join(semi)
+        : texts.join(hasSep ? semi : sep);
+      return t(op, { values });
     }
     case 'between':
       if ('min' in r && 'max' in r)
@@ -116,7 +132,22 @@ function tests(node: Record<string, unknown>, c: Ctx): string {
     const inner = list(k, 'and') ?? list(k, 'or');
     return inner && inner.length > 1 && !isBin(k) ? c.t('paren', { x: s }) : s;
   });
-  return parts.join(c.t(and ? 'andSep' : 'orSep'));
+  return joinParts(parts, c.t(and ? 'andSep' : 'orSep'));
+}
+
+/** A part that starts or ends with a full-width bracket or quote. */
+const FULL_OPEN = /^[（「『]/;
+const FULL_CLOSE = /[）」』]$/;
+/** Parts joined by a connective; no space between the connective and a full-width bracket or
+ * quote (`または（…）`, `（…）且`, `かつ『…』`), which carries its own space. */
+function joinParts(parts: string[], sep: string): string {
+  return parts.reduce((out, p, i) => {
+    if (i === 0) return p;
+    let s = sep;
+    if (FULL_CLOSE.test(out)) s = s.trimStart();
+    if (FULL_OPEN.test(p)) s = s.trimEnd();
+    return out + s + p;
+  }, '');
 }
 
 function fieldText(field: string, c: Ctx): string {
@@ -142,13 +173,14 @@ function parts(node: unknown, c: Ctx): Parts {
     const kids = (and ?? or)!;
     if (kids.length === 0) return { head: '', tail: t(and ? 'everyone' : 'nobody') };
     if (kids.length === 1) return parts(kids[0], c);
-    const text = kids
-      .map((k) => {
+    const text = joinParts(
+      kids.map((k) => {
         const s = whole(k, c);
         const inner = isObj(k) ? (list(k, 'and') ?? list(k, 'or')) : null;
         return inner && inner.length > 1 && oneField(k) === null ? t('paren', { x: s }) : s;
-      })
-      .join(t(and ? 'andSep' : 'orSep'));
+      }),
+      t(and ? 'andSep' : 'orSep'),
+    );
     return { head: '', tail: text };
   }
   if ('not' in node) return { head: '', tail: t('not', { x: whole(node['not'], c) }) };
