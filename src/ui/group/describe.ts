@@ -1,0 +1,192 @@
+/**
+ * A condition of docs/request-protocol.md §1 in words, for the tags of the current group and
+ * the explore page. Pure: the words come from the dictionaries (`groupText` in src/i18n/*.json)
+ * through `t`, the variable labels through `label`, the order of ordinal values through `order`.
+ * Any valid condition can be written (leaf, and, or, not, exists).
+ *
+ * - A variable is its label and name: `Age (AGE)`; a field without a label is its name.
+ * - Conditions on one field read as one: `Baseline ECOG (ECOGBL): 0, 2`; adjacent values of an
+ *   ordinal as a span `3–5`; the bins of a number (`between { min }` and `lt`) as `60 ≤ … < 70`;
+ *   a closed range in words (`−40 to −20`, `2024-01-01 to 2024-06-30`). Negative numbers use the
+ *   minus sign (U+2212); text values and flags (`Y` / `N`) are kept as written.
+ * - A record-level condition starts with a short prefix: `ADAE ≥ 1 record: …`.
+ * - and / or join their parts; a part that is itself a list of several is put in brackets.
+ * - `describeParts` splits the text in two: the head (the variable, with its prefix) and the
+ *   tail (the values), so a tag can shorten the head and always show the values whole.
+ */
+
+export type Translate = (key: string, values?: Record<string, string | number>) => string;
+/** The label of a field id (`ADSL.AGE` -> `Age`), or null. */
+export type Label = (field: string) => string | null;
+/** The values of an ordinal field in order (null: not an ordinal). */
+export type Order = (field: string) => readonly unknown[] | null;
+
+const isObj = (x: unknown): x is Record<string, unknown> =>
+  typeof x === 'object' && x !== null && !Array.isArray(x);
+const list = (n: Record<string, unknown>, k: 'and' | 'or'): unknown[] | null =>
+  Array.isArray(n[k]) ? (n[k] as unknown[]) : null;
+
+/** A value as written; a negative number with the minus sign. */
+const valueText = (v: unknown) =>
+  typeof v === 'number' ? (v < 0 ? `−${String(-v)}` : String(v)) : String(v);
+
+/** The one field that a node of leaves under and / or reads, or null. */
+function oneField(node: unknown): string | null {
+  if (!isObj(node)) return null;
+  if (typeof node['field'] === 'string') return node['field'];
+  const kids = list(node, 'and') ?? list(node, 'or');
+  if (!kids || kids.length === 0) return null;
+  const fs = kids.map(oneField);
+  return fs.every((f) => f !== null && f === fs[0]) ? fs[0]! : null;
+}
+
+interface Ctx {
+  t: Translate;
+  label: Label;
+  order: Order;
+}
+
+/** Adjacent values of a numeric ordinal (two or more, in list order, every value a number, such
+ * as toxicity grades): their first and last. Named values (CR, PR, SD) are always listed: a span
+ * would hide the ones in between. */
+function span(values: unknown[], field: string, order: Order): [unknown, unknown] | null {
+  const o = order(field);
+  if (!o || values.length < 2 || !values.every((v) => typeof v === 'number')) return null;
+  const at = values.map((v) => o.indexOf(v));
+  if (at.some((i, k) => i < 0 || (k > 0 && i !== at[k - 1]! + 1))) return null;
+  return [values[0], values[values.length - 1]];
+}
+
+function test(leaf: Record<string, unknown>, c: Ctx): string {
+  const { t } = c;
+  const op = leaf['op'];
+  const v = leaf['value'];
+  const r = isObj(v) ? v : {};
+  switch (op) {
+    case 'in':
+    case 'notIn': {
+      const vals = Array.isArray(v) ? v : [];
+      const s = op === 'in' ? span(vals, String(leaf['field']), c.order) : null;
+      if (s) return t('span', { min: valueText(s[0]), max: valueText(s[1]) });
+      return t(op, { values: vals.map(valueText).join(t('sep')) });
+    }
+    case 'between':
+      if ('min' in r && 'max' in r)
+        return t('closed', { min: valueText(r['min']), max: valueText(r['max']) });
+      return 'min' in r
+        ? t('atLeast', { min: valueText(r['min']) })
+        : t('atMost', { max: valueText(r['max']) });
+    case 'lt':
+    case 'gt':
+      return t(op, { v: valueText(v) });
+    case 'is':
+      return v === 'Y' ? t('is_Y') : t('is_N');
+    case 'isMissing':
+    case 'notMissing':
+      return t(op);
+    default:
+      return String(op);
+  }
+}
+
+const isBin = (k: Record<string, unknown>) => {
+  const kids = list(k, 'and');
+  return !!kids && kids.length === 2 && isObj(kids[0]) && kids[0]['op'] === 'between';
+};
+
+/** The test of a node on one field (leaves under and / or), without the field. */
+function tests(node: Record<string, unknown>, c: Ctx): string {
+  if (typeof node['field'] === 'string') return test(node, c);
+  const and = list(node, 'and');
+  const kids = (and ?? list(node, 'or'))!.filter(isObj);
+  if (kids.length === 1) return tests(kids[0]!, c);
+  // one bin: between { min } and lt
+  const [a, b] = kids;
+  if (
+    and &&
+    kids.length === 2 &&
+    a!['op'] === 'between' &&
+    isObj(a!['value']) &&
+    !('max' in a!['value']) &&
+    b!['op'] === 'lt'
+  )
+    return c.t('range', { min: valueText(a!['value']['min']), max: valueText(b!['value']) });
+  const parts = kids.map((k) => {
+    const s = tests(k, c);
+    const inner = list(k, 'and') ?? list(k, 'or');
+    return inner && inner.length > 1 && !isBin(k) ? c.t('paren', { x: s }) : s;
+  });
+  return parts.join(c.t(and ? 'andSep' : 'orSep'));
+}
+
+function fieldText(field: string, c: Ctx): string {
+  const name = field.slice(field.indexOf('.') + 1);
+  const l = c.label(field);
+  return l ? c.t('field', { label: l, name }) : name;
+}
+
+/** The text of a condition in two parts: the variable (with its prefix) and the values. */
+export interface Parts {
+  head: string;
+  tail: string;
+}
+
+function parts(node: unknown, c: Ctx): Parts {
+  const { t } = c;
+  if (!isObj(node)) return { head: '', tail: String(node) };
+  const f = oneField(node);
+  if (f !== null) return { head: t('head', { field: fieldText(f, c) }), tail: tests(node, c) };
+  const and = list(node, 'and');
+  const or = list(node, 'or');
+  if (and || or) {
+    const kids = (and ?? or)!;
+    if (kids.length === 0) return { head: '', tail: t(and ? 'everyone' : 'nobody') };
+    if (kids.length === 1) return parts(kids[0], c);
+    const text = kids
+      .map((k) => {
+        const s = whole(k, c);
+        const inner = isObj(k) ? (list(k, 'and') ?? list(k, 'or')) : null;
+        return inner && inner.length > 1 && oneField(k) === null ? t('paren', { x: s }) : s;
+      })
+      .join(t(and ? 'andSep' : 'orSep'));
+    return { head: '', tail: text };
+  }
+  if ('not' in node) return { head: '', tail: t('not', { x: whole(node['not'], c) }) };
+  if ('exists' in node) {
+    const n = typeof node['atLeast'] === 'number' ? node['atLeast'] : 1;
+    const where = node['where'];
+    const inner = isObj(where) ? list(where, 'and') : null;
+    const dataset = String(node['exists']);
+    if (inner && inner.length === 0) return { head: '', tail: t('existsAny', { dataset, n }) };
+    const p = parts(where, c);
+    return { head: t('existsHead', { dataset, n }) + p.head, tail: p.tail };
+  }
+  return { head: '', tail: JSON.stringify(node) };
+}
+
+const whole = (node: unknown, c: Ctx) => {
+  const p = parts(node, c);
+  return p.head + p.tail;
+};
+
+const noOrder: Order = () => null;
+
+/** A condition in words, in two parts (see the file header). */
+export function describeParts(
+  node: unknown,
+  t: Translate,
+  label: Label,
+  order: Order = noOrder,
+): Parts {
+  return parts(node, { t, label, order });
+}
+
+/** A condition in words. */
+export function describeCondition(
+  node: unknown,
+  t: Translate,
+  label: Label,
+  order: Order = noOrder,
+): string {
+  return whole(node, { t, label, order });
+}

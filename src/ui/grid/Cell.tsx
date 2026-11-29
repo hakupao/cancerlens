@@ -36,6 +36,18 @@ export function ArmMarker({ style: s }: { style: ArmStyle | undefined }) {
   );
 }
 
+/** The fill of a value in a distribution: its fixed colour (arms, response, ...) when the column
+ * has fixed colours, the neutral grey otherwise. */
+export function valueFill(col: ColumnMeta, key: Value, k: Colours): string {
+  if (col.coloured && key !== null) {
+    const arm = k.armStyle[String(key)];
+    if (arm) return `var(--cl-${arm.token})`;
+    const token = k.fixed(col.id, key);
+    if (token) return `var(--cl-${token})`;
+  }
+  return 'var(--cl-data-3)';
+}
+
 export function CellContent({
   col,
   value,

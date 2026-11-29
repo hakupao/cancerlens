@@ -603,7 +603,8 @@
       "wider": "变宽",
       "auto": "自动宽度",
       "about": "关于这个变量",
-      "pinned": "受试者键所在的列始终排在最前，不能隐藏。"
+      "pinned": "受试者键所在的列始终排在最前，不能隐藏。",
+      "filter": "筛选这一列"
     },
     "about": {
       "title": "关于 {name}",
@@ -621,7 +622,8 @@
       "storage_days": "自 1970-01-01 起的整天数；显示和导出为 ISO 8601 日期（YYYY-MM-DD）。",
       "storage_iso": "ISO 8601 文本，按制表标准的要求。",
       "storage_crf": "表单上的原样文本：DD-MON-YYYY，日不详时写 UN。",
-      "lineage": "溯源"
+      "lineage": "溯源",
+      "notFilterable": "只有登记为可检索字段的变量才能筛选，所以这一列只显示缺失比例。"
     },
     "panel": {
       "title": "病例报告",
@@ -686,6 +688,79 @@
     },
     "emptyGroupNone": "当前组里没有受试者，所以没有一张表有可显示的行。",
     "groupError": "当前组无法求值，因此不能显示它选出的行。",
-    "copyNothing": "只选中了分组行，没有复制任何内容。要复制，请选中记录行。"
+    "copyNothing": "只选中了分组行，没有复制任何内容。要复制，请选中记录行。",
+    "head": {
+      "missingNone": "无缺失",
+      "missingPct": "缺失 {pct}%",
+      "missingLess": "缺失 <1%",
+      "missingSr": "共 {rows, number} 行，缺失 {missing, number} 行",
+      "values": "{n, number} 个取值",
+      "chart": "{name} 的分布：打开筛选",
+      "chartReadOnly": "{name} 的分布",
+      "empty": "—",
+      "emptySr": "没有记录"
+    },
+    "filter": {
+      "title": "筛选 {name}",
+      "list": "{name} 的取值",
+      "option": "{value}：{count, number}",
+      "missing": "缺失",
+      "units_subjects": "单位：受试者",
+      "units_records": "单位：记录",
+      "readOnly_all": "当前显示全部记录。切到「当前组」后可以筛选。",
+      "readOnly_subject": "已选中一名受试者。重新显示所有受试者并切到「当前组」后可以筛选。",
+      "replace": "将替换这一列已有的条件：{condition}",
+      "replaceBase": "这里的计数（包括记录数）是按去掉该条件后的当前组计算的。",
+      "constrained": "这一列已受组里其他条件约束；新条件会追加在它们之后。",
+      "preview": "当前组 {from, number} → {to, number} 名受试者",
+      "records": "取所选值的记录 {records, number} 条（与受试者按同一个组计数）；至少有一条这样记录的受试者 {subjects, number} 名。应用后，表里显示的是这些受试者的全部记录。",
+      "none": "请选择一个或多个取值。",
+      "all": "选了全部取值，这不构成条件。",
+      "gap": "只能选相邻的区间。",
+      "zero": "当前组里没有符合的受试者，不能应用。",
+      "error": "无法添加条件：{reason}",
+      "tooDeep": "这个组的条件已经嵌套到最多层数。请先移除一个条件或恢复默认组，再筛选。",
+      "rejected": "无法保存这个组。请再试一次，或恢复默认组。",
+      "apply": "应用到当前组",
+      "cancel": "取消",
+      "keys": "方向键在取值之间移动，Space 选择或取消，Shift 加方向键扩展范围，Enter 应用，Escape 关闭。",
+      "applied": "已应用：{condition}（{from, number} → {to, number}）",
+      "removed": "已移除：{condition}（{from, number} → {to, number}）",
+      "reset": "已恢复默认组（{from, number} → {to, number}）。",
+      "same": "这个选择不会改变当前组：组里的受试者全部被选中。",
+      "groupChanged": "当前组已变化，筛选已关闭。"
+    },
+    "groupBar": {
+      "label": "当前组的条件",
+      "remove": "移除条件 {condition}",
+      "reset": "恢复默认组",
+      "population": "人群：{name}"
+    }
+  },
+  "groupText": {
+    "field": "{label} ({name})",
+    "head": "{field}: ",
+    "sep": "、",
+    "andSep": " 且 ",
+    "orSep": " 或 ",
+    "in": "{values}",
+    "notIn": "不是 {values}",
+    "span": "{min}–{max}",
+    "closed": "{min} 至 {max}",
+    "atLeast": "≥ {min}",
+    "atMost": "≤ {max}",
+    "lt": "< {v}",
+    "gt": "> {v}",
+    "range": "{min} ≤ … < {max}",
+    "is_Y": "Y",
+    "is_N": "N",
+    "isMissing": "缺失",
+    "notMissing": "非缺失",
+    "not": "非（{x}）",
+    "paren": "（{x}）",
+    "existsHead": "{dataset} ≥ {n} 条：",
+    "existsAny": "{dataset} ≥ {n} 条",
+    "everyone": "无条件",
+    "nobody": "无人"
   }
 }

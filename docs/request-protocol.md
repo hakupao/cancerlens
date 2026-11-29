@@ -148,7 +148,8 @@ A record whose subject is not in ADSL counts for nobody.
 The engine also exposes the records themselves: `matchRecords(prepared, dataset, where)` returns
 the row indexes (ascending) of the records of one record-level dataset that satisfy a `where` of
 this grammar, through the same evaluator as `exists`. Records of subjects not in ADSL are left
-out; no population is applied. The record tabs of the data table use it.
+out; no population is applied. The data table does not filter records: a record-level tab shows
+every record of the subjects in the group.
 
 ### 1.7 Result and per-node counts
 
@@ -569,6 +570,11 @@ list, `1.5` for a bin, a day that does not start a period, `null` for a `Y` / nu
 `BUCKET_KEY`. A bucket hidden by `"missing": false` or `"empty": false` is still a bucket of the
 request: its key is accepted and gives its condition. The combined group must still fit the limits of §1.8: a group already 12 levels
 deep cannot take the condition, and the result is `TOO_DEEP`, not a wrong group.
+
+The data table's column filter joins several buckets of one dimension the same way: several values
+`in [..]`, adjacent number bins `between { min: first edge }` and `lt last edge`, adjacent periods
+one `between`, values with the missing bucket an `or` with `isMissing`; one bucket alone is exactly
+`bucketCondition`'s condition.
 
 ### 2.7 Canonical form
 

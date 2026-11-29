@@ -54,6 +54,9 @@ export interface ColumnMeta {
   kind: string | null;
   /** Allowed values in display order, from the registry (null: none listed). */
   values: Value[] | null;
+  /** A registered flag that writes "no" as null (DTHFL, TRTEMFL): null is its "no", so it has
+   * no missing value (docs/request-protocol.md §1.3). */
+  nullIsNo: boolean;
   /** Values have fixed colours (arms and the categories of the colour map). */
   coloured: boolean;
   /** Arm codes of this column, to the arm they stand for (DM.ARMCD, F08.ARMCD). */
@@ -137,7 +140,14 @@ export interface ColumnSpecs {
     }[];
   };
   registry: {
-    fields: { id: string; dataset: string; variable: string; kind: string; values?: Value[] }[];
+    fields: {
+      id: string;
+      dataset: string;
+      variable: string;
+      kind: string;
+      values?: Value[];
+      no?: 'N' | null;
+    }[];
   };
 }
 
@@ -198,6 +208,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
         registered: null,
         kind: null,
         values: null,
+        nullIsNo: false,
         coloured: hasFixedColours(id),
         armCodes: ARM_CODE_FIELDS.has(id) ? (specs.sdtm.lookups['arm']?.map ?? null) : null,
         rule: null,
@@ -262,6 +273,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
         registered: null,
         kind: null,
         values: null,
+        nullIsNo: false,
         coloured: hasFixedColours(id),
         armCodes: ARM_CODE_FIELDS.has(id) ? (specs.sdtm.lookups['arm']?.map ?? null) : null,
         rule: r?.description ?? null,
@@ -323,6 +335,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
         registered: f ? f.id : null,
         kind: f?.kind ?? null,
         values: f?.values ?? (f?.kind === 'flag' ? ['Y', 'N'] : null),
+        nullIsNo: f?.kind === 'flag' && (f.no ?? null) === null,
         coloured: hasFixedColours(id),
         armCodes: null,
         rule: r?.description ?? null,

@@ -12,7 +12,11 @@ import {
   groupId,
   groupRows,
   indexTable,
+  extent,
+  failedView,
   lines,
+  missingRows,
+  missingShare,
   scales,
   selectRows,
   scopeFrom,
@@ -38,6 +42,7 @@ const col = (name: string, over: Partial<ColumnMeta> = {}): ColumnMeta => ({
   registered: null,
   kind: null,
   values: null,
+  nullIsNo: false,
   coloured: false,
   armCodes: null,
   rule: null,
@@ -322,5 +327,52 @@ describe('the rows a choice selects (scopeFrom)', () => {
     const r = scopeFrom('group', { ok: false });
     expect(r.error).toBe(true);
     expect(r.scope).toEqual({ all: false, subjects: new Set() });
+  });
+});
+
+describe('missing rows and extents', () => {
+  const ix = indexTable(
+    [
+      { USUBJID: 'a', X: 3, F: 'Y', T: null },
+      { USUBJID: 'b', X: null, F: null, T: 'x' },
+      { USUBJID: 'c', X: -2, F: null, T: null },
+    ],
+    usubjidOf,
+  );
+  it('missing rows among the rows shown; a Y / null flag has none', () => {
+    expect(missingRows(ix, [0, 1, 2], col('X'))).toBe(1);
+    expect(missingRows(ix, [0, 2], col('X'))).toBe(0);
+    expect(missingRows(ix, [0, 1, 2], col('T'))).toBe(2);
+    expect(missingRows(ix, [0, 1, 2], col('F', { nullIsNo: true }))).toBe(0);
+    expect(missingRows(ix, [0, 1, 2], col('F'))).toBe(2);
+  });
+  it('the extent is over the whole table', () => {
+    expect(extent(ix, col('X'))).toEqual({ min: -2, max: 3, integers: true });
+    const dec = indexTable(
+      [
+        { USUBJID: 'a', X: 0.5 },
+        { USUBJID: 'b', X: 2 },
+      ],
+      usubjidOf,
+    );
+    expect(extent(dec, col('X'))).toEqual({ min: 0.5, max: 2, integers: false });
+    expect(extent(ix, col('T'))).toBeNull();
+  });
+  it('the share: none, under 1% (never 0%), a whole percentage (never 100% unless all)', () => {
+    expect(missingShare(0, 10)).toEqual({ kind: 'none' });
+    expect(missingShare(0, 0)).toEqual({ kind: 'empty' });
+    expect(missingShare(1, 101)).toEqual({ kind: 'less' });
+    expect(missingShare(1, 100)).toEqual({ kind: 'pct', pct: 1 });
+    expect(missingShare(52, 2523)).toEqual({ kind: 'pct', pct: 2 });
+    expect(missingShare(999, 1000)).toEqual({ kind: 'pct', pct: 99 });
+    expect(missingShare(1000, 1000)).toEqual({ kind: 'pct', pct: 100 });
+  });
+});
+
+describe('a group the engine could not evaluate', () => {
+  it('shows no line and allows no export; otherwise the lines as they are', () => {
+    const lines = [{ row: 0 }, { row: 1 }];
+    expect(failedView(true, lines)).toEqual({ lines: [], exportable: false });
+    expect(failedView(false, lines)).toEqual({ lines, exportable: true });
   });
 });

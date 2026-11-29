@@ -23,13 +23,34 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import { CellContent, type CellText } from './Cell';
+import type { Key } from '../../engine/aggregate/index.ts';
+import { CellContent, valueFill, type CellText } from './Cell';
 import type { Colours } from './dataset';
 import type { ColumnMeta, Value } from './columns';
-import { cellText, type Group, type Item, type Scale, type Sort, type TableIndex } from './model';
+import type { ColumnDist } from './distribution';
+import {
+  cellText,
+  missingShare,
+  type Group,
+  type Item,
+  type Scale,
+  type Sort,
+  type TableIndex,
+} from './model';
 
 export const ROW_H = 32;
-const HEADER_H = 40;
+/** Header: the label, the distribution and the missing share, one line each, in every table. */
+export const HEADER_H = 76;
+
+/** What a column header shows under its label. */
+export interface HeadInfo {
+  /** The engine's distribution over the rows shown (registered columns only). */
+  dist: ColumnDist | null;
+  /** Missing rows among the rows shown; null while nothing can be counted. */
+  missing: { missing: number; rows: number } | null;
+  /** Filter: on (current group), read only (all records, a subject), or none (not registered). */
+  filter: 'on' | 'readonly' | null;
+}
 
 export interface Cellpos {
   line: number;
@@ -45,12 +66,23 @@ export interface GridTexts extends CellText {
   noMean: string;
   missingGroup: string;
   menu: (name: string) => string;
+  missingNone: string;
+  /** No row shown: no share to give. */
+  missingEmpty: string;
+  missingEmptySr: string;
+  missingLess: string;
+  missingPct: (pct: number) => string;
+  missingSr: (missing: number, rows: number) => string;
+  values: (n: number) => string;
+  chart: (name: string, readOnly: boolean) => string;
 }
 
 export interface GridHandle {
   focus: () => void;
   /** Make a column the active cell's column and scroll it into view. */
   showColumn: (col: number) => void;
+  /** Make a column's header the active cell, scroll it into view and focus the grid. */
+  focusHeader: (col: number) => void;
 }
 
 export interface GridProps {
@@ -67,11 +99,15 @@ export interface GridProps {
   headers: 'label' | 'name';
   colours: Colours;
   highlight: string | null;
+  /** Header contents by column name (none: an empty distribution line). */
+  heads: Record<string, HeadInfo>;
   texts: GridTexts;
   onSort: (col: ColumnMeta) => void;
   onToggle: (g: Group) => void;
   onSubject: (usubjid: string) => void;
   onMenu: (col: ColumnMeta, anchor: HTMLElement) => void;
+  /** Open a column's filter, with the keys brushed on its header (null: none). */
+  onFilter: (col: ColumnMeta, anchor: HTMLElement, keys: Key[] | null) => void;
   onResize: (col: ColumnMeta, width: number, done: boolean) => void;
   onMove: (col: ColumnMeta, to: number) => void;
   onCopy: (rows: number[], cols: ColumnMeta[]) => void;
@@ -143,6 +179,13 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(p, ref) {
         setAnchor(null);
         requestAnimationFrame(() => scrollToCell(pos));
       },
+      focusHeader: (col) => {
+        const pos = { line: -1, col };
+        setActive(pos);
+        setAnchor(null);
+        scroller.current?.focus({ preventScroll: true });
+        requestAnimationFrame(() => scrollToCell(pos));
+      },
     }),
     [a.line, scrollToCell],
   );
@@ -177,6 +220,8 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(p, ref) {
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== scroller.current) return;
+    // focus rings come back with the keys (a click shows the selection, not a ring)
+    delete scroller.current.dataset['pointer'];
     const mod = e.ctrlKey || e.metaKey;
     const page = Math.max(1, Math.floor((scroller.current!.clientHeight - HEADER_H) / ROW_H) - 1);
     const nav: Record<string, () => Cellpos> = {
@@ -238,6 +283,7 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(p, ref) {
 
   const onCellDown = (pos: Cellpos, e: MouseEvent) => {
     if (e.button !== 0) return;
+    if (scroller.current) scroller.current.dataset['pointer'] = '';
     if (e.shiftKey) {
       e.preventDefault();
       setAnchor(anchor ?? a);
@@ -286,6 +332,9 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(p, ref) {
       aria-multiselectable="true"
       aria-activedescendant={nCols ? cellId(a) : undefined}
       onKeyDown={onKeyDown}
+      onBlur={(e) => {
+        if (e.target === scroller.current) delete scroller.current.dataset['pointer'];
+      }}
       data-testid="grid"
     >
       <span id={`${p.id}-keys`} className="cl-sr-only">
@@ -312,10 +361,13 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(p, ref) {
               headers={p.headers}
               highlight={p.highlight === c.name}
               pinned={ci < p.pinned}
+              head={p.heads[c.name]}
+              colours={p.colours}
               texts={p.texts}
               onDown={(e) => onCellDown({ line: -1, col: ci }, e)}
               onSort={() => p.onSort(c)}
               onMenu={(el) => p.onMenu(c, el)}
+              onFilter={(el, keys) => p.onFilter(c, el, keys)}
               onResize={(w, done) => p.onResize(c, w, done)}
               onReorder={(to) => {
                 const ti = p.columns.findIndex((x) => x.name === to);
@@ -377,10 +429,13 @@ const HeaderCell = memo(function HeaderCell({
   headers,
   highlight,
   pinned,
+  head,
+  colours,
   texts,
   onDown,
   onSort,
   onMenu,
+  onFilter,
   onResize,
   onReorder,
 }: {
@@ -395,10 +450,13 @@ const HeaderCell = memo(function HeaderCell({
   headers: 'label' | 'name';
   highlight: boolean;
   pinned: boolean;
+  head: HeadInfo | undefined;
+  colours: Colours;
   texts: GridTexts;
   onDown: (e: MouseEvent) => void;
   onSort: () => void;
   onMenu: (el: HTMLElement) => void;
+  onFilter: (el: HTMLElement, keys: Key[] | null) => void;
   onResize: (w: number, done: boolean) => void;
   onReorder: (to: string) => void;
 }) {
@@ -461,28 +519,198 @@ const HeaderCell = memo(function HeaderCell({
       }}
       data-col={col.name}
     >
-      <span className="cl-grid__hlabel" onClick={() => !moved.current && onSort()}>
-        <span className={headers === 'name' ? 'cl-mono' : undefined}>{shown}</span>
-        {sort ? (
-          <span className="cl-grid__sort" aria-hidden="true">
-            {sort === 'asc' ? '▲' : '▼'}
-          </span>
+      <span className="cl-grid__htop">
+        <span className="cl-grid__hlabel" onClick={() => !moved.current && onSort()}>
+          <span className={headers === 'name' ? 'cl-mono' : undefined}>{shown}</span>
+          {sort ? (
+            <span className="cl-grid__sort" aria-hidden="true">
+              {sort === 'asc' ? '▲' : '▼'}
+            </span>
+          ) : null}
+        </span>
+        <button
+          type="button"
+          tabIndex={-1}
+          className="cl-grid__menu"
+          aria-label={texts.menu(col.name)}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={() => self.current && onMenu(self.current)}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4.5 6.5 8 10l3.5-3.5" />
+          </svg>
+        </button>
+      </span>
+      <span className="cl-grid__hdist">
+        {head?.dist && head.filter && hasBars(head.dist) ? (
+          <HeadChart
+            col={col}
+            dist={head.dist}
+            width={width - 16}
+            readOnly={head.filter === 'readonly'}
+            colours={colours}
+            texts={texts}
+            onOpen={(keys) => self.current && onFilter(self.current, keys)}
+          />
         ) : null}
       </span>
+      <span className="cl-grid__hmiss">
+        {head?.missing ? missingText(head.missing, texts) : null}
+      </span>
+      <span className="cl-grid__resize" aria-hidden="true" onMouseDown={startResize} />
+    </div>
+  );
+});
+
+/** The missing share of a column (model.ts `missingShare`), with the counts for screen readers. */
+function missingText(m: { missing: number; rows: number }, t: GridTexts) {
+  const share = missingShare(m.missing, m.rows);
+  const shown =
+    share.kind === 'empty'
+      ? t.missingEmpty
+      : share.kind === 'none'
+        ? t.missingNone
+        : share.kind === 'less'
+          ? t.missingLess
+          : t.missingPct(share.pct);
+  const said =
+    share.kind === 'empty'
+      ? t.missingEmptySr
+      : share.kind === 'none'
+        ? t.missingNone
+        : t.missingSr(m.missing, m.rows);
+  return (
+    <span data-missing={m.missing} data-rows={m.rows}>
+      <span aria-hidden="true">{shown}</span>
+      <span className="cl-sr-only">{said}</span>
+    </span>
+  );
+}
+
+/** A distribution has something to draw: some row is shown and some value bucket exists (no
+ * rows: the header shows only "—", like every other column). */
+export const hasBars = (d: ColumnDist) => d.units > 0 && d.buckets.some((b) => b.key !== null);
+
+/**
+ * The header's small distribution: one bar per value or bin (the missing bucket is the line
+ * below), drawn as inline SVG. A click or a drag across bars opens the filter with those bars
+ * selected; the press does not start a column move or a sort. A column with too many values
+ * says how many it has instead.
+ */
+const HeadChart = memo(function HeadChart({
+  col,
+  dist,
+  width,
+  readOnly,
+  colours,
+  texts,
+  onOpen,
+}: {
+  col: ColumnMeta;
+  dist: ColumnDist;
+  width: number;
+  readOnly: boolean;
+  colours: Colours;
+  texts: GridTexts;
+  onOpen: (keys: Key[] | null) => void;
+}) {
+  const bars = dist.buckets.filter((b) => b.key !== null);
+  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  const label = texts.chart(col.name, readOnly);
+  if (dist.chart === 'values')
+    return (
       <button
         type="button"
         tabIndex={-1}
-        className="cl-grid__menu"
-        aria-label={texts.menu(col.name)}
+        className="cl-grid__hvalues"
+        aria-label={label}
         onMouseDown={(e) => e.stopPropagation()}
-        onClick={() => self.current && onMenu(self.current)}
+        onClick={() => onOpen(null)}
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M4.5 6.5 8 10l3.5-3.5" />
-        </svg>
+        {texts.values(dist.values)}
       </button>
-      <span className="cl-grid__resize" aria-hidden="true" onMouseDown={startResize} />
-    </div>
+    );
+  const w = Math.max(8, width);
+  const h = 18;
+  const n = Math.max(1, bars.length);
+  const step = w / n;
+  const top = Math.max(1, ...bars.map((b) => b.count));
+  const at = (svg: Element, x: number) => {
+    const r = svg.getBoundingClientRect();
+    return Math.max(0, Math.min(n - 1, Math.floor(((x - r.left) / r.width) * n)));
+  };
+  const start = (e: MouseEvent<SVGSVGElement>) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (e.button !== 0) return;
+    const svg = e.currentTarget;
+    const i = at(svg, e.clientX);
+    let cur = { from: i, to: i };
+    setDrag(cur);
+    const move = (ev: globalThis.MouseEvent) => {
+      cur = { from: i, to: at(svg, ev.clientX) };
+      setDrag(cur);
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      setDrag(null);
+      const lo = Math.min(cur.from, cur.to);
+      const hi = Math.max(cur.from, cur.to);
+      onOpen(readOnly ? null : bars.slice(lo, hi + 1).map((b) => b.key));
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+  const lo = drag ? Math.min(drag.from, drag.to) : -1;
+  const hi = drag ? Math.max(drag.from, drag.to) : -2;
+  return (
+    <svg
+      className={`cl-grid__hchart${readOnly ? ' is-readonly' : ''}`}
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      role="img"
+      aria-label={label}
+      onMouseDown={start}
+      data-bars={bars.length}
+    >
+      {bars.map((b, i) => {
+        const bh = b.count > 0 ? Math.max(1.5, (b.count / top) * (h - 2)) : 0;
+        const on = i >= lo && i <= hi;
+        return (
+          <g key={String(b.key)}>
+            <rect
+              className="cl-grid__hbar-hit"
+              x={i * step}
+              y={0}
+              width={step}
+              height={h}
+              fill="transparent"
+            />
+            {bh > 0 ? (
+              <rect
+                x={i * step + (step > 3 ? 0.5 : 0)}
+                y={h - bh}
+                width={Math.max(1, step - (step > 3 ? 1 : 0))}
+                height={bh}
+                style={{ fill: valueFill(col, b.key, colours) }}
+              />
+            ) : null}
+            {on ? (
+              <rect
+                className="cl-grid__hbar-on"
+                x={i * step + 0.75}
+                y={0.75}
+                width={Math.max(0.5, step - 1.5)}
+                height={h - 1.5}
+              />
+            ) : null}
+          </g>
+        );
+      })}
+      <line className="cl-grid__hbase" x1={0} x2={w} y1={h - 0.5} y2={h - 0.5} />
+    </svg>
   );
 });
 

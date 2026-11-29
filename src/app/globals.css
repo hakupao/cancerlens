@@ -1682,11 +1682,128 @@
     border-radius: var(--cl-radius-control);
     color: var(--cl-ink-1);
   }
-  .cl-dt__toolbar {
+  .cl-dt__toolbar,
+  .cl-dt__grouprow {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--cl-space-2) var(--cl-space-3);
+  }
+  .cl-dt__grouprow {
+    min-width: 0;
+    min-height: 32px;
+  }
+  .cl-tbtn:disabled,
+  .cl-button:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+  .cl-tbtn:disabled {
+    background: var(--cl-surface-inset);
+    color: var(--cl-ink-3);
+    border-color: var(--cl-line-rule);
+  }
+  .cl-button:disabled {
+    background: var(--cl-surface-inset);
+    color: var(--cl-ink-3);
+  }
+
+  /* The current group's conditions: the population, one tag per condition, the reset */
+  /* tags are top-aligned: a tag whose values wrap grows downwards, the others keep their place */
+  .cl-gbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--cl-space-2);
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cl-gbar > li {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 32px;
+  }
+  .cl-gbar > .cl-gbar__tag {
+    min-height: 28px;
+    margin-block: 2px;
+  }
+  .cl-gbar > .cl-gbar__tag:not(.cl-gbar__tag--pop) {
+    align-items: flex-start;
+  }
+  .cl-gbar__tag {
+    gap: 2px;
+    padding: 0 2px 0 var(--cl-space-2);
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-inset);
+    box-shadow: inset 0 0 0 1px var(--cl-line-rule);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-gbar__tag--pop {
+    padding-right: var(--cl-space-2);
+    font-family: var(--cl-font-mono);
+    font-weight: var(--cl-weight-medium);
+  }
+  /* the variable part stays on one line and is shortened with an ellipsis; the values are never
+   * cut: they wrap (the tag grows); the remove button keeps its size and place */
+  .cl-gbar__text {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 56ch;
+    padding: 3.5px 0;
+    line-height: 21px;
+  }
+  .cl-gbar__head {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+  }
+  .cl-gbar__tail {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .cl-gbar__remove {
+    flex: none;
+    margin-top: 2px;
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--cl-radius-control);
+    background: transparent;
+    color: var(--cl-ink-2);
+    cursor: pointer;
+  }
+  .cl-gbar .cl-gbar__reset {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    margin: 0;
+  }
+  .cl-gbar__remove:hover {
+    background: var(--cl-surface-panel);
+    color: var(--cl-ink-1);
+  }
+  .cl-gbar__remove svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
   }
   .cl-seg > button:disabled {
     color: var(--cl-ink-3);
@@ -1719,6 +1836,17 @@
     gap: var(--cl-space-2);
     cursor: pointer;
     white-space: nowrap;
+  }
+  /* narrow screens: the select takes the toolbar's width, never more */
+  @media (max-width: 599px) {
+    .cl-dt__select {
+      width: 100%;
+    }
+    .cl-dt__select select {
+      flex: 1 1 0;
+      width: 0;
+      max-width: none;
+    }
   }
   .cl-tbtn:hover {
     border-color: var(--cl-ink-2);
@@ -1795,11 +1923,16 @@
   .cl-grid:focus-visible {
     outline-offset: 0;
   }
+  /* after a click the selection shows where the grid is; the focus ring comes back with a key */
+  .cl-grid[data-pointer]:focus-visible {
+    outline: none;
+  }
+  /* the header is 76px high (Grid.tsx HEADER_H) */
   .cl-grid--skeleton {
     background:
-      linear-gradient(var(--cl-surface-inset), var(--cl-surface-inset)) 0 0 / 100% 40px no-repeat,
-      repeating-linear-gradient(180deg, transparent 0 31px, var(--cl-line-table) 31px 32px) 0 40px /
-        100% calc(100% - 40px) no-repeat,
+      linear-gradient(var(--cl-surface-inset), var(--cl-surface-inset)) 0 0 / 100% 76px no-repeat,
+      repeating-linear-gradient(180deg, transparent 0 31px, var(--cl-line-table) 31px 32px) 0 76px /
+        100% calc(100% - 76px) no-repeat,
       var(--cl-surface-panel);
   }
   .cl-grid__canvas {
@@ -1813,11 +1946,12 @@
     background: var(--cl-surface-inset);
     box-shadow: inset 0 -1px 0 var(--cl-line-axis);
   }
+  /* three lines in every header: the label, the distribution, the missing share */
   .cl-grid__hcell {
     position: relative;
-    display: flex;
-    align-items: center;
-    gap: 2px;
+    display: grid;
+    grid-template-rows: 32px 22px 18px;
+    align-content: start;
     min-width: 0;
     padding: 0 2px 0 var(--cl-space-2);
     color: var(--cl-ink-2);
@@ -1831,8 +1965,69 @@
       inset -1px 0 0 var(--cl-line-axis),
       inset 0 -1px 0 var(--cl-line-axis);
   }
-  .cl-grid__hcell.is-num {
+  .cl-grid__htop {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .cl-grid__hcell.is-num .cl-grid__htop {
     justify-content: flex-end;
+  }
+  .cl-grid__hdist {
+    display: flex;
+    align-items: flex-end;
+    min-width: 0;
+    padding-right: 6px;
+  }
+  .cl-grid__hchart {
+    display: block;
+    cursor: pointer;
+  }
+  .cl-grid__hchart.is-readonly {
+    cursor: zoom-in;
+  }
+  .cl-grid__hbase {
+    stroke: var(--cl-line-axis);
+    stroke-width: 1;
+  }
+  .cl-grid__hbar-on {
+    fill: none;
+    stroke: var(--cl-ink-1);
+    stroke-width: 1.5;
+  }
+  .cl-grid__hvalues {
+    height: 20px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: var(--cl-radius-control);
+    background: transparent;
+    color: var(--cl-ink-2);
+    font: inherit;
+    font-size: var(--cl-text-xs);
+    text-decoration: underline;
+    text-decoration-color: var(--cl-line-axis);
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .cl-grid__hvalues:hover {
+    color: var(--cl-ink-1);
+  }
+  /* never an ellipsis: the default width fits the line; a column dragged narrower clips it */
+  .cl-grid__hmiss {
+    min-width: 0;
+    padding-right: 6px;
+    overflow: hidden;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-xs);
+    line-height: 16px;
+    white-space: nowrap;
+    text-overflow: clip;
+  }
+  .cl-grid__hcell.is-num .cl-grid__hdist,
+  .cl-grid__hcell.is-num .cl-grid__hmiss {
+    justify-content: flex-end;
+    text-align: right;
   }
   .cl-grid__hlabel {
     display: inline-flex;
@@ -1939,8 +2134,7 @@
       inset -2px 0 0 var(--cl-ink-1),
       inset 0 -1px 0 var(--cl-line-table);
   }
-  .cl-grid:focus-visible .is-active,
-  .cl-grid:focus .is-active {
+  .cl-grid:focus-visible:not([data-pointer]) .is-active {
     outline: 2px solid var(--cl-line-focus);
     outline-offset: -2px;
   }
@@ -2051,6 +2245,7 @@
   /* Column menu, About this variable, Columns */
   .cl-menu,
   .cl-about,
+  .cl-filter,
   .cl-colpop {
     z-index: 80;
     background: var(--cl-surface-raised);
@@ -2103,7 +2298,6 @@
   .cl-about {
     position: relative;
     width: min(400px, calc(100vw - 16px));
-    max-height: min(60vh, var(--radix-popover-content-available-height, 60vh));
     overflow: auto;
     padding: var(--cl-space-4);
     font-size: var(--cl-text-sm);
@@ -2143,8 +2337,149 @@
     box-shadow: none;
   }
   .cl-colpop {
+    display: flex;
+    flex-direction: column;
     width: min(360px, calc(100vw - 16px));
+    max-height: var(--radix-popover-content-available-height, 60vh);
     padding: var(--cl-space-3);
+  }
+  .cl-about__why {
+    display: block;
+    margin-top: 2px;
+    color: var(--cl-ink-2);
+  }
+
+  /* The column filter: the column's buckets as a list, a preview, Apply */
+  .cl-filter {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cl-space-2);
+    width: min(420px, calc(100vw - 16px));
+    overflow: auto;
+    padding: var(--cl-space-4);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-filter__title {
+    margin: 0;
+    font-size: var(--cl-text-base);
+    font-weight: var(--cl-weight-strong);
+  }
+  .cl-filter__title span {
+    color: var(--cl-ink-2);
+    font-weight: var(--cl-weight-regular);
+  }
+  .cl-filter__note p {
+    margin: 0;
+  }
+  .cl-filter__note {
+    display: grid;
+    gap: var(--cl-space-1);
+    margin: 0;
+    padding: var(--cl-space-2);
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-inset);
+    color: var(--cl-ink-1);
+  }
+  .cl-filter__list {
+    position: relative;
+    display: grid;
+    flex: 0 1 auto;
+    min-height: 64px;
+    max-height: 360px;
+    overflow: auto;
+    padding: 2px;
+    border-radius: var(--cl-radius-control);
+    box-shadow: inset 0 0 0 1px var(--cl-line-rule);
+  }
+  .cl-filter__list:focus-visible {
+    outline-offset: 0;
+  }
+  .cl-filter__opt {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) 96px 6ch;
+    align-items: center;
+    gap: var(--cl-space-2);
+    min-height: 28px;
+    padding: 0 var(--cl-space-2);
+    border-radius: var(--cl-radius-control);
+    cursor: pointer;
+    user-select: none;
+  }
+  .cl-filter__opt:hover {
+    background: var(--cl-surface-inset);
+  }
+  .cl-filter__opt[aria-disabled='true'] {
+    cursor: default;
+  }
+  .cl-filter__opt.is-on {
+    box-shadow: inset 0 0 0 1px var(--cl-ink-1);
+  }
+  .cl-filter__list:focus-visible .cl-filter__opt.is-active {
+    outline: 2px solid var(--cl-line-focus);
+    outline-offset: -2px;
+  }
+  .cl-filter__check {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px var(--cl-line-input);
+  }
+  .cl-filter__opt.is-on .cl-filter__check {
+    background: var(--cl-ink-1);
+    box-shadow: none;
+  }
+  .cl-filter__check svg {
+    display: block;
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: var(--cl-ink-inverse);
+    stroke-width: 1.6;
+  }
+  /* a long value wraps (the line grows), never cut */
+  .cl-filter__label {
+    padding: 4px 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-filter__bar {
+    position: relative;
+    height: 10px;
+  }
+  .cl-filter__bar > span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+  }
+  .cl-filter__count {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-filter__unit {
+    margin: -4px 0 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-xs);
+    text-align: right;
+  }
+  .cl-filter__preview p {
+    margin: 0;
+  }
+  .cl-filter__preview {
+    display: grid;
+    gap: var(--cl-space-1);
+  }
+  .cl-filter__status {
+    color: var(--cl-ink-2);
+  }
+  .cl-filter__status[role='alert'] {
+    color: var(--cl-status-critical);
+  }
+  .cl-filter__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cl-space-2);
   }
   .cl-colpop__tools {
     display: flex;
@@ -2154,6 +2489,7 @@
   }
   .cl-colpop__list {
     position: relative;
+    min-height: 0;
     max-height: 50vh;
     overflow: auto;
     margin: var(--cl-space-2) 0 0;

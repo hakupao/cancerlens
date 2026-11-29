@@ -603,7 +603,8 @@
       "wider": "Wider",
       "auto": "Fit to content",
       "about": "About this variable",
-      "pinned": "The subject key always comes first and cannot be hidden."
+      "pinned": "The subject key always comes first and cannot be hidden.",
+      "filter": "Filter this column"
     },
     "about": {
       "title": "About {name}",
@@ -621,7 +622,8 @@
       "storage_days": "Whole days since 1970-01-01; shown and exported as ISO 8601 dates (YYYY-MM-DD).",
       "storage_iso": "ISO 8601 text, as the tabulation standard requires.",
       "storage_crf": "Text as written on the form: DD-MON-YYYY, with UN for an unknown day.",
-      "lineage": "Lineage"
+      "lineage": "Lineage",
+      "notFilterable": "Only variables registered as searchable fields can be filtered, so this column shows only its share of missing values."
     },
     "panel": {
       "title": "Case report",
@@ -686,6 +688,79 @@
     },
     "emptyGroupNone": "The current group has no subjects, so no table has rows to show.",
     "groupError": "The current group could not be evaluated, so the rows it selects cannot be shown.",
-    "copyNothing": "Only group rows are selected: nothing was copied. Select records to copy them."
+    "copyNothing": "Only group rows are selected: nothing was copied. Select records to copy them.",
+    "head": {
+      "missingNone": "No missing",
+      "missingPct": "Missing {pct}%",
+      "missingLess": "Missing <1%",
+      "missingSr": "{missing, number} of {rows, number} rows missing",
+      "values": "{n, plural, one {# value} other {# values}}",
+      "chart": "Distribution of {name}: open the filter",
+      "chartReadOnly": "Distribution of {name}",
+      "empty": "—",
+      "emptySr": "No records"
+    },
+    "filter": {
+      "title": "Filter {name}",
+      "list": "Values of {name}",
+      "option": "{value}: {count, number}",
+      "missing": "Missing",
+      "units_subjects": "Counts: subjects",
+      "units_records": "Counts: records",
+      "readOnly_all": "The table shows all records. Switch the rows to “Current group” to filter.",
+      "readOnly_subject": "A subject is selected. Show every subject in the current group to filter.",
+      "replace": "This replaces the column’s condition: {condition}",
+      "replaceBase": "The counts here, records included, are of the current group without that condition.",
+      "constrained": "Other conditions of the group also use this column; the new condition is added to them.",
+      "preview": "Current group {from, number} → {to, number} {to, plural, one {subject} other {subjects}}",
+      "records": "{records, plural, one {# record has} other {# records have}} the selected values (counted on the same group as the subjects); {subjects, plural, one {# subject has} other {# subjects have}} at least one of them. Once applied, the table shows every record of these subjects.",
+      "none": "Select one or more values.",
+      "all": "Every value is selected: that is no condition.",
+      "gap": "Select adjacent bins only.",
+      "zero": "No subject of the current group matches, so there is nothing to apply.",
+      "error": "The condition cannot be added: {reason}",
+      "tooDeep": "the group already nests conditions as deeply as it can. Remove a condition or restore the default group, then filter again.",
+      "rejected": "the group could not be saved. Try again, or restore the default group.",
+      "apply": "Apply to the current group",
+      "cancel": "Cancel",
+      "keys": "Arrow keys move between values, Space selects, Shift with an arrow extends the selection, Enter applies, Escape closes.",
+      "applied": "Applied: {condition} ({from, number} → {to, number})",
+      "removed": "Removed: {condition} ({from, number} → {to, number})",
+      "reset": "The default group is back ({from, number} → {to, number}).",
+      "same": "This selection would not change the current group: every subject in it is selected.",
+      "groupChanged": "The current group changed, so the filter was closed."
+    },
+    "groupBar": {
+      "label": "Conditions of the current group",
+      "remove": "Remove the condition {condition}",
+      "reset": "Restore the default group",
+      "population": "Population: {name}"
+    }
+  },
+  "groupText": {
+    "field": "{label} ({name})",
+    "head": "{field}: ",
+    "sep": ", ",
+    "andSep": " and ",
+    "orSep": " or ",
+    "in": "{values}",
+    "notIn": "none of: {values}",
+    "span": "{min}–{max}",
+    "closed": "{min} to {max}",
+    "atLeast": "≥ {min}",
+    "atMost": "≤ {max}",
+    "lt": "< {v}",
+    "gt": "> {v}",
+    "range": "{min} ≤ … < {max}",
+    "is_Y": "Y",
+    "is_N": "N",
+    "isMissing": "missing",
+    "notMissing": "not missing",
+    "not": "not ({x})",
+    "paren": "({x})",
+    "existsHead": "{dataset} ≥ {n, plural, one {# record} other {# records}}: ",
+    "existsAny": "{dataset} ≥ {n, plural, one {# record} other {# records}}",
+    "everyone": "no condition",
+    "nobody": "nobody"
   }
 }

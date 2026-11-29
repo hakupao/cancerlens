@@ -3,7 +3,10 @@
 /**
  * The Data page: the 40 tables of the three layers in one grid, with a subject panel in the
  * right column. Its state is in the address (./params.ts); column preferences are kept in memory
- * (./prefs.ts). Rows follow the site's current group, which this page only reads.
+ * (./prefs.ts). Rows follow the site's current group. The page writes the current group in three
+ * ways only: a filter's "Apply", the removal of a condition's tag, and "Restore the default
+ * group"; nothing else it does (opening or cancelling a filter, brushing, switching layer or
+ * table, sorting, grouping, a subject, exporting) changes it.
  */
 import { useFormatter, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
@@ -17,17 +20,30 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { evaluate } from '../../engine/query/index.ts';
-import { useGroup } from '../data/group';
+import { run, type Key } from '../../engine/aggregate/index.ts';
+import { FIELDS } from '../../engine/fields.ts';
+import { canonicalize, evaluate, type Group } from '../../engine/query/index.ts';
+import { DEFAULT_GROUP, useGroup } from '../data/group';
+import { describeCondition, describeParts, type Translate } from '../group/describe';
+import { topConditions, withoutCondition } from '../group/edit';
 import { useData } from '../data/store';
 import { PageHead } from '../pages/PageHead';
 import { STUDY_ID } from '../shell/Strip';
 import { CloseIcon } from '../components/icons';
-import { AboutVariable, ColumnMenu, type MenuAction } from './ColumnMenu';
+import { AboutVariable, anchorAt, ColumnMenu, FILTER_ROOM, type MenuAction } from './ColumnMenu';
+import {
+  columnRequest,
+  hasDistribution,
+  headerGroup,
+  readDist,
+  type ColumnDist,
+} from './distribution';
+import { FilterPopover, type FilterMode } from './FilterPopover';
+import { GroupBar } from './GroupBar';
 import type { ColumnMeta, Value } from './columns';
 import { DEFAULT_TABLE, LAYER_IDS } from './layers';
 import { tableKey, type GridData, type GridTable } from './dataset';
-import { Grid, type GridHandle, type GridTexts } from './Grid';
+import { Grid, type GridHandle, type GridTexts, type HeadInfo } from './Grid';
 import {
   cellText,
   copyText,
@@ -35,9 +51,12 @@ import {
   countRows,
   csvName,
   detailRows,
+  extent,
+  failedView,
   groupId,
   groupRows,
   lines as toLines,
+  missingRows,
   scales as toScales,
   scopeFrom,
   selectRows,
@@ -77,17 +96,29 @@ function fitWidth(t: GridTable, c: ColumnMeta, headers: 'label' | 'name', rows: 
   return clampWidth(24 + chip + 7.6 * Math.max(longest, Math.min(head, 26)) + 22);
 }
 
-/** Width of a text in the grid's font (14px, regular), measured on a canvas. */
+/** Width of a text in the grid's font (14px by default, regular), measured on a canvas. */
 let measure: CanvasRenderingContext2D | null = null;
-function textWidth(text: string): number {
-  if (typeof document === 'undefined') return text.length * 8;
+function textWidth(text: string, px = 14): number {
+  if (typeof document === 'undefined') return (text.length * 8 * px) / 14;
   measure ??= document.createElement('canvas').getContext('2d');
-  if (!measure) return text.length * 8;
+  if (!measure) return (text.length * 8 * px) / 14;
   const family = getComputedStyle(document.body).fontFamily;
-  measure.font = `400 14px ${family}`;
+  measure.font = `400 ${px}px ${family}`;
   return measure.measureText(text).width;
 }
 
+/** The canonical string of a group ('' when the engine rejects it). */
+const canonKey = (g: unknown) => {
+  const r = canonicalize(g);
+  return r.ok ? r.key : '';
+};
+const DEFAULT_KEY = canonKey(DEFAULT_GROUP);
+/** The values of every ordinal field in order, for spans such as 3–5. */
+const ORDINALS = new Map<string, readonly unknown[]>(
+  [...FIELDS.fields, ...FIELDS.derived]
+    .filter((f) => f.kind === 'ordinal' && f.values)
+    .map((f) => [f.id, f.values!]),
+);
 const shortId = (u: string) => (u.startsWith(`${STUDY_ID}-`) ? u.slice(STUDY_ID.length + 1) : u);
 
 /** The page while the data loads: the same blocks at the same sizes, so nothing moves when the
@@ -114,8 +145,11 @@ function Skeleton() {
               <span className="cl-skeleton" style={{ width: '30ch' }} />
             </p>
           </div>
+          <div className="cl-dt__grouprow">
+            <span className="cl-skeleton" style={{ width: 320, maxWidth: '100%', height: 32 }} />
+          </div>
           <div className="cl-dt__toolbar">
-            <span className="cl-skeleton" style={{ width: 640, maxWidth: '100%', height: 32 }} />
+            <span className="cl-skeleton" style={{ width: 520, maxWidth: '100%', height: 32 }} />
           </div>
           <p className="cl-dt__count">
             <span className="cl-skeleton" style={{ width: '44ch' }} />
@@ -158,6 +192,10 @@ function Tables({
   const format = useFormatter();
   const prepared = useData((s) => s.prepared);
   const group = useGroup((s) => s.group);
+  const setGroup = useGroup((s) => s.setGroup);
+  const resetGroup = useGroup((s) => s.resetGroup);
+  const tf = useTranslations('grid.filter');
+  const tg = useTranslations('groupText');
 
   const known: Known = useMemo(
     () => ({
@@ -190,6 +228,17 @@ function Tables({
     null,
   );
   const [notice, setNotice] = useState<string | null>(null);
+  const [filterState, setFilter] = useState<{
+    col: ColumnMeta;
+    rect: DOMRect;
+    keys: Key[] | null;
+    at: string;
+    groupKey: string;
+  } | null>(null);
+  /** The group this page last wrote (its canonical string), to tell its own changes apart. */
+  const wrote = useRef<string | null>(null);
+  // the column menu gives focus back to the grid when it closes, except when it opened a filter
+  const menuKeepsFocus = useRef(false);
   const setState = useCallback((next: PageState) => {
     window.history.replaceState(null, '', `${window.location.pathname}?${writeState(next)}`);
   }, []);
@@ -226,12 +275,41 @@ function Tables({
   // a selected subject does not depend on the group
   const failed = groupError && state.subject === null;
   const groupEmpty = !evaluated.ok || evaluated.subjects.length === 0;
+  const groupCount = evaluated.ok ? evaluated.count : 0;
+  const groupKey = useMemo(() => canonKey(group), [group]);
+  const isDefault = groupKey === DEFAULT_KEY;
+
+  // conditions in words: the variable labels of the ADaM columns and of the derived fields (a
+  // trailing "(N)", the mark of a numeric version, is left out: the name follows in brackets),
+  // and the order of the ordinal values
+  const labels = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const x of grid.tables)
+      for (const c of x.meta.columns)
+        if (c.registered) m.set(c.registered, c.label.replace(/ \(N\)$/, ''));
+    for (const d of FIELDS.derived) m.set(d.id, d.label);
+    return m;
+  }, [grid]);
+  const words = useMemo(
+    () =>
+      [
+        tg as unknown as Translate,
+        (f: string) => labels.get(f) ?? null,
+        (f: string) => ORDINALS.get(f) ?? null,
+      ] as const,
+    [tg, labels],
+  );
+  const describe = useCallback((c: unknown) => describeCondition(c, ...words), [words]);
+  const describeTag = useCallback((c: unknown) => describeParts(c, ...words), [words]);
 
   const key = tableKey(state.layer, state.table);
   const table = grid.byKey.get(key)!;
   const meta = table.meta;
   const menuAt = `${key}|${state.subject ?? ''}|${handled ?? ''}`;
   const menu = menuState?.at === menuAt ? menuState : null;
+  // a filter belongs to the table, subject and group it was opened on
+  const filter =
+    filterState?.at === menuAt && filterState.groupKey === groupKey ? filterState : null;
   const headers = useGridPrefs((s) => s.headers);
   const prefs = prefsOf(
     useGridPrefs((s) => s.tables),
@@ -240,9 +318,26 @@ function Tables({
   const update = useGridPrefs((s) => s.update);
 
   const byName = useMemo(() => new Map(meta.columns.map((c) => [c.name, c])), [meta]);
+  // every column is at least as wide as the longest form of its missing line (12px text, the
+  // header's padding 8 + 2 + 6 px), so the line is never cut at the default width
+  const missingFit = useMemo(
+    () =>
+      Math.ceil(
+        Math.max(
+          ...[t('head.missingNone'), t('head.missingLess'), t('head.missingPct', { pct: 100 })].map(
+            (s) => textWidth(s, 12),
+          ),
+        ),
+      ) + 20,
+    [t],
+  );
+  const fit = useCallback(
+    (c: ColumnMeta, rows: number) => Math.max(fitWidth(table, c, headers, rows), missingFit),
+    [table, headers, missingFit],
+  );
   const defaults = useMemo(
-    () => new Map(meta.columns.map((c) => [c.name, fitWidth(table, c, headers, 300)])),
-    [table, meta, headers],
+    () => new Map(meta.columns.map((c) => [c.name, fit(c, 300)])),
+    [meta, fit],
   );
 
   const quantities = useMemo(() => meta.columns.filter((c) => c.render === 'quantity'), [meta]);
@@ -288,6 +383,57 @@ function Tables({
   const expanded = useMemo(() => new Set(prefs.expanded), [prefs.expanded]);
   const lines = useMemo(() => toLines(ordered, groups, expanded), [ordered, groups, expanded]);
   const counts = countRows(table.index, rows);
+  // a group the engine could not evaluate: no line and no export
+  const view = useMemo(() => failedView(failed, lines), [failed, lines]);
+
+  // the column headers: the engine's distribution over the rows shown (registered columns), the
+  // missing share of every column; filters only while the rows are the current group
+  const filterMode: FilterMode = state.subject ? 'subject' : state.scope === 'all' ? 'all' : 'on';
+  const shownGroup = useMemo(
+    () =>
+      headerGroup(
+        state.subject
+          ? { kind: 'subject', usubjid: state.subject }
+          : state.scope === 'all'
+            ? { kind: 'all' }
+            : { kind: 'group', group },
+      ),
+    [state.subject, state.scope, group],
+  );
+  const extents = useMemo(
+    () =>
+      new Map(
+        meta.columns
+          .filter((c) => hasDistribution(c) && (c.kind === 'number' || c.kind === 'date'))
+          .map((c) => [c.name, extent(table.index, c)]),
+      ),
+    [table, meta],
+  );
+  const dists = useMemo(() => {
+    const out = new Map<string, ColumnDist | null>();
+    if (!prepared || failed) return out;
+    for (const c of meta.columns) {
+      const req = columnRequest(c, shownGroup, extents.get(c.name) ?? null);
+      if (req) out.set(c.name, readDist(c, run(prepared, req)));
+    }
+    return out;
+  }, [prepared, failed, meta, shownGroup, extents]);
+  const heads = useMemo(() => {
+    const out: Record<string, HeadInfo> = {};
+    for (const c of meta.columns) {
+      const dist = dists.get(c.name) ?? null;
+      out[c.name] = {
+        dist,
+        missing: failed
+          ? null
+          : dist
+            ? { missing: dist.missing, rows: dist.units }
+            : { missing: missingRows(table.index, rows, c), rows: rows.length },
+        filter: hasDistribution(c) ? (filterMode === 'on' ? 'on' : 'readonly') : null,
+      };
+    }
+    return out;
+  }, [meta, dists, failed, table, rows, filterMode]);
 
   const layerTables = grid.tables.filter((x) => x.meta.layer === state.layer);
   const gridRef = useRef<GridHandle>(null);
@@ -342,10 +488,18 @@ function Tables({
     else if (a === 'right') moveCol(c, ci + 1);
     else if (a === 'narrower') cols.setWidth(c.name, w - WIDTH_STEP);
     else if (a === 'wider') cols.setWidth(c.name, w + WIDTH_STEP);
-    else if (a === 'auto')
-      cols.setWidth(c.name, fitWidth(table, c, headers, table.index.rows.length));
+    else if (a === 'auto') cols.setWidth(c.name, fit(c, table.index.rows.length));
     if (a === 'about' && menu) {
       setMenu({ ...menu, about: true });
+      return;
+    }
+    if (a === 'filter') {
+      const head = document.querySelector<HTMLElement>(
+        `#cl-grid-${meta.table} [role=columnheader][data-col="${c.name}"]`,
+      );
+      menuKeepsFocus.current = true;
+      setMenu(null);
+      if (head) openFilter(c, head, null);
       return;
     }
     setMenu(null);
@@ -357,6 +511,75 @@ function Tables({
       if (a === 'hide') gridRef.current?.showColumn(Math.min(ci, columns.length - 2));
     });
   };
+
+  const openFilter = (c: ColumnMeta, el: HTMLElement, keys: Key[] | null) => {
+    setMenu(null);
+    setFilter({ col: c, rect: anchorAt(el, FILTER_ROOM), keys, at: menuAt, groupKey });
+  };
+  const focusHeader = (c: ColumnMeta) => {
+    const ci = columns.indexOf(c);
+    requestAnimationFrame(() => gridRef.current?.focusHeader(Math.max(0, ci)));
+  };
+  const closeFilter = () => {
+    if (filter) focusHeader(filter.col);
+    setFilter(null);
+  };
+  const countOf = (g: Group) => {
+    const r = prepared ? evaluate(prepared, g) : null;
+    return r?.ok ? r.count : 0;
+  };
+  /** Write the current group (one of the page's three ways). */
+  const write = (next: Group | null) => {
+    wrote.current = canonKey(next ?? DEFAULT_GROUP);
+    if (next) return setGroup(next);
+    resetGroup();
+    return true;
+  };
+  const applyFilter = (next: Group, condition: unknown, from: number, to: number) => {
+    if (!write(next)) return false;
+    setLive(tf('applied', { condition: describe(condition), from, to }));
+    closeFilter();
+    return true;
+  };
+  /** After a tag goes, the focus goes to the next tag's button, else the previous one, else the
+   * rows switch (its current button); never to the page body. */
+  const focusAfterTag = (i: number) =>
+    requestAnimationFrame(() => {
+      const left = document.querySelectorAll<HTMLElement>('[data-testid=group-tag-remove]');
+      const to =
+        left[i] ??
+        left[i - 1] ??
+        document.querySelector<HTMLElement>(
+          '[data-testid=scope-switch] button[aria-pressed=true]:not(:disabled)',
+        );
+      if (to) to.focus();
+      else gridRef.current?.focus();
+    });
+  const removeCondition = (i: number) => {
+    const c = topConditions(group)?.[i];
+    const next = withoutCondition(group, i);
+    if (c === undefined || !write(next)) return;
+    setLive(tf('removed', { condition: describe(c), from: groupCount, to: countOf(next) }));
+    focusAfterTag(i);
+  };
+  const restoreDefault = () => {
+    const from = groupCount;
+    write(null);
+    setLive(tf('reset', { from, to: countOf(DEFAULT_GROUP) }));
+    focusAfterTag(-1);
+  };
+  // the group changed some other way (the console, a later editor): an open filter closes and
+  // says so, and the last "Applied" line, now stale, is cleared
+  const seenKey = useRef(groupKey);
+  useEffect(() => {
+    if (seenKey.current === groupKey) return;
+    seenKey.current = groupKey;
+    const ours = wrote.current === groupKey;
+    wrote.current = null;
+    if (ours) return;
+    setLive(filterState ? tf('groupChanged') : '');
+    setFilter(null);
+  }, [groupKey, filterState, tf]);
 
   const exportCsv = () => {
     const csv = toCsv(table.index, detailRows(ordered, groups), columns);
@@ -394,6 +617,14 @@ function Tables({
     noMean: t('group.noMean'),
     missingGroup: t('group.missing'),
     menu: (name) => t('menu.label', { name }),
+    missingNone: t('head.missingNone'),
+    missingEmpty: t('head.empty'),
+    missingEmptySr: t('head.emptySr'),
+    missingLess: t('head.missingLess'),
+    missingPct: (pct) => t('head.missingPct', { pct }),
+    missingSr: (missing, rows) => t('head.missingSr', { missing, rows }),
+    values: (n) => t('head.values', { n }),
+    chart: (name, readOnly) => t(readOnly ? 'head.chartReadOnly' : 'head.chart', { name }),
   };
 
   const showPanel = state.subject !== null && panelOpen;
@@ -507,7 +738,7 @@ function Tables({
               {notice}
             </p>
           ) : null}
-          <div className="cl-dt__toolbar" data-testid="toolbar">
+          <div className="cl-dt__grouprow" data-testid="group-row">
             <div
               className="cl-seg"
               role="group"
@@ -528,6 +759,16 @@ function Tables({
                 </button>
               ))}
             </div>
+            <GroupBar
+              group={group}
+              isDefault={isDefault}
+              describe={describe}
+              describeTag={describeTag}
+              onRemove={removeCondition}
+              onReset={restoreDefault}
+            />
+          </div>
+          <div className="cl-dt__toolbar" data-testid="toolbar">
             <div
               className="cl-seg"
               role="group"
@@ -571,7 +812,13 @@ function Tables({
               onShowAll={cols.showAll}
               onReset={cols.reset}
             />
-            <button type="button" className="cl-tbtn" onClick={exportCsv} data-testid="export-csv">
+            <button
+              type="button"
+              className="cl-tbtn"
+              onClick={exportCsv}
+              disabled={!view.exportable}
+              data-testid="export-csv"
+            >
               {t('toolbar.export')}
             </button>
             {state.subject ? (
@@ -661,7 +908,7 @@ function Tables({
             columns={columns}
             widths={widths}
             pinned={noPin ? 0 : cols.pinned}
-            lines={lines}
+            lines={view.lines}
             groups={groups}
             expanded={expanded}
             scales={scales}
@@ -669,6 +916,7 @@ function Tables({
             headers={headers}
             colours={grid.colours}
             highlight={mark?.key === key ? mark.column : null}
+            heads={heads}
             texts={texts}
             groupValue={valueText}
             onSort={sortNext}
@@ -683,9 +931,12 @@ function Tables({
               })
             }
             onSubject={openSubject}
-            onMenu={(col, el) =>
-              setMenu({ col, rect: el.getBoundingClientRect(), about: false, at: menuAt })
-            }
+            onMenu={(col, el) => {
+              setFilter(null);
+              menuKeepsFocus.current = false;
+              setMenu({ col, rect: anchorAt(el), about: false, at: menuAt });
+            }}
+            onFilter={openFilter}
             onResize={(col, w) => cols.setWidth(col.name, w)}
             onMove={moveCol}
             onCopy={onCopy}
@@ -721,15 +972,36 @@ function Tables({
           grouped={prefs.groupBy === menu.col.name}
           first={columns.indexOf(menu.col) <= pinnedNames.length}
           last={columns.indexOf(menu.col) === columns.length - 1}
+          // nothing to choose from while no row is shown
+          filterable={hasDistribution(menu.col) && counts.rows > 0}
           onAction={(a) => onAction(a, menu.col)}
           onClose={() =>
             // the menu also closes when "About this variable" replaces it: keep that one
             setMenu((m) => {
               if (m?.about) return m;
-              requestAnimationFrame(() => gridRef.current?.focus());
+              if (menuKeepsFocus.current) menuKeepsFocus.current = false;
+              else requestAnimationFrame(() => gridRef.current?.focus());
               return null;
             })
           }
+        />
+      ) : null}
+      {filter && prepared ? (
+        <FilterPopover
+          key={`${filter.col.name}|${filterMode}`}
+          col={filter.col}
+          rect={filter.rect}
+          prepared={prepared}
+          group={group}
+          groupCount={groupCount}
+          mode={filterMode}
+          shown={shownGroup}
+          ext={extents.get(filter.col.name) ?? null}
+          initial={filter.keys}
+          colours={grid.colours}
+          describe={describe}
+          onApply={applyFilter}
+          onClose={closeFilter}
         />
       ) : null}
       {menu?.about ? (
@@ -779,8 +1051,11 @@ function ColumnsPopover({
         <Popover.Content
           className="cl-colpop"
           align="start"
+          side="bottom"
           sideOffset={4}
           collisionPadding={8}
+          // below its button, never over the tool strip: when the space is short the list scrolls
+          avoidCollisions={false}
           data-testid="columns-popover"
         >
           <div className="cl-colpop__tools">

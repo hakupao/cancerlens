@@ -603,7 +603,8 @@
       "wider": "幅を広く",
       "auto": "内容に合わせる",
       "about": "この変数について",
-      "pinned": "被験者キーの列は常に先頭にあり、隠せません。"
+      "pinned": "被験者キーの列は常に先頭にあり、隠せません。",
+      "filter": "この列で絞り込む"
     },
     "about": {
       "title": "{name} について",
@@ -621,7 +622,8 @@
       "storage_days": "1970-01-01 からの日数（整数）。表示と書き出しは ISO 8601 の日付（YYYY-MM-DD）です。",
       "storage_iso": "ISO 8601 の文字列（集計表の標準どおり）。",
       "storage_crf": "フォームに書かれたままの文字列：DD-MON-YYYY。日が不明なら UN。",
-      "lineage": "由来"
+      "lineage": "由来",
+      "notFilterable": "絞り込めるのは検索用フィールドとして登録された変数だけです。この列には欠測の割合だけを表示します。"
     },
     "panel": {
       "title": "症例報告",
@@ -686,6 +688,79 @@
     },
     "emptyGroupNone": "現在のグループには被験者がいないため、どの表にも表示する行がありません。",
     "groupError": "現在のグループを評価できなかったため、グループが選ぶ行を表示できません。",
-    "copyNothing": "選択されているのはグループの行だけなので、何もコピーしていません。コピーするには記録の行を選んでください。"
+    "copyNothing": "選択されているのはグループの行だけなので、何もコピーしていません。コピーするには記録の行を選んでください。",
+    "head": {
+      "missingNone": "欠測なし",
+      "missingPct": "欠測 {pct}%",
+      "missingLess": "欠測 <1%",
+      "missingSr": "{rows, number} 行中 {missing, number} 行が欠測",
+      "values": "{n, number} 個の値",
+      "chart": "{name} の分布：フィルターを開く",
+      "chartReadOnly": "{name} の分布",
+      "empty": "—",
+      "emptySr": "記録なし"
+    },
+    "filter": {
+      "title": "{name} で絞り込む",
+      "list": "{name} の値",
+      "option": "{value}：{count, number}",
+      "missing": "欠測",
+      "units_subjects": "単位：被験者",
+      "units_records": "単位：記録",
+      "readOnly_all": "すべての記録を表示しています。絞り込むには、行を「現在のグループ」に切り替えてください。",
+      "readOnly_subject": "被験者を選択中です。絞り込むには、すべての被験者の表示に戻して「現在のグループ」にしてください。",
+      "replace": "この列の既存の条件を置き換えます：{condition}",
+      "replaceBase": "ここの件数（記録数を含む）は、その条件を除いた現在のグループで数えています。",
+      "constrained": "この列はグループの他の条件でも使われています。新しい条件はそれらに追加されます。",
+      "preview": "現在のグループ {from, number} → {to, number} 人",
+      "records": "選んだ値を持つ記録は {records, number} 件（被験者と同じグループで数えた件数）、そのような記録が 1 件以上ある被験者は {subjects, number} 人です。適用すると、表にはこれらの被験者のすべての記録が表示されます。",
+      "none": "値を 1 つ以上選んでください。",
+      "all": "すべての値が選ばれています。これでは条件になりません。",
+      "gap": "隣り合う区間だけを選んでください。",
+      "zero": "現在のグループに該当する被験者がいないため、適用できません。",
+      "error": "条件を追加できません：{reason}",
+      "tooDeep": "このグループはこれ以上条件を入れ子にできません。条件を 1 つ削除するか既定のグループに戻してから、もう一度絞り込んでください。",
+      "rejected": "グループを保存できませんでした。もう一度試すか、既定のグループに戻してください。",
+      "apply": "現在のグループに適用",
+      "cancel": "キャンセル",
+      "keys": "矢印キーで値を移動、Space で選択、Shift と矢印キーで範囲を広げ、Enter で適用、Escape で閉じます。",
+      "applied": "適用しました：{condition}（{from, number} → {to, number}）",
+      "removed": "削除しました：{condition}（{from, number} → {to, number}）",
+      "reset": "既定のグループに戻しました（{from, number} → {to, number}）。",
+      "same": "この選択では現在のグループは変わりません。グループの被験者全員が選ばれています。",
+      "groupChanged": "現在のグループが変わったため、絞り込みを閉じました。"
+    },
+    "groupBar": {
+      "label": "現在のグループの条件",
+      "remove": "条件 {condition} を削除",
+      "reset": "既定のグループに戻す",
+      "population": "母集団：{name}"
+    }
+  },
+  "groupText": {
+    "field": "{label} ({name})",
+    "head": "{field}: ",
+    "sep": "、",
+    "andSep": " かつ ",
+    "orSep": " または ",
+    "in": "{values}",
+    "notIn": "{values} 以外",
+    "span": "{min}–{max}",
+    "closed": "{min} 〜 {max}",
+    "atLeast": "≥ {min}",
+    "atMost": "≤ {max}",
+    "lt": "< {v}",
+    "gt": "> {v}",
+    "range": "{min} ≤ … < {max}",
+    "is_Y": "Y",
+    "is_N": "N",
+    "isMissing": "欠測",
+    "notMissing": "欠測でない",
+    "not": "「{x}」ではない",
+    "paren": "（{x}）",
+    "existsHead": "{dataset} ≥ {n} 件：",
+    "existsAny": "{dataset} ≥ {n} 件",
+    "everyone": "条件なし",
+    "nobody": "該当なし"
   }
 }

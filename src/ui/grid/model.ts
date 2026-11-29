@@ -14,6 +14,10 @@
  *   of its non-missing values (summed in dataset order) with their number n; no mean when n = 0.
  * - Bar scales: the minimum and maximum of a quantity column over the whole table, whatever the
  *   scope, subject or sort.
+ * - Extents: the smallest and largest number of a column over the whole table, which alone set
+ *   the histogram bins of the column headers (./distribution.ts).
+ * - Missing rows of a column among the rows shown (the headers' missing share of a column the
+ *   engine does not count: every column outside the field registry).
  * - Cell text: one function for the cell, the copy and the CSV file.
  */
 import { compareValues } from '../../engine/query/index.ts';
@@ -293,6 +297,57 @@ export function scales(ix: TableIndex, quantities: readonly ColumnMeta[]): Recor
     if (any && max > min) out[q.name] = { min, max };
   }
   return out;
+}
+
+export interface Extent extends Scale {
+  /** Every value is a whole number. */
+  integers: boolean;
+}
+/** The smallest and largest number of a column over the whole table (numbers, and ADaM dates
+ * as whole days), and whether every value is a whole number; null when no row has a number. */
+export function extent(ix: TableIndex, col: ColumnMeta): Extent | null {
+  let min = Infinity;
+  let max = -Infinity;
+  let integers = true;
+  for (const r of ix.rows) {
+    const v = r[col.name];
+    if (typeof v !== 'number') continue;
+    if (v < min) min = v;
+    if (v > max) max = v;
+    if (!Number.isInteger(v)) integers = false;
+  }
+  return min <= max ? { min, max, integers } : null;
+}
+
+/** Rows among `rows` whose value is missing (null or absent). A flag that writes "no" as null
+ * has no missing value: null is its "no" (docs/request-protocol.md §1.3). */
+export function missingRows(ix: TableIndex, rows: readonly number[], col: ColumnMeta): number {
+  if (col.nullIsNo) return 0;
+  let n = 0;
+  for (const i of rows) {
+    const v = ix.rows[i]![col.name];
+    if (v === null || v === undefined) n++;
+  }
+  return n;
+}
+
+/** What the grid shows when the current group could not be evaluated: no line and no export
+ * (never the rows of no subject, never a file of them). */
+export function failedView<T>(failed: boolean, lines: T[]): { lines: T[]; exportable: boolean } {
+  return failed ? { lines: [], exportable: false } : { lines, exportable: true };
+}
+
+/** How the share of missing rows is written: no rows at all (empty), none, under 1% (never
+ * "0%"), or a whole percentage (never 100% unless every row is missing, never 0%). */
+export function missingShare(
+  missing: number,
+  rows: number,
+): { kind: 'empty' } | { kind: 'none' } | { kind: 'less' } | { kind: 'pct'; pct: number } {
+  if (rows === 0) return { kind: 'empty' };
+  if (missing === 0) return { kind: 'none' };
+  if ((100 * missing) / rows < 1) return { kind: 'less' };
+  if (missing === rows) return { kind: 'pct', pct: 100 };
+  return { kind: 'pct', pct: Math.min(99, Math.round((100 * missing) / rows)) };
 }
 
 /** Where a value's bar starts and how wide it is, as shares (0..1) of the cell. */

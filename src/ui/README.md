@@ -31,6 +31,13 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   validates with the engine first), the result, the timing of each stage, and the lineage of
   every field, generated from `spec/fields.json`, `spec/adam.json` and `spec/sdtm.json`.
 - `pages/`: the default views of the Charts and Analysis pages and their requests.
+- `group/`: the current group as conditions, for the data page and the explore page. `edit.ts`
+  adds, replaces and removes top-level conditions (pure; a new condition is appended to the
+  top-level `and`, never nested one level deeper per filter); `describe.ts` writes any condition
+  of `docs/request-protocol.md` §1 in words (`Age (AGE): 60 ≤ … < 70`, `ADAE ≥ 1 record:
+… (ATOXGRN): 3–5`, `2024-01-01 to 2024-06-30`), with the operators and connectives from the
+  `groupText` dictionary, in two parts: the variable and the values, so a tag shortens the
+  variable and always shows the values whole.
 - `grid/`: the Data page (below).
 
 Percent bars and pies: a cell's share uses its row's bucket `value` as the denominator. That
@@ -75,8 +82,16 @@ datasets) in one grid, with a subject panel in the right column.
     group (`evaluate(prepared, group).subjects`); "all records": every record. Records of no
     subject (the four dataset-level rows of SDTM RELREC) are shown in both scopes and not while
     a subject is selected. A selected subject shows only that subject's records, whatever the
-    scope. The page reads the current group and never writes it. A group the engine could not
-    evaluate is an error shown on the page, never a fall back to every record (`scopeFrom`).
+    scope. A group the engine could not evaluate is an error shown on the page, never a fall
+    back to every record (`scopeFrom`): the grid is then empty and the export is off.
+  - **Writing the current group.** The page writes it in three ways only: a filter's Apply,
+    removing a condition's tag, and "Restore the default group". Nothing else (opening or
+    cancelling a filter, brushing a header, switching layer or table, sorting, grouping, a
+    subject, exporting) changes it.
+  - **Missing rows** of a column among the rows shown, for the headers of the columns the
+    engine does not count (every column outside the field registry); a flag that writes "no"
+    as null has none. **Extents**: a column's smallest and largest number over the whole table,
+    which alone set the bins of its header.
   - **Subject key.** SDTM and ADaM: `USUBJID`. CDASH forms have no `USUBJID` and `SUBJID` repeats
     between sites, so a form record belongs to the DM record with the same `SITEID` and `SUBJID`;
     no `USUBJID` column is shown on a form.
@@ -105,6 +120,41 @@ datasets) in one grid, with a subject panel in the right column.
     tab-separated text with the same cell text (tabs and line breaks inside a value become
     spaces). In a grouped view only the record lines of the block are copied (the tab-separated
     form of the same part of the CSV); a block of group lines only copies nothing and says so.
+- **Column headers** (`distribution.ts`, pure) have three lines in every table: the label, a
+  distribution, the missing share. Only columns of the field registry (ADaM; not `USUBJID`) have
+  a distribution, and it is an engine `aggregate` request over the rows shown: the current group,
+  every screened subject ("all records"), or the selected subject; ADSL counts subjects, the
+  record-level datasets count records. Categories, ordinals and flags have a bar per value in the
+  engine's order (more than 12 values, or an open list such as `SITEID`: only their number);
+  numbers have equal-width bins of origin 0, the smallest width of 1, 2, 5 × 10^k with at most
+  20 bins over the whole table (at least 1 when every value of the whole table is a whole number;
+  one value: width 1; a column with every value missing has no bars); dates have months, quarters or years, the finest
+  with at most 24 periods over the whole table. The interface computes no bucket, count or
+  edge. The missing share is the engine's missing bucket for a registered column and the
+  model's count otherwise: "No missing", "<1%" (never 0%), or a whole percentage, with the
+  counts for screen readers. Bars are inline SVG (no chart library); fixed colours come from
+  `charts/tokens.ts`, every other bar is grey.
+- **Filters** (`FilterPopover.tsx`, `brush.ts`): a click or a drag on a header's distribution,
+  or "Filter this column" in the column menu, opens one popover with the column's buckets as a
+  listbox (arrows, Space, Shift + arrow, Enter applies, Escape closes and gives focus back to
+  the header cell). Categories take any set of values, numbers and dates adjacent bins only; the
+  missing bucket can be added to either. `brush.ts` turns the selection into a condition with
+  the engine's bucket bounds: one bucket gives exactly `bucketCondition`; several values `in`,
+  bins `between { min }` and `lt`, periods `between`, values with missing an `or` with
+  `isMissing`; a record-level field puts the whole condition in one `exists`. The preview
+  evaluates the group it would make (current group N → M subjects; for records, how many are
+  selected and how many subjects have one). When the column already has exactly one condition
+  of its own at the top level, the new one replaces it and the buckets are counted without it;
+  otherwise it is appended. A selection that keeps every subject of the group cannot be applied.
+  The selection is kept as bucket keys; when the current group changes in some other way while
+  a filter is open, the filter closes and the status line says so. Filters work only while the
+  rows are the current group: with all records or a subject the distribution is read only.
+- **The current group's conditions** (`GroupBar.tsx`) sit beside the rows switch: the
+  population, one tag per top-level condition with a remove button, and "Restore the default
+  group". A group whose `where` is not an `and` is one tag, which only the reset removes.
+- Menus and popovers hang below their header and never flip over it; the page is scrolled first
+  so that at least 240 px (the filter: up to 420 px) are free below the header. The grid's focus
+  ring and the active cell's outline show after keyboard use, not after a click.
 - Column order: the subject key first (`USUBJID`; `SITEID`, `SUBJID` on forms), then the
   dataset order. The key cannot be hidden or moved; it is pinned on the left, except on screens
   narrower than 640px, where it scrolls with the table. `aria-colindex`, Home / End and the CSV

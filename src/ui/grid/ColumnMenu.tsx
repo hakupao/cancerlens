@@ -3,7 +3,9 @@
 /**
  * The column menu (Radix DropdownMenu) and the "About this variable" popover. Both open at a
  * header cell, by mouse or from the keyboard (Shift+F10 / the context-menu key / Alt+Down on
- * the grid), and give focus back to the grid when they close.
+ * the grid), and give focus back to the grid when they close. They, and the column filter, hang
+ * below the header and never flip over it: when the space below is short they get shorter and
+ * scroll (`below`).
  */
 import { useTranslations } from 'next-intl';
 import { DropdownMenu, Popover } from 'radix-ui';
@@ -24,33 +26,81 @@ export type MenuAction =
   | 'narrower'
   | 'wider'
   | 'auto'
+  | 'filter'
   | 'about';
 
 /** A zero-height box at the bottom of a header cell, for the menu and popover to hang from
  * (it takes the trigger's ref and props through Radix `asChild`). */
-const AnchorBox = forwardRef<HTMLSpanElement, { rect: DOMRect } & HTMLAttributes<HTMLSpanElement>>(
-  function AnchorBox({ rect, style, ...rest }, ref) {
-    return (
-      <span
-        ref={ref}
-        aria-hidden="true"
-        {...rest}
-        style={{
-          ...style,
-          position: 'fixed',
-          left: rect.left,
-          top: rect.bottom,
-          width: rect.width,
-          height: 0,
-          pointerEvents: 'none',
-        }}
-      />
-    );
-  },
-);
+export const AnchorBox = forwardRef<
+  HTMLSpanElement,
+  { rect: DOMRect } & HTMLAttributes<HTMLSpanElement>
+>(function AnchorBox({ rect, style, ...rest }, ref) {
+  return (
+    <span
+      ref={ref}
+      aria-hidden="true"
+      {...rest}
+      style={{
+        ...style,
+        position: 'fixed',
+        left: rect.left,
+        top: rect.bottom,
+        width: rect.width,
+        height: 0,
+        pointerEvents: 'none',
+      }}
+    />
+  );
+});
 
 /** The menu's width (CSS `.cl-menu` min-width). */
 const MENU_WIDTH = 230;
+
+/** Space kept below a header before a menu or popover opens there, px (the filter, with its
+ * list, keeps FILTER_ROOM). */
+export const ROOM_BELOW = 240;
+export const FILTER_ROOM = 420;
+
+/**
+ * Scroll the page so that a header cell is in view with ROOM_BELOW px under it (and not under
+ * the sticky tool strip), then return its box: the anchor of a menu or popover.
+ */
+export function anchorAt(el: HTMLElement, room = ROOM_BELOW): DOMRect {
+  let r = el.getBoundingClientRect();
+  const shell = document.querySelector('.cl-shell')?.getBoundingClientRect().bottom ?? 0;
+  // never so much that the header would go under the tool strip
+  const keep = Math.min(room, Math.max(0, window.innerHeight - shell - 8 - r.height));
+  const short = r.bottom + keep - window.innerHeight;
+  const hidden = shell + 8 - r.top;
+  const by = hidden > 0 ? -hidden : short > 0 ? short : 0;
+  if (by !== 0) {
+    window.scrollBy({ top: by, behavior: 'instant' });
+    r = el.getBoundingClientRect();
+  }
+  return r;
+}
+
+/** Space kept between a menu or popover and the window's edges, px. */
+const EDGE = 8;
+
+/**
+ * Props of a menu or popover that hangs below its header. It is never flipped over the header:
+ * it is at most as tall as the space below (and `cap` of the window's height), so it always fits
+ * there and the collision handling never has a reason to flip it. Sideways it is kept inside the
+ * window, EDGE px from both edges (shifted, whatever the column's position).
+ */
+export function below(rect: DOMRect, width: number, cap = 1) {
+  const room = window.innerHeight - rect.bottom - 2 - EDGE - 2;
+  return {
+    side: 'bottom' as const,
+    align: rect.left + width + EDGE > window.innerWidth ? ('end' as const) : ('start' as const),
+    sideOffset: 2,
+    avoidCollisions: true,
+    collisionPadding: EDGE,
+    sticky: 'always' as const,
+    style: { maxHeight: Math.max(0, Math.min(room, window.innerHeight * cap)) },
+  };
+}
 
 export function ColumnMenu({
   col,
@@ -60,12 +110,15 @@ export function ColumnMenu({
   grouped,
   first,
   last,
+  filterable,
   onAction,
   onClose,
 }: {
   col: ColumnMeta;
   rect: DOMRect;
   pinned: boolean;
+  /** The column has a distribution, so a filter. */
+  filterable: boolean;
   sorted: 'asc' | 'desc' | null;
   grouped: boolean;
   first: boolean;
@@ -94,11 +147,7 @@ export function ColumnMenu({
             below is short the menu gets shorter and scrolls */}
         <DropdownMenu.Content
           className="cl-menu"
-          side="bottom"
-          align={rect.left + MENU_WIDTH + 8 > window.innerWidth ? 'end' : 'start'}
-          sideOffset={2}
-          avoidCollisions={false}
-          style={{ maxHeight: Math.max(0, window.innerHeight - rect.bottom - 2 - 8) }}
+          {...below(rect, MENU_WIDTH)}
           aria-label={t('label', { name: col.name })}
           onCloseAutoFocus={(e) => e.preventDefault()}
           data-testid="column-menu"
@@ -120,6 +169,7 @@ export function ColumnMenu({
           {item('wider', t('wider'))}
           {item('auto', t('auto'))}
           <DropdownMenu.Separator className="cl-menu__sep" />
+          {item('filter', t('filter'), !filterable)}
           {item('about', t('about'))}
           {pinned ? <p className="cl-menu__note">{t('pinned')}</p> : null}
         </DropdownMenu.Content>
@@ -127,6 +177,9 @@ export function ColumnMenu({
     </DropdownMenu.Root>
   );
 }
+
+/** The popover's width (CSS `.cl-about`). */
+const ABOUT_WIDTH = 400;
 
 export function AboutVariable({
   col,
@@ -154,9 +207,7 @@ export function AboutVariable({
       <Popover.Portal>
         <Popover.Content
           className="cl-about"
-          align="start"
-          sideOffset={2}
-          collisionPadding={8}
+          {...below(rect, ABOUT_WIDTH, 0.6)}
           onCloseAutoFocus={(e) => e.preventDefault()}
           aria-label={t('title', { name: col.name })}
           data-testid="about-variable"
@@ -168,7 +219,19 @@ export function AboutVariable({
             {row('table', <code>{col.table}</code>)}
             {row('type', col.type)}
             {col.core ? row('core', col.core) : null}
-            {row('registry', col.registered ? <code>{col.registered}</code> : t('notRegistered'))}
+            {row(
+              'registry',
+              col.registered ? (
+                <code>{col.registered}</code>
+              ) : (
+                <>
+                  {t('notRegistered')}
+                  <span className="cl-about__why" data-testid="not-filterable">
+                    {t('notFilterable')}
+                  </span>
+                </>
+              ),
+            )}
             {col.codelists.length
               ? row(
                   'codelist',
