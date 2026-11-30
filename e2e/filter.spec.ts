@@ -1046,8 +1046,13 @@ test.describe('long tags wrap their values and never widen the page (R1-H1)', ()
     await page.getByTestId('filter-apply').click();
     await expect(pop(page)).toHaveCount(0);
     const tail = page.getByTestId('group-tag').locator('.cl-gbar__tail');
-    // a term that holds a comma makes the list use semicolons
-    await expect(tail).toHaveText(terms.join(terms.some((x) => x.includes(',')) ? '; ' : ', '));
+    // a term that holds a comma makes the list use semicolons; more than 5 values: the tag shows
+    // the first 3 and the number of the others, the title and screen readers get all six
+    const sep = terms.some((x) => x.includes(',')) ? '; ' : ', ';
+    await expect(tail).toHaveText(`${terms.slice(0, 3).join(sep)} and 3 more`);
+    const full = `ADAE ≥ 1 record: Dictionary-Derived Term (AEDECOD): ${terms.join(sep)}`;
+    await expect(page.getByTestId('group-tag')).toHaveAttribute('title', full);
+    await expect(page.getByTestId('group-tag').locator('.cl-sr-only')).toHaveText(full);
     await tagsFit(page, '375 six terms');
     const tb = (await tail.boundingBox())!;
     const bb = (await page.getByTestId('group-tag-remove').boundingBox())!;

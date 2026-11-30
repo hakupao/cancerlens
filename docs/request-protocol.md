@@ -10,6 +10,9 @@ A **group** is a set of subjects defined by conditions, for example "RAS wild-ty
 primary". The explore page builds groups, saves them in the browser, and every other view can be
 restricted to one. (A **cohort** is something else: a patient group of the study design, such as
 the two arms.)
+Saved groups live in this browser only, under the localStorage key `cl-saved-groups`, at most 50;
+when they are read back each one is validated as in §1.8, and an entry that is not valid is
+dropped.
 
 ### 1.1 Shape
 

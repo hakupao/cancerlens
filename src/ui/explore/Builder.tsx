@@ -1,0 +1,716 @@
+'use client';
+
+/**
+ * The condition builder: the draft as nested blocks. A block (`and` / `or`) has a switch "all /
+ * any", its conditions one per row and four ways to add (a condition, a group of conditions, an
+ * exclusion, records of a dataset); an exclusion (`not`) and a record condition (`exists`) are
+ * blocks around one node. Every node shows its own count (that node alone ∩ the population,
+ * docs/request-protocol.md §1.7). Errors are shown at their inputs (`errors.ts`).
+ */
+import { useTranslations } from 'next-intl';
+import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react';
+import { POPULATIONS, type NodeCount, type Op, type Population } from '../../engine/query/index.ts';
+import { CloseIcon } from '../components/icons';
+import {
+  addNode,
+  canAdd,
+  canUnwrapExists,
+  canWrap,
+  indexDraft,
+  isBlock,
+  leafField,
+  newNode,
+  opsFor,
+  removeNode,
+  setAtLeast,
+  setConnective,
+  setDataset,
+  setField,
+  setOp,
+  setPopulation,
+  setValue,
+  unwrapNode,
+  wrapNot,
+  type AddKind,
+  type DNode,
+  type Draft,
+  type PathIndex,
+} from './draft.ts';
+import type { InputError, Placed, Slot } from './errors.ts';
+import { RECORD_DATASETS } from './fields.ts';
+import {
+  Checklist,
+  ErrorLine,
+  FieldPicker,
+  FlagValue,
+  OpenList,
+  OrdinalEnd,
+  Pair,
+  readNumber,
+  TextValue,
+} from './Inputs';
+import { editDraft, useExplore } from './store';
+
+interface Ctx {
+  draft: Draft;
+  ix: PathIndex;
+  placed: Placed;
+  /** Counts by node key (a valid draft with the data loaded), else null. */
+  counts: Map<string, NodeCount> | null;
+  /** Values of an open category field in the data, for suggestions. */
+  suggest: (field: string) => readonly string[];
+  /** Unique id prefix. */
+  uid: string;
+  /** The draft is valid but the data is not there yet: counts read "Loading". */
+  pending: boolean;
+}
+const BuilderCtx = createContext<Ctx | null>(null);
+const useB = () => useContext(BuilderCtx)!;
+
+const readDate = (s: string) => (s.trim() === '' ? undefined : s.trim());
+
+/** Edit and, after the render, focus a node (or the add button of a block: `add:<key>`). */
+function edit(next: Draft, focus: string | null = null) {
+  editDraft(next, focus);
+}
+
+/** Take the focus when the store asks for this key. */
+function useFocusOn(key: string, ref: React.RefObject<HTMLElement | null>) {
+  const focusKey = useExplore((s) => s.focusKey);
+  useEffect(() => {
+    if (focusKey !== key || !ref.current) return;
+    ref.current.focus();
+    useExplore.setState({ focusKey: null });
+  }, [focusKey, key, ref]);
+}
+
+export function Builder({
+  draft,
+  placed,
+  counts,
+  suggest,
+  pending,
+}: {
+  draft: Draft;
+  placed: Placed;
+  counts: NodeCount[] | null;
+  suggest: (field: string) => readonly string[];
+  pending: boolean;
+}) {
+  const t = useTranslations('explore');
+  const pops = useTranslations('chart.populations');
+  const ix = indexDraft(draft);
+  const uid = useId();
+  const byKey = counts
+    ? new Map(
+        counts.flatMap((c) => {
+          const k = ix.keyOf.get(c.path);
+          return k ? [[k, c] as const] : [];
+        }),
+      )
+    : null;
+  const ctx: Ctx = { draft, ix, placed, counts: byKey, suggest, uid, pending };
+  const popId = `${uid}-pop`;
+  return (
+    <BuilderCtx.Provider value={ctx}>
+      {placed.top.length ? (
+        <div className="cl-xtop" role="alert" data-testid="x-top-errors">
+          <p>
+            <span aria-hidden="true">⚠</span> {t('error.top')}
+          </p>
+          <ul>
+            {placed.top.map((e, i) => (
+              <li key={i} data-code={e.code}>
+                {t(`code.${e.code}`)} <code>{e.path || e.code}</code>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <div className="cl-xpop">
+        <label htmlFor={popId}>{t('builder.population')}</label>
+        <select
+          id={popId}
+          className="cl-xin"
+          value={typeof draft.population === 'string' ? draft.population : ''}
+          onChange={(e) => edit(setPopulation(draft, e.target.value as Population))}
+          data-testid="x-population"
+        >
+          {POPULATIONS.includes(draft.population as Population) ? null : <option value="" />}
+          {POPULATIONS.map((p) => (
+            <option key={p} value={p}>
+              {pops(p)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="cl-xb" data-testid="x-builder">
+        <NodeView node={draft.where} root />
+      </div>
+    </BuilderCtx.Provider>
+  );
+}
+
+/** The count beside a node: subjects (and records inside / of an `exists`). */
+function Count({ node }: { node: DNode }) {
+  const t = useTranslations('explore.builder');
+  const { counts, pending } = useB();
+  const c = counts?.get(node.key);
+  if (!c)
+    return (
+      <span
+        className="cl-xn"
+        data-testid="x-count"
+        data-subjects=""
+        data-pending={pending || undefined}
+      >
+        {pending ? (
+          <>
+            <span aria-hidden="true">…</span>
+            <span className="cl-sr-only">{t('loading')}</span>
+          </>
+        ) : null}
+      </span>
+    );
+  return (
+    <span
+      className="cl-xn"
+      data-testid="x-count"
+      data-subjects={c.subjects}
+      data-records={c.records ?? ''}
+      title={t('nodeCountHelp')}
+    >
+      <span aria-hidden="true">
+        {t('subjects', { n: c.subjects })}
+        {c.records !== undefined ? (
+          <span className="cl-xn__rec"> · {t('records', { n: c.records })}</span>
+        ) : null}
+      </span>
+      <span className="cl-sr-only">
+        {t('subjectsLabel', { n: c.subjects })}
+        {c.records !== undefined ? `, ${t('records', { n: c.records })}` : ''}
+      </span>
+    </span>
+  );
+}
+
+/** The key of the block whose "Add condition" takes the focus after `key` is removed: the
+ * nearest block above it that stays (a `not` or `exists` around it goes with it). */
+function survivor(ix: PathIndex, key: string): string | null {
+  let up = ix.parent.get(key);
+  let below = key;
+  while (up && !isBlock(up)) {
+    below = up.key;
+    up = ix.parent.get(below);
+  }
+  return up ? up.key : null;
+}
+
+function RemoveButton({ node, label }: { node: DNode; label: string }) {
+  const { draft, ix } = useB();
+  return (
+    <button
+      type="button"
+      className="cl-icon-btn"
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        const block = survivor(ix, node.key);
+        const next = removeNode(draft, node.key);
+        edit(next, `add:${block ?? next.where.key}`);
+      }}
+      data-testid="x-remove"
+    >
+      <CloseIcon />
+    </button>
+  );
+}
+
+function WrapNotButton({ node }: { node: DNode }) {
+  const t = useTranslations('explore.builder');
+  const { draft, ix } = useB();
+  if (canWrap(ix, node.key) !== null) return null;
+  return (
+    <button
+      type="button"
+      className="cl-xact"
+      onClick={() => {
+        const next = wrapNot(draft, node.key);
+        edit(next, node.key);
+      }}
+      data-testid="x-wrap-not"
+    >
+      {t('wrapNot')}
+    </button>
+  );
+}
+
+function NodeView({ node, root = false }: { node: DNode; root?: boolean }) {
+  switch (node.t) {
+    case 'and':
+    case 'or':
+      return <BlockView node={node} root={root} />;
+    case 'not':
+      return <NotView node={node} root={root} />;
+    case 'exists':
+      return <ExistsView node={node} root={root} />;
+    case 'leaf':
+      return root ? <RootWrap node={node} /> : <LeafView node={node} />;
+    case 'raw':
+      return root ? <RootWrap node={node} /> : <RawView node={node} />;
+  }
+}
+
+/** A root that is a single condition: the condition, then the add buttons (which put it and the
+ * new node in an `and`). */
+function RootWrap({ node }: { node: Extract<DNode, { t: 'leaf' | 'raw' }> }) {
+  return (
+    <div className="cl-xblock cl-xblock--root">
+      <div className="cl-xblock__body">
+        {node.t === 'leaf' ? <LeafView node={node} /> : <RawView node={node} />}
+      </div>
+      <AddBar parent={node} />
+    </div>
+  );
+}
+
+function NodeFrame({
+  node,
+  kind,
+  head,
+  children,
+  foot,
+}: {
+  node: DNode;
+  kind: string;
+  head: ReactNode;
+  children: ReactNode;
+  foot?: ReactNode;
+}) {
+  const { ix, uid } = useB();
+  const headId = `${uid}-${node.key}-h`;
+  return (
+    <div
+      className={`cl-xblock cl-xblock--${kind}`}
+      role="group"
+      aria-labelledby={headId}
+      data-testid="x-node"
+      data-kind={kind}
+      data-path={ix.pathOf.get(node.key)}
+    >
+      <div className="cl-xblock__head" id={headId}>
+        {head}
+      </div>
+      <div className="cl-xblock__body">{children}</div>
+      {foot}
+    </div>
+  );
+}
+
+function BlockView({ node, root }: { node: Extract<DNode, { t: 'and' | 'or' }>; root: boolean }) {
+  const t = useTranslations('explore.builder');
+  const { draft, ix } = useB();
+  const first = useRef<HTMLButtonElement>(null);
+  useFocusOn(node.key, first);
+  const up = ix.parent.get(node.key);
+  const wrapped = !!up && !isBlock(up);
+  return (
+    <NodeFrame
+      node={node}
+      kind={node.t}
+      head={
+        <>
+          <div className="cl-seg" role="group" aria-label={t('connective')}>
+            {(['and', 'or'] as const).map((c, i) => (
+              <button
+                key={c}
+                ref={i === 0 ? first : undefined}
+                type="button"
+                aria-pressed={node.t === c}
+                onClick={() => edit(setConnective(draft, node.key, c))}
+                data-testid={`x-conn-${c}`}
+              >
+                {c === 'and' ? t('all') : t('any')}
+              </button>
+            ))}
+          </div>
+          <Count node={node} />
+          <span className="cl-xblock__tools">
+            {/* the condition of a not or an exists: its wrapper has the buttons */}
+            {root || wrapped ? null : <WrapNotButton node={node} />}
+            {root || wrapped ? null : <RemoveButton node={node} label={t('removeBlock')} />}
+          </span>
+        </>
+      }
+      foot={<AddBar parent={node} />}
+    >
+      {node.kids.length === 0 && up?.t === 'exists' ? null : node.kids.length === 0 ? (
+        <p className="cl-xnote" data-testid="x-empty">
+          {node.t === 'and' ? t('emptyAll') : t('emptyAny')}
+        </p>
+      ) : (
+        <ul className="cl-xlist">
+          {node.kids.map((k) => (
+            <li key={k.key}>
+              <NodeView node={k} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </NodeFrame>
+  );
+}
+
+function NotView({ node, root }: { node: Extract<DNode, { t: 'not' }>; root: boolean }) {
+  const t = useTranslations('explore.builder');
+  const { draft, ix } = useB();
+  const inExists = ix.scope.get(node.key) !== null;
+  // a not that gets the focus (its outer not was taken away): its own "Stop excluding"
+  const unwrap = useRef<HTMLButtonElement>(null);
+  useFocusOn(node.key, unwrap);
+  return (
+    <NodeFrame
+      node={node}
+      kind="not"
+      head={
+        <>
+          <span className="cl-xblock__title">{inExists ? t('notHeadRecords') : t('notHead')}</span>
+          <Count node={node} />
+          <span className="cl-xblock__tools">
+            <button
+              ref={unwrap}
+              type="button"
+              className="cl-xact"
+              onClick={() => edit(unwrapNode(draft, node.key), node.kid.key)}
+              data-testid="x-unwrap"
+            >
+              {t('unwrapNot')}
+            </button>
+            {root ? null : <RemoveButton node={node} label={t('removeBlock')} />}
+          </span>
+        </>
+      }
+      foot={
+        <>
+          <p className="cl-xnote" data-testid="x-not-note">
+            {inExists ? t('notNoteRecords') : t('notNote')}
+          </p>
+          {root ? <AddBar parent={node} /> : null}
+        </>
+      }
+    >
+      <NodeView node={node.kid} />
+    </NodeFrame>
+  );
+}
+
+function ExistsView({ node, root }: { node: Extract<DNode, { t: 'exists' }>; root: boolean }) {
+  const t = useTranslations('explore.builder');
+  const te = useTranslations('explore.error');
+  const { draft, ix, placed, uid } = useB();
+  const ds = useRef<HTMLSelectElement>(null);
+  useFocusOn(node.key, ds);
+  const err = placed.at.get(node.key)?.get('atLeast');
+  const errId = err ? `${uid}-${node.key}-atLeast` : undefined;
+  const n = typeof node.atLeast === 'number' ? node.atLeast : 1;
+  return (
+    <NodeFrame
+      node={node}
+      kind="exists"
+      head={
+        <>
+          <span className="cl-xexists">
+            {/* one sentence around the two inputs, in each language's order: at least N
+                records of the dataset that meet the condition below */}
+            {t.rich('exists', {
+              n,
+              count: () => (
+                <TextValue
+                  value={node.atLeast}
+                  onChange={(v) => edit(setAtLeast(draft, node.key, v))}
+                  read={readNumber}
+                  label={t('atLeast')}
+                  placeholder="1"
+                  inputMode="numeric"
+                  testId="x-atleast"
+                  errId={errId}
+                />
+              ),
+              dataset: () => (
+                <select
+                  ref={ds}
+                  className="cl-xin cl-xin--short"
+                  value={node.dataset}
+                  aria-label={t('dataset')}
+                  onChange={(e) => edit(setDataset(draft, node.key, e.target.value))}
+                  data-testid="x-dataset"
+                >
+                  {/* a dataset that is not offered (only from storage or the console) shows as
+                      empty, not as the first option */}
+                  {RECORD_DATASETS.includes(node.dataset) ? null : <option value={node.dataset} />}
+                  {RECORD_DATASETS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              ),
+            })}
+          </span>
+          <Count node={node} />
+          <span className="cl-xblock__tools">
+            {/* "Exclude": not(exists ...); not on the root or inside a not (double negation) */}
+            {root || ix.parent.get(node.key)?.t === 'not' ? null : <WrapNotButton node={node} />}
+            {canUnwrapExists(node) ? (
+              <button
+                type="button"
+                className="cl-xact"
+                onClick={() => edit(unwrapNode(draft, node.key), node.where.key)}
+                data-testid="x-unwrap"
+              >
+                {t('unwrapExists')}
+              </button>
+            ) : null}
+            {root ? null : <RemoveButton node={node} label={t('removeBlock')} />}
+          </span>
+          {err && errId ? <ErrorLine id={errId} text={te(err.text)} slot="atLeast" /> : null}
+        </>
+      }
+      foot={root ? <AddBar parent={node} /> : undefined}
+    >
+      {isBlock(node.where) && node.where.kids.length === 0 ? (
+        <p className="cl-xnote">{t('existsAny')}</p>
+      ) : null}
+      <NodeView node={node.where} />
+    </NodeFrame>
+  );
+}
+
+/** The four "add" buttons of a block, each disabled with its reason at a limit. */
+function AddBar({ parent }: { parent: DNode }) {
+  const t = useTranslations('explore.builder');
+  const { draft, ix, uid } = useB();
+  const firstRef = useRef<HTMLButtonElement>(null);
+  useFocusOn(`add:${parent.key}`, firstRef);
+  const scope = ix.scope.get(parent.key) ?? null;
+  const kinds: AddKind[] =
+    scope === null ? ['leaf', 'block', 'not', 'exists'] : ['leaf', 'block', 'not'];
+  const blocked = kinds.map((k) => canAdd(draft, ix, parent.key, k));
+  const reason = blocked.find((b) => b !== null) ?? null;
+  const noteId = `${uid}-${parent.key}-limit`;
+  const label: Record<AddKind, string> = {
+    leaf: t('addLeaf'),
+    block: t('addBlock'),
+    not: t('addNot'),
+    exists: t('addExists'),
+  };
+  const add = (kind: AddKind) => {
+    const n = newNode(kind, RECORD_DATASETS.includes('ADAE') ? 'ADAE' : RECORD_DATASETS[0]);
+    // focus: the new condition's field; a block's switch; an exclusion's condition; a record
+    // condition's dataset
+    const focus = n.t === 'not' ? n.kid.key : n.key;
+    edit(addNode(draft, parent.key, n), focus);
+  };
+  return (
+    <div className="cl-xadd" data-testid="x-addbar">
+      {kinds.map((k, i) => (
+        <button
+          key={k}
+          ref={i === 0 ? firstRef : undefined}
+          type="button"
+          className="cl-tbtn"
+          disabled={blocked[i] !== null}
+          aria-describedby={blocked[i] !== null ? noteId : undefined}
+          onClick={() => add(k)}
+          data-testid={`x-add-${k}`}
+        >
+          + {label[k]}
+        </button>
+      ))}
+      {reason ? (
+        <p className="cl-xnote" id={noteId} data-testid="x-limit">
+          {reason === 'depth' ? t('limitDepth') : t('limitNodes')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function errOf(m: Map<Slot, InputError> | undefined, slot: Slot) {
+  return m?.get(slot) ?? null;
+}
+
+function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
+  const t = useTranslations('explore');
+  const tb = useTranslations('explore.builder');
+  const { draft, ix, placed, suggest, uid } = useB();
+  const fieldRef = useRef<HTMLButtonElement>(null);
+  useFocusOn(node.key, fieldRef);
+  const f = leafField(node);
+  const scope = ix.scope.get(node.key) ?? null;
+  const errs = placed.at.get(node.key);
+  const id = (slot: Slot) => `${uid}-${node.key}-${slot}`;
+  const e = (slot: Slot) => (errOf(errs, slot) ? id(slot) : undefined);
+  const lines: [Slot, InputError][] = errs ? [...errs.entries()] : [];
+  const op = (node.op ?? '') as Op;
+  const set = (v: unknown) => edit(setValue(draft, node.key, v));
+  const range = (typeof node.value === 'object' && node.value !== null ? node.value : {}) as Record<
+    string,
+    unknown
+  >;
+  const setEnd = (end: 'min' | 'max', v: unknown) => {
+    const next: Record<string, unknown> = { ...range };
+    if (v === undefined) delete next[end];
+    else next[end] = v;
+    set(next);
+  };
+  const fieldName = f ? `${f.label} (${f.variable})` : '';
+  let value: ReactNode = null;
+  if (f) {
+    const valuesLabel = tb('valuesOf', { field: fieldName });
+    if (op === 'in' || op === 'notIn')
+      value = f.open ? (
+        <OpenList
+          value={node.value}
+          onChange={set}
+          suggestions={suggest(f.id)}
+          label={valuesLabel}
+          errId={e('value')}
+        />
+      ) : (
+        <Checklist
+          field={f}
+          value={node.value}
+          onChange={set}
+          label={valuesLabel}
+          errId={e('value')}
+        />
+      );
+    else if (op === 'between') {
+      const end = (k: 'min' | 'max') =>
+        f.kind === 'ordinal' ? (
+          <OrdinalEnd
+            field={f}
+            value={range[k]}
+            onChange={(v) => setEnd(k, v)}
+            label={`${fieldName} ${tb(k)}`}
+            testId={`x-${k}`}
+            errId={e(k) ?? e('value')}
+          />
+        ) : (
+          <TextValue
+            value={range[k]}
+            onChange={(v) => setEnd(k, v)}
+            read={f.kind === 'date' ? readDate : readNumber}
+            label={`${fieldName} ${tb(k)}`}
+            placeholder={f.kind === 'date' ? tb('datePlaceholder') : undefined}
+            inputMode={f.kind === 'date' ? 'text' : 'decimal'}
+            testId={`x-${k}`}
+            errId={e(k) ?? e('value')}
+          />
+        );
+      value = (
+        <Pair>
+          <label className="cl-xpair__end">
+            <span>{tb('min')}</span>
+            {end('min')}
+          </label>
+          <label className="cl-xpair__end">
+            <span>{tb('max')}</span>
+            {end('max')}
+          </label>
+          {f.unit ? <span className="cl-xnote">{tb('unit', { unit: f.unit })}</span> : null}
+        </Pair>
+      );
+    } else if (op === 'lt' || op === 'gt')
+      value = (
+        <span className="cl-xpair">
+          <TextValue
+            value={node.value}
+            onChange={set}
+            read={readNumber}
+            label={`${fieldName} ${tb(`ops.${op}`)}`}
+            inputMode="decimal"
+            testId="x-num"
+            errId={e('value')}
+          />
+          {f.unit ? <span className="cl-xnote">{tb('unit', { unit: f.unit })}</span> : null}
+        </span>
+      );
+    else if (op === 'is')
+      value = <FlagValue value={node.value} onChange={set} label={valuesLabel} />;
+  }
+  return (
+    <div
+      className="cl-xleaf"
+      data-testid="x-node"
+      data-kind="leaf"
+      data-path={ix.pathOf.get(node.key)}
+      data-field={node.field ?? ''}
+    >
+      <div className="cl-xleaf__main">
+        <FieldPicker
+          field={f}
+          scope={scope}
+          onPick={(id) => edit(setField(draft, node.key, id))}
+          buttonRef={fieldRef}
+          label={tb('field')}
+          errId={e('field')}
+        />
+        {f ? (
+          <select
+            className="cl-xin cl-xop"
+            value={op}
+            aria-label={`${fieldName} ${tb('op')}`}
+            onChange={(ev) => edit(setOp(draft, node.key, ev.target.value as Op))}
+            data-testid="x-op"
+          >
+            {/* an operator that is not offered (only from storage or the console): empty */}
+            {opsFor(f).includes(op) ? null : <option value={op} />}
+            {opsFor(f).map((o) => (
+              <option key={o} value={o}>
+                {tb(`ops.${o}`)}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        {value ? <div className="cl-xleaf__value">{value}</div> : null}
+        <span className="cl-xleaf__tools">
+          <Count node={node} />
+          {ix.parent.get(node.key)?.t === 'not' ? null : <WrapNotButton node={node} />}
+          <RemoveButton node={node} label={tb('remove')} />
+        </span>
+      </div>
+      {op === 'notIn' ? <p className="cl-xnote">{tb('notInNote')}</p> : null}
+      {lines.map(([slot, err]) => (
+        <ErrorLine key={slot} id={id(slot)} text={t(`error.${err.text}`)} slot={slot} />
+      ))}
+    </div>
+  );
+}
+
+function RawView({ node }: { node: Extract<DNode, { t: 'raw' }> }) {
+  const tb = useTranslations('explore.builder');
+  const { ix } = useB();
+  let text: string;
+  try {
+    text = JSON.stringify(node.raw) ?? String(node.raw);
+  } catch {
+    text = String(node.raw);
+  }
+  return (
+    <div
+      className="cl-xleaf cl-xleaf--raw"
+      data-testid="x-node"
+      data-kind="raw"
+      data-path={ix.pathOf.get(node.key)}
+    >
+      <div className="cl-xleaf__main">
+        <code className="cl-xraw">{text}</code>
+        <span className="cl-xleaf__tools">
+          <RemoveButton node={node} label={tb('remove')} />
+        </span>
+      </div>
+    </div>
+  );
+}

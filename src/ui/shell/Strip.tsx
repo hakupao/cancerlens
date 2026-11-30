@@ -27,7 +27,13 @@ function GroupBadge() {
   const format = useFormatter();
   const n = (v: number | undefined) => (v !== undefined ? format.number(v) : <Pending />);
   return (
-    <div className="cl-badge" title={t('groupTitle')} data-testid="group-badge">
+    <Link
+      href="/explore"
+      prefetch={false}
+      className="cl-badge"
+      title={t('groupTitle')}
+      data-testid="group-badge"
+    >
       <span className="cl-badge__k">{t('groupAll')}</span>
       <span className="cl-badge__v" data-testid="group-all">
         {n(counts?.all)}
@@ -38,7 +44,7 @@ function GroupBadge() {
         {n(counts?.current)}
       </span>
       {!counts && loading ? <span className="cl-sr-only">{t('loading')}</span> : null}
-    </div>
+    </Link>
   );
 }
 

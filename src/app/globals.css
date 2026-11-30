@@ -96,6 +96,8 @@
   --cl-shadow-panel: none;
   --cl-shadow-raised: 0 1px 0 rgba(28, 28, 26, 0.06), 0 6px 16px -8px rgba(28, 28, 26, 0.18);
   --cl-shadow-float: 0 12px 32px -12px rgba(28, 28, 26, 0.35);
+  /* behind a modal dialog (the only modal: deleting a saved group), both themes */
+  --cl-scrim: rgba(0, 0, 0, 0.32);
 
   /* Motion */
   --cl-motion-fast: 120ms;
@@ -3099,6 +3101,704 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+
+  /* ---------- Explore page ---------- */
+  /* builder on the left; the count card and the saved groups in the right column (440 / 408 px);
+   * one column below 1024 px, the count card first and sticky under the header */
+  .cl-explore {
+    display: grid;
+    gap: var(--cl-space-3);
+    grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    min-height: 240px;
+  }
+  .cl-explore__builder {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    min-width: 0;
+  }
+  /* the count card and what follows it read as one panel on wide screens */
+  .cl-explore__count {
+    grid-column: 2;
+    grid-row: 1;
+    padding-bottom: var(--cl-space-2);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .cl-explore__more {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: calc(-1 * var(--cl-space-3));
+    padding-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .cl-explore__more .cl-xnote:first-child:empty {
+    display: none;
+  }
+  .cl-explore__saved {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .cl-xnarrow {
+    display: none;
+  }
+  .cl-explore .cl-panel__cap {
+    margin-bottom: var(--cl-space-4);
+  }
+  /* a control of the builder: 32 px high, raised base, input border (DESIGN §6) */
+  .cl-xin {
+    height: 32px;
+    min-width: 200px;
+    padding: 0 var(--cl-space-2);
+    border: 1px solid var(--cl-line-input);
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-raised);
+    color: var(--cl-ink-1);
+    font: inherit;
+  }
+  .cl-xin--short {
+    width: 200px;
+  }
+  .cl-xin:disabled {
+    background: var(--cl-surface-inset);
+    color: var(--cl-ink-3);
+  }
+  .cl-xin[aria-invalid='true'],
+  .cl-xcheck[aria-invalid='true'] {
+    border-color: var(--cl-status-critical);
+  }
+  .cl-xerr {
+    margin: var(--cl-space-1) 0 0;
+    color: var(--cl-status-critical);
+    font-size: var(--cl-text-sm);
+    flex-basis: 100%;
+  }
+  .cl-xnote {
+    margin: 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-xtop {
+    margin-bottom: var(--cl-space-3);
+    padding: var(--cl-space-2) var(--cl-space-3);
+    border-left: 2px solid var(--cl-status-critical);
+    color: var(--cl-status-critical);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-xtop p,
+  .cl-xtop ul {
+    margin: 0;
+  }
+  .cl-xtop ul {
+    padding-left: var(--cl-space-4);
+    color: var(--cl-ink-1);
+  }
+  .cl-xpop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2) var(--cl-space-3);
+    margin-bottom: var(--cl-space-3);
+  }
+  .cl-xpop select {
+    max-width: 100%;
+  }
+  /* Up to 3 levels everything wraps inside the builder's width. Deeper groups may need more:
+   * the builder then scrolls sideways inside its panel (never the page), with a visible scroll
+   * bar and a shadow at the edge that hides content; the focus scrolls what it reaches into view.
+   * Positioned: its screen-reader texts (absolute) are clipped with it, not widening the page. */
+  .cl-xb {
+    position: relative;
+    overflow-x: auto;
+    padding-bottom: var(--cl-space-1);
+    background:
+      linear-gradient(to right, var(--cl-surface-panel) 30%, transparent) left / 24px 100% no-repeat
+        local,
+      linear-gradient(to left, var(--cl-surface-panel) 30%, transparent) right / 24px 100% no-repeat
+        local,
+      linear-gradient(to right, var(--cl-line-axis), transparent) left / 8px 100% no-repeat scroll,
+      linear-gradient(to left, var(--cl-line-axis), transparent) right / 8px 100% no-repeat scroll;
+  }
+  .cl-xb::-webkit-scrollbar {
+    height: 8px;
+  }
+  .cl-xb::-webkit-scrollbar-thumb {
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-line-input);
+  }
+  .cl-xb::-webkit-scrollbar-track {
+    background: var(--cl-surface-inset);
+  }
+  .cl-xblock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cl-space-2);
+    min-width: 0;
+  }
+  /* nothing in the builder asks for more than the width it is given (up to the inputs' 200 px) */
+  .cl-xblock__body,
+  .cl-xlist,
+  .cl-xlist > li,
+  .cl-xleaf,
+  .cl-xleaf__main > :not(.cl-xin),
+  .cl-xblock__head > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .cl-xblock__body,
+  .cl-xlist,
+  .cl-xleaf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cl-xblock__head .cl-seg {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .cl-xblock__head .cl-seg > button {
+    height: auto;
+    min-height: 28px;
+    white-space: normal;
+    text-align: left;
+  }
+  .cl-xblock .cl-xblock {
+    padding-left: var(--cl-space-3);
+    border-left: 1px solid var(--cl-line-axis);
+  }
+  .cl-xblock__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2) var(--cl-space-3);
+    min-height: 32px;
+  }
+  .cl-xblock__title {
+    font-weight: var(--cl-weight-medium);
+  }
+  .cl-xblock__tools,
+  .cl-xleaf__tools {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2);
+    margin-left: auto;
+  }
+  .cl-xblock__body {
+    display: grid;
+    gap: var(--cl-space-2);
+  }
+  .cl-xlist {
+    display: grid;
+    gap: var(--cl-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cl-xexists {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    align-items: center;
+    gap: var(--cl-space-2);
+  }
+  .cl-xexists .cl-xin--short {
+    width: 72px;
+    min-width: 72px;
+  }
+  .cl-xexists select.cl-xin--short {
+    width: auto;
+    min-width: 96px;
+  }
+  .cl-xleaf {
+    display: grid;
+    gap: var(--cl-space-1);
+    padding: var(--cl-space-2) 0;
+    border-bottom: 1px solid var(--cl-line-rule);
+  }
+  .cl-xleaf__main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--cl-space-2);
+  }
+  .cl-xleaf__value {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cl-space-2);
+    min-width: 200px;
+  }
+  .cl-xfield {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cl-space-2);
+    max-width: 360px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .cl-xfield__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cl-xfield__none {
+    color: var(--cl-ink-2);
+  }
+  .cl-xfield__caret {
+    color: var(--cl-ink-3);
+    font-size: var(--cl-text-xs);
+  }
+  .cl-xop {
+    width: 200px;
+  }
+  .cl-xn {
+    min-width: 4ch;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .cl-xn__rec {
+    color: var(--cl-ink-3);
+  }
+  .cl-xact {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cl-ink-2);
+    font: inherit;
+    font-size: var(--cl-text-sm);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .cl-xact:hover {
+    color: var(--cl-ink-1);
+  }
+  .cl-xadd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2);
+  }
+  .cl-xadd .cl-tbtn {
+    max-width: 100%;
+    height: auto;
+    min-height: 32px;
+    white-space: normal;
+    text-align: left;
+  }
+  .cl-xcheck {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--cl-space-3);
+    min-width: 200px;
+    max-width: 560px;
+    padding: var(--cl-space-1) var(--cl-space-2);
+    border: 1px solid transparent;
+    border-radius: var(--cl-radius-control);
+  }
+  .cl-xcheck--long {
+    max-height: 168px;
+    overflow-y: auto;
+    border-color: var(--cl-line-rule);
+  }
+  .cl-xcheck__opt {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cl-space-1);
+    min-height: 28px;
+    font-size: var(--cl-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .cl-xcheck__opt input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex: none;
+    accent-color: var(--cl-ink-1);
+  }
+  .cl-xpair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2) var(--cl-space-3);
+  }
+  .cl-xpair__end {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cl-space-2);
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-xflag button {
+    min-width: 80px;
+  }
+  .cl-xopen {
+    display: grid;
+    gap: var(--cl-space-1);
+    min-width: 200px;
+  }
+  .cl-xopen__add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cl-space-2);
+  }
+  .cl-xchips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cl-space-1);
+    max-height: 120px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cl-xchip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cl-space-1);
+    padding: 0 0 0 var(--cl-space-2);
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-inset);
+    font-family: var(--cl-font-mono);
+    font-size: var(--cl-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .cl-xchip__x {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cl-ink-2);
+    font: inherit;
+    cursor: pointer;
+  }
+  .cl-xraw {
+    font-family: var(--cl-font-mono);
+    font-size: var(--cl-text-sm);
+    overflow-wrap: anywhere;
+  }
+  /* field picker */
+  .cl-xpick {
+    z-index: 80;
+    display: grid;
+    gap: var(--cl-space-2);
+    width: min(400px, calc(100vw - 16px));
+    padding: var(--cl-space-3);
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-raised);
+    box-shadow:
+      0 0 0 1px var(--cl-line-rule),
+      var(--cl-shadow-float);
+    animation: cl-fade var(--cl-motion-fast) var(--cl-ease);
+  }
+  .cl-xpick .cl-xin {
+    width: 100%;
+    min-width: 0;
+  }
+  .cl-xpick__list {
+    max-height: min(360px, 50vh);
+    overflow-y: auto;
+  }
+  .cl-xpick__head {
+    position: sticky;
+    top: 0;
+    padding: var(--cl-space-1) var(--cl-space-2);
+    background: var(--cl-surface-inset);
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-xpick__opt {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--cl-space-3);
+    padding: 6px var(--cl-space-2);
+    font-size: var(--cl-text-sm);
+    cursor: pointer;
+  }
+  .cl-xpick__opt .cl-mono {
+    color: var(--cl-ink-2);
+  }
+  .cl-xpick__opt.is-active {
+    background: var(--cl-surface-inset);
+    box-shadow: inset 2px 0 0 var(--cl-ink-1);
+  }
+  .cl-xpick__none {
+    margin: 0;
+    padding: var(--cl-space-2);
+    color: var(--cl-ink-2);
+  }
+  /* count card */
+  .cl-xcount {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--cl-space-2);
+    margin: var(--cl-space-3) 0 var(--cl-space-2);
+  }
+  .cl-xcount__k {
+    color: var(--cl-ink-2);
+  }
+  .cl-xcount__v {
+    font-size: var(--cl-text-lg);
+    font-weight: var(--cl-weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-xcount__v--now {
+    font-size: var(--cl-text-hero);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .cl-xcount__arrow {
+    color: var(--cl-ink-3);
+  }
+  .cl-xcount--off {
+    min-height: 56px;
+    align-items: center;
+    color: var(--cl-ink-2);
+  }
+  .cl-xstate {
+    margin: 0 0 var(--cl-space-3);
+    min-height: 1.5em;
+    color: var(--cl-ink-2);
+    overflow-wrap: anywhere;
+  }
+  .cl-xapply {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2) var(--cl-space-3);
+  }
+  .cl-xlinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cl-space-2) var(--cl-space-4);
+    margin: var(--cl-space-3) 0 var(--cl-space-1);
+  }
+  /* saved groups */
+  .cl-xsave {
+    display: grid;
+    gap: var(--cl-space-1);
+    margin-bottom: var(--cl-space-3);
+  }
+  .cl-xsave__label {
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-xsave__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cl-space-2);
+  }
+  .cl-xsave__row .cl-xin {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .cl-xnotice {
+    margin: 0 0 var(--cl-space-2);
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .cl-xnotice:empty {
+    display: none;
+  }
+  .cl-xnotice--bad {
+    color: var(--cl-status-critical);
+  }
+  .cl-xsaved {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cl-xsaved__item {
+    display: grid;
+    gap: var(--cl-space-1);
+    padding: var(--cl-space-3) 0;
+    border-top: 1px solid var(--cl-line-rule);
+  }
+  .cl-xsaved__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--cl-space-3);
+  }
+  .cl-xsaved__name {
+    min-width: 0;
+    font-weight: var(--cl-weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .cl-xsaved__rename {
+    display: grid;
+    gap: var(--cl-space-1);
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .cl-xsaved__rename .cl-xin {
+    width: 100%;
+    min-width: 0;
+  }
+  .cl-xsaved__n {
+    flex: none;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-xsaved__marks:empty {
+    display: none;
+  }
+  .cl-xmark {
+    display: inline-block;
+    padding: 0 var(--cl-space-2);
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-ink-1);
+    color: var(--cl-ink-inverse);
+    font-size: var(--cl-text-xs);
+    line-height: 20px;
+  }
+  .cl-xmark--quiet {
+    background: var(--cl-surface-inset);
+    color: var(--cl-ink-1);
+  }
+  .cl-xsaved__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cl-space-2);
+  }
+  /* the delete dialog: the site's one modal (DESIGN §6E) */
+  .cl-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 85;
+    background: var(--cl-scrim);
+  }
+  .cl-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 85;
+    width: min(420px, calc(100vw - 32px));
+    transform: translate(-50%, -50%);
+    display: grid;
+    gap: var(--cl-space-3);
+    padding: var(--cl-space-5);
+    border-radius: var(--cl-radius-panel);
+    background: var(--cl-surface-raised);
+    box-shadow: var(--cl-shadow-float);
+    color: var(--cl-ink-1);
+  }
+  .cl-dialog__title {
+    margin: 0;
+    font-size: var(--cl-text-md);
+    font-weight: var(--cl-weight-strong);
+    overflow-wrap: anywhere;
+  }
+  .cl-dialog__body {
+    margin: 0;
+    color: var(--cl-ink-2);
+  }
+  .cl-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--cl-space-2);
+  }
+  @media (max-width: 1359px) {
+    .cl-explore {
+      grid-template-columns: minmax(0, 1fr) 408px;
+    }
+  }
+  @media (max-width: 1023px) {
+    .cl-explore {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+    }
+    .cl-explore__builder,
+    .cl-explore__count,
+    .cl-explore__more,
+    .cl-explore__saved {
+      grid-column: 1;
+      grid-row: auto;
+    }
+    /* the count card is a compact bar under the header: this group M · all N, the state, Apply */
+    .cl-explore__count {
+      order: -2;
+      position: sticky;
+      top: var(--cl-header-h, 0px);
+      z-index: 10;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: var(--cl-space-3);
+      padding: var(--cl-space-2) var(--cl-space-4);
+      border-radius: var(--cl-radius-panel);
+      box-shadow: var(--cl-shadow-raised);
+    }
+    .cl-explore__more {
+      order: -1;
+      margin-top: 0;
+      padding: var(--cl-space-3) var(--cl-space-4);
+      border-radius: var(--cl-radius-panel);
+    }
+    .cl-xbar__title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .cl-explore__count .cl-xcount {
+      grid-column: 1;
+      margin: 0;
+      min-height: 0;
+      gap: 0 var(--cl-space-2);
+    }
+    .cl-explore__count .cl-xcount__k--group {
+      order: 1;
+    }
+    .cl-explore__count .cl-xcount__v--now {
+      order: 2;
+      font-size: var(--cl-text-lg);
+    }
+    .cl-explore__count .cl-xcount__k--all {
+      order: 3;
+      font-size: var(--cl-text-sm);
+    }
+    .cl-explore__count .cl-xcount__v--all {
+      order: 4;
+      font-size: var(--cl-text-sm);
+      color: var(--cl-ink-2);
+    }
+    .cl-explore__count .cl-xcount__arrow {
+      display: none;
+    }
+    .cl-explore__count .cl-xstate {
+      grid-column: 1;
+      margin: 0;
+      min-height: 0;
+      font-size: var(--cl-text-sm);
+    }
+    .cl-explore__count .cl-xapply {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+    }
+    .cl-xwide {
+      display: none;
+    }
+    .cl-xnarrow {
+      display: inline;
+    }
+    .cl-xblock .cl-xblock {
+      padding-left: var(--cl-space-2);
+    }
   }
 
   /* Below 1360px the Inspector button keeps its icon and shortcut; the name moves to a tooltip */

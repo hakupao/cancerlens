@@ -47,7 +47,7 @@ export function GroupBar({
       </li>
       {whole !== null ? (
         <li className="cl-gbar__tag" title={whole} data-testid="group-tag">
-          <TagText parts={describeTag(group.where)} />
+          <TagText parts={describeTag(group.where)} full={whole} />
         </li>
       ) : (
         top!.map((c, i) => {
@@ -55,7 +55,7 @@ export function GroupBar({
           return (
             // a tag is its place in the and: the same condition twice is two tags
             <li key={i} className="cl-gbar__tag" title={text} data-testid="group-tag">
-              <TagText parts={describeTag(c)} />
+              <TagText parts={describeTag(c)} full={text} />
               <button
                 type="button"
                 className="cl-gbar__remove"
@@ -85,12 +85,21 @@ export function GroupBar({
   );
 }
 
-/** A tag's text: the variable part gives way when space is short, the values never do. */
-function TagText({ parts }: { parts: Parts }) {
+/** A tag's text: the variable part gives way when space is short, the values never do. A list
+ * of more than 5 values is shortened on screen; screen readers get the full text (`full`). */
+function TagText({ parts, full }: { parts: Parts; full: string }) {
+  const hide = parts.head + parts.tail !== full || undefined;
   return (
     <span className="cl-gbar__text">
-      {parts.head ? <span className="cl-gbar__head">{parts.head}</span> : null}
-      <span className="cl-gbar__tail">{parts.tail}</span>
+      {parts.head ? (
+        <span className="cl-gbar__head" aria-hidden={hide}>
+          {parts.head}
+        </span>
+      ) : null}
+      <span className="cl-gbar__tail" aria-hidden={hide}>
+        {parts.tail}
+      </span>
+      {hide ? <span className="cl-sr-only">{full}</span> : null}
     </span>
   );
 }

@@ -18,7 +18,9 @@
  * - and / or join their parts; a part that is itself a list of several is put in brackets (no
  *   space between a connective and a full-width bracket or quote).
  * - `describeParts` splits the text in two: the head (the variable, with its prefix) and the
- *   tail (the values), so a tag can shorten the head and always show the values whole.
+ *   tail (the values), so a tag can shorten the head and always show the values. A list of more
+ *   than 5 values is shortened there to its first 3 and the number of the others (`A, B, C and 4
+ *   more`); `describeCondition` always writes every value (a tag's title and screen-reader text).
  */
 
 export type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -50,7 +52,13 @@ interface Ctx {
   t: Translate;
   label: Label;
   order: Order;
+  /** Shorten lists of more than `LIST_SHOWN_MAX` values. */
+  short: boolean;
 }
+
+/** A tag lists at most this many values whole; a longer list shows `LIST_SHOWN_SHORT`. */
+export const LIST_SHOWN_MAX = 5;
+export const LIST_SHOWN_SHORT = 3;
 
 /** Adjacent values of a numeric ordinal (two or more, in list order, every value a number, such
  * as toxicity grades): their first and last. Named values (CR, PR, SD) are always listed: a span
@@ -81,9 +89,14 @@ function test(leaf: Record<string, unknown>, c: Ctx): string {
       const semi = t('sepSemi');
       const hasSemi = texts.some((x) => x.includes(';') || x.includes(semi.trim()));
       const hasSep = texts.some((x) => x.includes(sep.trim()));
-      const values = hasSemi
-        ? texts.map((x) => t('quoted', { x })).join(semi)
-        : texts.join(hasSep ? semi : sep);
+      const cut = c.short && texts.length > LIST_SHOWN_MAX;
+      const shown = cut ? texts.slice(0, LIST_SHOWN_SHORT) : texts;
+      const joined = hasSemi
+        ? shown.map((x) => t('quoted', { x })).join(semi)
+        : shown.join(hasSep ? semi : sep);
+      const values = cut
+        ? t('more', { values: joined, n: texts.length - LIST_SHOWN_SHORT })
+        : joined;
       return t(op, { values });
     }
     case 'between':
@@ -210,7 +223,7 @@ export function describeParts(
   label: Label,
   order: Order = noOrder,
 ): Parts {
-  return parts(node, { t, label, order });
+  return parts(node, { t, label, order, short: true });
 }
 
 /** A condition in words. */
@@ -220,5 +233,5 @@ export function describeCondition(
   label: Label,
   order: Order = noOrder,
 ): string {
-  return whole(node, { t, label, order });
+  return whole(node, { t, label, order, short: false });
 }

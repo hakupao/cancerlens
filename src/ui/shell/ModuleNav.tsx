@@ -16,8 +16,8 @@ export function ModuleNav() {
             key={p.key}
             href={p.path}
             aria-current={p.key === current ? 'page' : undefined}
-            // the data page's code (the grid) is large and only needed there: not fetched ahead
-            prefetch={p.key === 'data' ? false : undefined}
+            // the data and explore pages' code is large and only needed there: not fetched ahead
+            prefetch={p.key === 'data' || p.key === 'explore' ? false : undefined}
           >
             {t(`pages.${p.key}`)}
           </Link>

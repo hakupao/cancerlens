@@ -72,7 +72,7 @@ General conventions:
 | V14 | Overview KPI cards (N, median follow-up, ORR, median OS) | ADSL; ADTTE OS (reverse KM); ADRS BOR | — | — |
 | V15 | Overview distributions (stage, primary site, biomarkers) | ADSL `STAGEDX` `PRIMSITE` `PRIMSIDE` `RASSTAT` `BRAFSTAT` | RS, MH, GF | F04 F05 F07 |
 | V16 | Data table (three layers; ADSL main tab; ADTTE / ADRS / ADTR / ADAE tabs) | all ADaM | all SDTM | all CDASH |
-| V17 | Explore (condition builder dimensions) | ADSL variables of V2 + V5 + `TRT01P` `ITTFL` `SAFFL` `DTHFL`; joined: BOR (ADRS), worst AE grade (ADAE). This is the minimum: the full list of searchable fields is `spec/fields.json`, and the joined values are its derived fields `DERIVED.BOR`, `DERIVED.CBOR`, `DERIVED.AEWORST`, `DERIVED.PFSEVFL`, `DERIVED.OSEVFL` (`request-protocol.md` §1.2) | — | — |
+| V17 | Explore (condition builder dimensions) | ADSL variables of V2 + V5 + `TRT01P` `ITTFL` `SAFFL` `DTHFL`; joined: BOR (ADRS), worst AE grade (ADAE). This is the minimum: the full list of searchable fields is `spec/fields.json`, and the joined values are its derived fields `DERIVED.BOR`, `DERIVED.CBOR`, `DERIVED.AEWORST`, `DERIVED.PFSEVFL`, `DERIVED.OSEVFL` (`request-protocol.md` §1.2). The explore page's "Common" fields are exactly this minimum | — | — |
 | V18 | Subject drawer (timeline + "case report" CRF view by visit) | ADSL; ADRS OVR (every response assessment on the timeline). Adverse events and tumour sizes are not drawn on the timeline | SV + all | all, grouped by `VISIT` |
 | V19 | Pipeline page (mapping spec + conformance) | all | all | all |
 

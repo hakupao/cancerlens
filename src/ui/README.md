@@ -42,7 +42,10 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   list uses semicolons (`; ` or `；`); when one of them holds a semicolon (`;`, or `；` in
   Chinese and Japanese), every value is quoted (`“…”`; `「…」` in Chinese, `『…』` in
   Japanese, whose `not` already uses `「…」`) and joined with semicolons. A connective has no
-  space next to a full-width bracket or quote (`または（…）`, `かつ『…』`).
+  space next to a full-width bracket or quote (`または（…）`, `かつ『…』`). A tag lists at most 5 values of one
+  condition; a longer list shows its first 3 and the number of the others (`USA, CAN, DEU and 3
+more`), with the full text in the tag's title and for screen readers.
+- `explore/`: the Explore page (below).
 - `grid/`: the Data page (below).
 - `timeline/`: the swimmer plot (its model, time scale and lane drawing), used by the Data page's
   timeline view (below) and its subject panel.
@@ -64,11 +67,133 @@ fails on a literal colour anywhere else under `src/ui` or `src/app`.
 Fonts: IBM Plex Sans and IBM Plex Mono for Latin text (`public/fonts/README.md`); Japanese and
 Simplified Chinese use the system font stacks set per language in `src/app/globals.css`.
 
-`window.cancerlens.group` is a small console entry point to the current group:
+`window.cancerlens.group` is the console and test entry point to the current group:
 `cancerlens.group.set({ v: 1, population: 'ITT', where: … })` sets it (`docs/request-protocol.md`
-§1), `.get()` reads it and `.reset()` clears it. The end-to-end tests use it while the site has no
-group editor; it will be removed or turned into a proper debugging entry once the Explore page
-can build groups.
+§1; a group the engine rejects is refused and `set` returns false), `.get()` reads it and
+`.reset()` restores the default. It stays alongside the explore page as a debugging entry: the
+end-to-end tests and review scripts use it to set a starting group, and it writes the current
+group exactly as Apply does (the explore page's draft follows it like any other change).
+
+## Explore page (`explore/`)
+
+The page builds a group with conditions, shows its size while it is edited, applies it to the
+whole site and keeps named groups. Its code is in modules only this page imports (the draft, the
+builder, the saved list, the dialog); the shell only gained the link of the strip's group badge,
+and neither the navigation nor that link prefetches the page (its code is not part of the other
+pages' downloads).
+
+**Three things.**
+
+| Name          | Where                                  | What                                                                                                                                                                              |
+| ------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current group | `cl-group` (`data/group.ts`)           | What every page counts. The page writes it only on Apply, Use (a saved group) and "Restore the default group".                                                                    |
+| Draft         | memory (`explore/store.ts`)            | The group being edited; may be incomplete. None until the first edit: the page then shows the current group and follows it. Kept across pages and languages, not across a reload. |
+| Saved groups  | `cl-saved-groups` (`explore/saved.ts`) | `{ "version": 1, "groups": [{ "id", "name", "group" }] }`, at most 50.                                                                                                            |
+
+"Which saved group is this" and "unapplied changes" are worked out from canonical forms
+(`canonicalize`), never stored: the draft's form equal to a saved group's shows its name; unequal
+to the current group's shows "Unapplied changes". A saved group equal to the current group is
+marked "In use". The same conditions are never saved twice (save and update refuse with the
+name of the saved group that has them).
+
+**Transitions** (after each action: current group / draft / saved groups; each row has an
+end-to-end test in `e2e/explore.spec.ts`).
+
+| Action                                                         | Current group                                                                                                                                                                                                                                                                                 | Draft                                                                                  | Saved groups                    |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------- |
+| Change a condition                                             | unchanged                                                                                                                                                                                                                                                                                     | the edited group ("Unapplied changes")                                                 | unchanged                       |
+| Apply (valid draft only; a group of 0 patients can be applied) | = draft                                                                                                                                                                                                                                                                                       | kept, now equal to it                                                                  | unchanged                       |
+| Discard changes                                                | unchanged                                                                                                                                                                                                                                                                                     | none (= current group)                                                                 | unchanged                       |
+| Restore the default group                                      | default (ITT, no condition)                                                                                                                                                                                                                                                                   | none (= current group)                                                                 | unchanged                       |
+| Start from an example                                          | unchanged                                                                                                                                                                                                                                                                                     | the example (RAS wild-type, left-sided primary), not applied                           | unchanged                       |
+| Save as a new group (valid draft, a name)                      | unchanged                                                                                                                                                                                                                                                                                     | unchanged (now shows the name)                                                         | + 1 at the end                  |
+| Update a saved group with the draft                            | unchanged                                                                                                                                                                                                                                                                                     | unchanged                                                                              | that group's conditions = draft |
+| Use a saved group                                              | = saved group                                                                                                                                                                                                                                                                                 | none (= current group)                                                                 | unchanged                       |
+| Rename (in place; Enter keeps, Escape cancels)                 | unchanged                                                                                                                                                                                                                                                                                     | unchanged                                                                              | name changed                    |
+| Delete (after a modal confirmation)                            | unchanged                                                                                                                                                                                                                                                                                     | unchanged                                                                              | − 1                             |
+| The data page (or the console) writes the current group        | the new group                                                                                                                                                                                                                                                                                 | none if the draft equalled the old current group, else kept (then "Unapplied changes") | unchanged                       |
+| Reload                                                         | as stored                                                                                                                                                                                                                                                                                     | none (= current group)                                                                 | read again                      |
+| Switch language                                                | unchanged                                                                                                                                                                                                                                                                                     | kept                                                                                   | unchanged                       |
+| Another tab writes the saved groups                            | unchanged                                                                                                                                                                                                                                                                                     | unchanged                                                                              | read again (`storage` event)    |
+| Another tab writes the current group                           | the explore page reads it again: at once while it is open (`storage` event of `cl-group`), and when it is opened (from the navigation) with a stored group that differs from this tab's; the strip's badge follows. Every other page: unchanged until a reload. Code of the explore page only | none if it equalled the old current group, else kept ("Unapplied changes")             | unchanged                       |
+
+**Builder.** Any valid group opens, whatever its root (`and`, `or`, `not`, `exists`, a single
+condition): the draft (`draft.ts`) mirrors the JSON node for node, values as written, with a key
+per node that is never written; a valid group loaded and not edited has the same canonical form
+(tested on 2,000 seeded random groups). A block (`and` / `or`) has a switch "all / any", its
+conditions, and "Add condition", "Add condition group", "Exclude (not)" and "Has records
+(exists)"; an `exists` asks for the dataset (ADTTE, ADRS, ADTR, ADAE) and a minimum number of
+records. The builder offers nothing the engine rejects: the operators of the field's kind
+(`docs/request-protocol.md` §1.3), no missing-value test on a flag that writes "no" as null,
+record fields only inside an `exists` of their dataset, no `exists` inside another, a field
+picker (searchable by label and name; "Common" first: the V17 minimum of `docs/data-spec.md`)
+showing only the fields allowed where the condition is. Values: a checklist of the field's
+values (categories, ordinals); a typed list for the open identifiers (`USUBJID`, `SUBJID`,
+`SITEID`, suggestions from the data, at most 1,000); two ends of a range (ordinals: lists;
+numbers with their unit and dates `YYYY-MM-DD`: text boxes); one number (less / greater than);
+yes / no. At 12 levels or 500 conditions the add buttons are disabled and say why. Under a
+`not`: "Includes the patients with no value for it" (a comparison on a missing value is false,
+`not` is the complement).
+
+What the buttons make: blocks, conditions, `not` around a condition or a block, `exists` (inside a
+block) over a block, and `not` around an `exists` ("Exclude" on a record condition). Shapes that
+other groups may have but the buttons do not make (a root that is a `not`, an `exists` or a single
+condition; an `exists` whose `where` is a single condition) open, show and can be edited as they
+are; there is no button that makes them.
+
+**Names.** A field is named as on the data page: its ADaM label (without a trailing " (N)") and
+variable, a derived field by the registry's label (checked for all 107 fields); values are the
+codes of the data. The interface text (buttons, hints, errors, help) is in the three languages.
+
+**Counts.** On every change, on the main thread, with the engine's `evaluate`: "All N → This
+group M" (N: the population), and beside every condition the patients of the population who
+meet that condition on its own (`nodes[].subjects`; an `exists` and the conditions inside it also
+give their records). The help popover says that this is not what is left after the conditions
+above. An incomplete draft shows "The conditions are not complete yet" and no count. The count is
+read out (`aria-live="polite"`) 600 ms after the editing stops. Until the data is there (it is
+generated in the browser), the card and every condition say "Loading", never 0 or an old number,
+and Apply, Save and Update are off; if the data fails (the worker cannot load, or does not start
+within the 20 s of the data layer's watchdog), the page shows the data error panel of every page
+(with "Reload the page"), the card says the data could not be loaded and the buttons stay off.
+
+**Errors.** Every error of `validate` is placed by its path (`errors.ts`): the longest node path
+of the draft names the condition, the rest the input. Shown at the input (DESIGN §6D: border, a
+line with ⚠ under it, `aria-invalid`, `aria-describedby`), the codes the builder can cause:
+`NODE_SHAPE` (no field chosen), `MISSING_KEY` (no number for less / greater than), `VALUE_TYPE`
+(a number or date box with other text), `EMPTY` (no value ticked; a range with neither end),
+`DATE_INVALID`, `RANGE_REVERSED`, `AT_LEAST`, `TOO_LARGE` (a list over 1,000). Shown once above
+the builder, the codes only a stored or hand-made group can carry: `UNREADABLE`, `VERSION`,
+`POPULATION`, `UNKNOWN_KEY`, `UNKNOWN_FIELD`, `UNKNOWN_OP`, `OP_KIND`, `VALUE_NOT_ALLOWED`,
+`EXISTS_DATASET`, `EXISTS_NESTED`, `FIELD_DATASET`, `RECORD_FIELD`, `TOO_DEEP`, and any of the
+first list whose path names no input (`TOO_LARGE` for 500 conditions, say).
+
+**Storage failures** (`saved.ts`; nothing throws, the page always renders):
+
+- a stored value that is not JSON, of another version or shape: removed, the list is empty, "The
+  saved groups could not be read and were cleared";
+- an entry that is not valid on its own (a group the engine rejects, a bad or repeated id or name,
+  past the 50th): dropped, the others kept, the cleaned list written back, "N saved groups could
+  not be read and were removed";
+- storage that cannot be read (blocked): saving is off and the page says so from the start;
+  storage that can be read but not written (writes blocked, or over the quota,
+  `QuotaExceededError`): saving stays on, and a change that is tried fails, the list stays as it
+  was and one sentence says so;
+- every change reads the stored list first, so a change made in another tab is kept.
+
+Names: white space around them removed, 1 to 80 characters (code points), unique without regard
+to case; shown as text, a long word wraps.
+
+**Layout.** From 1360 px: the builder, and a right column of 440 px (408 px from 1024 px) with the
+count card (and its other actions below it, as one panel) and the saved groups. Below 1024 px one
+column: a compact bar sticks under the header ("This group M · All N", the state in a few words,
+Apply; at most 88 px high at 375 px in the three languages), then the other actions (the note of
+Apply, discard, restore, example), the builder and the saved groups, which scroll with the page.
+The builder comes first in the document, so the keyboard reaches the conditions before Apply.
+Nesting is a thin line on the left and an indent (8 px below 1024 px); inputs are at least 200 px
+wide. Up to 3 levels every control and count fits in the builder's width at 375, 768 and 1024 px
+(the head of a block, the tools of a condition and the add buttons wrap); a deeper group may
+scroll sideways inside the builder (never the page), with a scroll bar and a shadow at the edge
+that hides content, and the focus scrolls what it reaches into view.
 
 ## Data table (`grid/`)
 

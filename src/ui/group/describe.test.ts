@@ -438,3 +438,33 @@ describe('a filter of a column joined from ADSL reads as an ADSL condition', () 
     expect(say(own.condition).zh).toBe('ADAE ≥ 1 条：Analysis Toxicity Grade (ATOXGRN): 3');
   });
 });
+
+describe('a tag shortens a list of more than 5 values; the full text keeps every value', () => {
+  const six = {
+    field: 'ADSL.COUNTRY',
+    op: 'in',
+    value: ['USA', 'CAN', 'DEU', 'FRA', 'ESP', 'ITA'],
+  };
+  const five = { ...six, value: six.value.slice(0, 5) };
+  it('six values: the first 3 and "3 more", in three languages', () => {
+    expect(describeParts(six, T.en, label).tail).toBe('USA, CAN, DEU and 3 more');
+    expect(describeParts(six, T.ja, label).tail).toBe('USA、CAN、DEU ほか 3 件');
+    expect(describeParts(six, T.zh, label).tail).toBe('USA、CAN、DEU 及另外 3 个');
+    expect(describeParts({ ...six, op: 'notIn' }, T.en, label).tail).toBe(
+      'none of: USA, CAN, DEU and 3 more',
+    );
+    expect(say(six).en).toBe('COUNTRY: USA, CAN, DEU, FRA, ESP, ITA');
+  });
+  it('five values and a span are written whole', () => {
+    expect(describeParts(five, T.en, label).tail).toBe('USA, CAN, DEU, FRA, ESP');
+    const grades = { field: 'ADSL.ECOGBL', op: 'in', value: [0, 1, 2, 3, 4] };
+    expect(describeParts(grades, T.en, label, order).tail).toBe('0–4');
+    const six2 = { field: 'ADAE.ATOXGRN', op: 'in', value: [1, 2, 3, 4, 5, 1] };
+    expect(describeParts(six2, T.en, label, order).tail).toBe('1, 2, 3 and 3 more');
+  });
+  it('inside and / or and exists', () => {
+    expect(
+      describeParts({ or: [six, { field: 'ADSL.SEX', op: 'in', value: ['F'] }] }, T.en, label).tail,
+    ).toBe('COUNTRY: USA, CAN, DEU and 3 more or Sex (SEX): F');
+  });
+});
