@@ -65,7 +65,7 @@ General conventions:
 | V7 | Response stacked bar (CR / PR / SD / PD / NE) | as V6 | as V6 | as V6 |
 | V8 | Waterfall | ADTR: `PARAMCD` = SUMDIAM, `DTYPE` = MINIMUM, `PCHG`; ADRS BOR for colour | TR, TU, RS | F09 F10 F11 |
 | V9 | Spider plot | ADTR SUMDIAM post-baseline `PCHG` `ADT`; ADSL `RANDDT` | TR | F10 |
-| V10 | Swimmer plot (analysis page and data-table "Timeline" view) | ADSL `RANDDT` `TRTSDT` `TRTEDT` `EOTSTT` `DTHDT` `LSTALVDT` `SUBL2C` `SUBL2SDT` `SUBL2EDT` `SUBL3C` `SUBL3SDT` `SUBL3EDT`; ADRS OVR (`ADT` `AVALC`); ADTTE PFS / OS | EX, RS, DS, DD, CM, SS | F11 F12 F15 F16 F18 F19 |
+| V10 | Swimmer plot (analysis page and data-table "Timeline" view) | ADSL `TRT01P` `RANDDT` `TRTSDT` `TRTEDT` `EOTSTT` `DTHDT` `DTHCAUS` `LSTALVDT` `SUBL2C` `SUBL2SDT` `SUBL2EDT` `SUBL3C` `SUBL3SDT` `SUBL3EDT`; ADRS OVR (`ADT` `AVALC`: the first progression) | EX, RS, DS, DD, CM, SS | F11 F12 F15 F16 F18 F19 |
 | V11 | AE summary table (demo group / term; any grade, grade ≥ 3; all vs treatment-related) | ADAE: `AEBODSYS` `AEDECOD` `ATOXGRN` `TRTEMFL` `AESER` `AEREL` `AOCCPIFL` `AOCCSIFL`; ADSL `SAFFL` `TRT01A` | AE | F13 |
 | V12 | AE butterfly plot (risk difference) | as V11 | AE | F13 |
 | V13 | Sankey of subsequent therapy | ADSL `TRT01P` `SUBL2C` `SUBL3C` | CM | F15 |
@@ -73,7 +73,7 @@ General conventions:
 | V15 | Overview distributions (stage, primary site, biomarkers) | ADSL `STAGEDX` `PRIMSITE` `PRIMSIDE` `RASSTAT` `BRAFSTAT` | RS, MH, GF | F04 F05 F07 |
 | V16 | Data table (three layers; ADSL main tab; ADTTE / ADRS / ADTR / ADAE tabs) | all ADaM | all SDTM | all CDASH |
 | V17 | Explore (condition builder dimensions) | ADSL variables of V2 + V5 + `TRT01P` `ITTFL` `SAFFL` `DTHFL`; joined: BOR (ADRS), worst AE grade (ADAE). This is the minimum: the full list of searchable fields is `spec/fields.json`, and the joined values are its derived fields `DERIVED.BOR`, `DERIVED.CBOR`, `DERIVED.AEWORST`, `DERIVED.PFSEVFL`, `DERIVED.OSEVFL` (`request-protocol.md` §1.2) | — | — |
-| V18 | Subject drawer (timeline + "case report" CRF view by visit) | ADSL, ADRS, ADTR, ADAE, ADTTE | SV + all | all, grouped by `VISIT` |
+| V18 | Subject drawer (timeline + "case report" CRF view by visit) | ADSL; ADRS OVR (every response assessment on the timeline). Adverse events and tumour sizes are not drawn on the timeline | SV + all | all, grouped by `VISIT` |
 | V19 | Pipeline page (mapping spec + conformance) | all | all | all |
 
 ### 2.2 Coverage matrix
