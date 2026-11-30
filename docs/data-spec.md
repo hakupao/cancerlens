@@ -420,7 +420,7 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 | LSTALVDT | Date Last Known Alive | If dead on or before DCUTDT: DTHDT. Otherwise the max, ≤ DCUTDT, of dates that **prove the subject was alive**: RANDDT, EX dates, TR / RS dates with a result (not NOT DONE), AE start / end dates, DS dates other than DEATH and LOST TO FOLLOW-UP, and SS dates with SSSTRESC = ALIVE. **SS = UNKNOWN contacts and SV are not used**: a failed contact attempt is not evidence of survival | ✓2 |
 | NACTDT | Start of first subsequent anticancer therapy | min CM SUBSEQUENT CMSTDTC | S |
 | SUBL2C / SUBL3C | Line-2 / line-3 regimen class | CM LINE 2 / LINE 3 → class lookup (§5.4); "NONE" if that line is absent and the subject has a PD (RS OVRLRESP = PD); null otherwise | S |
-| SUBL2SDT / SUBL2EDT / SUBL3SDT / SUBL3EDT | Line-2 / line-3 start and end dates | CM LINE 2 / LINE 3 CMSTDTC / CMENDTC; end date null when CMENRTPT = ONGOING (the swimmer bar then runs to min(DTHDT, LSTALVDT)) | S |
+| SUBL2SDT / SUBL2EDT / SUBL3SDT / SUBL3EDT | Line-2 / line-3 start and end dates | CM LINE 2 / LINE 3 CMSTDTC / CMENDTC; end date null when CMENRTPT = ONGOING (the swimmer bar then runs to DTHDT or, without one, LSTALVDT; to its own start date when that is later). LSTALVDT does not use CM dates, so a line can start or end after it: the bars keep the recorded dates | S |
 | DCUTDT | Data cut-off date | Constant 2024-12-05 | S. Defined for this demo (it was not found in public ADaMIG material). It is needed because every censoring rule, the LSTALVDT cap and the A04 check refer to the cut-off, and the pipeline page shows it as a data attribute rather than a hidden constant |
 
 **ADTTE** (BDS-TTE): 1 record per subject per parameter.

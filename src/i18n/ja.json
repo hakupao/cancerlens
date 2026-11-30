@@ -773,5 +773,81 @@
     "existsAny": "{dataset} ≥ {n} 件",
     "everyone": "条件なし",
     "nobody": "該当なし"
+  },
+  "timeline": {
+    "view": {
+      "label": "表示",
+      "table": "表",
+      "timeline": "タイムライン"
+    },
+    "intro": "横線 1 本が無作為化された患者 1 人で、無作為化の日から始まります。横棒は試験治療とその後の各ラインの治療、マークは初回の増悪、死亡、または患者の生存が最後に確認された日です。",
+    "listLabel": "タイムライン（スイマープロット）：無作為化された被験者 1 人につき 1 レーン",
+    "keys": "上下の矢印、Page Up、Page Down、Home、End でレーンを移動し、Enter でその被験者の症例報告を開き、Escape で閉じます。",
+    "legend": {
+      "label": "凡例",
+      "trtArm": "試験治療：{arm}",
+      "line2": "2 次治療",
+      "line3": "3 次治療",
+      "open": "データカットオフ時点で継続中",
+      "pd": "初回の増悪",
+      "death": "死亡",
+      "alive": "最終生存確認",
+      "followUp": "追跡"
+    },
+    "axis": "無作為化からの月数",
+    "sort": {
+      "label": "並べ替え",
+      "id": "被験者番号",
+      "treatment": "試験治療が長い順",
+      "followup": "追跡が長い順"
+    },
+    "countGroup": "{lanes, number} レーン：現在のグループの無作為化された被験者",
+    "countAll": "{lanes, number} レーン：無作為化されたすべての被験者",
+    "notRandomized": "ほかに無作為化されていない被験者が {count, number} 人いて、レーンはありません",
+    "empty": "現在のグループには無作為化された被験者がいないため、描くレーンがありません。",
+    "item": {
+      "trt": "試験治療",
+      "line2": "2 次治療",
+      "line3": "3 次治療",
+      "pd": "初回の増悪",
+      "death": "死亡",
+      "alive": "最終生存確認",
+      "response": "効果判定",
+      "visit": "来院"
+    },
+    "day": "{day} 日目",
+    "dateSpan": "{start}〜{end}",
+    "daySpan": "{start}〜{end} 日目",
+    "ongoingTrt": "データカットオフ時点で治療継続中",
+    "ongoingLine": "データカットオフ時点で継続中",
+    "cause": "死因：{cause}",
+    "atVisit": "来院：{visit}",
+    "openSubject": "{id} の症例報告を開く",
+    "rowLabel": "{id}、{arm}。{items}",
+    "panel": {
+      "title": "タイムライン",
+      "notRandomized": "無作為化されていないため、タイムラインはありません。",
+      "events": "治療とイベント",
+      "responses": "効果判定",
+      "visits": "来院",
+      "visitsLabel": "タイムライン上の来院",
+      "visitsKeys": "左右の矢印で来院を移動し、Enter で下の該当する来院を表示します。",
+      "visitButton": "{visit}、{date}、{day} 日目：この来院を表示",
+      "noResponse": "効果判定はありません。",
+      "table": {
+        "caption": "タイムライン上のすべての項目（日付順）",
+        "kind": "項目",
+        "date": "日付",
+        "day": "日目",
+        "details": "説明"
+      },
+      "showAll": "全 {count, number} 行を表示",
+      "showFewer": "最初の {count, number} 行だけ表示"
+    },
+    "loading": "タイムラインを読み込んでいます…",
+    "loadFailed": "タイムラインを読み込めませんでした。接続を確認してから、もう一度お試しください。",
+    "retry": "再試行",
+    "loadTimedOut": "タイムラインを読み込めませんでした。ページを再読み込みしてから、もう一度お試しください。",
+    "reload": "ページを再読み込み"
   }
 }

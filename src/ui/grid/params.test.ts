@@ -24,11 +24,25 @@ const read = (q: string) => {
 describe('page state in the address', () => {
   it('defaults', () => {
     expect(read('').state).toEqual(DEFAULT_STATE);
-    expect(DEFAULT_STATE).toEqual({ layer: 'adam', table: 'ADSL', subject: null, scope: 'group' });
+    expect(DEFAULT_STATE).toEqual({
+      layer: 'adam',
+      table: 'ADSL',
+      subject: null,
+      scope: 'group',
+      view: 'table',
+    });
   });
   it('a valid state round-trips', () => {
-    const s = { layer: 'sdtm', table: 'DS', subject: 'S-101-0001', scope: 'all' } as const;
+    const s = {
+      layer: 'sdtm',
+      table: 'DS',
+      subject: 'S-101-0001',
+      scope: 'all',
+      view: 'table',
+    } as const;
     expect(read(writeState(s)).state).toEqual(s);
+    const tl = { ...DEFAULT_STATE, subject: 'S-101-0001', view: 'timeline' } as const;
+    expect(read(writeState(tl)).state).toEqual(tl);
   });
   it('unknown values fall back, one by one', () => {
     expect(read('layer=xyz&table=DM').state).toEqual(DEFAULT_STATE);
@@ -56,6 +70,45 @@ describe('page state in the address', () => {
     }
     expect(readState(() => null, known).state).toEqual(DEFAULT_STATE);
     expect(readState(() => 42 as unknown as string, known).state).toEqual(DEFAULT_STATE);
+  });
+});
+
+describe('view', () => {
+  it('timeline only on ADaM ADSL; any other value, or anywhere else, is the table', () => {
+    expect(read('view=timeline').state.view).toBe('timeline');
+    expect(read('layer=adam&table=ADSL&view=timeline').state.view).toBe('timeline');
+    for (const q of [
+      'view=Timeline',
+      'view=table',
+      'view=',
+      'view',
+      `view=${'timeline'.repeat(30)}`,
+      'layer=adam&table=ADRS&view=timeline',
+      'layer=sdtm&table=DM&view=timeline',
+      'layer=cdash&view=timeline',
+      // an unknown table falls back to the layer's first one, which is not ADSL in SDTM
+      'layer=sdtm&table=ADSL&view=timeline',
+    ])
+      expect(read(q).state.view, q).toBe('table');
+  });
+  it('writeState writes view only for the timeline, and only where it exists', () => {
+    expect(new URLSearchParams(writeState(DEFAULT_STATE)).has('view')).toBe(false);
+    expect(
+      new URLSearchParams(writeState({ ...DEFAULT_STATE, view: 'timeline' })).get('view'),
+    ).toBe('timeline');
+    const elsewhere = { ...DEFAULT_STATE, table: 'ADRS', view: 'timeline' } as const;
+    expect(new URLSearchParams(writeState(elsewhere)).has('view')).toBe(false);
+  });
+  it('a variable opens the table view, after it has moved to its table', () => {
+    expect(read('view=timeline&var=ADSL.TRT01P').state).toMatchObject({
+      table: 'ADSL',
+      view: 'table',
+    });
+    expect(read('view=timeline&var=ADRS.AVALC').state).toMatchObject({
+      table: 'ADRS',
+      view: 'table',
+    });
+    expect(read('view=timeline&var=NOPE.X').state.view).toBe('table');
   });
 });
 

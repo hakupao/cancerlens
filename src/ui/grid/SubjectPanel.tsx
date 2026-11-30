@@ -3,17 +3,32 @@
 /**
  * The subject panel: one subject's case report. The head gives the subject id, the arm (when
  * randomized, with the site's arm colour and marker) and a few facts from ADSL; the body lists
- * the CDASH forms by visit (./caseReport.ts). Values are the data as stored; headings come from
+ * a timeline (randomized subjects; ../timeline/PanelTimeline.tsx), then the CDASH forms by visit
+ * (./caseReport.ts). Values are the data as stored; headings come from
  * the dictionary.
  */
 import { useTranslations } from 'next-intl';
-import { forwardRef, useMemo, useState, type ReactNode } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { panelHeight } from '../timeline/estimate';
+import { Failed, Loading, loader, useCode, useFocusAfterRetry } from '../timeline/load';
 import { CloseIcon } from '../components/icons';
-import { ArmMarker } from './Cell';
+import { ArmMarker } from '../components/ArmMarker';
 import { caseReport, SHOWN_EXCEPT, type FormBlock, type VisitBlock } from './caseReport';
 import type { Row } from './columns';
 import { tableKey, type GridData } from './dataset';
 import { cellText } from './model';
+
+/** The timeline section's code, loaded when a randomized subject's panel first opens
+ * (../timeline/load.tsx). */
+const panelTimelineCode = loader(() => import('../timeline/PanelTimeline'));
 
 const shown = (f: FormBlock) => f.table.meta.columns.filter((c) => !SHOWN_EXCEPT.has(c.name));
 
@@ -128,10 +143,53 @@ export const SubjectPanel = forwardRef<
   }
 >(function SubjectPanel({ grid, usubjid, narrow, onClose, onForm }, ref) {
   const t = useTranslations('grid.panel');
+  const tl = useTranslations('timeline.panel');
   const report = useMemo(() => caseReport(grid, usubjid), [grid, usubjid]);
   const adsl = grid.byKey.get(tableKey('adam', 'ADSL'))!;
   const facts: Row | null = adsl.index.rows[adsl.index.bySubject.get(usubjid)?.[0] ?? -1] ?? null;
   const [open, setOpen] = useState<Set<string>>(() => new Set(['SCREENING']));
+  const body = useRef<HTMLDivElement>(null);
+  const randomized = !!facts && typeof facts['RANDDT'] === 'number';
+  const code = useCode(panelTimelineCode, randomized);
+  // after a retry the button is gone: the focus goes to the section's heading
+  const timelineHead = useRef<HTMLHeadingElement>(null);
+  const focusHead = useCallback(() => timelineHead.current?.focus(), []);
+  // the section's width, for the height of the block shown while the code loads
+  const section = useRef<HTMLElement>(null);
+  const [sectionW, setSectionW] = useState(400);
+  useLayoutEffect(() => {
+    const el = section.current;
+    if (!el) return;
+    const measure = () => setSectionW(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useFocusAfterRetry(code, focusHead);
+  const rowsOf = (layer: 'adam' | 'sdtm', table: string) => {
+    const x = grid.byKey.get(tableKey(layer, table))!;
+    return (x.index.bySubject.get(usubjid) ?? []).map((i) => x.index.rows[i]!);
+  };
+  const ovr = useMemo(
+    () => rowsOf('adam', 'ADRS').filter((r) => r['PARAMCD'] === 'OVR'),
+    // the rows of one subject of one data load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [grid, usubjid],
+  );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const sv = useMemo(() => rowsOf('sdtm', 'SV'), [grid, usubjid]);
+  /** A visit tick of the timeline: open that visit's block and bring it into view. */
+  const showVisit = (visit: string) => {
+    setOpen((o) => new Set(o).add(visit));
+    requestAnimationFrame(() => {
+      const head = [...(body.current?.querySelectorAll<HTMLElement>('.cl-crf__visit') ?? [])].find(
+        (el) => el.dataset['visit'] === visit,
+      );
+      head?.scrollIntoView({ block: 'start' });
+      head?.querySelector<HTMLElement>('.cl-crf__toggle')?.focus({ preventScroll: true });
+    });
+  };
   const [prev, setPrev] = useState(usubjid);
   if (prev !== usubjid) {
     setPrev(usubjid);
@@ -219,7 +277,34 @@ export const SubjectPanel = forwardRef<
           {t('collapseAll')}
         </button>
       </div>
-      <div className="cl-subject__body">
+      <div className="cl-subject__body" ref={body}>
+        <section className="cl-ptl__section" data-testid="panel-timeline-section" ref={section}>
+          <h3 className="cl-crf__section" ref={timelineHead} tabIndex={-1}>
+            {tl('title')}
+          </h3>
+          {!randomized ? null : code.state === 'ready' ? (
+            <code.mod.default
+              adsl={facts!}
+              ovr={ovr}
+              sv={sv}
+              armStyle={grid.colours.armStyle}
+              onVisit={showVisit}
+            />
+          ) : code.state === 'failed' ? (
+            <Failed onRetry={code.retry} timedOut={code.timedOut} testId="panel-timeline-failed" />
+          ) : (
+            <Loading
+              className="cl-ptl cl-ptl--loading"
+              testId="panel-timeline-loading"
+              height={facts ? panelHeight(facts, ovr, sv, sectionW) : undefined}
+            />
+          )}
+          {randomized ? null : (
+            <p className="cl-crf__note" data-testid="panel-timeline-none">
+              {tl('notRandomized')}
+            </p>
+          )}
+        </section>
         <h3 className="cl-crf__section">{t('visits')}</h3>
         {report.visits.map((v) => (
           <Visit

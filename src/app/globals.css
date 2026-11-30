@@ -2559,6 +2559,329 @@
     color: var(--cl-ink-2);
   }
 
+  /* Timeline view (src/ui/timeline): a swimmer plot of the randomized subjects. The list is its
+   * own scroll area (both ways), so the page never scrolls sideways; the axis row is sticky on
+   * top and the row head (arm marker and id) on the left. */
+  .cl-dt__intro {
+    margin: 0;
+    max-width: 90ch;
+  }
+  .cl-tl {
+    display: grid;
+    gap: var(--cl-space-3);
+    min-width: 0;
+  }
+  .cl-tl--loading {
+    height: clamp(360px, calc(100vh - 380px), 760px);
+    background: var(--cl-surface-inset);
+    border-radius: var(--cl-radius-control);
+  }
+  /* Waiting for the timeline's code: the sentence is read out at once, shown after 400 ms */
+  .cl-tl-waitwrap {
+    position: relative;
+  }
+  .cl-tl-wait__text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+    opacity: 0;
+    animation: cl-tl-late 1ms linear 400ms forwards;
+  }
+  @keyframes cl-tl-late {
+    to {
+      opacity: 1;
+    }
+  }
+  .cl-tl__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cl-space-1) var(--cl-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-tl__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cl-space-1);
+  }
+  .cl-tl__sample {
+    flex: none;
+  }
+  .cl-tl__list {
+    --tl-bg: var(--cl-surface-panel);
+    position: relative;
+    height: clamp(360px, calc(100vh - 380px), 760px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    font-size: var(--cl-text-sm);
+    background: var(--cl-surface-panel);
+    box-shadow: inset 0 0 0 1px var(--cl-line-rule);
+  }
+  .cl-tl__list:focus-visible {
+    outline-offset: 0;
+  }
+  .cl-tl__list[data-pointer]:focus-visible {
+    outline: none;
+  }
+  .cl-tl__canvas {
+    position: relative;
+  }
+  .cl-tl__axisrow {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    background: var(--cl-surface-inset);
+    box-shadow: inset 0 -1px 0 var(--cl-line-axis);
+  }
+  .cl-tl__row {
+    --tl-bg: var(--cl-surface-panel);
+    position: absolute;
+    left: 0;
+    display: flex;
+    background: var(--tl-bg);
+    box-shadow: inset 0 -1px 0 var(--cl-line-table);
+  }
+  .cl-tl__row:hover {
+    --tl-bg: var(--cl-surface-inset);
+  }
+  .cl-tl__row.is-current {
+    --tl-bg: var(--cl-surface-raised);
+  }
+  .cl-tl__row.is-current > .cl-tl__head {
+    box-shadow:
+      inset 3px 0 0 var(--cl-ink-1),
+      inset -1px 0 0 var(--cl-line-axis),
+      inset 0 -1px 0 var(--cl-line-table);
+  }
+  .cl-tl__list:focus-visible:not([data-pointer]) .cl-tl__row.is-active {
+    outline: 2px solid var(--cl-line-focus);
+    outline-offset: -2px;
+  }
+  .cl-tl__head {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--cl-space-2);
+    padding: 0 var(--cl-space-2);
+    background: var(--tl-bg);
+    box-shadow:
+      inset -1px 0 0 var(--cl-line-axis),
+      inset 0 -1px 0 var(--cl-line-table);
+    white-space: nowrap;
+  }
+  .cl-tl__head--axis {
+    background: var(--cl-surface-inset);
+    box-shadow:
+      inset -1px 0 0 var(--cl-line-axis),
+      inset 0 -1px 0 var(--cl-line-axis);
+  }
+  .cl-tl__svg,
+  .cl-tl__axis {
+    flex: none;
+    display: block;
+  }
+  .cl-tl__axisline {
+    stroke: var(--cl-ink-3);
+    stroke-width: 1;
+  }
+  .cl-tl__tick {
+    fill: var(--cl-ink-2);
+    font-size: var(--cl-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-tl__axistitle {
+    fill: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  /* 1 px on the pixel grid (the lane's middle is a whole pixel): drawn the same every time */
+  .cl-tl__follow {
+    stroke: var(--cl-ink-3);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+  .cl-tl__bar--line2,
+  .cl-tl__bar--line3 {
+    fill: var(--tl-bg, var(--cl-surface-panel));
+    stroke: var(--cl-ink-2);
+    stroke-width: 1.5;
+  }
+  .cl-tl__hatchbg {
+    fill: var(--tl-bg, var(--cl-surface-panel));
+  }
+  .cl-tl__hatchline {
+    stroke: var(--cl-ink-2);
+    stroke-width: 1.5;
+  }
+  .cl-tl__pd {
+    fill: var(--cl-ink-1);
+  }
+  .cl-tl__death {
+    fill: none;
+    stroke: var(--cl-ink-1);
+    stroke-width: 2.5;
+  }
+  .cl-tl__alive {
+    fill: var(--tl-bg, var(--cl-surface-panel));
+    stroke: var(--cl-ink-1);
+    stroke-width: 1.5;
+  }
+  .cl-tl__tip {
+    position: fixed;
+    z-index: 60;
+    max-width: min(420px, calc(100vw - 16px));
+    pointer-events: none;
+  }
+  .cl-tl__tip p,
+  .cl-tl__tip ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cl-tl__tip .cl-tl__tiphead {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-space-2);
+    margin-bottom: var(--cl-space-1);
+  }
+  .cl-tl__tiphead code {
+    font-family: var(--cl-font-mono);
+  }
+  .cl-tl__tip strong {
+    font-weight: var(--cl-weight-medium);
+  }
+  .cl-tl__tipnote {
+    color: var(--cl-ink-2);
+  }
+
+  /* The subject panel's timeline: the list's lane, the response labels and the visit ticks */
+  .cl-ptl {
+    display: grid;
+    gap: var(--cl-space-1);
+    min-width: 0;
+    --tl-bg: var(--cl-surface-panel);
+  }
+  .cl-ptl--loading {
+    min-height: 240px;
+    background: var(--cl-surface-inset);
+    border-radius: var(--cl-radius-control);
+  }
+  .cl-ptl__cap {
+    margin: var(--cl-space-1) 0 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-ptl__none {
+    margin: 0;
+    font-size: var(--cl-text-sm);
+  }
+  .cl-ptl__resp rect {
+    fill: var(--cl-surface-panel);
+    stroke: var(--cl-ink-2);
+    stroke-width: 1;
+  }
+  .cl-ptl__resp text {
+    fill: var(--cl-ink-1);
+    font-family: var(--cl-font-mono);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-ptl__visitline {
+    stroke: var(--cl-ink-3);
+    stroke-width: 1;
+  }
+  .cl-ptl__tick {
+    cursor: pointer;
+    outline: none;
+  }
+  .cl-ptl__hit {
+    fill: transparent;
+  }
+  /* only the click area takes the pointer: the nearest tick is the one hit */
+  .cl-ptl__ring,
+  .cl-ptl__mark {
+    pointer-events: none;
+  }
+  .cl-ptl__ring {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 2;
+  }
+  .cl-ptl__tick:hover .cl-ptl__ring {
+    stroke: var(--cl-ink-3);
+  }
+  .cl-ptl__tick:focus-visible .cl-ptl__ring {
+    stroke: var(--cl-line-focus);
+  }
+  .cl-ptl__mark {
+    fill: var(--cl-ink-1);
+  }
+  .cl-ptl__tick:hover .cl-ptl__mark {
+    fill: var(--cl-ink-2);
+  }
+  .cl-ptl__table {
+    font-size: var(--cl-text-sm);
+  }
+  .cl-ptl__table th,
+  .cl-ptl__table td {
+    padding: 3px var(--cl-space-2);
+    text-align: left;
+    vertical-align: top;
+  }
+  .cl-ptl__table td {
+    overflow-wrap: break-word;
+  }
+  .cl-ptl__item .cl-tl__sample {
+    display: inline-block;
+    margin-right: var(--cl-space-1);
+    vertical-align: -5px;
+  }
+  .cl-tl__legend .cl-cell__mark {
+    margin-right: -2px;
+  }
+  .cl-ptl__table button.cl-ptl__detail {
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    color: var(--cl-ink-1);
+    font-size: inherit;
+  }
+  .cl-ptl__detail {
+    display: block;
+    color: var(--cl-ink-2);
+    font-weight: var(--cl-weight-regular);
+  }
+  .cl-nowrap {
+    white-space: nowrap;
+  }
+  .cl-ptl__table .is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .cl-ptl__section .cl-linkbtn {
+    justify-self: start;
+    font-size: var(--cl-text-sm);
+  }
+  .cl-crf__visit {
+    scroll-margin-top: var(--cl-space-2);
+  }
+  @media (max-width: 1023px) {
+    .cl-crf__visit {
+      scroll-margin-top: 112px;
+    }
+  }
+
   /* Subject panel: the right column, not an overlay. Its body (and every other scroll area of
    * the page) is the containing block of what it holds, so text kept for screen readers
    * (.cl-sr-only, absolutely placed) is clipped with it instead of stretching the page. */

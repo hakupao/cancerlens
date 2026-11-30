@@ -773,5 +773,81 @@
     "existsAny": "{dataset} ≥ {n} 条",
     "everyone": "无条件",
     "nobody": "无人"
+  },
+  "timeline": {
+    "view": {
+      "label": "视图",
+      "table": "表格",
+      "timeline": "时间线"
+    },
+    "intro": "每条横线是一名随机化的患者，从随机化那天开始。横条是研究治疗和之后的各线治疗；标记是首次进展、死亡或最后一次确认患者存活的日期。",
+    "listLabel": "时间线（泳道图）：每名随机化受试者一条泳道",
+    "keys": "上下方向键、Page Up、Page Down、Home、End 在泳道之间移动；Enter 打开该受试者的病例报告；Escape 关闭。",
+    "legend": {
+      "label": "图例",
+      "trtArm": "研究治疗：{arm}",
+      "line2": "二线治疗",
+      "line3": "三线治疗",
+      "open": "数据截止时仍在进行",
+      "pd": "首次进展",
+      "death": "死亡",
+      "alive": "末次确认存活",
+      "followUp": "随访"
+    },
+    "axis": "自随机化起的月数",
+    "sort": {
+      "label": "排序",
+      "id": "受试者编号",
+      "treatment": "研究治疗最长的在前",
+      "followup": "随访最长的在前"
+    },
+    "countGroup": "{lanes, number} 条泳道：当前组里随机化的受试者",
+    "countAll": "{lanes, number} 条泳道：全部随机化的受试者",
+    "notRandomized": "另有 {count, number} 名受试者未随机化，没有泳道",
+    "empty": "当前组里没有随机化的受试者，没有可画的泳道。",
+    "item": {
+      "trt": "研究治疗",
+      "line2": "二线治疗",
+      "line3": "三线治疗",
+      "pd": "首次进展",
+      "death": "死亡",
+      "alive": "末次确认存活",
+      "response": "疗效评估",
+      "visit": "访视"
+    },
+    "day": "第 {day} 天",
+    "dateSpan": "{start} 至 {end}",
+    "daySpan": "第 {start} 至 {end} 天",
+    "ongoingTrt": "数据截止时仍在接受治疗",
+    "ongoingLine": "数据截止时仍在进行",
+    "cause": "死因：{cause}",
+    "atVisit": "访视：{visit}",
+    "openSubject": "打开 {id} 的病例报告",
+    "rowLabel": "{id}，{arm}。{items}",
+    "panel": {
+      "title": "时间线",
+      "notRandomized": "未随机化，没有时间线。",
+      "events": "治疗与事件",
+      "responses": "疗效评估",
+      "visits": "访视",
+      "visitsLabel": "时间线上的访视",
+      "visitsKeys": "左右方向键在访视之间移动；Enter 显示下方对应的访视。",
+      "visitButton": "{visit}，{date}，第 {day} 天：显示这次访视",
+      "noResponse": "没有疗效评估。",
+      "table": {
+        "caption": "时间线上的全部内容，按日期排列",
+        "kind": "项目",
+        "date": "日期",
+        "day": "天",
+        "details": "说明"
+      },
+      "showAll": "显示全部 {count, number} 行",
+      "showFewer": "只显示前 {count, number} 行"
+    },
+    "loading": "正在加载时间线…",
+    "loadFailed": "时间线没能加载。请检查网络后重试。",
+    "retry": "重试",
+    "loadTimedOut": "时间线没有加载完成。请刷新页面后重试。",
+    "reload": "刷新页面"
   }
 }

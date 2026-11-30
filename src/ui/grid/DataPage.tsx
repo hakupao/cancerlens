@@ -74,11 +74,19 @@ import {
   type Extent,
   type TableIndex,
 } from './model';
-import { readState, writeState, type Known, type PageState } from './params';
+import { hasTimeline, readState, writeState, type Known, type PageState } from './params';
+import type { TimelineHandle } from '../timeline/TimelineView';
+import { Failed, Loading, loader, useCode, useFocusAfterRetry } from '../timeline/load';
+import type { LaneSort } from '../timeline/model';
 import { clampWidth, useColumnJoined, useColumnState, WIDTH_STEP } from './columnState';
 import { prefsOf, useGridPrefs } from './prefs';
 import { SubjectPanel } from './SubjectPanel';
 import { useGridData } from './useGridData';
+
+/* The timeline's code is loaded on demand (../timeline/load.tsx): when the view is first shown,
+ * or earlier, quietly, when the pointer or the focus reaches its switch. */
+const timelineCode = loader(() => import('../timeline/TimelineView'));
+const LANE_SORTS: readonly LaneSort[] = ['id', 'treatment', 'followup'];
 
 /** The Columns popover's width at most (CSS `.cl-colpop`). */
 const COLPOP_WIDTH = 360;
@@ -239,6 +247,7 @@ function Tables({
   const resetGroup = useGroup((s) => s.resetGroup);
   const tf = useTranslations('grid.filter');
   const tg = useTranslations('groupText');
+  const tl = useTranslations('timeline');
 
   const known: Known = useMemo(
     () => ({
@@ -257,6 +266,11 @@ function Tables({
     return readState((k) => q.get(k), known);
   }, [query, known]);
   const state = read.state;
+  const timeline = state.view === 'timeline';
+  const code = useCode(timelineCode, timeline);
+  const TimelineView = code.state === 'ready' ? code.mod.default : null;
+  // the timeline's order is kept in memory only
+  const [laneSort, setLaneSort] = useState<LaneSort>('id');
 
   // the variable from ?var= is marked until another table is opened
   // the column menu and "About this variable" belong to the view they were opened on: they are
@@ -492,13 +506,14 @@ function Tables({
       ),
     [table, adsl, joined],
   );
+  // the timeline shows no column header: no distribution is asked for
   const dists = useMemo(
-    () => headerDists(prepared, failed, meta.columns, shownGroup, extents),
-    [prepared, failed, meta, shownGroup, extents],
+    () => headerDists(prepared, failed || timeline, meta.columns, shownGroup, extents),
+    [prepared, failed, timeline, meta, shownGroup, extents],
   );
   const joinedDists = useMemo(
-    () => headerDists(prepared, failed, joined, shownGroup, joinedExtents),
-    [prepared, failed, joined, shownGroup, joinedExtents],
+    () => headerDists(prepared, failed || timeline, joined, shownGroup, joinedExtents),
+    [prepared, failed, timeline, joined, shownGroup, joinedExtents],
   );
   const heads = useMemo(() => {
     const out: Record<string, HeadInfo> = {};
@@ -519,6 +534,15 @@ function Tables({
 
   const layerTables = grid.tables.filter((x) => x.meta.layer === state.layer);
   const gridRef = useRef<GridHandle>(null);
+  const timelineRef = useRef<TimelineHandle>(null);
+  // after a retry the button is gone: the focus goes to the list
+  const focusTimeline = useCallback(() => timelineRef.current?.focus(), []);
+  useFocusAfterRetry(code, focusTimeline);
+  const adrs = grid.byKey.get(tableKey('adam', 'ADRS'))!;
+  const adrsOf = useCallback(
+    (u: string) => (adrs.index.bySubject.get(u) ?? []).map((i) => adrs.index.rows[i]!),
+    [adrs],
+  );
   const panelRef = useRef<HTMLElement>(null);
   const narrow = useMedia(NARROW);
   const noPin = useMedia(NO_PIN);
@@ -527,8 +551,10 @@ function Tables({
 
   const go = (next: Partial<PageState>) => {
     if (next.layer !== undefined || next.table !== undefined) setMark(null);
+    // another table or layer opens as a table: `view` is written for ADSL only (params.ts)
     setState({ ...state, ...next });
   };
+
   // focus moves to the panel once it is on the page (the address changes first)
   const focusPanel = useRef(false);
   const openSubject = (s: string) => {
@@ -537,13 +563,14 @@ function Tables({
     if (s === state.subject) panelRef.current?.focus();
     else go({ subject: s });
   };
+  const focusView = () => (timeline ? timelineRef.current : gridRef.current)?.focus();
   const closePanel = () => {
     setPanelOpen(false);
-    gridRef.current?.focus();
+    focusView();
   };
   const clearSubject = () => {
     go({ subject: null });
-    gridRef.current?.focus();
+    focusView();
   };
 
   const sortNext = (c: ColumnMeta) => {
@@ -734,6 +761,8 @@ function Tables({
   };
 
   const showPanel = state.subject !== null && panelOpen;
+  // a selected subject filters the table's rows, not the timeline's lanes
+  const scopeLocked = state.subject !== null && !timeline;
   useEffect(() => {
     if (showPanel && focusPanel.current) {
       focusPanel.current = false;
@@ -851,16 +880,16 @@ function Tables({
               className="cl-seg"
               role="group"
               aria-label={t('toolbar.scope')}
-              title={state.subject ? t('toolbar.scopeDisabled') : undefined}
+              title={scopeLocked ? t('toolbar.scopeDisabled') : undefined}
               data-testid="scope-switch"
             >
               {(['group', 'all'] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
-                  aria-pressed={state.subject ? false : state.scope === s}
-                  aria-disabled={state.subject ? true : undefined}
-                  disabled={state.subject !== null}
+                  aria-pressed={scopeLocked ? false : state.scope === s}
+                  aria-disabled={scopeLocked ? true : undefined}
+                  disabled={scopeLocked}
                   onClick={() => go({ scope: s })}
                 >
                   {t(`toolbar.scope_${s}`)}
@@ -877,64 +906,106 @@ function Tables({
             />
           </div>
           <div className="cl-dt__toolbar" data-testid="toolbar">
-            <div
-              className="cl-seg"
-              role="group"
-              aria-label={t('toolbar.headers')}
-              data-testid="header-switch"
-            >
-              {(['label', 'name'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={headers === m}
-                  onClick={() => useGridPrefs.getState().setHeaders(m)}
-                >
-                  {t(`toolbar.headers_${m}`)}
-                </button>
-              ))}
-            </div>
-            <label className="cl-dt__select">
-              <span>{t('toolbar.groupBy')}</span>
-              <select
-                value={prefs.groupBy ?? ''}
-                onChange={(e) =>
-                  update(key, () => ({ groupBy: e.target.value || null, expanded: [] }))
-                }
-                data-testid="group-by"
+            {hasTimeline(state.layer, state.table) ? (
+              <div
+                className="cl-seg"
+                role="group"
+                aria-label={tl('view.label')}
+                data-testid="view-switch"
               >
-                <option value="">{t('toolbar.groupNone')}</option>
-                {[...meta.columns, ...joined].map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {headers === 'label'
-                      ? c.joined
-                        ? `${c.label} (${c.name}, ${t('joined.mark')})`
-                        : `${c.label} (${c.name})`
-                      : c.name}
-                  </option>
+                {(['table', 'timeline'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={state.view === v}
+                    onClick={() => go({ view: v })}
+                    // fetch the timeline's code as soon as it is likely to be wanted
+                    onPointerEnter={v === 'timeline' ? timelineCode.prefetch : undefined}
+                    onFocus={v === 'timeline' ? timelineCode.prefetch : undefined}
+                    data-view={v}
+                  >
+                    {tl(`view.${v}`)}
+                  </button>
                 ))}
-              </select>
-            </label>
-            <ColumnsPopover
-              columns={meta.columns}
-              joinable={meta.joinable}
-              hidden={cols.hidden}
-              joined={cols.joined}
-              pinned={pinnedNames}
-              headers={headers}
-              onToggle={(n, show) => (show ? cols.setHidden(n, false) : hideColumn(n))}
-              onShowAll={cols.showAll}
-              onReset={resetColumns}
-            />
-            <button
-              type="button"
-              className="cl-tbtn"
-              onClick={exportCsv}
-              disabled={!view.exportable}
-              data-testid="export-csv"
-            >
-              {t('toolbar.export')}
-            </button>
+              </div>
+            ) : null}
+            {timeline ? (
+              <label className="cl-dt__select">
+                <span>{tl('sort.label')}</span>
+                <select
+                  value={laneSort}
+                  onChange={(e) => setLaneSort(e.target.value as LaneSort)}
+                  data-testid="lane-sort"
+                >
+                  {LANE_SORTS.map((k) => (
+                    <option key={k} value={k}>
+                      {tl(`sort.${k}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <>
+                <div
+                  className="cl-seg"
+                  role="group"
+                  aria-label={t('toolbar.headers')}
+                  data-testid="header-switch"
+                >
+                  {(['label', 'name'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={headers === m}
+                      onClick={() => useGridPrefs.getState().setHeaders(m)}
+                    >
+                      {t(`toolbar.headers_${m}`)}
+                    </button>
+                  ))}
+                </div>
+                <label className="cl-dt__select">
+                  <span>{t('toolbar.groupBy')}</span>
+                  <select
+                    value={prefs.groupBy ?? ''}
+                    onChange={(e) =>
+                      update(key, () => ({ groupBy: e.target.value || null, expanded: [] }))
+                    }
+                    data-testid="group-by"
+                  >
+                    <option value="">{t('toolbar.groupNone')}</option>
+                    {[...meta.columns, ...joined].map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {headers === 'label'
+                          ? c.joined
+                            ? `${c.label} (${c.name}, ${t('joined.mark')})`
+                            : `${c.label} (${c.name})`
+                          : c.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <ColumnsPopover
+                  columns={meta.columns}
+                  joinable={meta.joinable}
+                  hidden={cols.hidden}
+                  joined={cols.joined}
+                  pinned={pinnedNames}
+                  headers={headers}
+                  onToggle={(n, show) => (show ? cols.setHidden(n, false) : hideColumn(n))}
+                  onShowAll={cols.showAll}
+                  onReset={resetColumns}
+                />
+                <button
+                  type="button"
+                  className="cl-tbtn"
+                  onClick={exportCsv}
+                  disabled={!view.exportable}
+                  data-testid="export-csv"
+                >
+                  {t('toolbar.export')}
+                </button>
+              </>
+            )}
             {state.subject ? (
               <span className="cl-dt__marker" data-testid="subject-marker">
                 <span>{t('toolbar.subject', { id: shortId(state.subject) })}</span>
@@ -960,10 +1031,37 @@ function Tables({
               </span>
             ) : null}
           </div>
+          {timeline ? (
+            <p className="cl-dt__intro" data-testid="timeline-intro">
+              {tl('intro')}
+            </p>
+          ) : null}
           {failed ? (
             <p className="cl-dt__empty" role="alert" data-testid="group-error">
               {t('groupError')}
             </p>
+          ) : timeline && code.state === 'failed' ? (
+            <Failed onRetry={code.retry} timedOut={code.timedOut} testId="timeline-failed" />
+          ) : timeline && !TimelineView ? (
+            <Loading className="cl-tl cl-tl--loading" testId="timeline-loading" />
+          ) : timeline && TimelineView ? (
+            <TimelineView
+              ref={timelineRef}
+              adsl={table.index.rows}
+              adrsOf={adrsOf}
+              scope={scope}
+              sort={laneSort}
+              selected={state.subject}
+              armStyle={grid.colours.armStyle}
+              onSubject={openSubject}
+              onEscape={() => {
+                if (showPanel) {
+                  closePanel();
+                  return true;
+                }
+                return false;
+              }}
+            />
           ) : (
             <>
               <p
@@ -1015,53 +1113,55 @@ function Tables({
               ) : null}
             </>
           )}
-          <Grid
-            ref={gridRef}
-            id={`cl-grid-${meta.table}`}
-            index={ix}
-            columns={columns}
-            widths={widths}
-            pinned={noPin ? 0 : cols.pinned}
-            lines={view.lines}
-            groups={groups}
-            expanded={expanded}
-            scales={scales}
-            sort={prefs.sort}
-            headers={headers}
-            colours={grid.colours}
-            highlight={mark?.key === key ? mark.column : null}
-            heads={heads}
-            texts={texts}
-            groupValue={valueText}
-            onSort={sortNext}
-            onToggle={(g) =>
-              update(key, (p) => {
-                const id = groupId(g.key);
-                return {
-                  expanded: p.expanded.includes(id)
-                    ? p.expanded.filter((x) => x !== id)
-                    : [...p.expanded, id],
-                };
-              })
-            }
-            onSubject={openSubject}
-            onMenu={(col, el) => {
-              setFilter(null);
-              menuKeepsFocus.current = false;
-              setMenu({ col, rect: anchorAt(el), about: false, at: menuAt });
-            }}
-            onFilter={openFilter}
-            onResize={(col, w) => cols.setWidth(col.name, w)}
-            onMove={moveCol}
-            onCopy={onCopy}
-            onEscape={() => {
-              if (showPanel) {
-                closePanel();
-                return true;
+          {timeline ? null : (
+            <Grid
+              ref={gridRef}
+              id={`cl-grid-${meta.table}`}
+              index={ix}
+              columns={columns}
+              widths={widths}
+              pinned={noPin ? 0 : cols.pinned}
+              lines={view.lines}
+              groups={groups}
+              expanded={expanded}
+              scales={scales}
+              sort={prefs.sort}
+              headers={headers}
+              colours={grid.colours}
+              highlight={mark?.key === key ? mark.column : null}
+              heads={heads}
+              texts={texts}
+              groupValue={valueText}
+              onSort={sortNext}
+              onToggle={(g) =>
+                update(key, (p) => {
+                  const id = groupId(g.key);
+                  return {
+                    expanded: p.expanded.includes(id)
+                      ? p.expanded.filter((x) => x !== id)
+                      : [...p.expanded, id],
+                  };
+                })
               }
-              return false;
-            }}
-          />
+              onSubject={openSubject}
+              onMenu={(col, el) => {
+                setFilter(null);
+                menuKeepsFocus.current = false;
+                setMenu({ col, rect: anchorAt(el), about: false, at: menuAt });
+              }}
+              onFilter={openFilter}
+              onResize={(col, w) => cols.setWidth(col.name, w)}
+              onMove={moveCol}
+              onCopy={onCopy}
+              onEscape={() => {
+                if (showPanel) {
+                  closePanel();
+                  return true;
+                }
+                return false;
+              }}
+            />
+          )}
           <p className="cl-dt__live" aria-live="polite" data-testid="grid-live">
             {live}
           </p>

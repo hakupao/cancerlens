@@ -6,7 +6,7 @@
  * hidden from screen readers, so nothing is said by colour alone. A missing value is a grey dash,
  * read out as "missing".
  */
-import type { ArmStyle } from '../charts/tokens';
+import { ArmMarker } from '../components/ArmMarker';
 import type { ColumnMeta, Value } from './columns';
 import type { Colours } from './dataset';
 import { bar, cellText, type Scale } from './model';
@@ -15,25 +15,6 @@ export interface CellText {
   missing: string;
   event: string;
   censored: string;
-}
-
-/** The arm marker: the same shapes as the charts (square: KVR-3318 arm, triangle: control). */
-export function ArmMarker({ style: s }: { style: ArmStyle | undefined }) {
-  if (!s) return null;
-  return (
-    <svg
-      className="cl-cell__mark"
-      viewBox="0 0 10 10"
-      aria-hidden="true"
-      style={{ fill: `var(--cl-${s.token})` }}
-    >
-      {s.symbol === 'rect' ? (
-        <rect x="1" y="1" width="8" height="8" />
-      ) : (
-        <path d="M5 1 9.2 9H.8z" />
-      )}
-    </svg>
-  );
 }
 
 /** The fill of a value in a distribution: its fixed colour (arms, response, ...) when the column

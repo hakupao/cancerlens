@@ -773,5 +773,81 @@
     "existsAny": "{dataset} ≥ {n, plural, one {# record} other {# records}}",
     "everyone": "no condition",
     "nobody": "nobody"
+  },
+  "timeline": {
+    "view": {
+      "label": "View",
+      "table": "Table",
+      "timeline": "Timeline"
+    },
+    "intro": "Each line is one randomized patient, starting on the day of randomization. The bars are the study treatment and the lines of treatment after it; the marks are the dates of the first progression, of death, or of the last day the patient was known to be alive.",
+    "listLabel": "Timeline (swimmer plot): one lane per randomized subject",
+    "keys": "Up and down arrows, Page Up, Page Down, Home and End move from lane to lane; Enter opens the subject’s case report; Escape closes it.",
+    "legend": {
+      "label": "Legend",
+      "trtArm": "Study treatment: {arm}",
+      "line2": "Line 2 therapy",
+      "line3": "Line 3 therapy",
+      "open": "Still going on at the data cut-off",
+      "pd": "First progression",
+      "death": "Death",
+      "alive": "Last known alive",
+      "followUp": "Follow-up"
+    },
+    "axis": "Months since randomization",
+    "sort": {
+      "label": "Sort",
+      "id": "Subject ID",
+      "treatment": "Longest study treatment first",
+      "followup": "Longest follow-up first"
+    },
+    "countGroup": "{lanes, plural, one {# lane} other {# lanes}}: the randomized subjects of the current group",
+    "countAll": "{lanes, plural, one {# lane} other {# lanes}}: every randomized subject",
+    "notRandomized": "{count, plural, one {# more subject is not randomized and has no lane} other {# more subjects are not randomized and have no lane}}",
+    "empty": "The current group has no randomized subject, so there is no lane to draw.",
+    "item": {
+      "trt": "Study treatment",
+      "line2": "Line 2 therapy",
+      "line3": "Line 3 therapy",
+      "pd": "First progression",
+      "death": "Death",
+      "alive": "Last known alive",
+      "response": "Response assessment",
+      "visit": "Visit"
+    },
+    "day": "day {day}",
+    "dateSpan": "{start} to {end}",
+    "daySpan": "days {start} to {end}",
+    "ongoingTrt": "still on treatment at the data cut-off",
+    "ongoingLine": "still going on at the data cut-off",
+    "cause": "cause: {cause}",
+    "atVisit": "at {visit}",
+    "openSubject": "Open the case report of {id}",
+    "rowLabel": "{id}, {arm}. {items}",
+    "panel": {
+      "title": "Timeline",
+      "notRandomized": "Not randomized: no timeline.",
+      "events": "Treatment and events",
+      "responses": "Response assessments",
+      "visits": "Visits",
+      "visitsLabel": "Visits on the timeline",
+      "visitsKeys": "Left and right arrows move from visit to visit; Enter shows the visit below.",
+      "visitButton": "{visit}, {date}, day {day}: show this visit",
+      "noResponse": "No response assessment.",
+      "table": {
+        "caption": "Everything on the timeline, by date",
+        "kind": "Item",
+        "date": "Date",
+        "day": "Day",
+        "details": "Details"
+      },
+      "showAll": "Show all {count, number} rows",
+      "showFewer": "Show the first {count, number} rows"
+    },
+    "loading": "Loading the timeline…",
+    "loadFailed": "The timeline could not be loaded. Check the connection and try again.",
+    "retry": "Try again",
+    "loadTimedOut": "The timeline did not arrive. Reload the page to try again.",
+    "reload": "Reload the page"
   }
 }

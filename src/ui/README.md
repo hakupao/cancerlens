@@ -9,7 +9,7 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   and checked with the engine's `validate` when read back.
 - `theme/`: the theme choice. `decide.ts` is serialized into the inline script that sets
   `<html data-theme>` before the first paint.
-- `components/`: panel, segmented control, tooltip, icon button, skeleton.
+- `components/`: panel, segmented control, tooltip, icon button, skeleton, the arm marker.
 - `charts/`: the chart library.
   - `build/` turns an engine result into a model, and the model into the ECharts option, the
     table view and the text summary (pure functions, unit-tested; no DOM, no ECharts runtime).
@@ -44,6 +44,8 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   Japanese, whose `not` already uses `「…」`) and joined with semicolons. A connective has no
   space next to a full-width bracket or quote (`または（…）`, `かつ『…』`).
 - `grid/`: the Data page (below).
+- `timeline/`: the swimmer plot (its model, time scale and lane drawing), used by the Data page's
+  timeline view (below) and its subject panel.
 
 Percent bars and pies: a cell's share uses its row's bucket `value` as the denominator. That
 margin also counts units of buckets hidden with `missing: false`, so a hidden missing bucket
@@ -235,3 +237,136 @@ datasets) in one grid, with a subject panel in the right column.
   (rule M-SV); such records are listed after the visits, in dataset order. Only a record that the
   SV skip rule of `spec/sdtm.json` leaves out may go there: any other record without a visit
   number is an error. Every record appears once.
+
+## Timeline (`timeline/`)
+
+The ADaM ADSL tab of the Data page has a second view, a swimmer plot: one lane per randomized
+subject. A switch "Table | Timeline" comes first in the tool bar of that tab only.
+
+- **Model** (`model.ts`, pure; nothing from `grid/`, no dictionary). A lane reads ADaM only: one
+  ADSL row and the subject's ADRS OVR records; the panel's visit ticks (`visitTicks`) read the
+  subject's SDTM SV records. A subject without `RANDDT` has no lane. Day 1 is `RANDDT`; day N is
+  the date − `RANDDT` + 1, as ADTTE `AVAL` (`ADY`, `--DY` and `SVSTDY` count from the first dose
+  and are not used). Dates are whole days; their ISO text is written from the day number in UTC,
+  so no time zone changes a date.
+  - The lane ends at `DTHDT` (death) or, without one, at `LSTALVDT` (last known alive).
+  - Bars: the study treatment, `TRTSDT` to `TRTEDT`, open when `EOTSTT = ONGOING` (still on
+    treatment at the data cut-off), none for a subject never treated; lines 2 and 3,
+    `SUBLnSDT` to `SUBLnEDT` with the class `SUBLnC`. A line without an end date is open and
+    runs to the lane's end, or ends on its own first day when it starts after the lane's end.
+    `LSTALVDT` does not use the therapy dates (docs/data-spec.md §5.0), so in the published data
+    29 subjects, all alive, have a line that starts or ends after their last known alive day:
+    the bars keep their recorded dates and run past the end mark.
+  - Marks: the first progression, the earliest OVR record with `AVALC = PD` (a fact of the
+    records, drawn also when PFS is censored: it is not the PFS event), and the end mark.
+  - Bars never overlap (line 2 starts after the study treatment ends, line 3 after line 2); the
+    tests of `scripts/tests/timeline-lanes.test.ts` fail if they ever do.
+- **Scale** (`scale.ts`): a domain of days onto a width in pixels, linear, not clamped. Ticks
+  every 1, 3, 6 or 12 months (the finest whose ticks are at least 56 px apart; 12 when none is),
+  labelled in months (a month is 30.4375 days; month 0 is day 1). The list's domain is day 1 to
+  the last day any lane of the whole of ADSL reaches (797), so lanes keep their place when the
+  group changes.
+- **Drawing** (`geometry.ts`, `Lane.tsx`): rows are 32 px, the data table's row height.
+  - A bar runs from the x of its first day to the x of its last day, at least 2 px wide. An open
+    bar ends in a 7 px arrow whose tip is that x, after at least 14 px of body (so at least 21 px
+    wide: even a one-day open bar shows its fill, colour, outline or hatch).
+  - The first progression is a diamond centred on its day in the upper half of the lane; the end
+    mark (a cross for death, an open square for last known alive) starts at its day and is drawn
+    to the right, so both stay visible on the same day. The follow-up line runs from day 1 to
+    the end mark, not to a bar past it.
+  - The plot runs from `PAD_LEFT` to the width less `PAD_RIGHT`: 8 and 23 px in the list, 15
+    and 23 px in the panel. 23 px is the widest part that can start on the domain's last day (an
+    open bar, 21 px, and its stroke); 15 px is half a response label. So every part is drawn
+    inside its own SVG; `scripts/tests/timeline-lanes.test.ts` checks it for every lane, in the
+    list at 480, 760 and 1140 px and in the panel at 303, 320 and 400 px.
+  - The study treatment takes its arm's colour (the row head repeats the arm's marker,
+    `components/ArmMarker.tsx`, so the arm is never told by colour alone); lines 2 and 3 are
+    neutral outlines, line 3 with a 45° hatch; marks are ink. No response colour is used as a
+    fill.
+- **DOM**: every bar and mark has `data-kind` (`trt`, `line2`, `line3`, `pd`, `death`,
+  `alive`; the panel adds `response` and `visit`), `data-start` and `data-end` (ISO; equal for
+  a mark), `data-open` (`true` / `false`), `data-value` (the arm, the class, the visit of the
+  first progression, the cause of death, the response's value, the visit's `VISITNUM`),
+  `data-day-start` / `data-day-end`, `data-anchor` (`start`: its left edge is the x of its day;
+  `center`: its centre is) and `data-x`. Each lane's SVG has `data-d0`, `data-d1`, `data-x0`,
+  `data-x1`: x(d) = x0 + (d − d0) / (d1 − d0) × (x1 − x0). A lane is a `role=option` with
+  `data-subject`.
+- **Loading** (`load.tsx`, part of the data page's own code). The list's code (`TimelineView.tsx`)
+  is loaded when the view is first shown, or earlier, quietly, as soon as the pointer or the focus
+  reaches the switch; never with the table view. The panel's section (`PanelTimeline.tsx`) is
+  loaded when a randomized subject's panel first opens. Neither goes through Suspense, whose
+  reveal of the content waits about 300 ms after its fallback.
+  - While the code is on its way: a block, `aria-busy`, as tall as the list (in the panel, an
+    estimate from the rows the page already has, `estimate.ts`: the axis, the three lanes and
+    the table's first 12 rows; it does not count wrapped lines, so the visits below can still
+    move, by up to about 60 px in the subjects measured). Over it, outside the busy block, the
+    sentence "Loading the timeline…" (`role=status`) is read out at once and shown after 400 ms
+    (a quick load does not flash it).
+  - A failed load is not kept: the next request (a retry, another click, another hover) imports
+    again. A prefetch that fails says nothing. A load the page waits for (the view, an address
+    with `view=timeline`, the panel's section) shows its failure in place of the block: one
+    sentence (`role=alert`, "The timeline could not be loaded. Check the connection and try
+    again.") and "Try again"; the switches and the rest of the panel work as usual. After a
+    successful retry the focus goes to the list (or to the section's heading in the panel); a
+    first load takes no focus.
+  - A load that has neither arrived nor failed after 15 s (`LOAD_TIMEOUT_MS`; a chunk served
+    empty never settles) counts as failed. The runtime never asks for that chunk again, so the
+    sentence then says to reload the page ("The timeline did not arrive. Reload the page to try
+    again.") and the button reloads it; later requests fail at once, unless the code does arrive
+    late, which is then used. The end-to-end tests shorten the wait through
+    `window.__cancerlensLoadTimeout`, which only they set.
+- **List** (`TimelineView.tsx`):
+  - The lanes of the randomized subjects of the rows' scope (current group or all records). The
+    count line gives how many, and, after a " · ", how many subjects of the scope are not
+    randomized (no lane).
+  - Order: subject id (default), longest study treatment first or longest follow-up first, ties
+    by id; kept in memory only.
+  - The legend is above the list: the study treatment once per arm (the row head's marker, a bar
+    in the arm's colour and the arm's name as `TRT01P` writes it, the experimental arm first),
+    then the other parts. The axis row is sticky on top and the row head (arm marker and id;
+    below 640 px the site and subject number, the full id in its title) on the left. The lane
+    area is at least 480 px wide and the list scrolls sideways inside, never the page. Rows are
+    virtualized.
+  - The table's tools (labels / names, group by, columns, CSV) are not shown; the rows switch
+    and the group's conditions are.
+- **Subject**: in the timeline a selected subject does not filter the lanes. Their lane is marked
+  (`aria-current`) and scrolled into view, and the panel opens as in the table; a click on a
+  lane's id selects that subject. The rows switch stays on while a subject is selected.
+- **Keys**: the list is one tab stop (`aria-activedescendant`); arrows up and down, Page Up /
+  Down, Home and End move the current lane, Enter opens its subject, Escape closes the panel.
+  Each lane's label lists its parts in words; after a key the same text is shown beside the
+  current lane, as the hover text is beside the pointer. An open bar says "still on treatment
+  (still going on) at the data cut-off" there and in the panel's table.
+- **Address**: `view=timeline` on `layer=adam&table=ADSL`; any other value, or the parameter on
+  any other table, is the table view, and `writeState` writes `view` only for the timeline.
+  Another tab or layer, or `var=`, opens the table view. As with every other parameter, an
+  address opened with an unknown value is shown as the default and is not rewritten.
+- **Subject panel** (`PanelTimeline.tsx`, loaded as above): a section "Timeline" first in the
+  panel's body, for randomized subjects only (others: one sentence). One axis, from the earlier
+  of day 1 and the first dated visit (screening comes before randomization, so the axis can
+  start before month 0) to the last day anything of the subject reaches, and at least to day 92
+  (3 months, `model.ts` `panelDomain`), so a short follow-up looks short. Three lanes:
+  1. treatment and events: the list's lane (same model, same drawing);
+  2. response assessments: every OVR record at `ADT`, as its value in text (`CR`, `PR`, `SD`,
+     `PD`, `NE`, 14 px) in a thin outlined box, never a response colour; a label that would
+     touch the one before it goes to the next row (as many rows as needed; the densest subject,
+     11 records, needs 2 even in the narrowest panel);
+  3. visits: a tick per SV record with `SVOCCUR = Y` and a date, at `SVSTDTC` − `RANDDT` + 1;
+     visits not held and contacts that are not visits have no tick. The ticks are one tab stop
+     named "Visits on the timeline" (arrows, Home, End); a click or Enter opens the visit's
+     block below, brings it into view and gives its heading the focus. Each tick's click area
+     reaches half way to its neighbours (at most 5 px each side), so the tick nearest the
+     pointer is the one hit and hovered; of ticks on the same day the first takes the area.
+
+  The lanes fit the panel's width (no sideways scroll).
+
+- **Event table** of the panel: every item drawn, by date (the item with its details under it,
+  ISO date, day), the same content in text, each row with the item's `data-*`. Each row starts
+  with the item's sample as drawn (the bar in its arm's colour, outline or hatch, the arrow when
+  it is open, the marks, the visit tick), so the table is also the panel's legend. A response's
+  sample is its boxed value, read out as the value; its details give only the visit. A visit's
+  name is a button that opens the visit as its tick does: the way in for ticks too close
+  together to point at. The first 12 rows are shown; a button shows them all.
+- **Not drawn**: adverse events and tumour measurements (ADAE, ADTR) in the panel; every
+  response assessment in the list; the PFS event or censoring date (PFS is derived: the
+  analysis page).
