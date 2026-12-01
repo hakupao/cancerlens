@@ -37,11 +37,10 @@ import {
   type PathIndex,
 } from './draft.ts';
 import type { InputError, Placed, Slot } from './errors.ts';
-import { RECORD_DATASETS } from './fields.ts';
+import { fieldSections, RECORD_DATASETS } from './fields.ts';
 import {
   Checklist,
   ErrorLine,
-  FieldPicker,
   FlagValue,
   OpenList,
   OrdinalEnd,
@@ -50,6 +49,7 @@ import {
   TextValue,
 } from './Inputs';
 import { editDraft, useExplore } from './store';
+import { FieldPicker } from '../components/FieldPicker';
 
 interface Ctx {
   draft: Draft;
@@ -651,7 +651,7 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
       <div className="cl-xleaf__main">
         <FieldPicker
           field={f}
-          scope={scope}
+          sections={fieldSections(scope)}
           onPick={(id) => edit(setField(draft, node.key, id))}
           buttonRef={fieldRef}
           label={tb('field')}

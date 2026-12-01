@@ -1,17 +1,22 @@
 'use client';
 
 /**
- * The Charts page, default state: the current group by arm and best overall response (with a
- * form switch), an age histogram and enrolment by month: the three basic forms of an
- * aggregation (categories, number bins, date periods).
+ * The Charts page: the chart builder (source, dimensions, metric, form; default: the current
+ * group by arm and best overall response), then two examples, an age histogram and enrolment by
+ * month. Every tile can be added to the dashboard. The builder reads its state from the address
+ * on the client only (`useSearchParams` under Suspense): the exported page shows a placeholder,
+ * never the default chart first.
  */
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import type { AggForm, Orientation } from '../charts/build/aggregate';
+import { Suspense } from 'react';
+import { AddToDashboard } from '../builder/AddToDashboard';
+import { BuilderPlaceholder, ChartBuilder } from '../builder/ChartBuilder';
+import { useDashboardSync } from '../builder/store';
+import { useData } from '../data/store';
+import { useViews, type Body } from '../views/registry';
 import { ViewTile } from '../views/ViewTile';
 import { PageHead } from './PageHead';
-import { AGE_BINS, ARM_BY_BOR, ENROLMENT } from './requests';
-import type { Body } from '../views/registry';
+import { AGE_BINS, ENROLMENT } from './requests';
 
 /** The bin width of the first dimension of a request, or null. */
 function binWidth(b: Body): number | null {
@@ -19,55 +24,29 @@ function binWidth(b: Body): number | null {
   return typeof d?.bins?.width === 'number' ? d.bins.width : null;
 }
 
-const FORMS: AggForm[] = ['grouped', 'stacked', 'stacked100', 'pie'];
+/** "Add to dashboard" for a fixed tile: its original request, unless the Inspector edited it. */
+function AddFixed({ id, body, form }: { id: string; body: Body; form: 'histogram' | 'line' }) {
+  const edited = useViews((s) => s.edits[id] !== undefined);
+  const ready = useData((s) => s.prepared !== null);
+  return (
+    <AddToDashboard
+      body={body}
+      draw={{ form, orientation: 'v' }}
+      block={!ready ? 'loading' : edited ? 'edited' : null}
+    />
+  );
+}
 
 export function ChartsPage() {
   const t = useTranslations('views');
-  const tc = useTranslations('chart');
-  const [form, setForm] = useState<AggForm>('grouped');
-  const [orientation, setOrientation] = useState<Orientation>('v');
-  const controls = (
-    <>
-      <div className="cl-seg" role="group" aria-label={tc('formLabel')} data-testid="form-switch">
-        {FORMS.map((f) => (
-          <button key={f} type="button" aria-pressed={form === f} onClick={() => setForm(f)}>
-            {tc(`forms.${f}`)}
-          </button>
-        ))}
-      </div>
-      <div className="cl-seg" role="group" aria-label={tc('orientationLabel')}>
-        {(['v', 'h'] as const).map((o) => (
-          <button
-            key={o}
-            type="button"
-            aria-pressed={orientation === o}
-            disabled={form === 'pie'}
-            onClick={() => setOrientation(o)}
-          >
-            {tc(`orientation.${o}`)}
-          </button>
-        ))}
-      </div>
-    </>
-  );
+  useDashboardSync(false);
   return (
     <>
       <PageHead pageKey="charts" />
       <div className="cl-stack">
-        <ViewTile
-          id="charts-arm-bor"
-          page="charts"
-          kind="aggregate"
-          dest="charts"
-          title={t('armBor.title')}
-          caption={t('armBor.caption')}
-          method={t('armBor.method')}
-          original={ARM_BY_BOR}
-          draw={{ form, orientation }}
-          controls={controls}
-          height={340}
-          reserve={{ wide: 385, mid: 410, narrow: 435 }}
-        />
+        <Suspense fallback={<BuilderPlaceholder />}>
+          <ChartBuilder />
+        </Suspense>
         <div className="cl-pair">
           <ViewTile
             id="charts-age"
@@ -82,6 +61,7 @@ export function ChartsPage() {
             method={t('age.method')}
             original={AGE_BINS}
             draw={{ form: 'histogram' }}
+            actions={<AddFixed id="charts-age" body={AGE_BINS} form="histogram" />}
             height={280}
           />
           <ViewTile
@@ -94,6 +74,7 @@ export function ChartsPage() {
             method={t('enrolment.method')}
             original={ENROLMENT}
             draw={{ form: 'line' }}
+            actions={<AddFixed id="charts-enrolment" body={ENROLMENT} form="line" />}
             height={280}
           />
         </div>

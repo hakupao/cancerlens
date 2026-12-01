@@ -77,3 +77,10 @@ export function histTicks(edges: number[]): number[] {
   const k = Math.ceil((edges.length - 1) / 12);
   return edges.filter((_, i) => i % k === 0);
 }
+
+/** Offsets (px) from a category's centre of `k` marks side by side in a band `band` px wide:
+ * 80% of the band shared out, at most `max` px apart, centred. */
+export function bandOffsets(band: number, k: number, max = 28): number[] {
+  const step = Math.min(max, (band * 0.8) / Math.max(1, k));
+  return Array.from({ length: k }, (_, i) => (i - (k - 1) / 2) * step);
+}

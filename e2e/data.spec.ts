@@ -85,6 +85,10 @@ test.describe('the current group', () => {
       .getByRole('navigation', { name: 'Modules' })
       .getByRole('link', { name: 'Charts' })
       .click();
+    // the Charts page is not prefetched: its code loads on the click (the language links follow
+    // the page once it is there)
+    await page.waitForURL('**/en/charts/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Charts');
     await expect(page.getByTestId('group-current')).toHaveText(String(n));
     await page.getByRole('link', { name: '日本語' }).click();
     await page.waitForURL('**/ja/charts/');

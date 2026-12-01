@@ -50,6 +50,31 @@ export function readPalette(): Palette {
   return p;
 }
 
+const channel = (v: number) => {
+  const c = v / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string): number | null => {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+  if (!m) return null;
+  const [r, g, b] = [m[1]!, m[2]!, m[3]!].map((x) => channel(parseInt(x, 16)));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+/** The WCAG contrast of two `#rrggbb` colours; null when either is not one (a test palette). */
+export function contrastRatio(a: string, b: string): number | null {
+  const la = luminance(a);
+  const lb = luminance(b);
+  if (la === null || lb === null) return null;
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+/** The colour a line of `token` is drawn in on the panel: the token's own, or `ink-2` when the
+ * token is under 3:1 against the panel (graphics, WCAG 1.4.11; the light greys, the missing
+ * colour). */
+export function lineColor(palette: Palette, token: Token): string {
+  const c = contrastRatio(palette[token], palette['surface-panel']);
+  return c !== null && c < 3 ? palette['ink-2'] : palette[token];
+}
+
 /** A palette whose values are the token names themselves: lets tests check which token is used. */
 export function namePalette(): Palette {
   const p = {} as Palette;

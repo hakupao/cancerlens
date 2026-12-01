@@ -9,7 +9,8 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   and checked with the engine's `validate` when read back.
 - `theme/`: the theme choice. `decide.ts` is serialized into the inline script that sets
   `<html data-theme>` before the first paint.
-- `components/`: panel, segmented control, tooltip, icon button, skeleton, the arm marker.
+- `components/`: panel, segmented control, tooltip, icon button, skeleton, the arm marker, the
+  field picker (explore conditions and the chart builder).
 - `charts/`: the chart library.
   - `build/` turns an engine result into a model, and the model into the ECharts option, the
     table view and the text summary (pure functions, unit-tested; no DOM, no ECharts runtime).
@@ -30,7 +31,9 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 - `inspector/`: the drawer's content, loaded when it first opens: the request (editable; Run
   validates with the engine first), the result, the timing of each stage, and the lineage of
   every field, generated from `spec/fields.json`, `spec/adam.json` and `spec/sdtm.json`.
-- `pages/`: the default views of the Charts and Analysis pages and their requests.
+- `pages/`: the Charts, Analysis and Dashboard pages and the default requests.
+- `builder/`: the chart builder of the Charts page and the dashboard (below).
+- `storage/`: a versioned list in one localStorage key (the saved groups, the dashboard).
 - `group/`: the current group as conditions, for the data page and the explore page. `edit.ts`
   adds, replaces and removes top-level conditions (pure; a new condition is appended to the
   top-level `and`, never nested one level deeper per filter); `describe.ts` writes any condition
@@ -73,6 +76,101 @@ Simplified Chinese use the system font stacks set per language in `src/app/globa
 `.reset()` restores the default. It stays alongside the explore page as a debugging entry: the
 end-to-end tests and review scripts use it to set a starting group, and it writes the current
 group exactly as Apply does (the explore page's draft follows it like any other change).
+
+## Chart builder and dashboard (`builder/`)
+
+Code that only the Charts and Dashboard pages import. The navigation does not prefetch the data,
+explore, charts, analysis or dashboard pages (`ModuleNav.tsx`; `e2e/weight.spec.ts` checks that
+the overview fetches none of them): the analysis page alone pulled the whole chart library
+(about 33 KB) into the overview's download. They are fetched when the reader shows the intent to
+go (the pointer over the link, its focus, a touch), and a module clicked to open here (not with a
+modifier key or another button, which opens it elsewhere) is marked at once (`data-pending`)
+until its page is there, or until the navigation turns out not to happen (Back, the page shown
+again from the browser's cache, 15 s).
+
+**The address is the chart** (`config.ts`). The builder's state is a source, up to two dimensions,
+a metric, a form and a direction; every control writes the address (a new history entry, so Back
+and Forward step through the charts; typing a bin width replaces the entry while the box keeps the
+focus), and the page reads it back, so a reload, a language switch or a copied link shows the same
+chart. No parameter is the default chart (arm × best overall response, grouped, vertical).
+
+| Key          | Value                                                                   | Left out when                                                                  |
+| ------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `src`        | `ADAE`, `ADRS`, `ADTR`, `ADTTE`                                         | ADSL                                                                           |
+| `d1`, `d2`   | a field id                                                              | (`d1` and `d2` both left out with a count: the default chart's two dimensions) |
+| `d1w`, `d2w` | bin width of a number field, a decimal above 0                          | the default width                                                              |
+| `d1i`, `d2i` | `week`, `quarter`, `year`                                               | month                                                                          |
+| `d1m`, `d2m` | `0`: hide the missing bucket (`missing: false`)                         | shown                                                                          |
+| `m`, `mf`    | `records`; `summary` with the number field `mf`                         | patients                                                                       |
+| `form`       | `grouped`, `stacked`, `stacked100`, `pie`, `histogram`, `line`, `range` | the first form available                                                       |
+| `o`          | `h`                                                                     | vertical                                                                       |
+
+A value that cannot be read falls back to its default or is left out, and the address is left as
+written: an unknown source is ADSL, a second dimension that is unknown, not allowed with the
+source or the first one again is dropped, a count without a usable `d1` takes the default
+dimensions, a width that is not a number above 0 is the default width, a form that cannot draw
+the request is the first one that can. Other parameters (`?theme=`) are kept.
+
+- Dimensions: with `ADSL`, the subject-level fields (ADSL and derived); with a record-level
+  source, its own fields and the subject-level ones (`docs/request-protocol.md` §2.1). The field
+  picker names them as the data page does. Numbers take a bin width (default: of 1, 2, 2.5 and 5 ×
+  10^k, the one that gives the whole data closest to 10 bins; whole numbers at least 1), dates a
+  period; every field but a flag without a missing value has "Show missing".
+- `formsFor(request)` says which forms can draw a request and why the others cannot, from the
+  request and the field registry only: stacking needs two dimensions and no overlap (a
+  record-level source counted in patients); a pie needs no overlap, a shown missing bucket on the
+  sliced dimension, categories as slices (no identifier, no number bins, no date periods), and
+  with two dimensions a first one of at most 4 values, its missing bucket counted when it is
+  shown; a histogram one number dimension and no overlap; a line a date first and no rate
+  (bars of a record-level source in patients with a subject-level dimension are shares; a line
+  would count); the median-and-range chart (`charts/build/range.ts`) a summary metric, which no
+  other form draws. Unavailable buttons stay visible, marked `aria-disabled`, with the reason
+  (`aria-describedby`, and a line under the switch on hover or focus). A control that makes the
+  current form unavailable switches to the first available one and says so.
+- The builder runs the request before the tile does. A limit of the data (more than 1,000 bins or
+  periods, a width too small to separate values, more than 10,000 cells) is written at the
+  control that causes it; the tile keeps the last chart that could be drawn, or says that this
+  chart cannot be drawn. A dashboard tile runs its request first too and says the same in
+  words, with "Open in Charts" to change it; and any tile shows these two limits
+  (`TOO_MANY_BUCKETS`, `BINS`) as a sentence, not as the engine's text.
+- Titles, captions and ⓘ methods are written from the request in the language shown
+  (`texts.ts`): fields by the chart layer's one name function (`charts/labels.ts`: the
+  dictionary's name in the language shown, else the ADaM label, never the id; a date with its
+  period; with its unit on an axis or a table head, without it in running text), connectives
+  and metrics translated; the caption says what each number is out of
+  (`docs/request-protocol.md` §2.2). A record-level source counted in patients by two
+  subject-level fields shows each combination's share of its own patients (the same `by`
+  counted on ADSL for the denominator, `views/joint.ts`).
+- The Inspector: any control replaces an edit (as `setOriginal` does); while there is an edit a
+  line above the controls says so, with "Restore", and "Add to dashboard" is off, because the
+  dashboard keeps only what the address can express. An edit does not outlive the page.
+- A change of the chart is read out 600 ms after the controls stop; opening a page with an
+  address reads nothing out. The exported page has no address: the builder waits for it under
+  Suspense (a placeholder of the tile's size), so the default chart is never drawn first.
+
+**Dashboard** (`dashboard.ts`, `store.ts`, `pages/DashboardPage.tsx`). One dashboard per browser,
+`cl-dashboard`: `{ "version": 1, "tiles": [{ "id", "kind": "aggregate", "body", "draw": { "form",
+"orientation" } }] }`, at most 24, strict (no other key). `body` is a request without group that
+the builder can make; on reading each tile is checked (expressible, valid with the default group,
+a form `formsFor` allows in a direction it has) and a bad one is dropped with one sentence; a
+whole value that cannot be read is cleared. Only the dashboard page cleans the stored value: every
+other page (the Charts page) reads it without writing back, and when "Add to dashboard" writes a
+value that had bad tiles, the same sentence is said beside the button. Once the data is there, the
+dashboard page also drops, with the same sentence, a tile whose bin width would make more than
+1,000 bins over the whole data of its field (`binsFit`). Such a width can still fit a small
+group, so the Charts page draws it, but "Add to dashboard" is off with that reason and the bin
+width box says it cannot be kept: a stored tile like that can only come from outside the page. Each tile
+runs its request with the current group first: one the data of that group cannot count shows a
+sentence and "Open in Charts" instead of a chart. The same chart (canonical request and normalized
+drawing) is added once; then "Add to dashboard" becomes "On the dashboard · Open dashboard" and
+the focus moves there. The page shows the tiles in the order added, one column below 1024 px and
+two above, each a `ViewTile` of the current group with "Open in Charts" (the address of its
+chart) and "Remove from dashboard" ("Removed · Undo" for 10 s, the focus on Undo; undo puts the
+tile back at its place, the focus on it; when the 10 s run out with the focus on Undo, the status
+line takes it). Nothing is shown before the list is read, so the empty state never flashes.
+Storage that cannot be read, is full or not writable, and another tab's change are handled as for
+the saved groups. Drag, resize, preset dashboards and reset come in Step 18 (with version 2 of the
+stored value).
 
 ## Explore page (`explore/`)
 

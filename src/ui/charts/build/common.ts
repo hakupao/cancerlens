@@ -31,7 +31,7 @@ export function styleOf(field: string, key: Key, fallbackIndex: number) {
 export const TEXTURES: Record<string, unknown>[] = [
   { symbol: 'circle', symbolSize: 0.8, dashArrayX: [[1, 3]], dashArrayY: [1, 3] },
   { symbol: 'rect', symbolSize: 1, dashArrayX: [1, 0], dashArrayY: [2, 3], rotation: 0 },
-  { symbol: 'rect', symbolSize: 1, dashArrayX: [[2, 2]], dashArrayY: [[2, 2]] },
+  { symbol: 'rect', symbolSize: 1, dashArrayX: [[2, 2]], dashArrayY: [2, 2] },
   {
     symbol: 'rect',
     symbolSize: 1,

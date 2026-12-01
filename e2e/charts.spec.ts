@@ -471,10 +471,11 @@ test.describe('Inspector: edit the request and run it again', () => {
       drawer,
       JSON.stringify({ ...ARM_BY_BOR, by: [{ field: 'ADSL.AGE', bins: { width: 0.01 } }] }),
     );
-    await expect(tile(page, 'charts-arm-bor').getByTestId('tile-error')).toContainText(
-      'TOO_MANY_BUCKETS',
+    // the tile says it in words (a limit of the data, not an error of the request)
+    await expect(tile(page, 'charts-arm-bor').getByTestId('tile-limit')).toContainText(
+      'too many bins or categories',
     );
-    // and under the editor, where the request was written
+    // and under the editor, where the request was written, with the engine's code
     await expect(drawer.getByTestId('run-errors')).toContainText('TOO_MANY_BUCKETS');
     await drawer.getByTestId('request-restore').click();
     await expect(tile(page, 'charts-arm-bor').getByTestId('modified')).toHaveCount(0);

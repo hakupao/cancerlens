@@ -619,6 +619,14 @@
   .cl-modules__row > a:focus-visible {
     outline-offset: -2px;
   }
+  /* a module asked for and still loading: its bar at once, the pointer busy */
+  .cl-modules__row > a[data-pending] {
+    color: var(--cl-ink-1);
+    cursor: progress;
+  }
+  .cl-modules__row > a[data-pending]::after {
+    background: var(--cl-line-axis);
+  }
 
   /* Page */
   .cl-page {
@@ -1571,6 +1579,245 @@
     }
     .cl-tile__bar > .cl-seg:last-child {
       margin-left: 0;
+    }
+  }
+
+  /* ---------- Chart builder (src/ui/builder/) ---------- */
+  .cl-build {
+    display: grid;
+    flex-basis: 100%;
+    min-width: 0;
+    gap: var(--cl-space-3) var(--cl-space-4);
+    grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+    align-items: start;
+  }
+  .cl-build__ctl {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cl-space-1);
+    min-width: 0;
+  }
+  .cl-build__ctl .cl-xin {
+    width: 100%;
+    min-width: 0;
+  }
+  .cl-build__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--cl-space-1) var(--cl-space-3);
+    min-width: 0;
+  }
+  .cl-build__label {
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+    font-weight: var(--cl-weight-medium);
+  }
+  .cl-build__head .cl-textbtn {
+    font-size: var(--cl-text-sm);
+  }
+  .cl-build__opts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2) var(--cl-space-3);
+    min-width: 0;
+  }
+  .cl-build__opt {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-1) var(--cl-space-2);
+    min-width: 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-build__opt--block {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: var(--cl-space-1);
+  }
+  .cl-build__ctl .cl-xin--num {
+    width: 88px;
+  }
+  .cl-build__ctl .cl-xin--auto {
+    width: auto;
+  }
+  .cl-build__opt--width {
+    max-width: 100%;
+  }
+  .cl-build__opt--width .cl-xerr {
+    flex-basis: 100%;
+  }
+  .cl-build__ctl .cl-xfield {
+    width: 100%;
+    min-width: 0;
+  }
+  .cl-build__edited {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: var(--cl-space-2) var(--cl-space-3);
+    border-left: 2px solid var(--cl-line-input);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+  }
+  /* the whole row, and a line kept for the reason of an unavailable form: showing it moves
+     nothing (no layout loop under the pointer) */
+  .cl-build__forms {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2) var(--cl-space-3);
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* an unavailable form: lighter text, struck through, and a dashed outline (ink-3: 4.8:1 light,
+     5.5:1 dark on the inset ground), so it does not read as one that is merely not chosen */
+  .cl-build__forms .cl-seg > button[aria-disabled='true'] {
+    color: var(--cl-ink-3);
+    text-decoration: line-through;
+    outline: 1px dashed var(--cl-ink-3);
+    outline-offset: -4px;
+    cursor: default;
+  }
+  .cl-build__forms .cl-seg > button[aria-disabled='true']:focus-visible {
+    outline: 2px solid var(--cl-line-focus);
+    outline-offset: 2px;
+  }
+  .cl-build__why {
+    flex-basis: 100%;
+    min-height: calc(var(--cl-text-sm) * var(--cl-lh-body));
+    margin: 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-build__pending {
+    height: 168px;
+  }
+  .cl-build-wrap[data-busy] .cl-tile__main {
+    opacity: 0.6;
+  }
+  /* a tile with actions in its title bar: the ⓘ stays beside the title (the title wraps instead),
+     the actions go to their own line when the tile is narrow, and the caption keeps a gap */
+  .cl-tile:has(.cl-add, .cl-dash__actions) .cl-panel__head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: var(--cl-space-2);
+  }
+  .cl-tile:has(.cl-add, .cl-dash__actions) .cl-tile__title {
+    flex: 1 1 16rem;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .cl-tile:has(.cl-add, .cl-dash__actions) .cl-tile__title .cl-panel__title {
+    min-width: 0;
+    padding-top: 4px;
+  }
+  /* the actions take the room and wrap inside; the Inspector icon (shown on hover) stays on
+     their first line instead of a line of its own under them */
+  .cl-tile:has(.cl-add, .cl-dash__actions) .cl-tile__tools {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: flex-end;
+    margin-left: auto;
+    max-width: 100%;
+  }
+  .cl-tile__tools > .cl-add,
+  .cl-tile__tools > .cl-dash__actions {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .cl-tile:has(.cl-add, .cl-dash__actions) .cl-panel__cap {
+    margin-top: var(--cl-space-2);
+  }
+  /* "Add to dashboard" and the dashboard tile's actions, in a tile's title bar */
+  .cl-add,
+  .cl-dash__actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--cl-space-1) var(--cl-space-2);
+    min-width: 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-add__btn {
+    height: 28px;
+    padding: 0 var(--cl-space-2);
+    border: 1px solid var(--cl-line-input);
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-raised);
+    color: var(--cl-ink-1);
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .cl-add__btn[aria-disabled='true'] {
+    background: var(--cl-surface-inset);
+    color: var(--cl-ink-3);
+    cursor: default;
+  }
+  .cl-add__link,
+  .cl-dash__actions a,
+  .cl-dash__link {
+    color: var(--cl-ink-1);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .cl-add__why {
+    flex-basis: 100%;
+    max-width: 36ch;
+    text-align: right;
+  }
+  .cl-add__msg:empty {
+    display: none;
+  }
+  /* ---------- Dashboard page ---------- */
+  .cl-dash {
+    display: grid;
+    gap: var(--cl-space-3);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cl-dash__empty p {
+    margin: 0 0 var(--cl-space-3);
+    color: var(--cl-ink-1);
+  }
+  .cl-dash__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--cl-space-2);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-dash__status:empty {
+    display: none;
+  }
+  .cl-dash__notice {
+    margin: 0;
+    padding: var(--cl-space-2) var(--cl-space-3);
+    border-left: 2px solid var(--cl-status-warning);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+  }
+  @media (max-width: 1023px) {
+    .cl-dash {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 599px) {
+    .cl-build {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cl-add,
+    .cl-dash__actions {
+      justify-content: flex-start;
+    }
+    .cl-add__why {
+      text-align: left;
     }
   }
 

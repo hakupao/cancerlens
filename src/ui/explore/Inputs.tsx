@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The inputs of one condition: the field picker (searchable, grouped by dataset), and the value
+ * The inputs of one condition (the field picker is `components/FieldPicker.tsx`), the value
  * inputs of each kind: a checklist of the field's values (categories, ordinals), a typed list
  * for the open identifiers, two ends of a range (ordinal: two lists; number and date: two text
  * boxes), one number (lt / gt), yes / no (flags), the minimum count of an `exists`.
@@ -11,10 +11,9 @@
  * the engine rejects with its own error (shown under the box).
  */
 import { useTranslations } from 'next-intl';
-import { Popover } from 'radix-ui';
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import type { Value } from '../../engine/fields.ts';
-import { fieldSections, searchFields, type PickField } from './fields.ts';
+import type { PickField } from './fields.ts';
 
 /** The error line of an input (DESIGN §6D): ⚠, what is wrong and how to fix it. */
 export function ErrorLine({ id, text, slot }: { id: string; text: string; slot: string }) {
@@ -32,165 +31,6 @@ export interface Err {
 }
 const invalid = (e: Err) =>
   e.errId ? { 'aria-invalid': true as const, 'aria-describedby': e.errId } : {};
-
-// ---------- field picker ----------
-
-export function FieldPicker({
-  field,
-  scope,
-  onPick,
-  buttonRef,
-  errId,
-  label,
-}: {
-  field: PickField | null;
-  /** The dataset of the `exists` the condition is in, or null. */
-  scope: string | null;
-  onPick: (id: string) => void;
-  buttonRef?: React.Ref<HTMLButtonElement>;
-  label: string;
-} & Err) {
-  const t = useTranslations('explore.builder');
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
-  const listId = useId();
-  const sections = useMemo(() => searchFields(fieldSections(scope), query), [scope, query]);
-  const flat = useMemo(
-    () => sections.flatMap((s) => s.fields.map((f) => ({ s: s.id, f }))),
-    [sections],
-  );
-  const listRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    listRef.current
-      ?.querySelector<HTMLElement>(`[data-index="${active}"]`)
-      ?.scrollIntoView({ block: 'nearest' });
-  }, [active]);
-  const pick = (id: string) => {
-    onPick(id);
-    setOpen(false);
-  };
-  const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (!flat.length) return;
-      const d = e.key === 'ArrowDown' ? 1 : -1;
-      setActive((a) => (a + d + flat.length) % flat.length);
-    } else if (e.key === 'Home' || e.key === 'End') {
-      if (!flat.length || !e.ctrlKey) return;
-      e.preventDefault();
-      setActive(e.key === 'Home' ? 0 : flat.length - 1);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      const hit = flat[active];
-      if (hit) pick(hit.f.id);
-    }
-  };
-  let index = -1;
-  return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (o) {
-          setQuery('');
-          setActive(Math.max(0, field ? flat.findIndex((x) => x.f.id === field.id) : 0));
-        }
-      }}
-    >
-      <Popover.Trigger asChild>
-        <button
-          ref={buttonRef}
-          type="button"
-          className="cl-xin cl-xfield"
-          aria-label={field ? `${label}: ${field.label} (${field.variable})` : label}
-          data-testid="x-field"
-          data-field={field?.id ?? ''}
-          {...invalid({ errId })}
-        >
-          {field ? (
-            <span className="cl-xfield__name">
-              {field.label} <span className="cl-mono">({field.variable})</span>
-            </span>
-          ) : (
-            <span className="cl-xfield__none">{t('chooseField')}</span>
-          )}
-          <span className="cl-xfield__caret" aria-hidden="true">
-            ▾
-          </span>
-        </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          className="cl-xpick"
-          side="bottom"
-          align="start"
-          sideOffset={4}
-          collisionPadding={8}
-          data-testid="x-picker"
-        >
-          <input
-            type="text"
-            className="cl-xin"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={flat[active] ? `${listId}-${active}` : undefined}
-            aria-label={t('searchFields')}
-            placeholder={t('searchFields')}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setActive(0);
-            }}
-            onKeyDown={onKey}
-            autoFocus
-            data-testid="x-field-search"
-          />
-          <div
-            className="cl-xpick__list"
-            id={listId}
-            role="listbox"
-            aria-label={label}
-            ref={listRef}
-          >
-            {sections.length === 0 ? <p className="cl-xpick__none">{t('noField')}</p> : null}
-            {sections.map((s) => (
-              <div role="group" key={s.id} aria-labelledby={`${listId}-h-${s.id}`}>
-                <div className="cl-xpick__head" id={`${listId}-h-${s.id}`} role="presentation">
-                  {t(`sections.${s.id}`)}
-                </div>
-                {s.fields.map((f) => {
-                  index++;
-                  const i = index;
-                  return (
-                    <div
-                      key={`${s.id}-${f.id}`}
-                      id={`${listId}-${i}`}
-                      role="option"
-                      aria-selected={i === active}
-                      data-index={i}
-                      data-field={f.id}
-                      className={i === active ? 'cl-xpick__opt is-active' : 'cl-xpick__opt'}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onMouseMove={() => setActive(i)}
-                      onClick={() => pick(f.id)}
-                      data-testid="x-field-option"
-                    >
-                      <span>{f.label}</span> <span className="cl-mono">{f.variable}</span>
-                      {field?.id === f.id ? <span className="cl-sr-only"> ✓</span> : null}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  );
-}
 
 // ---------- values ----------
 

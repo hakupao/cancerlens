@@ -39,6 +39,12 @@ for (const locale of LOCALES) {
     // what it was before the data page had its grid. A page's code that leaks into the others (a prefetched route, a module shared
     // with the chart pages) shows here first.
     expect(report.js).toBeLessThanOrEqual(HOME_JS_MAX);
+    // the pages whose code is large and only needed there are not fetched ahead (ModuleNav)
+    expect(
+      entries
+        .map((e) => new URL(e.name).pathname)
+        .filter((p) => /^\/(en|ja|zh)\/(data|explore|charts|analysis|dashboard)\//.test(p)),
+    ).toEqual([]);
     expect(report.fontFiles).toBeLessThanOrEqual(8);
     expect(entries.every((e) => !/plex-sans-jp|IBMPlexSansJP/.test(e.name))).toBe(true);
     expect(report.fontFiles).toBeGreaterThan(0);

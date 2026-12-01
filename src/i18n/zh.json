@@ -22,7 +22,7 @@
     "explore": "用条件挑出一组患者，看看有多少人。应用之后，整个网站都只看这组人。",
     "charts": "研究人群、治疗与结局的图表。",
     "analysis": "比较两个治疗组的生存、疗效与安全性分析。",
-    "dashboard": "把图表排成你自己的看板。",
+    "dashboard": "从图表页加来的图，都按当前组计算。",
     "pipeline": "原始记录如何变成分析数据集，以及每一步的合规检查。"
   },
   "shell": {
@@ -178,7 +178,8 @@
       "flow": "{n} 例患者经过{steps}的流向。",
       "response": "最佳总体疗效：{list}。",
       "responseRow": "{label} {n} 例中客观缓解率 {orr}",
-      "tte": "{param} 风险比 {hr}，P {p}。"
+      "tte": "{param} 风险比 {hr}，P {p}。",
+      "range": "按{what}的{field}中位数：{list}。"
     },
     "km": {
       "censored": "删失",
@@ -252,7 +253,10 @@
       "grouped": "分组",
       "stacked": "堆叠",
       "stacked100": "100% 堆叠",
-      "pie": "饼图"
+      "pie": "饼图",
+      "histogram": "直方图",
+      "line": "折线",
+      "range": "中位数与范围"
     },
     "formLabel": "图表形态",
     "orientationLabel": "柱的方向",
@@ -282,7 +286,8 @@
       "nodata": "当前组没有可画的内容。",
       "toomany": "类别太多，无法绘制；表格中列出全部类别。",
       "summary": "这个请求返回汇总统计量，以表格显示。",
-      "overlap": "这里同一位患者可能计入多根柱，人数相加没有意义：堆叠柱和饼图会造成误解。请使用分组柱或表格。"
+      "overlap": "这里同一位患者可能计入多根柱，人数相加没有意义：堆叠柱和饼图会造成误解。请使用分组柱或表格。",
+      "form": "这种图形无法展示这个请求，数字见表格。"
     },
     "wrongView": "这个结果需要换一种视图，下面以表格显示。",
     "errorTitle": "请求不合法。引擎报告：",
@@ -324,7 +329,17 @@
     "notShown": "未显示：{name}",
     "pieHidden": "这个请求隐藏了缺失类别，饼图会把剩下的部分画成整圆。请改用柱状图，或在请求里显示缺失类别。",
     "missingCount": "缺失（不在轴上）：{n}",
-    "shareOfRecords": "占全部记录的比例"
+    "shareOfRecords": "占全部记录的比例",
+    "byPeriod": "{field}（按{period}）",
+    "periods": {
+      "week": "周",
+      "month": "月",
+      "quarter": "季度",
+      "year": "年"
+    },
+    "errorLimits": "这个请求在当前组下无法计数：分组或类别太多，或组距相对取值太小。",
+    "rateAxisCell": "该组合中的患者比例",
+    "denominatorCell": "{label}：该组合的患者数（分母）"
   },
   "views": {
     "armBor": {
@@ -400,7 +415,7 @@
     "DERIVED_BOR": "最佳总体疗效",
     "DERIVED_CBOR": "确认的最佳总体疗效",
     "ADSL_AGE": "年龄（岁）",
-    "ADSL_RANDDT": "随机化月份",
+    "ADSL_RANDDT": "随机化日期",
     "ADSL_SEX": "性别",
     "ADSL_AGEGR1": "年龄组",
     "ADSL_REGION1": "地区",
@@ -418,7 +433,12 @@
     "ADSL_SUBL2C": "二线",
     "ADSL_SUBL3C": "三线",
     "ADSL_RACE": "种族",
-    "ADSL_COUNTRY": "国家"
+    "ADSL_COUNTRY": "国家",
+    "ADSL_RANDDT__week": "随机化周",
+    "ADSL_RANDDT__month": "随机化月份",
+    "ADSL_RANDDT__quarter": "随机化季度",
+    "ADSL_RANDDT__year": "随机化年份",
+    "ADSL_AGE__text": "年龄"
   },
   "values": {
     "ADSL_TRT01P": {
@@ -1044,5 +1064,170 @@
       "TOO_DEEP": "条件嵌套超过 12 层。",
       "TOO_LARGE": "条件超过 500 个，或取值列表超过 1,000 个。"
     }
+  },
+  "builder": {
+    "controls": "图表选项",
+    "source": "数据来源",
+    "sources": {
+      "ADSL": "患者（ADSL）",
+      "ADAE": "不良事件记录（ADAE）",
+      "ADRS": "疗效评估记录（ADRS）",
+      "ADTR": "肿瘤测量记录（ADTR）",
+      "ADTTE": "时间事件记录（ADTTE）"
+    },
+    "records": {
+      "ADSL": "患者",
+      "ADAE": "不良事件记录",
+      "ADRS": "疗效评估记录",
+      "ADTR": "肿瘤测量记录",
+      "ADTTE": "时间事件记录"
+    },
+    "units": {
+      "patients": "患者"
+    },
+    "d1": "维度 1",
+    "d2": "维度 2",
+    "chooseField": "选择字段",
+    "none": "无",
+    "noneD1": "无（全部合计）",
+    "clearD2": "去掉维度 2",
+    "clearD1": "去掉维度 1",
+    "swap": "交换维度 1 和维度 2",
+    "swapShort": "交换",
+    "width": "组距",
+    "widthUnit": "组距（{unit}）",
+    "interval": "周期",
+    "intervals": {
+      "week": "周",
+      "month": "月",
+      "quarter": "季",
+      "year": "年"
+    },
+    "missing": "显示缺失",
+    "metric": "指标",
+    "metrics": {
+      "subjects": "患者数",
+      "records": "记录数",
+      "summary": "汇总一个数值"
+    },
+    "summaryField": "要汇总的数值",
+    "why": {
+      "summary": "汇总用中位数与范围来画；这种图形画的是人数或条数。",
+      "count": "中位数与范围需要汇总：在「指标」里选「汇总一个数值」。",
+      "overlap": "这里一个患者可能计入几根柱子，这种图形会把同一批患者重复相加。",
+      "rate": "这里每根柱子是该类别患者中的比例；折线画的会是人数。",
+      "needTwo": "堆叠需要维度 2。",
+      "needDim": "饼图需要一个维度。",
+      "pieHidden": "缺失类别被隐藏了，饼图会把其余部分画成整体。",
+      "pieRows": "每个类别一个饼图，只在维度 1 的取值（含显示的缺失）最多 4 个时画。",
+      "pieMany": "这些取值是编号，切成饼图的块太多了。",
+      "histogram": "直方图需要只有一个维度，而且是数值。",
+      "line": "按时间的折线需要维度 1 是日期。",
+      "direction": "{form}没有方向之分。",
+      "pieBins": "饼图只用于类别：数值分组和时间周期用柱子表示。"
+    },
+    "fallback": "{from}无法展示这张图，已改为{to}。",
+    "errors": {
+      "width": "请输入大于 0 的组距，例如 5。",
+      "tooManyBins": "对这些取值来说组太多了：请选更宽的组距。",
+      "tinyBins": "对这些取值来说组距太小了：请选更宽的组距。",
+      "tooManyPeriods": "周期太多了：请选更长的周期。",
+      "tooManyCells": "一起计数的类别太多了：请换一个维度。",
+      "other": "这个组合无法计数：请修改上面的选项。"
+    },
+    "cannotDraw": "按这些选项画不出图。请修改上面标出的选项。",
+    "edited": "这张图已在检查器里改过；改动上面的选项会替换这些修改。",
+    "restore": "恢复",
+    "busy": "正在更新图表",
+    "add": "加到看板",
+    "added": "已在看板上",
+    "openDashboard": "打开看板",
+    "addedLive": "已加到看板。",
+    "whyEdited": "先在检查器里恢复，或把修改落到上面的选项里。",
+    "whyError": "先修改上面标出的选项。",
+    "whyFull": "看板已满（{max} 张图）：请先在看板上移除一张。",
+    "whyUnavailable": "这个浏览器不允许网站保存任何内容，看板无法使用。",
+    "whyLoading": "正在等待数据。",
+    "failed": {
+      "quota": "浏览器的存储空间已满，图没有加上。",
+      "unavailable": "浏览器不允许网站保存这张图，图没有加上。",
+      "full": "看板已满（{max} 张图），图没有加上。",
+      "invalid": "这张图不能放到看板上。",
+      "duplicate": "这张图已经在看板上了。",
+      "missing": "这张图已经不在看板上了。"
+    },
+    "announce": "{title}，{form}，{n, number} 例。",
+    "title": {
+      "join": "{what} · {metric}",
+      "all": "全部患者",
+      "patients": "患者数",
+      "records": "{records}条数",
+      "rate": "有{records}的患者比例",
+      "withRecords": "有{records}的患者数",
+      "summary": "{field} 的中位数与范围",
+      "other": "图表"
+    },
+    "caption": {
+      "group": "当前组的患者在 {d1} 的每个取值上各有多少人。比例的分母是组内全部患者。",
+      "row": "当前组的患者在 {d1} 与 {d2} 的每种组合上各有多少人。在 100% 堆叠和饼图里，{d1} 的每个取值各自合计为 100%。",
+      "rateOne": "每根柱子是 {sub} 为该取值的患者中，至少有一条{records}的患者所占的比例。",
+      "rateTwo": "每根柱子数的是在 {other} 的该取值上至少有一条{records}的患者，分母是 {sub} 为该取值的全部患者。",
+      "withRecordsOne": "在 {d1} 的每个取值上，至少有一条{records}的患者有多少人。有几条记录的患者可能计入几根柱子；比例的分母是组内全部患者。",
+      "withRecordsTwo": "在 {d1} 与 {d2} 的每种组合上，至少有一条{records}的患者有多少人。有几条记录的患者可能计入几根柱子。",
+      "records": "当前组患者的{records}在 {d1} 的每个取值上各有多少条。比例的分母是这些记录的总数。",
+      "recordsRow": "当前组患者的{records}在 {d1} 与 {d2} 的每种组合上各有多少条。在 100% 堆叠和饼图里，{d1} 的每个取值各自合计为 100%。",
+      "summary": "{d1} 每个取值下{units}的 {field}：圆点是中位数，粗线从第一四分位数到第三四分位数（中间一半的取值），细线从最小值到最大值。",
+      "summaryAll": "当前组{units}的 {field}：圆点是中位数，粗线从第一四分位数到第三四分位数（中间一半的取值），细线从最小值到最大值。",
+      "other": "这张图运行的请求无法用选项表达。",
+      "rateCell": "每根柱子是 {d1} 与 {d2} 的该组合中，至少有一条{records}的患者占该组合全部患者的比例；表格列出分子和分母。",
+      "summaryTwo": "{d1} 与 {d2} 每种组合下{units}的 {field}：圆点是中位数，粗线从第一四分位数到第三四分位数（中间一半的取值），细线从最小值到最大值。"
+    },
+    "method": {
+      "unitPatients": "当前组的每个患者计一次。",
+      "unitWithRecords": "患者只要有一条{records}落在某个类别，就计入该类别。",
+      "unitRecords": "当前组患者的{records}每条计一次。",
+      "unitSummary": "统计量按{units}的取值计算；四分位数用平均化的经验分布函数。",
+      "missingShown": "缺失值单独成为一个类别，放在最后。",
+      "missingHidden": "隐藏的缺失类别不画在图上，但仍计入合计。",
+      "bins": "数值分组包含下端、不含上端。",
+      "periods": {
+        "week": "日期按日历周（从周一开始）分组。",
+        "month": "日期按日历月分组。",
+        "quarter": "日期按日历季度分组。",
+        "year": "日期按日历年分组。"
+      },
+      "other": "请求是在检查器里写的；来源变量列在下面。"
+    },
+    "twoSentences": "{a}{b}",
+    "whyTooFine": "这个组距在全部数据上超过 1,000 组，看板无法保存：请选更宽的组距。",
+    "widthNotKept": "在全部数据上超过 1,000 组，这个组距不能放到看板上。",
+    "unitNames": {
+      "years": "岁",
+      "days": "天",
+      "organSites": "器官部位",
+      "mm": "mm",
+      "percent": "%"
+    }
+  },
+  "dashboard": {
+    "openInCharts": "在图表页打开",
+    "remove": "从看板移除",
+    "removed": "已移除。",
+    "undo": "撤销",
+    "restored": "已放回。",
+    "empty": "看板还是空的：在图表页做一张图，点「加到看板」。",
+    "toCharts": "去图表页",
+    "discarded": "看板读不出来，已清空。",
+    "dropped": "{n, plural, other {有 # 张图读不出来，已移除。}}",
+    "unavailable": "这个浏览器不允许网站保存任何内容，看板是空的，也放不了图。",
+    "failed": {
+      "quota": "浏览器的存储空间已满，修改没有保存。",
+      "unavailable": "浏览器不允许网站保存这次修改。",
+      "full": "看板又满了，这张图放不回去。",
+      "invalid": "这张图已经不能放在看板上。",
+      "duplicate": "这张图已经在看板上了。",
+      "missing": "这张图已经移除了。"
+    },
+    "cannotDraw": "这张图在当前组下无法计数。{reason}请在图表页打开后修改。"
   }
 }

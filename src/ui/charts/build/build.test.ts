@@ -691,9 +691,9 @@ describe('three languages', () => {
     expect(f.range(0.572, 0.921, f.hr)).toBe('0.57–0.92');
     expect(f.points(-0.05)).toBe('−5.0');
   });
-  it('a value without a translation shows the stored value, a field without one its id', () => {
+  it('a value without a translation shows the stored value, a field without one its ADaM label', () => {
     expect(EN.labels.value('ADSL.COUNTRY', 'JPN')).toBe('JPN');
-    expect(EN.labels.field('ADTR.PCHG')).toBe('ADTR.PCHG');
+    expect(EN.labels.field('ADTR.PCHG')).toBe('Percent Change from Baseline');
     expect(EN.labels.value('ADSL.SUBL2C', null)).toBe('No progression recorded');
     expect(EN.labels.value('ADSL.SEX', null)).toBe('Missing');
   });
@@ -1080,6 +1080,15 @@ describe('shares, notes, axis ticks and plain-language sentences', () => {
 });
 
 describe('textures and dictionary wording', () => {
+  it('every texture is a decal ECharts can size: dashArrayY a flat list of numbers', () => {
+    // a nested dashArrayY makes the pattern height NaN (an SVG error in the browser)
+    for (const tx of TEXTURES) {
+      const y = tx['dashArrayY'];
+      expect(Array.isArray(y) ? y.every((v) => typeof v === 'number') : typeof y === 'number').toBe(
+        true,
+      );
+    }
+  });
   it('no texture runs in the direction of the NE hatch (chart decals and legend swatches)', () => {
     for (const tx of TEXTURES) expect(tx['rotation'] ?? 0).not.toBe(HATCH_ROTATION);
     const css = readFileSync(

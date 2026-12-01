@@ -22,7 +22,7 @@
     "explore": "Pick out a group of patients with conditions and see how many they are. Apply it, and every page of the site shows only them.",
     "charts": "Charts of the study population, treatment and outcomes.",
     "analysis": "Survival, response and safety analyses comparing the two arms.",
-    "dashboard": "Arrange charts into a dashboard of your own.",
+    "dashboard": "Charts added from the Charts page, all counted for the current group.",
     "pipeline": "How the raw records become analysis datasets, and the conformance checks on each step."
   },
   "shell": {
@@ -178,7 +178,8 @@
       "flow": "Flow of {n} patients through {steps}.",
       "response": "Best overall response: {list}.",
       "responseRow": "{label}, objective response rate {orr} of {n} patients",
-      "tte": "{param} hazard ratio {hr}, p {p}."
+      "tte": "{param} hazard ratio {hr}, p {p}.",
+      "range": "Median {field} by {what}: {list}."
     },
     "km": {
       "censored": "Censored",
@@ -252,7 +253,10 @@
       "grouped": "Grouped",
       "stacked": "Stacked",
       "stacked100": "100% stacked",
-      "pie": "Pie"
+      "pie": "Pie",
+      "histogram": "Histogram",
+      "line": "Line",
+      "range": "Median and range"
     },
     "formLabel": "Chart form",
     "orientationLabel": "Bar direction",
@@ -282,7 +286,8 @@
       "nodata": "There is nothing to draw for the current group.",
       "toomany": "Too many categories to draw; the table shows all of them.",
       "summary": "This request returns summary statistics, shown as a table.",
-      "overlap": "A patient can be counted in several bars here, so the counts do not add up: stacked bars and pies would mislead. Use grouped bars or the table."
+      "overlap": "A patient can be counted in several bars here, so the counts do not add up: stacked bars and pies would mislead. Use grouped bars or the table.",
+      "form": "This chart form cannot show this request; the table shows the numbers."
     },
     "wrongView": "This result needs another kind of view; here it is as a table.",
     "errorTitle": "The request is not valid. The engine reported:",
@@ -324,7 +329,17 @@
     "notShown": "Not shown: {name}",
     "pieHidden": "This request hides the missing category, and a pie would draw the rest as a full circle. Use a bar chart, or show the missing category in the request.",
     "missingCount": "Missing (not on the axis): {n}",
-    "shareOfRecords": "Share of all records"
+    "shareOfRecords": "Share of all records",
+    "byPeriod": "{field}, by {period}",
+    "periods": {
+      "week": "week",
+      "month": "month",
+      "quarter": "quarter",
+      "year": "year"
+    },
+    "errorLimits": "This request cannot be counted for the current group: it would make too many bins or categories, or a bin width too small for the values.",
+    "rateAxisCell": "Share of patients in the combination",
+    "denominatorCell": "{label}: patients in the combination (denominator)"
   },
   "views": {
     "armBor": {
@@ -400,7 +415,7 @@
     "DERIVED_BOR": "Best overall response",
     "DERIVED_CBOR": "Confirmed best overall response",
     "ADSL_AGE": "Age, years",
-    "ADSL_RANDDT": "Month of randomization",
+    "ADSL_RANDDT": "Date of randomization",
     "ADSL_SEX": "Sex",
     "ADSL_AGEGR1": "Age group",
     "ADSL_REGION1": "Region",
@@ -418,7 +433,12 @@
     "ADSL_SUBL2C": "Line 2",
     "ADSL_SUBL3C": "Line 3",
     "ADSL_RACE": "Race",
-    "ADSL_COUNTRY": "Country"
+    "ADSL_COUNTRY": "Country",
+    "ADSL_RANDDT__week": "Week of randomization",
+    "ADSL_RANDDT__month": "Month of randomization",
+    "ADSL_RANDDT__quarter": "Quarter of randomization",
+    "ADSL_RANDDT__year": "Year of randomization",
+    "ADSL_AGE__text": "Age"
   },
   "values": {
     "ADSL_TRT01P": {
@@ -1044,5 +1064,170 @@
       "TOO_DEEP": "Conditions nest more than 12 levels deep.",
       "TOO_LARGE": "The group has more than 500 conditions, or a list more than 1,000 values."
     }
+  },
+  "builder": {
+    "controls": "Chart options",
+    "source": "Data source",
+    "sources": {
+      "ADSL": "Patients (ADSL)",
+      "ADAE": "Adverse event records (ADAE)",
+      "ADRS": "Response assessment records (ADRS)",
+      "ADTR": "Tumour measurement records (ADTR)",
+      "ADTTE": "Time-to-event records (ADTTE)"
+    },
+    "records": {
+      "ADSL": "patients",
+      "ADAE": "adverse event records",
+      "ADRS": "response assessment records",
+      "ADTR": "tumour measurement records",
+      "ADTTE": "time-to-event records"
+    },
+    "units": {
+      "patients": "patients"
+    },
+    "d1": "Dimension 1",
+    "d2": "Dimension 2",
+    "chooseField": "Choose a field",
+    "none": "None",
+    "noneD1": "None (all together)",
+    "clearD2": "Remove dimension 2",
+    "clearD1": "Remove dimension 1",
+    "swap": "Swap dimensions 1 and 2",
+    "swapShort": "Swap",
+    "width": "Bin width",
+    "widthUnit": "Bin width ({unit})",
+    "interval": "Period",
+    "intervals": {
+      "week": "Week",
+      "month": "Month",
+      "quarter": "Quarter",
+      "year": "Year"
+    },
+    "missing": "Show missing",
+    "metric": "Measure",
+    "metrics": {
+      "subjects": "Number of patients",
+      "records": "Number of records",
+      "summary": "Summary of a number"
+    },
+    "summaryField": "Number to summarise",
+    "why": {
+      "summary": "A summary is drawn as median and range; this form draws counts.",
+      "count": "Median and range needs a summary: choose “Summary of a number” under Measure.",
+      "overlap": "A patient can be counted in several bars here, so this form would add up the same patients twice.",
+      "rate": "Each bar here is a share of the patients in its category; a line would show counts instead.",
+      "needTwo": "Stacking needs a second dimension.",
+      "needDim": "A pie needs a dimension.",
+      "pieHidden": "The missing category is hidden, so a pie would show the rest as the whole.",
+      "pieRows": "One pie per category is drawn for a first dimension with at most 4 values, counting a shown missing one.",
+      "pieMany": "These values are identifiers: far too many slices for a pie.",
+      "histogram": "A histogram needs a number as the only dimension.",
+      "line": "A line over time needs a date as dimension 1.",
+      "direction": "{form} has no direction.",
+      "pieBins": "A pie is drawn for categories: bins and periods are shown as bars."
+    },
+    "fallback": "{from} cannot show this chart; it is now {to}.",
+    "errors": {
+      "width": "Enter a bin width above 0, for example 5.",
+      "tooManyBins": "Too many bins for these values: choose a wider bin width.",
+      "tinyBins": "The bin width is too small for these values: choose a wider one.",
+      "tooManyPeriods": "Too many periods: choose a longer period.",
+      "tooManyCells": "Too many categories to count together: choose another dimension.",
+      "other": "This combination cannot be counted: change the options above."
+    },
+    "cannotDraw": "This chart cannot be drawn with these options. Change the option marked above.",
+    "edited": "This chart was changed in the inspector; changing the options above replaces those changes.",
+    "restore": "Restore",
+    "busy": "Updating the chart",
+    "add": "Add to dashboard",
+    "added": "On the dashboard",
+    "openDashboard": "Open dashboard",
+    "addedLive": "Added to the dashboard.",
+    "whyEdited": "Restore it in the inspector first, or make the change with the options above.",
+    "whyError": "Fix the option marked above first.",
+    "whyFull": "The dashboard is full ({max} charts): remove one there first.",
+    "whyUnavailable": "This browser does not let the site keep anything, so the dashboard cannot be used.",
+    "whyLoading": "Waiting for the data.",
+    "failed": {
+      "quota": "The browser’s storage is full, so the chart was not added.",
+      "unavailable": "The browser did not let the site store the chart, so it was not added.",
+      "full": "The dashboard is full ({max} charts), so the chart was not added.",
+      "invalid": "This chart cannot be kept on the dashboard.",
+      "duplicate": "This chart is already on the dashboard.",
+      "missing": "This chart is no longer on the dashboard."
+    },
+    "announce": "{title}, {form}, {n, number} patients.",
+    "title": {
+      "join": "{what} · {metric}",
+      "all": "All patients",
+      "patients": "Patients",
+      "records": "Number of {records}",
+      "rate": "Share of patients with {records}",
+      "withRecords": "Patients with {records}",
+      "summary": "Median and range of {field}",
+      "other": "Chart"
+    },
+    "caption": {
+      "group": "How many patients of the current group have each value of {d1}. Shares are out of all patients in the group.",
+      "row": "How many patients of the current group have each combination of {d1} and {d2}. In the 100% bars and the pies, each value of {d1} adds up to 100%.",
+      "rateOne": "Each bar is the share of the patients with that value of {sub} who have at least one of the {records}.",
+      "rateTwo": "Each bar counts the patients with at least one of the {records} in that value of {other}, as a share of all the patients with that value of {sub}.",
+      "withRecordsOne": "How many patients have at least one of the {records} in each value of {d1}. A patient with several records can be in several bars; shares are out of all patients in the group.",
+      "withRecordsTwo": "How many patients have at least one of the {records} in each combination of {d1} and {d2}. A patient with several records can be in several bars.",
+      "records": "How many {records} of the current group’s patients have each value of {d1}. Shares are out of all those records.",
+      "recordsRow": "How many {records} of the current group’s patients have each combination of {d1} and {d2}. In the 100% bars and the pies, each value of {d1} adds up to 100%.",
+      "summary": "{field} of the {units} in each value of {d1}: the dot is the median, the thick line runs from the first to the third quartile (the middle half of the values) and the thin line from the smallest to the largest value.",
+      "summaryAll": "{field} of the {units} of the current group: the dot is the median, the thick line runs from the first to the third quartile (the middle half of the values) and the thin line from the smallest to the largest value.",
+      "other": "This chart runs a request the options cannot show.",
+      "rateCell": "Each bar is the share of the patients in that combination of {d1} and {d2} who have at least one of the {records}; the table gives both numbers.",
+      "summaryTwo": "{field} of the {units} in each combination of {d1} and {d2}: the dot is the median, the thick line runs from the first to the third quartile (the middle half of the values) and the thin line from the smallest to the largest value."
+    },
+    "method": {
+      "unitPatients": "Each patient of the current group is counted once.",
+      "unitWithRecords": "A patient is counted in a category when at least one of their {records} falls in it.",
+      "unitRecords": "Each of the {records} of the current group’s patients is counted once.",
+      "unitSummary": "Statistics of the values of the {units}; quartiles use the averaged empirical distribution.",
+      "missingShown": "Values that are missing form their own category, shown last.",
+      "missingHidden": "A hidden missing category is left off the chart but still counts in the totals.",
+      "bins": "Number bins include their lower edge and exclude their upper edge.",
+      "periods": {
+        "week": "Dates are grouped by calendar week, from Monday.",
+        "month": "Dates are grouped by calendar month.",
+        "quarter": "Dates are grouped by calendar quarter.",
+        "year": "Dates are grouped by calendar year."
+      },
+      "other": "The request was made in the inspector; the source variables are listed below."
+    },
+    "twoSentences": "{a} {b}",
+    "whyTooFine": "This bin width makes more than 1,000 bins over all the data, so the dashboard cannot keep it: choose a wider one.",
+    "widthNotKept": "Too fine to keep on the dashboard: over all the data it makes more than 1,000 bins.",
+    "unitNames": {
+      "years": "years",
+      "days": "days",
+      "organSites": "organ sites",
+      "mm": "mm",
+      "percent": "%"
+    }
+  },
+  "dashboard": {
+    "openInCharts": "Open in Charts",
+    "remove": "Remove from dashboard",
+    "removed": "Removed.",
+    "undo": "Undo",
+    "restored": "Put back.",
+    "empty": "The dashboard is empty: make a chart on the Charts page and click “Add to dashboard”.",
+    "toCharts": "Go to Charts",
+    "discarded": "The dashboard could not be read and was cleared.",
+    "dropped": "{n, plural, one {# chart could not be read and was removed.} other {# charts could not be read and were removed.}}",
+    "unavailable": "This browser does not let the site keep anything, so the dashboard is empty and cannot keep charts.",
+    "failed": {
+      "quota": "The browser’s storage is full, so the change was not kept.",
+      "unavailable": "The browser did not let the site store the change.",
+      "full": "The dashboard is full again, so the chart could not be put back.",
+      "invalid": "This chart can no longer be kept on the dashboard.",
+      "duplicate": "This chart is already on the dashboard.",
+      "missing": "This chart was already removed."
+    },
+    "cannotDraw": "This chart cannot be counted for the current group. {reason} Open it in Charts to change it."
   }
 }

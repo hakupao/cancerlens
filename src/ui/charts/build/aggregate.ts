@@ -25,7 +25,15 @@ import { armStyleOf, type Token } from '../tokens.ts';
 import { esc, fillStyle, joinList, styleOf, tipRow } from './common.ts';
 import { cell, type Built, type Ctx, type LegendItem, type TableModel } from './types.ts';
 
-export type AggForm = 'grouped' | 'stacked' | 'stacked100' | 'pie' | 'histogram' | 'line';
+export type AggForm =
+  | 'grouped'
+  | 'stacked'
+  | 'stacked100'
+  | 'pie'
+  | 'histogram'
+  | 'line'
+  /** A summary metric: median, quartiles and range (./range.ts). */
+  | 'range';
 export type Orientation = 'v' | 'h';
 
 /** More cells than this are shown as a table only. */
@@ -48,6 +56,9 @@ interface Cat {
 export interface AggModel {
   field0: string | null;
   field1: string | null;
+  /** The periods of date dimensions (they name the axis: "Quarter of randomization"). */
+  interval0: string | undefined;
+  interval1: string | undefined;
   x: Cat[];
   /** The second dimension's buckets; one pseudo-series when there is one dimension. */
   series: Cat[];
@@ -66,7 +77,12 @@ export interface AggModel {
   overlapping: boolean;
   /** Rates (record-level source, patients): each cell over the patients of its category, the
    * `total` of the subject-level dimension's bucket (docs/request-protocol.md §2.2). */
-  rate: { along: 'series' | 'x'; den: number[] } | null;
+  rate:
+    | { along: 'series' | 'x'; den: number[] }
+    /** Both dimensions subject-level: each cell over the patients of its own combination
+     * (`Ctx.joint`, the same `by` counted on ADSL). */
+    | { along: 'cell'; den: number[][] }
+    | null;
 }
 
 const num = (v: unknown): number => (typeof v === 'number' ? v : NaN);
@@ -138,19 +154,31 @@ export function aggregateModel(r: AggregateResult, req: unknown, ctx: Ctx): AggM
     d && d.level === 'subject' && d.buckets.every((b) => typeof b.total === 'number')
       ? d.buckets.map((b) => b.total!)
       : null;
-  const rateSeries = overlapping ? totals(d1) : null;
-  const rateX = overlapping && !rateSeries ? totals(d0) : null;
+  // both dimensions subject-level: a bucket total mixes the other dimension's categories, so
+  // the denominator is the combination's own patients; without them, counts (no rate)
+  const bothSubject = overlapping && d0?.level === 'subject' && d1?.level === 'subject';
+  const joint = ctx.joint;
+  const rateCell =
+    bothSubject && joint
+      ? x.map((xi) => series.map((sj) => joint.get(JSON.stringify([xi.key, sj.key])) ?? 0))
+      : null;
+  const rateSeries = overlapping && !bothSubject ? totals(d1) : null;
+  const rateX = overlapping && !bothSubject && !rateSeries ? totals(d0) : null;
   return {
     hidden0: !!d0 && by[0]?.missing === false,
     unit,
     overlapping,
-    rate: rateSeries
-      ? { along: 'series', den: rateSeries }
-      : rateX
-        ? { along: 'x', den: rateX }
-        : null,
+    rate: rateCell
+      ? { along: 'cell', den: rateCell }
+      : rateSeries
+        ? { along: 'series', den: rateSeries }
+        : rateX
+          ? { along: 'x', den: rateX }
+          : null,
     field0: d0?.field ?? null,
     field1: d1?.field ?? null,
+    interval0: by[0]?.interval,
+    interval1: by[1]?.interval,
     x,
     series,
     values,
@@ -167,7 +195,7 @@ export function aggregateTable(m: AggModel, ctx: Ctx): TableModel {
   const two = m.field1 !== null;
   return {
     columns: [
-      { label: m.field0 ? ctx.labels.field(m.field0) : '', numeric: false },
+      { label: m.field0 ? ctx.labels.field(m.field0, m.interval0) : '', numeric: false },
       ...(two ? m.series.map((s) => ({ label: s.label, numeric: true })) : []),
       { label: two ? t('total') : m.series[0]!.label, numeric: true },
     ],
@@ -183,9 +211,22 @@ export function aggregateTable(m: AggModel, ctx: Ctx): TableModel {
         ? [
             {
               head: t('denominator'),
-              cells: [...m.rate.den.map((d) => cell(ctx.labels.fmt.int(d), d)), cell('')],
+              cells: [
+                ...(m.rate.den as number[]).map((d) => cell(ctx.labels.fmt.int(d), d)),
+                cell(''),
+              ],
             },
           ]
+        : []),
+      // the combination's patients, under the counts: numerator above, denominator below
+      ...(m.rate?.along === 'cell'
+        ? m.x.map((xi, i) => ({
+            head: t('denominatorCell', { label: xi.label }),
+            cells: [
+              ...(m.rate!.den as number[][])[i]!.map((d) => cell(ctx.labels.fmt.int(d), d)),
+              cell(''),
+            ],
+          }))
         : []),
     ],
   };
@@ -194,7 +235,10 @@ export function aggregateTable(m: AggModel, ctx: Ctx): TableModel {
 function summaryText(m: AggModel, ctx: Ctx): string {
   const f = ctx.labels.fmt;
   const parts = m.x.filter((x) => x.drawn).map((x) => `${x.label} ${f.int(x.margin)}`);
-  const what = [m.field0, m.field1].filter(Boolean).map((id) => ctx.labels.field(id!));
+  const what = [
+    m.field0 ? ctx.labels.field(m.field0, m.interval0, 'text') : null,
+    m.field1 ? ctx.labels.field(m.field1, m.interval1, 'text') : null,
+  ].filter((x): x is string => x !== null);
   return ctx.labels.t('summary.aggregate', {
     what: what.join(' × ') || ctx.labels.t('allPatients'),
     n: f.int(m.groupCount),
@@ -279,12 +323,17 @@ function barOption(m: AggModel, form: AggForm, o: Orientation, ctx: Ctx): Record
   const one = m.field1 === null;
   const hist = form === 'histogram';
   const rate = m.rate;
-  const rateDen = (i: number, j: number) =>
-    rate!.along === 'series' ? rate!.den[j]! : rate!.den[i]!;
+  const rateDen = (i: number, j: number): number =>
+    rate!.along === 'cell'
+      ? rate!.den[i]![j]!
+      : rate!.along === 'series'
+        ? rate!.den[j]!
+        : rate!.den[i]!;
+  const rateName = rate?.along === 'cell' ? t('rateAxisCell') : t('rateAxis');
   const catAxis = {
     type: 'category',
     data: xi.map((i) => (hist ? histTick(m.x[i]!.label) : m.x[i]!.label)),
-    name: m.field0 ? ctx.labels.field(m.field0) : '',
+    name: m.field0 ? ctx.labels.field(m.field0, m.interval0) : '',
     nameLocation: 'middle',
     nameGap: o === 'v' ? 32 : 0,
     axisTick: { show: false },
@@ -300,7 +349,7 @@ function barOption(m: AggModel, form: AggForm, o: Orientation, ctx: Ctx): Record
       pct || rate
         ? { formatter: (v: number) => f.pct0(v) }
         : { formatter: (v: number) => f.int(v) },
-    name: pct ? t('shareOfCategory') : rate ? t('rateAxis') : t(m.unit),
+    name: pct ? t('shareOfCategory') : rate ? rateName : t(m.unit),
     nameLocation: 'end',
     nameTextStyle: { align: o === 'v' ? 'left' : 'right' },
   };
@@ -356,7 +405,7 @@ function barOption(m: AggModel, form: AggForm, o: Orientation, ctx: Ctx): Record
       const head = one ? m.x[i]!.label : `${m.x[i]!.label} · ${m.series[j]!.label}`;
       if (rate)
         return `<div style="margin-bottom:4px">${esc(head)}</div>${tipRow(t(m.unit), f.int(v))}${tipRow(
-          t('rateAxis'),
+          rateName,
           `${f.pct(share(v, rateDen(i, j)))} (${f.int(v)} / ${f.int(rateDen(i, j))})`,
         )}`;
       const den = one ? (m.unit === 'records' ? m.total : m.groupCount) : m.x[i]!.margin;
@@ -405,7 +454,7 @@ function histogramOption(
       min: e.lo,
       max: e.hi,
 
-      name: m.field0 ? ctx.labels.field(m.field0) : '',
+      name: m.field0 ? ctx.labels.field(m.field0, m.interval0) : '',
       nameLocation: 'middle',
       nameGap: 32,
       splitLine: { show: false },
@@ -540,7 +589,7 @@ function lineOption(m: AggModel, ctx: Ctx): Record<string, unknown> {
     xAxis: {
       type: 'category',
       data: xi.map((i) => m.x[i]!.label),
-      name: m.field0 ? ctx.labels.field(m.field0) : '',
+      name: m.field0 ? ctx.labels.field(m.field0, m.interval0) : '',
       nameLocation: 'middle',
       nameGap: 32,
       boundaryGap: false,

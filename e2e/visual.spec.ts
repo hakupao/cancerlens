@@ -3,7 +3,8 @@ import { expect, test, waitForData } from './fixtures';
 
 /**
  * Screenshot baselines of every basic chart form, light and dark, in English: 11 forms × 2 =
- * 22 images in e2e/baselines/. They are made and compared on this machine's Chrome only (fonts
+ * 22 images in e2e/baselines/, plus the chart builder (its tile) and a dashboard of two charts,
+ * light and dark. They are made and compared on this machine's Chrome only (fonts
  * and anti-aliasing differ between systems); after an intended change, update them with
  * `pnpm e2e --update-snapshots` and look at every image before committing it.
  */
@@ -27,6 +28,9 @@ for (const mode of ['light', 'dark'] as const) {
     test.use({ colorScheme: mode });
 
     test(`charts page forms, ${mode}`, async ({ page }) => {
+      // tall enough for the whole page: an element screenshot taken after a scroll can be cut one
+      // pixel off from one taken in place (the chart tiles moved below the 900 px fold)
+      await page.setViewportSize({ width: 1280, height: 2400 });
       await page.goto('/en/charts/');
       await waitForData(page);
       await page.mouse.move(0, 0);
@@ -54,6 +58,39 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(await settle(page, 'charts-enrolment')).toHaveScreenshot(
         `timeseries-${mode}.png`,
       );
+    });
+
+    test(`chart builder and dashboard, ${mode}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 1400 });
+      await page.addInitScript(() => {
+        const t = (id: string, by: unknown[], form: string) => ({
+          id,
+          kind: 'aggregate',
+          body: { v: 1, type: 'aggregate', source: 'ADSL', by, metric: { count: 'subjects' } },
+          draw: { form, orientation: 'v' },
+        });
+        localStorage.setItem(
+          'cl-dashboard',
+          JSON.stringify({
+            version: 1,
+            tiles: [
+              t('a', [{ field: 'ADSL.STAGEDX' }, { field: 'ADSL.SEX' }], 'stacked100'),
+              t('b', [{ field: 'ADSL.RANDDT', interval: 'quarter' }], 'line'),
+            ],
+          }),
+        );
+      });
+      await page.goto('/en/charts/?d1=ADSL.TRT01P&d2=ADSL.SEX&m=summary&mf=ADSL.AGE');
+      await waitForData(page);
+      await page.mouse.move(0, 0);
+      await settle(page, 'charts-arm-bor');
+      await expect(page.getByTestId('view-charts-arm-bor')).toHaveScreenshot(`builder-${mode}.png`);
+      await page.goto('/en/dashboard/');
+      await waitForData(page);
+      await page.mouse.move(0, 0);
+      await settle(page, 'dash-a');
+      await settle(page, 'dash-b');
+      await expect(page.getByTestId('dash-grid')).toHaveScreenshot(`dashboard-${mode}.png`);
     });
 
     test(`analysis page charts, ${mode}`, async ({ page }) => {

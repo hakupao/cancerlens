@@ -14,6 +14,9 @@ export interface Ctx {
   width: number;
   /** Width of the label column on the left (KM risk table, forest), measured by the caller. */
   labelWidth: number;
+  /** A record-level source counted in patients by two subject-level dimensions: the patients of
+   * the group in each combination (the same `by` counted on ADSL; key: the cell key as JSON). */
+  joint?: ReadonlyMap<string, number> | null;
 }
 
 export interface TableCell {
@@ -44,7 +47,7 @@ export interface LegendItem {
 }
 
 /** Why there is nothing to draw. */
-export type EmptyReason = 'group' | 'nodata' | 'toomany' | 'summary' | 'overlap';
+export type EmptyReason = 'group' | 'nodata' | 'toomany' | 'summary' | 'overlap' | 'form';
 
 export type Built =
   | {

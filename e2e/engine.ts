@@ -19,6 +19,9 @@ export const RAS_WILD_LEFT = {
   },
 };
 
+/** The published seed, prepared once per worker. */
+export const preparedData = (): Prepared => (P ??= prepare(runPipeline(PUBLISHED_SEED).adam));
+
 /** Run one request (body without group) with a group on the published seed. */
 export function engine<T = Exclude<RunResult, { ok: false }>>(
   body: Record<string, unknown>,

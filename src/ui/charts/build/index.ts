@@ -22,11 +22,12 @@ import {
   type Orientation,
 } from './aggregate.ts';
 import { flowBuild, flowModel, flowTable } from './flow.ts';
+import { rangeBuild, rangeModel, rangeTable } from './range.ts';
 import { forestBuild, forestModel, forestTable } from './forest.ts';
 import { kmBuild, kmModel, kmTable } from './km.ts';
 import { responseBuild, responseModel, responseTable } from './response.ts';
 import { tteModel, tteTable } from './tte.ts';
-import { cell, type Built, type Ctx, type TableModel } from './types.ts';
+import type { Built, Ctx, TableModel } from './types.ts';
 
 export type ViewKind = 'aggregate' | 'km' | 'forest' | 'flow' | 'response' | 'tte';
 
@@ -50,36 +51,9 @@ export type Shown =
   /** A comparison shown as a readout (tte): its table, the tile draws the readout. */
   | { state: 'readout'; table: TableModel; summary: string };
 
-/** A summary metric (mean, median, ...) per bucket: a table, no chart. */
-function summaryTable(r: AggregateResult, ctx: Ctx): TableModel {
-  const f = ctx.labels.fmt;
-  const keys = ['n', 'missing', 'mean', 'sd', 'median', 'q1', 'q3', 'min', 'max'] as const;
-  const [d0, d1] = r.dims;
-  const label = (k: unknown[]) =>
-    k.map((v, i) => ctx.labels.value(r.dims[i]!.field, v as never)).join(' · ') ||
-    ctx.labels.t('allPatients');
-  return {
-    columns: [
-      {
-        label: [d0, d1]
-          .filter(Boolean)
-          .map((d) => ctx.labels.field(d!.field))
-          .join(' × '),
-        numeric: false,
-      },
-      ...keys.map((k) => ({ label: ctx.labels.t(`stats.${k}`), numeric: true })),
-    ],
-    rows: r.cells.map((c) => {
-      const s = c.value as unknown as Record<string, number | null>;
-      return {
-        head: label(c.key),
-        cells: keys.map((k) => {
-          const v = s?.[k] ?? null;
-          return cell(v === null ? '–' : f.num(v, k === 'n' || k === 'missing' ? 0 : 2), v);
-        }),
-      };
-    }),
-  };
+/** A summary metric (mean, median, ...) per bucket: the table of the range chart. */
+function summaryTable(r: AggregateResult, body: unknown, ctx: Ctx): TableModel {
+  return rangeTable(rangeModel(r, body, ctx)!, ctx);
 }
 
 /** The table of any result, whatever view it is shown in. */
@@ -91,7 +65,7 @@ export function tableOf(
   switch (r.type) {
     case 'aggregate': {
       const m = aggregateModel(r, body, ctx);
-      return m ? aggregateTable(m, ctx) : summaryTable(r, ctx);
+      return m ? aggregateTable(m, ctx) : summaryTable(r, body, ctx);
     }
     case 'km':
       return kmTable(kmModel(r, ctx), ctx);
@@ -120,9 +94,15 @@ export function show(
     return { state: 'wrong', table: tableOf(result, body, ctx), summary: '' };
   switch (result.type) {
     case 'aggregate': {
+      const summary = 'summary' in result.metric;
+      // the range chart draws a summary metric, and only that
+      if (draw.form === 'range')
+        return summary
+          ? rangeBuild(result, body, draw.orientation, ctx)
+          : { state: 'empty', reason: 'form', table: tableOf(result, body, ctx), summary: '' };
       const b = aggregateBuild(result, body, draw.form, draw.orientation, ctx);
       if (b.state === 'empty' && b.reason === 'summary')
-        return { ...b, table: summaryTable(result, ctx) };
+        return { ...b, table: summaryTable(result, body, ctx) };
       return b;
     }
     case 'km':

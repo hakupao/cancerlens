@@ -27,6 +27,7 @@ import { usedFields } from './fields';
 import { inspectView } from './inspect';
 import { useViews, type Body } from './registry';
 import { useView } from './useView';
+import { jointCounts } from './joint';
 import type { ECharts } from '../charts/runtime';
 import type { KmResult, TteResult } from '../../engine/analysis/index.ts';
 import { TteReadout } from '../charts/TteReadout';
@@ -56,6 +57,8 @@ export interface TileProps {
   reserve?: { wide: number; mid: number; narrow: number };
   /** Controls in the bar under the caption (form switch, endpoint toggle, ...). */
   controls?: ReactNode;
+  /** Actions at the end of the title bar ("Add to dashboard", "Remove", ...). */
+  actions?: ReactNode;
 }
 
 function useWidth<T extends HTMLElement>() {
@@ -83,13 +86,14 @@ const labelColumn = (kind: ViewKind, widest: number, orientation: 'v' | 'h') => 
 };
 
 export function ViewTile(props: TileProps) {
-  const { id, page, kind, dest, original, controls } = props;
+  const { id, page, kind, dest, original, controls, actions } = props;
   const current = useViews((s) => s.edits[id] ?? s.defs[id]?.original) ?? original;
   const title = resolve(props.title, current);
   const t = useTranslations('chart');
   const tp = useTranslations('pages');
   const kit = useChartKit();
   const status = useData((s) => s.status);
+  const prepared = useData((s) => s.prepared);
   const view = useView(id, page, kind, title, original);
   // An edited request is described by the Inspector, not by texts written for the original.
   const caption = view.edited ? t('editedCaption') : resolve(props.caption, view.body);
@@ -116,6 +120,8 @@ export function ViewTile(props: TileProps) {
       mode: kit.mode,
       width,
       labelWidth: labelColumn(kind, widest, draw.orientation),
+      // a rate by two subject-level dimensions: the patients of each combination
+      joint: prepared && view.run ? jointCounts(prepared, view.run.request) : null,
     };
     // The Inspector's "convert" stage: the time of this pure conversion, measured where it runs.
     // eslint-disable-next-line react-hooks/purity
@@ -136,6 +142,7 @@ export function ViewTile(props: TileProps) {
     draw.orientation,
     draw.band,
     draw.hideEmpty,
+    prepared,
   ]);
 
   const showChart = built?.shown.state === 'chart' && !asTable;
@@ -190,6 +197,16 @@ export function ViewTile(props: TileProps) {
       <DataTable table={shown.table} caption={title} testId="tile-table" />
     ) : (
       <TteReadout result={result as TteResult} ctx={built!.ctx} />
+    );
+  } else if (
+    shown.state === 'error' &&
+    shown.errors.every((e) => e.code === 'TOO_MANY_BUCKETS' || e.code === 'BINS')
+  ) {
+    // a valid request the data of the current group cannot count: said in words
+    body = (
+      <p className="cl-tile__note" role="alert" data-testid="tile-limit">
+        {t('errorLimits')}
+      </p>
     );
   } else if (shown.state === 'error') {
     body = (
@@ -283,6 +300,7 @@ export function ViewTile(props: TileProps) {
           ) : null}
         </div>
         <div className="cl-tile__tools">
+          {actions}
           <IconButton
             label={t('inspect')}
             className="cl-icon-btn cl-tile__inspect"

@@ -91,7 +91,7 @@ General conventions:
 | V7 Response bar | ● | | ● | | | | | | | | | | | ○ | | | | | | | |
 | V8 Waterfall | | | ● | ● | | | | | | | | | | | ○ | ○ | | | | | ○ |
 | V9 Spider | ● | | | ● | | | | | | | | | | | | ○ | | | | | |
-| V10 Swimmer | ● | ● | ● | | | | | | ○ | ○ | | ○ | | ○ | | | | ○ | ○ | | |
+| V10 Swimmer | ● | | ● | | | | | | ○ | ○ | | ○ | | ○ | | | | ○ | ○ | | |
 | V11 AE table | ● | | | | ● | | | | | | ○ | | | | | | | | | | |
 | V12 AE butterfly | ● | | | | ● | | | | | | ○ | | | | | | | | | | |
 | V13 Sankey | ● | | | | | | | | | | | ○ | | | | | | | | | |
@@ -99,7 +99,7 @@ General conventions:
 | V15 Distributions | ● | | | | | | | | | | | | ○ | ○ | | | ○ | | | | |
 | V16 Data table | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | V17 Explore | ● | | ● | | ● | | | | | | | | | | | | | | | | |
-| V18 Drawer | ● | ● | ● | ● | ● | ● | | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| V18 Drawer | ● | | ● | | | ● | | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | V19 Pipeline | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 
 **Completeness check.** Every dataset and domain column except SV has at least one entry in V1–V15, the analytical views. SV has no independent content: it is derived from the visit dates already collected on the other forms (rule M-SV). It is kept because it is the visit backbone for the subject drawer (V18) and the CRF-by-visit view. Every CDASH field in §3 lists at least one consumer in its "Used by" column.
