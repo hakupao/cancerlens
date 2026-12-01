@@ -19,7 +19,14 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
     `docs/request-protocol.md` §2.2.
   - `tokens.ts` is the one map from categories to colour tokens (arms, best overall response,
     mutation status, side, stage, ECOG, missing) and the arm styles: KVR-3318 solid, control
-    6-4 dashed, each with its own marker. `theme.ts` builds the ECharts theme from the resolved
+    6-4 dashed, each with its own marker. Kaplan-Meier curves by another field than the arm take
+    `KM_LEVEL_STYLE`: four colours of their own (`cat-1` … `cat-4`: green, violet, blue, teal,
+    other hues than the arms', any two apart also under simulated red-green colour-vision
+    deficiency (there a few sit close to an arm colour; the line types and names carry it), each at
+    least 3:1 on the panel and on the raised reading box in both themes) with a
+    wash each for the confidence band, by the curve's place among the curves drawn (the same place
+    as the line type, so neighbours always differ), repeating after four. Only the KM chart uses
+    them: every other chart keeps the neutral ramp for such categories. `theme.ts` builds the ECharts theme from the resolved
     CSS variables of the current mode; a theme change creates the chart again with the new
     theme, without a reload.
   - `runtime.ts` registers only the chart types, components and the SVG renderer in use; it is
@@ -232,8 +239,10 @@ subgroup always shows the treatment arms.
   are counted under the title), curves by any subject-level category (the field picker, with the
   field's name and no code on its button; the list keeps the data-page label and the variable;
   the engine's limit of 50 curves is a sentence, never the engine's text). Curves by another field
-  than the arm each have their own line type (`LEVEL_DASH`), in the legend, the risk table and
-  the reading too, and their names in a column right of the plot at the height of each curve's
+  than the arm each have their own colour (`KM_LEVEL_STYLE`, repeating after four) and line type
+  (`LEVEL_DASH`, after five: twenty different pairs), in the legend, the risk table, the median
+  guides, the band and the reading too (the guide lines to the names stay neutral; a missing
+  value keeps the neutral missing colour), and their names in a column right of the plot at the height of each curve's
   end, kept one name apart (`nameHeights`; the gap from the name size and the chart height),
   with a thin guide line from the curve's end where a name had to move or the curve ends early,
   so they differ by more than colour even past five curves. The column is as wide as the longest

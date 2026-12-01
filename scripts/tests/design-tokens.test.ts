@@ -75,7 +75,9 @@ describe('the token file', () => {
   });
   it('defines every colour token for both themes', () => {
     const colour = (m: Map<string, string>) =>
-      [...m.keys()].filter((k) => /^--cl-(surface|strip|ink|line|arm|data|bor|status)-/.test(k));
+      [...m.keys()].filter((k) =>
+        /^--cl-(surface|strip|ink|line|arm|data|cat|bor|status)-/.test(k),
+      );
     expect(colour(light).length).toBeGreaterThan(30);
     expect(colour(dark).sort()).toEqual(
       colour(light)
@@ -87,5 +89,31 @@ describe('the token file', () => {
     expect(css).toMatch(/@theme inline \{\s*--color-\*: initial;/);
     for (const m of css.matchAll(/--[a-z-]+: var\((--cl-[a-z0-9-]+)\)/g))
       expect(light.has(m[1]!), m[1]).toBe(true);
+  });
+  it('the KM curve colours stand at least 3:1 on the panel and the reading box, differ from each other and from the arms, and their washes match them', () => {
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: string, b: string) =>
+      (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    for (const m of [light, dark]) {
+      const cats = [1, 2, 3, 4].map((i) => m.get(`--cl-cat-${i}`)!);
+      expect(new Set(cats).size).toBe(4);
+      for (const c of cats) {
+        expect(c).toMatch(/^#[0-9a-f]{6}$/);
+        // the panel (curves, legend, risk table) and the raised reading box of the crosshair
+        expect(ratio(c, m.get('--cl-surface-panel')!)).toBeGreaterThanOrEqual(3);
+        expect(ratio(c, m.get('--cl-surface-raised')!)).toBeGreaterThanOrEqual(3);
+        expect([m.get('--cl-arm-exp'), m.get('--cl-arm-ctl')]).not.toContain(c);
+      }
+      cats.forEach((c, i) => {
+        const rgb = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)).join(', ');
+        expect(m.get(`--cl-cat-${i + 1}-wash`)).toMatch(new RegExp(`^rgba\\(${rgb}, 0\\.1`));
+      });
+    }
   });
 });

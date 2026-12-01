@@ -11,6 +11,9 @@ Build-time and verification scripts, run with Node's built-in TypeScript support
   guarantee that `src/pipeline` is deterministic (see `src/pipeline/README.md`). It re-exports `stableSerialize` / `hashOf`
   from `src/pipeline/hash.ts`, the one SHA-256 shared with the site
 - `build-font-css.ts`: writes the `@font-face` rules from the vendored IBM Plex CSS (`public/fonts/README.md`)
+- `build-favicon.ts` (`pnpm icon`): writes the site icon, `src/app/icon.svg` and `src/app/favicon.ico` (16, 32, 48 px PNGs,
+  drawn without dependencies from `lib/favicon.ts` in the colours of the top strip); `tests/favicon.test.ts` fails while
+  either committed file is out of date
 - `update-golden.ts`: rewrites `spec/golden/cdash.json`, `sdtm.json` and `adam.json` (hash and record counts of the published seed)
 - `measure-pipeline.ts <outDir> [seed]` (default: the published seed): times generate / toSdtm / toAdam / the conformance rules (clean and with injected defects) and measures the minified bundles
 - `report-distribution.ts [seed]` (default: the published seed): prints the CDASH distribution table against study-design §5.1 / §6

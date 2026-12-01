@@ -8,7 +8,7 @@
 import type { KmCurve, KmResult } from '../../../engine/analysis/index.ts';
 import { toMonths } from '../format.ts';
 import { KM_GRID, KM_HEIGHT, KM_NAME_FONT, kmNameGap } from '../layout.ts';
-import { armStyleOf, type Token } from '../tokens.ts';
+import { armStyleOf, KM_LEVEL_STYLE, type Token } from '../tokens.ts';
 import { joinList, tokenOf } from './common.ts';
 import {
   cell,
@@ -54,7 +54,8 @@ export interface KmModel {
 const KM_RIGHT = 96;
 
 /** Line types of curves by another field than the arm, by the level's place: no two curves of a
- * chart (up to five) differ by colour alone. */
+ * chart (up to five) differ by colour alone. Their colours (`KM_LEVEL_STYLE`) repeat after four,
+ * so colour and line type together repeat only after twenty curves. */
 export const LEVEL_DASH: readonly (number[] | null)[] = [
   null,
   [6, 4],
@@ -95,11 +96,16 @@ export function kmModel(r: KmResult, ctx: Ctx): KmModel {
   const allCurves = r.curves.map((c, index): KmCurveModel => {
     const i = c.n > 0 ? drawn++ : -1;
     const arm = armStyleOf(r.by, c.key);
+    // by another field: a colour of its own by the curve's place (a missing value stays neutral)
+    const level =
+      r.by !== null && !arm && !c.missing
+        ? KM_LEVEL_STYLE[Math.max(i, 0) % KM_LEVEL_STYLE.length]!
+        : null;
     const token: Token = arm
       ? arm.token
       : r.by === null
         ? 'data-1'
-        : tokenOf(r.by, c.missing ? null : c.key, Math.max(i, 0));
+        : (level?.token ?? tokenOf(r.by, null, Math.max(i, 0)));
     return {
       index,
       label:
@@ -107,7 +113,7 @@ export function kmModel(r: KmResult, ctx: Ctx): KmModel {
           ? ctx.labels.t('allPatients')
           : ctx.labels.value(r.by, c.missing ? null : c.key),
       token,
-      wash: arm?.wash ?? null,
+      wash: arm?.wash ?? level?.wash ?? null,
       dash: arm ? arm.dash : r.by === null ? null : LEVEL_DASH[Math.max(i, 0) % LEVEL_DASH.length]!,
       line: [[0, 1], ...c.rows.map((row): [number, number] => [toMonths(row.t), row.surv])],
       censors: c.rows
@@ -193,7 +199,7 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
   // height of its curve's end, moved apart where they would overlap (one series, so they can be),
   // so every curve is named and none is told apart by colour alone. The arms keep their names at
   // the curves' ends.
-  const column = r.by !== null && m.curves.some((c) => c.wash === null);
+  const column = r.by !== null && m.curves.some((c) => !armStyleOf(r.by, r.curves[c.index]!.key));
   m.curves.forEach((c, i) => {
     const color = p[c.token];
     if (opts.band && c.band.length) {

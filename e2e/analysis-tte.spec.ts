@@ -595,6 +595,81 @@ test('curves by another field: one line type each, in the legend and the reading
   expect(read).toEqual(dashes);
 });
 
+test('curves by another field: a colour each by place, repeating after four, the same in the chart, the legend, the risk table and the reading; the arms keep theirs (Step 17a-2)', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  // every colour as the browser resolves it, so a hex of the SVG and a var() of the legend compare
+  const colours = (l: Locator, prop: 'stroke' | 'attr') =>
+    l.evaluateAll(
+      (els, p) =>
+        els.map((e) => {
+          const probe = document.createElement('i');
+          probe.style.color =
+            p === 'attr' ? (e.getAttribute('stroke') ?? '') : getComputedStyle(e).stroke;
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return c;
+        }),
+      prop,
+    );
+  const tokens = (names: string[]) =>
+    page.evaluate((ns) => {
+      const cs = getComputedStyle(document.documentElement);
+      return ns.map((n) => {
+        const probe = document.createElement('i');
+        probe.style.color = cs.getPropertyValue(`--cl-${n}`).trim();
+        document.body.append(probe);
+        const c = getComputedStyle(probe).color;
+        probe.remove();
+        return c;
+      });
+    }, names);
+  for (const theme of ['light', 'dark'] as const) {
+    await page.addInitScript((t) => localStorage.setItem('cl-theme', t), theme);
+    for (const by of ['SEX', 'ECOGBL', 'PRIMSITE', 'COUNTRY', 'TRT01P']) {
+      await page.goto(by === 'TRT01P' ? '/en/analysis/' : `/en/analysis/?km=ADSL.${by}`);
+      await waitForData(page);
+      await drawn(page, 'analysis-km');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const km = tile(page, 'analysis-km');
+      const legend = await colours(km.locator('.cl-legend line'), 'stroke');
+      const n = legend.length;
+      expect(n, by).toBeGreaterThan(1);
+      const want = await tokens(
+        by === 'TRT01P'
+          ? ['arm-exp', 'arm-ctl']
+          : Array.from({ length: n }, (_, i) => `cat-${(i % 4) + 1}`),
+      );
+      const why = `${theme} ${by}`;
+      expect(legend, why).toEqual(want);
+      if (by !== 'TRT01P') {
+        for (let i = 1; i < n; i++) expect(legend[i], `${why} ${i}`).not.toBe(legend[i - 1]);
+        const arms = await tokens(['arm-exp', 'arm-ctl']);
+        for (const c of legend) expect(arms, why).not.toContain(c);
+      }
+      // the curves in the chart: the 2 px strokes with a path (not the empty series of the median
+      // guides), in the order drawn
+      const curves = await colours(
+        chartOf(page, 'analysis-km').locator('svg path[fill="none"][stroke-width="2"]:not([d=""])'),
+        'attr',
+      );
+      expect(curves, why).toEqual(want);
+      expect(await colours(km.getByTestId('risk-table').locator('line'), 'stroke'), why).toEqual(
+        want,
+      );
+      await km.getByTestId('crosshair').focus();
+      await page.keyboard.press('Home');
+      await expect(km.getByTestId('crosshair-readout')).toBeVisible();
+      expect(
+        await colours(km.getByTestId('crosshair-readout').locator('line'), 'stroke'),
+        why,
+      ).toEqual(want);
+    }
+  }
+});
+
 test('from 600 px the reading sits beside the line: in view, on the side with more room, at least 160 px, never over the line; hidden with the line scrolled away (M8, N-M1)', async ({
   browser,
 }) => {

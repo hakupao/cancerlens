@@ -25,6 +25,14 @@ export const CHART_TOKENS = [
   'data-3',
   'data-4',
   'data-na',
+  'cat-1',
+  'cat-2',
+  'cat-3',
+  'cat-4',
+  'cat-1-wash',
+  'cat-2-wash',
+  'cat-3-wash',
+  'cat-4-wash',
   'bor-cr',
   'bor-pr',
   'bor-sd',
@@ -117,6 +125,17 @@ export const ARM_STYLE: Record<string, ArmStyle> = {
   [ARM_EXP]: { token: 'arm-exp', wash: 'arm-exp-wash', dash: null, symbol: 'rect' },
   [ARM_CTL]: { token: 'arm-ctl', wash: 'arm-ctl-wash', dash: [6, 4], symbol: 'triangle' },
 };
+
+/** Colours of the Kaplan-Meier curves by another field than the arm, by the curve's place among
+ * the curves drawn (as the line types, `LEVEL_DASH` in build/km.ts), repeating after four: four
+ * against five line types gives twenty different pairs. Green, violet, blue and teal, away from
+ * the arms' orange and mulberry. Every other chart keeps the neutral ramp for such categories. */
+export const KM_LEVEL_STYLE: readonly { token: Token; wash: Token }[] = [
+  { token: 'cat-1', wash: 'cat-1-wash' },
+  { token: 'cat-2', wash: 'cat-2-wash' },
+  { token: 'cat-3', wash: 'cat-3-wash' },
+  { token: 'cat-4', wash: 'cat-4-wash' },
+];
 
 /** Fixed colours by field and value. A colour follows its category,
  * never its position, so a filtered chart keeps each category's colour. */

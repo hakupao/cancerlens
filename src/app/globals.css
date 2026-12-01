@@ -34,7 +34,7 @@
   --cl-line-input: #8a8a84;
   --cl-line-table: #d6d6d1;
 
-  /* Treatment arms: the only hues used for data identity */
+  /* Treatment arms: the hues of data identity (with the curve hues, cat-*, below) */
   --cl-arm-exp: #d06217;
   --cl-arm-ctl: #913968;
   --cl-arm-exp-wash: rgba(208, 98, 23, 0.1);
@@ -46,6 +46,19 @@
   --cl-data-3: #8a8a84;
   --cl-data-4: #adada7;
   --cl-data-na: #d2d2cd;
+
+  /* Curves of a Kaplan-Meier chart by another field than the arm: green, violet, blue, teal,
+   * other hues than the arms' orange and mulberry, any two apart (also under red-green
+   * colour-vision deficiency), at least 3:1 on the panel and the raised reading box; by the curve's place,
+   * repeating after four (the line types and the names still tell the curves apart) */
+  --cl-cat-1: #2e900d;
+  --cl-cat-2: #9d6efe;
+  --cl-cat-3: #006a95;
+  --cl-cat-4: #1a9f99;
+  --cl-cat-1-wash: rgba(46, 144, 13, 0.1);
+  --cl-cat-2-wash: rgba(157, 110, 254, 0.1);
+  --cl-cat-3-wash: rgba(0, 106, 149, 0.1);
+  --cl-cat-4-wash: rgba(26, 159, 153, 0.1);
 
   /* Best overall response: diverging */
   --cl-bor-cr: #006943;
@@ -143,6 +156,15 @@
   --cl-data-4: #64645f;
   --cl-data-na: #3a3a38;
 
+  --cl-cat-1: #35a908;
+  --cl-cat-2: #616dc1;
+  --cl-cat-3: #3da9c7;
+  --cl-cat-4: #0d8367;
+  --cl-cat-1-wash: rgba(53, 169, 8, 0.12);
+  --cl-cat-2-wash: rgba(97, 109, 193, 0.12);
+  --cl-cat-3-wash: rgba(61, 169, 199, 0.12);
+  --cl-cat-4-wash: rgba(13, 131, 103, 0.12);
+
   --cl-bor-cr: #55b486;
   --cl-bor-pr: #247e56;
   --cl-bor-sd: #424240;
@@ -197,6 +219,15 @@
     --cl-data-3: #878781;
     --cl-data-4: #64645f;
     --cl-data-na: #3a3a38;
+
+    --cl-cat-1: #35a908;
+    --cl-cat-2: #616dc1;
+    --cl-cat-3: #3da9c7;
+    --cl-cat-4: #0d8367;
+    --cl-cat-1-wash: rgba(53, 169, 8, 0.12);
+    --cl-cat-2-wash: rgba(97, 109, 193, 0.12);
+    --cl-cat-3-wash: rgba(61, 169, 199, 0.12);
+    --cl-cat-4-wash: rgba(13, 131, 103, 0.12);
 
     --cl-bor-cr: #55b486;
     --cl-bor-pr: #247e56;

@@ -27,7 +27,8 @@
     "verify:spec": "node scripts/verify-spec-data-only.ts",
     "golden:update": "node scripts/update-golden.ts",
     "report:distribution": "node scripts/report-distribution.ts",
-    "fonts:css": "node scripts/build-font-css.ts"
+    "fonts:css": "node scripts/build-font-css.ts",
+    "icon": "node scripts/build-favicon.ts"
   },
   "dependencies": {
     "@tanstack/react-virtual": "3.14.28",

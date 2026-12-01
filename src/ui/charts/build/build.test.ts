@@ -31,7 +31,14 @@ import {
 import { compose, type Body } from '../../views/registry.ts';
 import { makeFormat, share, toMonths, type Locale } from '../format.ts';
 import { makeLabels } from '../labels.ts';
-import { ARM_CTL, ARM_EXP, ARM_STYLE, categoryStyle, namePalette } from '../tokens.ts';
+import {
+  ARM_CTL,
+  ARM_EXP,
+  ARM_STYLE,
+  categoryStyle,
+  KM_LEVEL_STYLE,
+  namePalette,
+} from '../tokens.ts';
 import { aggregateBuild, aggregateModel, MAX_DRAWN_CELLS } from './aggregate.ts';
 import { fillStyle, TEXTURES } from './common.ts';
 import { HATCH_ROTATION } from '../layout.ts';
@@ -528,6 +535,73 @@ describe('Kaplan-Meier', () => {
         expect((s['endLabel'] as Opt)['show']).toBe(false);
       });
     }
+  });
+  it('curves by another field: a colour of their own by place, repeating after four, never an arm colour', () => {
+    const arms = new Set(Object.values(ARM_STYLE).flatMap((s) => [s.token, s.wash]));
+    for (const by of ['ADSL.SEX', 'ADSL.ECOGBL', 'ADSL.PRIMSITE', 'ADSL.COUNTRY'])
+      for (const band of [false, true]) {
+        const k = ask<KmResult>({ v: 1, type: 'km', param: 'PFS', by });
+        const b = kmBuild(k, EN, { band });
+        if (b.state !== 'chart') throw new Error(by);
+        const o = chart(b);
+        const colours = lines(o).map((s) => (s['lineStyle'] as Opt)['color'] as string);
+        const drawn = k.curves.filter((c) => c.n > 0).length;
+        expect(colours, by).toEqual(
+          Array.from({ length: drawn }, (_, i) => KM_LEVEL_STYLE[i % KM_LEVEL_STYLE.length]!.token),
+        );
+        for (const [i, c] of colours.entries()) {
+          expect(c, by).toMatch(/^cat-\d$/);
+          expect(arms.has(c as never), by).toBe(false);
+          if (i > 0) expect(c, `${by} ${i}`).not.toBe(colours[i - 1]);
+        }
+        // the line type still differs where the colour repeats (twenty pairs before a repeat)
+        const pairs = lines(o).map((s) => JSON.stringify(s['lineStyle'] as Opt));
+        expect(new Set(pairs).size, by).toBe(drawn);
+        // the legend, the censoring ticks and the median guides follow the curve's colour
+        expect(b.legend.map((l) => l.token)).toEqual(colours);
+        expect(ticks(o).map((s) => (s['itemStyle'] as Opt)['color'])).toEqual(colours);
+        const ml = o.series.find((s) => s['markLine'])!['markLine'] as {
+          data: { lineStyle?: { color: string } }[][];
+        };
+        for (const d of ml.data.slice(1)) expect(colours).toContain(d[0]!.lineStyle!.color);
+        // the band is a wash of the curve's colour
+        if (band) {
+          const washes = o.series
+            .filter((s) => s['areaStyle'])
+            .map((s) => (s['areaStyle'] as Opt)['color']);
+          expect(washes.length, by).toBeGreaterThan(0);
+          for (const w of washes) expect(w).toMatch(/^cat-\d-wash$/);
+        }
+        // the model the risk table and the reading draw from carries the same colours
+        expect(kmModel(k, EN).curves.map((c) => c.token)).toEqual(colours);
+        // the guide lines to the names stay neutral
+        const guides = o.series.filter(
+          (s) => s['type'] === 'line' && !s['endLabel'] && (s['lineStyle'] as Opt)?.['width'] === 1,
+        );
+        for (const g of guides) expect((g['lineStyle'] as Opt)['color']).toBe('line-axis');
+      }
+  });
+  it('the arms and the single curve keep their colours', () => {
+    expect(
+      lines(chart(kmBuild(r, EN, { band: true }))).map((s) => (s['lineStyle'] as Opt)['color']),
+    ).toEqual(['arm-exp', 'arm-ctl']);
+    const all = ask<KmResult>({ v: 1, type: 'km', param: 'PFS' });
+    expect(
+      lines(chart(kmBuild(all, EN, { band: false }))).map((s) => (s['lineStyle'] as Opt)['color']),
+    ).toEqual(['data-1']);
+  });
+  it('a missing value keeps the neutral missing colour, and takes a place in the cycle', () => {
+    const sex = ask<KmResult>({ v: 1, type: 'km', param: 'PFS', by: 'ADSL.SEX' });
+    const k: KmResult = {
+      ...sex,
+      curves: [sex.curves[0]!, { ...sex.curves[1]!, key: null, missing: true }, sex.curves[1]!],
+    };
+    const m = kmModel(k, EN);
+    expect(m.curves.map((c) => [c.token, c.wash])).toEqual([
+      ['cat-1', 'cat-1-wash'],
+      ['data-na', null],
+      ['cat-3', 'cat-3-wash'],
+    ]);
   });
   it('median guides at the engine medians (PFS 11.2 and 9.3 months)', () => {
     const o = chart(kmBuild(r, EN, { band: false }));
