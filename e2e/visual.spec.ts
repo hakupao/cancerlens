@@ -94,10 +94,22 @@ for (const mode of ['light', 'dark'] as const) {
     });
 
     test(`analysis page charts, ${mode}`, async ({ page }) => {
-      // tall enough for the forest plot: no element screenshot is stitched under the sticky shell
-      await page.setViewportSize({ width: 1280, height: 2400 });
+      await page.setViewportSize({ width: 1280, height: 7000 });
       await page.goto('/en/analysis/');
       await waitForData(page);
+      await settle(page, 'analysis-flow');
+      // The viewport is as tall as the page (measured, since the page grows with each step), so
+      // no element screenshot is taken after a scroll or stitched under the sticky shell.
+      const tall = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
+      await page.setViewportSize({ width: 1280, height: tall });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight),
+      ).toBe(true);
+      // Each chart on a layer of its own (test only): Chrome rasterizes a page in tiles, and the
+      // anti-aliasing of a few line ends of an SVG chart changed with the chart's vertical place
+      // on the page (pass / fail alternating about every 280 px, the same SVG byte for byte).
+      // On its own layer the chart is drawn the same wherever content above it moves it.
+      await page.addStyleTag({ content: '.cl-chart { will-change: transform; }' });
       await page.mouse.move(0, 0);
       for (const [id, name] of [
         ['analysis-km', 'km'],

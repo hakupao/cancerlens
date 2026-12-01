@@ -205,6 +205,14 @@ export const CHAIN_REQUESTS: unknown[] = [
     by: 'ADSL.TRT01P',
     reference: 'Chemotherapy + Biologic',
   },
+  // the baseline table: categories, a flag and numbers, with their tests
+  {
+    v: 1,
+    type: 'table1',
+    group: ALL_ITT,
+    by: 'ADSL.TRT01P',
+    rows: ['ADSL.SEX', 'ADSL.ECOGBL', 'ADSL.LIVMETFL', 'ADSL.AGE', 'ADSL.BSLD'],
+  },
 ];
 
 /** pipeline -> prepare -> evaluate (and canonicalize) every group, run every request: plain

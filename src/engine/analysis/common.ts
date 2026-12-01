@@ -1,4 +1,4 @@
-/** What the four analysis requests share: reading their keys, and the per-subject data. */
+/** What the analysis requests share: reading their keys, and the per-subject data. */
 import type { Value } from '../fields.ts';
 import type { FieldInfo } from '../query/catalog.ts';
 import type { Prepared } from '../query/prepare.ts';

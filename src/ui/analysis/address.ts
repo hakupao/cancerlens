@@ -1,0 +1,99 @@
+/**
+ * The analysis page's state in the address (`?ep=OS&km=ADSL.SEX&sub=ADSL.ECOGBL:1&t1=1`), so a
+ * reload, Back / Forward, a language switch or a link from another page shows the same view. No
+ * parameter is the default view.
+ *
+ * | Key   | Value                                                         | Left out when      |
+ * | ----- | ------------------------------------------------------------- | ------------------ |
+ * | `ep`  | `OS`, `DOR`                                                   | PFS                |
+ * | `km`  | a subject-level category, ordinal or flag: the KM curves' `by` | the planned arm    |
+ * | `sub` | `field:value`, a subgroup of the forest plot (`field:` missing) | no subgroup        |
+ * | `t1`  | `1`: Table 1 shows its tests                                  | tests hidden       |
+ *
+ * Each value that cannot be read falls back to its default on its own; the address is left as
+ * written. A subgroup chooses the treatment arm as the curves' `by`, so with `sub`, `km` is not
+ * read. Pure: no DOM.
+ */
+import type { Value } from '../../engine/fields.ts';
+import { pickField } from '../explore/fields.ts';
+import { ARM, SUBGROUPS } from '../pages/requests.ts';
+
+export type Endpoint = 'PFS' | 'OS' | 'DOR';
+export const ENDPOINTS: readonly Endpoint[] = ['PFS', 'OS', 'DOR'];
+
+export interface Subgroup {
+  field: string;
+  /** The level; null: the missing level. */
+  key: Value | null;
+}
+
+export interface AnalysisState {
+  ep: Endpoint;
+  /** The KM curves' `by`. */
+  km: string;
+  sub: Subgroup | null;
+  tests: boolean;
+}
+
+export const DEFAULT_STATE: AnalysisState = Object.freeze({
+  ep: 'PFS',
+  km: ARM,
+  sub: null,
+  tests: false,
+}) as AnalysisState;
+
+export const PARAM_KEYS = ['ep', 'km', 'sub', 't1'] as const;
+
+const LEVEL_KINDS = new Set(['category', 'ordinal', 'flag']);
+
+/** A field the KM curves can be drawn by: subject-level, a category, ordinal or flag. */
+export function isGrouping(id: string): boolean {
+  const f = pickField(id);
+  return !!f && f.table === null && LEVEL_KINDS.has(f.kind) && !f.open;
+}
+
+/** A subgroup from its address text, or null when it is not a level of a forest subgroup. */
+export function readSub(text: string): Subgroup | null {
+  const at = text.indexOf(':');
+  if (at < 0) return null;
+  const field = text.slice(0, at);
+  const raw = text.slice(at + 1);
+  if (!SUBGROUPS.includes(field)) return null;
+  const f = pickField(field);
+  if (!f) return null;
+  if (raw === '') return f.kind === 'flag' && f.no === null ? null : { field, key: null };
+  if (f.kind === 'flag') return raw === 'Y' || raw === 'N' ? { field, key: raw } : null;
+  const isNum = f.values?.some((v) => typeof v === 'number') ?? false;
+  const key: Value = isNum ? Number(raw) : raw;
+  if (isNum && !/^-?\d+(\.\d+)?$/.test(raw)) return null;
+  return f.values?.includes(key) ? { field, key } : null;
+}
+
+export const writeSub = (s: Subgroup): string =>
+  `${s.field}:${s.key === null ? '' : String(s.key)}`;
+
+export function readState(q: URLSearchParams): AnalysisState {
+  const ep = q.get('ep');
+  const sub = q.get('sub');
+  const km = q.get('km');
+  const s = sub !== null ? readSub(sub) : null;
+  return {
+    ep: ep === 'OS' || ep === 'DOR' ? ep : 'PFS',
+    km: !s && km !== null && isGrouping(km) ? km : ARM,
+    sub: s,
+    tests: q.get('t1') === '1',
+  };
+}
+
+/** The address parameters of a state (defaults left out), in a fixed order. */
+export function writeState(s: AnalysisState): string {
+  const q = new URLSearchParams();
+  if (s.ep !== 'PFS') q.set('ep', s.ep);
+  if (!s.sub && s.km !== ARM) q.set('km', s.km);
+  if (s.sub) q.set('sub', writeSub(s.sub));
+  if (s.tests) q.set('t1', '1');
+  return q.toString();
+}
+
+export const sameSub = (a: Subgroup | null, b: Subgroup | null) =>
+  a === b || (!!a && !!b && a.field === b.field && a.key === b.key);

@@ -3,7 +3,7 @@ import { FIELDS } from '../../engine/fields.ts';
 import { ADAM_SPEC } from '../../pipeline/adam/index.ts';
 import { CDASH_META } from '../../pipeline/meta.ts';
 import { SDTM_SPEC } from '../../pipeline/sdtm/index.ts';
-import { ARM_BY_BOR, FOREST, kmRequest, SUBSEQUENT } from '../pages/requests.ts';
+import { ARM_BY_BOR, FOREST, kmRequest, SUBSEQUENT, TABLE1 } from '../pages/requests.ts';
 import { usedFields } from '../views/fields.ts';
 import { compose, stripGroup, useViews } from '../views/registry.ts';
 import { checkText, isSlow, MAX_REQUEST_TEXT } from './check.ts';
@@ -134,6 +134,10 @@ describe('the fields of a request', () => {
     ]);
     expect(usedFields(SUBSEQUENT).filter((u) => u.role === 'steps')).toHaveLength(3);
     expect(usedFields(FOREST).filter((u) => u.role === 'subgroups')).toHaveLength(12);
+    // the rows of a baseline table (Step 17a L14)
+    expect(usedFields(TABLE1).filter((u) => u.role === 'rows')).toHaveLength(
+      (TABLE1['rows'] as string[]).length,
+    );
   });
   it('never throws on odd input', () => {
     expect(usedFields(null)).toEqual([]);

@@ -144,7 +144,9 @@ function ViewActions({ view }: { view: ViewDef }) {
 
 function RequestTab({ view }: { view: ViewDef }) {
   const t = useTranslations('inspector');
-  const group = useGroup((s) => s.group);
+  const current = useGroup((s) => s.group);
+  // a view that runs with its own group (the whole study, a subgroup) shows and checks that one
+  const group = view.scope?.group ?? current;
   const edited = useViews((s) => s.edits[view.id]);
   const run = useViews((s) => s.runs[view.id]);
   const editor = useRef<HTMLTextAreaElement>(null);
@@ -189,7 +191,9 @@ function RequestTab({ view }: { view: ViewDef }) {
   return (
     <div className="cl-req">
       <div className="cl-req__group">
-        <div className="cl-req__label">{t('groupReadOnly')}</div>
+        <div className="cl-req__label">
+          {t(view.scope ? `groupScope.${view.scope.kind}` : 'groupReadOnly')}
+        </div>
         <pre className="cl-code cl-code--ro" data-testid="request-group" aria-readonly="true">
           {`"group": ${JSON.stringify(group, null, 2)}`}
         </pre>
@@ -251,6 +255,16 @@ function RequestTab({ view }: { view: ViewDef }) {
           </div>
         ) : null}
         {dropped && !problem ? <p className="cl-req__note">{t('groupDropped')}</p> : null}
+        {view.related?.length ? (
+          <div className="cl-req__related" data-testid="request-related">
+            <div className="cl-req__label">{t('related', { n: view.related.length })}</div>
+            {view.related.map((b, i) => (
+              <pre key={i} className="cl-code cl-code--ro" aria-readonly="true">
+                {JSON.stringify(b)}
+              </pre>
+            ))}
+          </div>
+        ) : null}
         <div className="cl-req__buttons">
           <button type="button" className="cl-button" onClick={runText} data-testid="request-run">
             {t('run')} <kbd>{t('runKey')}</kbd>

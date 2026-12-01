@@ -20,9 +20,10 @@ import {
 import type { Row } from '../../src/pipeline/adam/types.ts';
 
 /**
- * The four analysis requests (km, tte, forest, response) on a small hand-written dataset: shapes,
+ * The analysis requests km, tte, forest and response on a small hand-written dataset: shapes,
  * which subjects are analysed, the HR direction, statuses, validation and error codes, the
  * canonical form. Numbers are checked against the core functions called on the same arrays.
+ * The fifth, table1, has its own tests (engine-table1.test.ts).
  */
 const X = 'KVR-3318 + Chemotherapy + Biologic';
 const C = 'Chemotherapy + Biologic';
@@ -129,8 +130,16 @@ const EV = [1, 0, 1, 1, 1, 1, 0, 1];
 const ARM = [1, 1, 1, 1, 0, 0, 0, 0]; // 1 = X
 
 describe('request registry', () => {
-  it('the four analysis types are registered after aggregate and flow', () => {
-    expect(REQUEST_TYPES).toEqual(['aggregate', 'flow', 'km', 'tte', 'forest', 'response']);
+  it('the five analysis types are registered after aggregate and flow', () => {
+    expect(REQUEST_TYPES).toEqual([
+      'aggregate',
+      'flow',
+      'km',
+      'tte',
+      'forest',
+      'response',
+      'table1',
+    ]);
     expect(DAYS_PER_MONTH).toBe(30.4375);
   });
 });

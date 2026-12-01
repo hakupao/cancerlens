@@ -2,12 +2,14 @@
  * km result -> Kaplan-Meier chart: step lines from the result's rows, censoring ticks at the rows
  * with censorings, the median guides where the engine reports a median (none where it is not
  * reached), an optional confidence band from the rows' `lower` / `upper`, and the risk table
- * from the result's `atRisk`. The y axis is in percent, the x axis in months.
+ * from the result's `atRisk`. The y axis is in percent, the x axis in months. The chart has no
+ * tooltip: the analysis page reads the curves with its crosshair (`analysis/Crosshair.tsx`).
  */
 import type { KmCurve, KmResult } from '../../../engine/analysis/index.ts';
 import { toMonths } from '../format.ts';
+import { KM_GRID, KM_HEIGHT, KM_NAME_FONT, kmNameGap } from '../layout.ts';
 import { armStyleOf, type Token } from '../tokens.ts';
-import { esc, joinList, tipRow, tokenOf } from './common.ts';
+import { joinList, tokenOf } from './common.ts';
 import {
   cell,
   rangeCell,
@@ -18,6 +20,8 @@ import {
 } from './types.ts';
 
 export interface KmCurveModel {
+  /** The curve's place in the result (`r.curves`). */
+  index: number;
   label: string;
   token: Token;
   wash: Token | null;
@@ -36,28 +40,75 @@ export interface KmCurveModel {
 export interface KmModel {
   param: string;
   reverse: boolean;
+  /** The curves drawn: the levels with patients (a level of the field no patient of the group
+   * has would be a flat line at 100%), as on Table 1 and the forest plot. */
   curves: KmCurveModel[];
+  /** Every curve of the result, the empty ones too: the table view. */
+  allCurves: KmCurveModel[];
   riskTimes: number[];
   groupCount: number;
   xMax: number;
 }
 
+/** The plot's right margin, where the arms' names are. */
+const KM_RIGHT = 96;
+
+/** Line types of curves by another field than the arm, by the level's place: no two curves of a
+ * chart (up to five) differ by colour alone. */
+export const LEVEL_DASH: readonly (number[] | null)[] = [
+  null,
+  [6, 4],
+  [2, 3],
+  [10, 3, 2, 3],
+  [1, 5],
+];
+
+/** One name's height on the survival scale, from the name's size and the chart's height
+ * (`layout.ts`). */
+export const NAME_GAP = kmNameGap(KM_NAME_FONT, KM_HEIGHT);
+
+/** A name further than this from its curve's end (survival scale, or a curve ending more than a
+ * month before the plot's end) is joined to it by a thin guide line. */
+export const GUIDE_FROM = 0.01;
+
+/** The heights of the curves' names (survival scale), from their ends: in the same order, each at
+ * least NAME_GAP from the next, as close to its curve's end as that allows (the names of curves
+ * ending at the same height are spread around it). */
+export function nameHeights(ends: number[]): number[] {
+  const order = ends.map((y, i) => ({ y, i })).sort((a, b) => b.y - a.y || a.i - b.i);
+  const ys = order.map((o) => o.y);
+  // down from the top, then back up from the bottom where the column ran below the axis
+  for (let k = 1; k < ys.length; k++) ys[k] = Math.min(ys[k]!, ys[k - 1]! - NAME_GAP);
+  const low = 0;
+  if (ys.length && ys[ys.length - 1]! < low) {
+    ys[ys.length - 1] = low;
+    for (let k = ys.length - 2; k >= 0; k--) ys[k] = Math.max(ys[k]!, ys[k + 1]! + NAME_GAP);
+  }
+  const out = new Array<number>(ends.length);
+  order.forEach((o, k) => (out[o.i] = ys[k]!));
+  return out;
+}
+
 export function kmModel(r: KmResult, ctx: Ctx): KmModel {
-  const curves = r.curves.map((c, i): KmCurveModel => {
+  // colours and line types by the place among the curves drawn
+  let drawn = 0;
+  const allCurves = r.curves.map((c, index): KmCurveModel => {
+    const i = c.n > 0 ? drawn++ : -1;
     const arm = armStyleOf(r.by, c.key);
     const token: Token = arm
       ? arm.token
       : r.by === null
         ? 'data-1'
-        : tokenOf(r.by, c.missing ? null : c.key, i);
+        : tokenOf(r.by, c.missing ? null : c.key, Math.max(i, 0));
     return {
+      index,
       label:
         r.by === null
           ? ctx.labels.t('allPatients')
           : ctx.labels.value(r.by, c.missing ? null : c.key),
       token,
       wash: arm?.wash ?? null,
-      dash: arm?.dash ?? null,
+      dash: arm ? arm.dash : r.by === null ? null : LEVEL_DASH[Math.max(i, 0) % LEVEL_DASH.length]!,
       line: [[0, 1], ...c.rows.map((row): [number, number] => [toMonths(row.t), row.surv])],
       censors: c.rows
         .filter((row) => row.nCensor > 0)
@@ -75,7 +126,8 @@ export function kmModel(r: KmResult, ctx: Ctx): KmModel {
   return {
     param: r.param,
     reverse: r.reverse,
-    curves,
+    curves: allCurves.filter((c) => c.n > 0),
+    allCurves,
     riskTimes: r.riskTimes,
     groupCount: r.group.count,
     // half a month past the last time: no empty tick after the data
@@ -98,7 +150,7 @@ export function kmTable(m: KmModel, ctx: Ctx): TableModel {
         numeric: true,
       })),
     ],
-    rows: m.curves.map((c) => ({
+    rows: m.allCurves.map((c) => ({
       head: c.label,
       cells: [
         cell(f.int(c.n), c.n),
@@ -137,6 +189,11 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
     return { state: 'empty', reason: m.groupCount === 0 ? 'group' : 'nodata', table, summary };
   const p = ctx.palette;
   const series: Record<string, unknown>[] = [];
+  // Curves by another field than the arm: the names in one column right of the plot, each at the
+  // height of its curve's end, moved apart where they would overlap (one series, so they can be),
+  // so every curve is named and none is told apart by colour alone. The arms keep their names at
+  // the curves' ends.
+  const column = r.by !== null && m.curves.some((c) => c.wash === null);
   m.curves.forEach((c, i) => {
     const color = p[c.token];
     if (opts.band && c.band.length) {
@@ -174,7 +231,7 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
       itemStyle: { color },
       emphasis: { disabled: true },
       endLabel: {
-        show: true,
+        show: !column,
         formatter: c.label,
         color: p['ink-1'],
         fontSize: 14,
@@ -196,6 +253,50 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
       data: c.censors,
     });
   });
+  const names = column ? nameHeights(m.curves.map((c) => c.line[c.line.length - 1]![1])) : [];
+  // a name moved away from its curve's end, or a curve ending early: a thin neutral guide line
+  // from the end of the curve to its name
+  if (column)
+    m.curves.forEach((c, i) => {
+      const [xEnd, yEnd] = c.line[c.line.length - 1]!;
+      if (Math.abs(names[i]! - yEnd) <= GUIDE_FROM && m.xMax - xEnd <= 1) return;
+      series.push({
+        type: 'line',
+        silent: true,
+        symbol: 'none',
+        clip: false,
+        z: 3,
+        tooltip: { show: false },
+        lineStyle: { color: p['line-axis'], width: 1, type: 'solid' },
+        data: [
+          [xEnd, yEnd],
+          [m.xMax, names[i]!],
+        ],
+      });
+    });
+  if (column)
+    series.push({
+      type: 'scatter',
+      silent: true,
+      symbolSize: 0,
+      clip: false,
+      z: 7,
+      tooltip: { show: false },
+      data: m.curves.map((c, i) => ({
+        name: c.label,
+        value: [m.xMax, names[i]!],
+        label: {
+          show: true,
+          position: 'right',
+          distance: 8,
+          formatter: c.label,
+          color: p['ink-1'],
+          fontSize: KM_NAME_FONT,
+          fontWeight: 500,
+          fontFamily: p.font,
+        },
+      })),
+    });
   const meds = m.curves
     .filter((c) => c.median.t !== null)
     .map((c) => ({ x: toMonths(c.median.t!), color: p[c.token], text: f.months(c.median.t) }))
@@ -260,13 +361,21 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
   });
   const option = {
     animation: false,
-    grid: { left: ctx.labelWidth, right: 96, top: 30, bottom: 44 },
+    // the column of names takes the width of the longest, measured: the label column on the
+    // left is measured on the same names (its width less its swatch and gaps, ViewTile), here
+    // with room for the heavier weight of the names and their distance from the plot
+    grid: {
+      left: ctx.labelWidth,
+      right: column ? Math.max(KM_RIGHT, Math.ceil((ctx.labelWidth - 50) * 1.08) + 16) : KM_RIGHT,
+      top: KM_GRID.top,
+      bottom: KM_GRID.bottom,
+    },
     xAxis: {
       type: 'value',
       min: 0,
       max: m.xMax,
       interval: 3,
-      name: t('km.x'),
+      name: t(m.param === 'DOR' && !m.reverse ? 'km.xDor' : 'km.x'),
       nameLocation: 'middle',
       nameGap: 28,
       splitLine: { show: false },
@@ -281,17 +390,6 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
       nameTextStyle: { align: 'left' },
       axisLabel: { formatter: (v: number) => f.pct0(v) },
     },
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'line' },
-      formatter: (ps: { seriesName: string; value: [number, number]; seriesType: string }[]) => {
-        const lines = ps
-          .filter((q) => q.seriesType === 'line' && m.curves.some((c) => c.label === q.seriesName))
-          .map((q) => tipRow(q.seriesName, f.pct(q.value[1])));
-        const x = ps[0]?.value[0] ?? 0;
-        return `<div style="margin-bottom:4px">${esc(t('km.atMonths', { m: f.num(x, 1) }))}</div>${lines.join('')}`;
-      },
-    },
     series,
   };
   const legend: LegendItem[] = m.curves.map((c) => ({
@@ -300,5 +398,8 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
     line: true,
     dash: c.dash,
   }));
-  return { state: 'chart', option, table, summary, legend, height: 0 };
+  // the levels left out, said in words (the table view lists them with n = 0)
+  const empty = m.allCurves.filter((c) => c.n === 0).map((c) => c.label);
+  const notes = empty.length ? [t('km.notDrawn', { list: joinList(empty, ctx) })] : [];
+  return { state: 'chart', option, table, summary, legend, height: 0, notes };
 }

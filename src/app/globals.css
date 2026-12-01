@@ -1073,6 +1073,11 @@
       --reserve: var(--reserve-mid);
     }
   }
+  @media (max-width: 1023px) {
+    .cl-tile__main--reserve {
+      --reserve: var(--reserve-tablet, var(--reserve-mid));
+    }
+  }
   @media (max-width: 599px) {
     .cl-tile__main--reserve {
       --reserve: var(--reserve-narrow);
@@ -1226,6 +1231,338 @@
     line-height: 22px;
     transform: translateX(-50%);
     color: var(--cl-ink-1);
+  }
+
+  /* ---------- Analysis page (src/ui/analysis/) ---------- */
+  .cl-section {
+    display: grid;
+    gap: var(--cl-space-3);
+    min-width: 0;
+  }
+  .cl-section__title {
+    margin: var(--cl-space-3) 0 0;
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-lg);
+    font-weight: var(--cl-weight-strong);
+  }
+  .cl-tile__plot {
+    position: relative;
+  }
+  .cl-risk__marknote {
+    color: var(--cl-ink-2);
+    font-weight: var(--cl-weight-regular);
+  }
+  .cl-risk__n.is-mark {
+    font-weight: var(--cl-weight-strong);
+    box-shadow: inset 0 -2px 0 var(--cl-line-focus);
+  }
+
+  /* KM crosshair and the forest plot's row buttons: transparent until used */
+  .cl-xhair {
+    position: absolute;
+    z-index: 2;
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+  .cl-xhair:focus-visible {
+    outline: 2px solid var(--cl-line-focus);
+    outline-offset: 2px;
+  }
+  .cl-xhair__line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1px solid var(--cl-ink-1);
+    pointer-events: none;
+  }
+  .cl-xhair__box {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    display: grid;
+    gap: 2px;
+    width: max-content;
+    max-width: min(420px, 80%);
+    padding: var(--cl-space-2) var(--cl-space-3);
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-raised);
+    box-shadow:
+      0 0 0 1px var(--cl-line-rule),
+      var(--cl-shadow-float);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-xs);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  /* the reading in the page's flow on a narrow screen (under the risk table), else nothing */
+  .cl-xhair__area {
+    display: none;
+  }
+  @media (max-width: 599px) {
+    .cl-xhair__area {
+      display: block;
+      margin-top: var(--cl-space-2);
+    }
+  }
+  .cl-xhair__prompt {
+    margin: 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-xs);
+  }
+  .cl-xhair__area:has(.cl-xhair__box) .cl-xhair__prompt {
+    display: none;
+  }
+  .cl-xhair__box.cl-xhair__box--flow {
+    position: static;
+    width: auto;
+    max-width: none;
+  }
+  .cl-xhair__time {
+    font-weight: var(--cl-weight-strong);
+  }
+  .cl-xhair__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--cl-space-2);
+  }
+  .cl-xhair__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: var(--cl-weight-medium);
+  }
+  .cl-frows {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .cl-frows__row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .cl-frows__row:focus-visible {
+    outline: 2px solid var(--cl-line-focus);
+    outline-offset: -2px;
+  }
+  /* chosen: a bar on the left and lines above and below, nothing on the right, where the
+     hazard ratio's text ends */
+  .cl-frows__row.is-on {
+    box-shadow:
+      inset 3px 0 0 var(--cl-ink-1),
+      inset 0 1px 0 var(--cl-ink-1),
+      inset 0 -1px 0 var(--cl-ink-1);
+  }
+  .cl-subtag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cl-space-1);
+    margin-top: var(--cl-space-2);
+    padding: 0 0 0 var(--cl-space-2);
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-inset);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .cl-kmby {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cl-space-2);
+    min-width: 0;
+    max-width: 100%;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+
+  /* CONSORT diagram: boxes in reading order, arms side by side (stacked on a narrow screen) */
+  .cl-consort {
+    display: grid;
+    gap: var(--cl-space-3);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-consort__status {
+    min-height: 0;
+  }
+  .cl-consort__trunk {
+    display: grid;
+    gap: var(--cl-space-3);
+    justify-items: center;
+  }
+  .cl-consort__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: var(--cl-space-3) var(--cl-space-5);
+    max-width: 100%;
+  }
+  .cl-consort__side {
+    display: grid;
+    gap: var(--cl-space-2);
+    max-width: min(420px, 100%);
+    min-width: 0;
+  }
+  .cl-consort__arms {
+    display: grid;
+    grid-template-columns: repeat(var(--arms, 2), minmax(0, 1fr));
+    gap: var(--cl-space-3);
+  }
+  .cl-consort__arm {
+    display: grid;
+    align-content: start;
+    gap: var(--cl-space-3);
+    min-width: 0;
+    padding: var(--cl-space-3);
+    border-radius: var(--cl-radius-control);
+    box-shadow: inset 0 0 0 1px var(--cl-line-rule);
+  }
+  .cl-consort__stage {
+    display: grid;
+    gap: var(--cl-space-2);
+    min-width: 0;
+  }
+  .cl-consort__stage-title,
+  .cl-consort__reasons-title {
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-xs);
+    font-weight: var(--cl-weight-medium);
+    text-transform: none;
+  }
+  /* one box per line, two from 1024 px: a fixed number of columns per layout width, so the
+     diagram's height (and the space reserved for it) changes little within one */
+  .cl-consort__stage-boxes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cl-space-2);
+    min-width: 0;
+  }
+  @media (min-width: 1024px) {
+    .cl-consort__stage-boxes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .cl-consort__box {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .cl-consort__btn {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: var(--cl-space-2) var(--cl-space-3);
+    border: 0;
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-inset);
+    box-shadow: inset 0 0 0 1px var(--cl-line-input);
+    color: var(--cl-ink-1);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .cl-consort__btn:hover {
+    background: var(--cl-surface-raised);
+  }
+  .cl-consort__btn[data-state='open'] {
+    box-shadow: inset 0 0 0 2px var(--cl-ink-1);
+  }
+  .cl-consort__n {
+    color: var(--cl-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-consort__reasons {
+    min-width: 0;
+    color: var(--cl-ink-2);
+  }
+  .cl-consort__reasons ul {
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cl-consort__reasons li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--cl-space-3);
+    overflow-wrap: anywhere;
+  }
+  .cl-consort__rn {
+    flex: none;
+    color: var(--cl-ink-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-consort__pop .cl-button {
+    margin-top: var(--cl-space-3);
+  }
+  @media (max-width: 599px) {
+    .cl-consort__arms {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Baseline table: scrolls sideways inside its tile, the first column held in place */
+  .cl-t1__scroll {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .cl-t1__table {
+    min-width: 640px;
+    font-variant-numeric: tabular-nums;
+  }
+  /* with the tests, wider (scrolling sideways on a narrow screen) rather than every name wrapped */
+  .cl-t1__table--tests {
+    min-width: 840px;
+  }
+  .cl-t1__table .cl-t1__test {
+    white-space: nowrap;
+  }
+  .cl-t1__table .cl-t1__stub {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--cl-surface-panel);
+  }
+  .cl-tile:hover .cl-t1__table .cl-t1__stub {
+    background: var(--cl-surface-raised);
+  }
+  .cl-t1__table thead th {
+    vertical-align: bottom;
+  }
+  .cl-t1__colname,
+  .cl-t1__coln {
+    display: block;
+  }
+  .cl-t1__coln {
+    color: var(--cl-ink-2);
+  }
+  .cl-t1__head th {
+    padding-top: var(--cl-space-3);
+    color: var(--cl-ink-1);
+    font-weight: var(--cl-weight-strong);
+  }
+  .cl-table .cl-t1__line {
+    padding-left: var(--cl-space-4);
+    color: var(--cl-ink-2);
+  }
+  .cl-t1__missing th,
+  .cl-t1__missing td {
+    color: var(--cl-ink-2);
+  }
+  .cl-t1__mark {
+    margin-left: 2px;
+    font-size: var(--cl-text-xs);
+    line-height: 1;
   }
 
   /* Comparison readout */
@@ -3772,6 +4109,11 @@
   }
   .cl-xpick__opt .cl-mono {
     color: var(--cl-ink-2);
+  }
+  .cl-xpick__sub {
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-xs);
+    text-align: right;
   }
   .cl-xpick__opt.is-active {
     background: var(--cl-surface-inset);

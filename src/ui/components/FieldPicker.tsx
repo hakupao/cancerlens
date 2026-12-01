@@ -3,7 +3,10 @@
 /**
  * The field picker of the explore page's conditions and of the chart builder: a button with the
  * field's data-page name, opening a searchable list of the fields offered, grouped in sections
- * (label or variable, any case; arrows, Home / End with Ctrl, Enter).
+ * (label or variable, any case; arrows, Home / End with Ctrl, Enter). With `nameOf` (the analysis
+ * page) the button and the list show the field's name in the reader's language (D35: no code on
+ * the button); the list keeps the data-page label and the variable as a second line, and the
+ * search matches all three.
  */
 import { useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
@@ -20,6 +23,7 @@ export function FieldPicker({
   buttonRef,
   errId,
   label,
+  nameOf,
 }: {
   field: PickField | null;
   /** The fields offered, in sections (`fieldSections`). */
@@ -27,13 +31,27 @@ export function FieldPicker({
   onPick: (id: string) => void;
   buttonRef?: React.Ref<HTMLButtonElement>;
   label: string;
+  /** The field's name as the page writes it. */
+  nameOf?: (id: string) => string;
 } & { errId?: string }) {
   const t = useTranslations('explore.builder');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const listId = useId();
-  const sections = useMemo(() => searchFields(all, query), [all, query]);
+  const sections = useMemo(() => {
+    if (!nameOf) return searchFields(all, query);
+    const q = query.trim().toLowerCase();
+    if (!q) return all;
+    // the name, the data-page label or the variable
+    const found = new Set(searchFields(all, query).flatMap((x) => x.fields.map((f) => f.id)));
+    return all
+      .map((x) => ({
+        ...x,
+        fields: x.fields.filter((f) => found.has(f.id) || nameOf(f.id).toLowerCase().includes(q)),
+      }))
+      .filter((x) => x.fields.length > 0);
+  }, [all, query, nameOf]);
   const flat = useMemo(
     () => sections.flatMap((s) => s.fields.map((f) => ({ s: s.id, f }))),
     [sections],
@@ -86,12 +104,18 @@ export function FieldPicker({
           id={triggerId}
           type="button"
           className="cl-xin cl-xfield"
-          aria-label={field ? `${label}: ${field.label} (${field.variable})` : label}
+          aria-label={
+            field
+              ? `${label}: ${nameOf ? nameOf(field.id) : `${field.label} (${field.variable})`}`
+              : label
+          }
           data-testid="x-field"
           data-field={field?.id ?? ''}
           {...invalid(errId)}
         >
-          {field ? (
+          {field && nameOf ? (
+            <span className="cl-xfield__name">{nameOf(field.id)}</span>
+          ) : field ? (
             <span className="cl-xfield__name">
               {field.label} <span className="cl-mono">({field.variable})</span>
             </span>
@@ -161,7 +185,18 @@ export function FieldPicker({
                       onClick={() => pick(f.id)}
                       data-testid="x-field-option"
                     >
-                      <span>{f.label}</span> <span className="cl-mono">{f.variable}</span>
+                      {nameOf ? (
+                        <>
+                          <span>{nameOf(f.id)}</span>{' '}
+                          <span className="cl-xpick__sub">
+                            {f.label} <span className="cl-mono">{f.variable}</span>
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span>{f.label}</span> <span className="cl-mono">{f.variable}</span>
+                        </>
+                      )}
                       {field?.id === f.id ? <span className="cl-sr-only"> ✓</span> : null}
                     </div>
                   );

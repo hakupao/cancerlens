@@ -116,6 +116,11 @@ with the reference, or a number). Each stratum has its own risk sets and they sh
 
 ## 5. Tests of a baseline table
 
+In a `table1` request (`request-protocol.md` §4.7) a category, ordinal or flag is tested with
+Pearson χ², or with Fisher's exact test when the table is 2 × 2 with an expected count below 5, and
+a number with the Wilcoxon rank-sum test; missing values take no part. Welch's t test is not used
+there.
+
 - **Pearson χ²** (r × c) without continuity correction; rows and columns with a zero total are
   left out, df = (r − 1)(c − 1) of what remains, fewer than 2 rows or columns is `degenerate`. The
   smallest expected count is returned so that the interface can warn when it is below 5. For a

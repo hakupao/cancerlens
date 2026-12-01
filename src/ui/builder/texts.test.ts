@@ -79,7 +79,7 @@ describe('names (one function for every text of a chart)', () => {
     expect([N_EN, N_JA, N_ZH].map((f) => f('ADAE.ASTDY'))).toEqual(
       Array(3).fill('Analysis Start Relative Day'),
     );
-    expect(N_ZH('DERIVED.AEWORST')).toBe('Worst Toxicity Grade of Treatment-Emergent AEs');
+    expect(N_ZH('DERIVED.AEWORST')).toBe('不良事件的最高分级');
   });
 
   it('a date is named with its period, in three languages, for every period', () => {
@@ -161,7 +161,9 @@ describe('names: an axis with its unit, running text without', () => {
     ]);
     expect(N_EN('ADSL.TRTDURD')).toBe('Total Treatment Duration (Days)');
     expect(N_EN('ADSL.TRTDURD', undefined, 'text')).toBe('Total Treatment Duration');
-    expect(N_EN('ADSL.BSLD', undefined, 'text')).toBe('Baseline Sum of Diameters');
+    // a dictionary name with its unit has a running-text form too (Step 17a: BSLD in Table 1)
+    expect(N_EN('ADSL.BSLD')).toBe('Sum of target lesion diameters at baseline, mm');
+    expect(N_EN('ADSL.BSLD', undefined, 'text')).toBe('Sum of target lesion diameters at baseline');
   });
 
   it('titles, captions and read-out sentences use the text form', () => {
@@ -221,7 +223,7 @@ describe('chartTitle', () => {
     expect(chartTitle(age, JA, N_JA)).toBe('年齢 · 年齢の中央値と範囲');
     expect(chartTitle(age, ZH, N_ZH)).toBe('年龄 · 年龄的中位数与范围');
     expect(chartTitle(req('ADSL', [], { summary: 'ADSL.BSLD' }), EN, N_EN)).toBe(
-      'All patients · Median and range of Baseline Sum of Diameters',
+      'All patients · Median and range of Sum of target lesion diameters at baseline',
     );
     expect(chartTitle(req('ADAE', [TERM], { count: 'records' }), EN, N_EN)).toBe(
       'Dictionary-Derived Term · Number of adverse event records',

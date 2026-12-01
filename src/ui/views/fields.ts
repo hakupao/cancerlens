@@ -1,11 +1,11 @@
 /**
  * The fields a request uses, with the part of the request that names them: dimensions (`by`),
  * record and group conditions (`where`), the population, the metric, the analysis parameter,
- * flow steps and forest subgroups. Read from the request itself, so an edited request lists its
+ * flow steps, forest subgroups and the rows of a baseline table. Read from the request itself, so an edited request lists its
  * own fields. Never throws on odd input.
  */
 export type FieldRole =
-  'by' | 'where' | 'group' | 'population' | 'metric' | 'param' | 'steps' | 'subgroups';
+  'by' | 'where' | 'group' | 'population' | 'metric' | 'param' | 'steps' | 'subgroups' | 'rows';
 
 export interface UsedField {
   field: string;
@@ -59,6 +59,7 @@ export function usedFields(request: unknown): UsedField[] {
     for (const [key, role] of [
       ['steps', 'steps'],
       ['subgroups', 'subgroups'],
+      ['rows', 'rows'],
     ] as const) {
       const list = request[key];
       if (Array.isArray(list))

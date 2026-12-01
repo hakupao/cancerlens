@@ -23,3 +23,19 @@ convention.
 
 The test fails when `inputs.json` no longer matches the pipeline or `expected.json` was not
 recomputed from it; rerun both commands after a change to the generated data.
+
+**The analysis page** has its own reference, separate from the files above (their meaning is
+unchanged): `make-page-inputs.ts` writes `page-inputs.json` from `../lib/page-reference-inputs.ts`
+(the published seed's subjects as columns, no subject ids), `page_reference.py` writes
+`page-expected.json` with the same pinned libraries: the Kaplan-Meier curves of the page (PFS, OS,
+DoR by arm, sex and ECOG: n, events, medians and their intervals, the risk table, S(t) and its
+interval at the risk times), the comparison of the arms (stratified and not), every forest row,
+Table 1 (counts, summaries, which test and its result) and every CONSORT box, each decided from
+the columns without the engine. `scripts/tests/engine-page-reference.test.ts` compares the engine,
+`e2e/analysis-tte.spec.ts` the text on the page.
+
+```sh
+node scripts/reference/make-page-inputs.ts
+uv run --no-project --python 3.12 --with 'lifelines==0.30.3' --with 'statsmodels==0.15.0' \
+  --with 'scipy==1.18.1' --with 'mpmath==1.3.0' python -I scripts/reference/page_reference.py
+```

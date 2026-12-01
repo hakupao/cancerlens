@@ -12,6 +12,7 @@ import { compileGroup, type CompiledGroup } from '../query/validate.ts';
 import { FOREST } from '../analysis/forest.ts';
 import { KM } from '../analysis/km.ts';
 import { RESPONSE } from '../analysis/response.ts';
+import { TABLE1 } from '../analysis/table1.ts';
 import { TTE } from '../analysis/tte.ts';
 import { AGGREGATE } from './aggregate.ts';
 import { Ctx, has, isObj, show } from './ctx.ts';
@@ -27,6 +28,7 @@ const TYPES = new Map<string, RequestType<unknown>>([
   ['tte', TTE as RequestType<unknown>],
   ['forest', FOREST as RequestType<unknown>],
   ['response', RESPONSE as RequestType<unknown>],
+  ['table1', TABLE1 as RequestType<unknown>],
 ]);
 
 /** The request types, in registry order. */

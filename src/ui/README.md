@@ -172,6 +172,106 @@ Storage that cannot be read, is full or not writable, and another tab's change a
 the saved groups. Drag, resize, preset dashboards and reset come in Step 18 (with version 2 of the
 stored value).
 
+## Analysis page (`analysis/`, `pages/AnalysisPage.tsx`)
+
+Two sections, each with its own heading: **Population** (the CONSORT diagram, the baseline table)
+and **Time to event** (Kaplan-Meier curves beside the comparison of the arms, the subgroup forest
+plot beside best overall response). Subsequent therapy ends the page. The tiles of a section have
+`h3` titles.
+
+**The address is the view** (`address.ts`, written with `pushState` as the chart builder does: a
+new history entry per change; no parameter is the default view; a value that cannot be read falls
+back to its default on its own and the address is left as written; other parameters are kept).
+The page reads it under Suspense, so the exported page shows placeholders and never draws the
+default view before the one asked for. The placeholders and the tiles reserve the same heights
+(ViewTile `reserve`): per layout width the tallest drawn default view in the three languages,
+measured at the bounds of each width, Table 1 with and without its tests. Two tiles change much
+below 1024 px, so they give a fourth width (`tablet`, 600–1023 px; `mid` is then 1024–1279 px),
+and the CONSORT stages have one box per line below 1024 px and two above, so the diagram's
+height changes little within a width. A page opened with a scroll position (reload, Back) does
+not jump (e2e: layout shift below 0.1 at 768 and 1280 px).
+
+| Key   | Value                                                          | Left out when   |
+| ----- | -------------------------------------------------------------- | --------------- |
+| `ep`  | `OS`, `DOR`                                                    | PFS             |
+| `km`  | a subject-level category, ordinal or flag (not an open one)    | the planned arm |
+| `sub` | `field:value` of a forest subgroup; `field:` the missing level | no subgroup     |
+| `t1`  | `1`: Table 1 shows its tests                                   | tests hidden    |
+
+A number value (`ADSL.ECOGBL:1`) takes the registry's type. With `sub`, `km` is not read: a
+subgroup always shows the treatment arms.
+
+- **CONSORT** (`consortModel.ts`, `Consort.tsx`) always describes the whole study: its tile runs
+  with a fixed group (all screened patients, no condition; registry `scope`), whatever the current
+  group; the ⓘ text and the Inspector say so. The trunk is one `flow` request (RANDFL → TRT01P →
+  TRT01A; the Inspector can edit it, and an edited trunk is shown as its table); a flow links only
+  adjacent steps, so the per-arm boxes further down come from 8 aggregate requests listed
+  read-only in the Inspector. Allocation, ITT and response-evaluable count by planned arm
+  (TRT01P); treatment received and the safety population by actual treatment (TRT01A), so a
+  patient treated in the other arm shows as a box of its own. Boxes and reasons are the values in
+  the data; a screening failure is stored as the criterion's text, so the diagram writes it as
+  what happened (`analysis.consort.screenReason`: "Not met: …" for an inclusion criterion,
+  "Exclusion criterion met: …", the withdrawal as such); the data page keeps the stored text.
+  Only the trunk request itself (its canonical form) is drawn as the diagram: an edit, even of
+  `missing` alone, is shown as its table. Boxes are buttons: a popover gives the condition in words (the engine's
+  `bucketCondition`), the count and "Set as current group"; then "Set as the current group ·
+  Undo" for 10 s, focus as on the dashboard. HTML, not SVG: keyboard, screen readers and the
+  geometry tests reach every box; below 600 px the arms stack.
+- **Table 1** (`charts/build/table1.ts`, `Table1View.tsx`): the engine's `table1` request
+  (`docs/request-protocol.md` §4.7) with the current group; shares out of each column's patients
+  with a value; numbers as the summary table of the builder, with the brackets of the language.
+  **Tests are hidden by default**: in a randomized trial baseline differences arise by chance, so
+  a switch shows them (χ² with `*` when an expected count is below 5, Fisher, Wilcoxon); the data
+  table (the tile's second view, "Data table": the first is a table already) has its test columns
+  only with the switch on, a low expected count said in words. A value no patient of the group
+  has (ECOG 2–4, excluded by the eligibility) is left out of the drawn table as on the forest
+  plot; the data table keeps it. With no patient in the group the tile says so. Every row field
+  and listed value has its name in the dictionaries (a test). On a narrow screen the table
+  scrolls sideways with the first column held.
+- **Kaplan-Meier**: endpoint PFS / OS / DoR (DoR: the responders only; the non-responders left out
+  are counted under the title), curves by any subject-level category (the field picker, with the
+  field's name and no code on its button; the list keeps the data-page label and the variable;
+  the engine's limit of 50 curves is a sentence, never the engine's text). Curves by another field
+  than the arm each have their own line type (`LEVEL_DASH`), in the legend, the risk table and
+  the reading too, and their names in a column right of the plot at the height of each curve's
+  end, kept one name apart (`nameHeights`; the gap from the name size and the chart height),
+  with a thin guide line from the curve's end where a name had to move or the curve ends early,
+  so they differ by more than colour even past five curves. The column is as wide as the longest
+  name, measured. A level no patient of the group has is not drawn (it would be a flat line at 100%) nor
+  read; a note under the chart names it and the table view keeps it with n = 0. **Crosshair**
+  (`Crosshair.tsx`, `crosshairReading.ts`): a layer over the plot, transparent until used; the
+  chart has no tooltip. The reading at t (days, a pointer rounded to a whole day): S(t) and its
+  interval from the last row at or before t (a step function, no interpolation; before the first
+  row S = 1 and no interval), at risk = patients with time ≥ t (the protocol's `atRisk`), events
+  = the events at times ≤ t (a sum of the rows' `nEvent`: the one count the chart layer adds). The
+  layer is focusable; ← / → move between the curves' row times, Home / End to the ends, Esc hides
+  the line; the reading is read out 600 ms after the last move; the risk table marks the column of
+  the last risk time at or before t and names it beside its title, since the reading's number at
+  risk (at t) may differ from that column's. A tap places the line on a touch screen. The reading never
+  covers the line. From 600 px it sits on the side with more room within the part of the chart
+  in view (at least 160 px there), as wide as that side allows, and is hidden while the line is
+  scrolled out of view. Below 600 px it is in the page's flow under the risk table (ViewTile
+  `after`), one line of prompt until a time is chosen, so every row can be read however many
+  curves there are. A key that moves the line out of view scrolls to it.
+- **Comparison** (`tte`): the endpoint of the curves, always the treatment arms (stratified); its
+  caption says so when the curves are drawn by another field. The forest plot's title and caption
+  follow the endpoint too (DoR written as such).
+- **Forest plot → curves**: the rows are buttons over the chart (`ForestRows.tsx`, positions from
+  the chart; transparent at rest, `aria-pressed`). A level shows its subgroup (the current group
+  AND the level, `subgroup.ts`, through `bucketCondition`, the missing level `isMissing`) on the
+  curves and the comparison, which turns unstratified, so its hazard ratio is the row's; a tag
+  under the curves' title with × (the focus goes back to the row), the same row again or the
+  overall row go back. A subgroup sets the curves back to the arms and says so. A current group at
+  the limits of §1.8 cannot take the subgroup: a sentence, nothing applied.
+- New tiles have no "Add to dashboard": the dashboard keeps aggregate requests only (v1).
+- `scripts/reference/page_reference.py` recomputes the numbers of this page's default group (all
+  ITT patients) with lifelines, statsmodels and scipy: the CONSORT boxes and reasons, every cell
+  and test of Table 1, the curves of PFS, OS and DoR by arm, sex and ECOG (n, events, medians,
+  at risk, S(t)), the comparison of the three endpoints (stratified and unstratified) and every
+  forest row of the three. Other groups and other fields of the curves are not recomputed there.
+  `scripts/tests/engine-page-reference.test.ts` compares the engine (an exact count of items) and
+  `e2e/analysis-tte.spec.ts` the page's text.
+
 ## Explore page (`explore/`)
 
 The page builds a group with conditions, shows its size while it is edited, applies it to the

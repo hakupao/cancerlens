@@ -25,12 +25,31 @@ import { useData } from '../data/store';
 import { PAGES, type PageKey } from '../shell/pages';
 import { usedFields } from './fields';
 import { inspectView } from './inspect';
-import { useViews, type Body } from './registry';
+import { useViews, type Body, type ViewDef } from './registry';
+import type { RunResult } from '../../engine/aggregate/index.ts';
 import { useView } from './useView';
 import { jointCounts } from './joint';
 import type { ECharts } from '../charts/runtime';
 import type { KmResult, TteResult } from '../../engine/analysis/index.ts';
 import { TteReadout } from '../charts/TteReadout';
+import { armStyleOf } from '../charts/tokens';
+
+/** The reserved heights of a tile (`TileProps.reserve`). */
+export interface Reserve {
+  wide: number;
+  mid: number;
+  narrow: number;
+  tablet?: number;
+}
+
+/** The CSS variables of reserved heights (a tile's main part, the analysis page's placeholder). */
+export const reserveStyle = (r: Reserve): CSSProperties =>
+  ({
+    '--reserve-wide': `${r.wide}px`,
+    '--reserve-mid': `${r.mid}px`,
+    '--reserve-narrow': `${r.narrow}px`,
+    ...(r.tablet === undefined ? {} : { '--reserve-tablet': `${r.tablet}px` }),
+  }) as CSSProperties;
 
 /** A text, or a text written from the view's current request. */
 export type Text = string | ((body: Body) => string);
@@ -51,14 +70,42 @@ export interface TileProps {
   height?: number;
   draw?: Partial<Draw>;
   /** Height (px) reserved for the legend, chart and notes, per layout width (wide ≥ 1280 px,
-   * mid 600–1279 px, narrow < 600 px): the tallest the drawn default view reaches there in any
-   * language. Loading placeholder and drawn tile both take at least this height, so the page
-   * does not jump when the chart arrives. */
-  reserve?: { wide: number; mid: number; narrow: number };
+   * mid 600–1279 px, narrow < 600 px; a tile whose height changes much below 1024 px may give
+   * `tablet` for 600–1023 px, mid then being 1024–1279 px): the tallest the drawn default view
+   * reaches there in any language. Loading placeholder and drawn tile both take at least this
+   * height, so the page does not jump when the chart arrives. */
+  reserve?: Reserve;
   /** Controls in the bar under the caption (form switch, endpoint toggle, ...). */
   controls?: ReactNode;
   /** Actions at the end of the title bar ("Add to dashboard", "Remove", ...). */
   actions?: ReactNode;
+  /** The group of this view when it is not the current group (registry `scope`). */
+  scope?: ViewDef['scope'];
+  /** Further requests of the view (read-only in the Inspector). */
+  related?: Body[];
+  /** The HTML drawing of a `dom` view (CONSORT, baseline table); null: show the table. */
+  render?: (result: Exclude<RunResult, { ok: false }>, ctx: Ctx, body: Body) => ReactNode;
+  /** Drawn over the chart (positions from the chart: the KM crosshair, the forest rows). */
+  overlay?: (a: {
+    result: Exclude<RunResult, { ok: false }>;
+    ctx: Ctx;
+    chart: ECharts | null;
+    gen: number;
+  }) => ReactNode;
+  /** KM: the time (days) whose risk-table column is marked. */
+  riskMark?: number | null;
+  /** Under the caption, before the controls (a subgroup tag, a status line). */
+  under?: ReactNode;
+  /** The tile title's heading level (2; 3 inside a page section). */
+  level?: 2 | 3;
+  /** The sentence for a limit of the data (too many curves, ...), instead of the general one. */
+  limitText?: string;
+  /** Under the chart and its risk table, in the page's flow (the KM reading on a narrow screen);
+   * shown with a drawn chart only. */
+  after?: ReactNode;
+  /** The names of the two views when the drawing is not a chart (Table 1: a table and its data
+   * table); "Chart" and "Table" otherwise. */
+  viewAs?: { chart: string; table: string };
 }
 
 function useWidth<T extends HTMLElement>() {
@@ -77,6 +124,16 @@ function useWidth<T extends HTMLElement>() {
 /** Below these widths a chart keeps its layout and scrolls sideways inside its tile. */
 const MIN_WIDTH: Partial<Record<ViewKind, number>> = { km: 560, forest: 720, flow: 680 };
 
+/** A KM chart by another field than the arm keeps a plot of at least 340 px between its label
+ * column on the left and the column of names on the right (as wide): with long names it is wider
+ * than 560 px and scrolls sideways sooner. The arms' chart keeps its 560 px. */
+const minWidth = (kind: ViewKind, widest: number, result: RunResult | null) => {
+  if (kind !== 'km' || !result?.ok || result.type !== 'km') return MIN_WIDTH[kind];
+  const r = result as KmResult;
+  const byArm = r.by === null || r.curves.every((c) => armStyleOf(r.by, c.key) !== null);
+  return byArm ? MIN_WIDTH.km : Math.max(MIN_WIDTH.km!, 2 * labelColumn('km', widest, 'v') + 340);
+};
+
 const labelColumn = (kind: ViewKind, widest: number, orientation: 'v' | 'h') => {
   if (kind === 'km') return Math.max(104, Math.ceil(widest + 22 + 8 + 20));
   if (kind === 'forest') return Math.max(140, Math.ceil(widest + 28));
@@ -94,7 +151,7 @@ export function ViewTile(props: TileProps) {
   const kit = useChartKit();
   const status = useData((s) => s.status);
   const prepared = useData((s) => s.prepared);
-  const view = useView(id, page, kind, title, original);
+  const view = useView(id, page, kind, title, original, props.scope ?? null, props.related);
   // An edited request is described by the Inspector, not by texts written for the original.
   const caption = view.edited ? t('editedCaption') : resolve(props.caption, view.body);
   const method = view.edited ? t('editedMethod') : resolve(props.method, view.body);
@@ -142,12 +199,16 @@ export function ViewTile(props: TileProps) {
     draw.orientation,
     draw.band,
     draw.hideEmpty,
+    draw.tests,
     prepared,
   ]);
 
   const showChart = built?.shown.state === 'chart' && !asTable;
   const summaryText =
-    built && (built.shown.state === 'chart' || built.shown.state === 'readout')
+    built &&
+    (built.shown.state === 'chart' ||
+      built.shown.state === 'readout' ||
+      built.shown.state === 'dom')
       ? built.shown.summary
       : null;
   useEffect(() => {
@@ -161,9 +222,15 @@ export function ViewTile(props: TileProps) {
   };
 
   const headingId = `${id}-title`;
+  const Heading = props.level === 3 ? 'h3' : 'h2';
+  const popKey = props.scope ? `populationScope.${props.scope.kind}` : 'population';
   const n = result?.ok ? result.group.count : null;
   const pop = result?.ok ? result.group.population : null;
-  const fields = usedFields(view.run?.request ?? null);
+  // the fields of the further requests too (the CONSORT diagram's), each once
+  const fields = [
+    ...usedFields(view.run?.request ?? null),
+    ...(props.related ?? []).flatMap((b) => usedFields(b)),
+  ].filter((f, i, all) => all.findIndex((g) => g.field === f.field) === i);
   const height = props.height ?? 320;
   const shown = built?.shown;
   const wantHeight = shown?.state === 'chart' && shown.height ? shown.height : height;
@@ -175,7 +242,11 @@ export function ViewTile(props: TileProps) {
   const estimated =
     !!result?.ok && result.type === 'tte' && (result as TteResult).hr?.estimate != null;
   const drawn =
-    !!shown && (shown.state === 'chart' || (shown.state === 'readout' && estimated)) && !asTable;
+    !!shown &&
+    (shown.state === 'chart' ||
+      shown.state === 'dom' ||
+      (shown.state === 'readout' && estimated)) &&
+    !asTable;
   const reserve = props.reserve && (loading || drawn) ? props.reserve : null;
 
   let body: ReactNode;
@@ -198,6 +269,10 @@ export function ViewTile(props: TileProps) {
     ) : (
       <TteReadout result={result as TteResult} ctx={built!.ctx} />
     );
+  } else if (shown.state === 'dom') {
+    const own =
+      !asTable && result?.ok ? (props.render?.(result, built!.ctx, view.body) ?? null) : null;
+    body = own ?? <DataTable table={shown.table} caption={title} testId="tile-table" />;
   } else if (
     shown.state === 'error' &&
     shown.errors.every((e) => e.code === 'TOO_MANY_BUCKETS' || e.code === 'BINS')
@@ -205,7 +280,7 @@ export function ViewTile(props: TileProps) {
     // a valid request the data of the current group cannot count: said in words
     body = (
       <p className="cl-tile__note" role="alert" data-testid="tile-limit">
-        {t('errorLimits')}
+        {props.limitText ?? t('errorLimits')}
       </p>
     );
   } else if (shown.state === 'error') {
@@ -226,16 +301,27 @@ export function ViewTile(props: TileProps) {
       <DataTable table={shown.table} caption={title} testId="tile-table" />
     ) : (
       <>
-        <EChart
-          option={shown.option}
-          mode={kit.mode!}
-          palette={kit.palette!}
-          height={wantHeight}
-          label={shown.summary}
-          onDrawn={onDrawn}
-        />
+        <div className="cl-tile__plot">
+          <EChart
+            option={shown.option}
+            mode={kit.mode!}
+            palette={kit.palette!}
+            height={wantHeight}
+            label={shown.summary}
+            onDrawn={onDrawn}
+          />
+          {props.overlay && result?.ok
+            ? props.overlay({ result, ctx: built!.ctx, chart, gen: drawGen })
+            : null}
+        </div>
         {kind === 'km' && result?.ok && result.type === 'km' ? (
-          <RiskTable result={result as KmResult} ctx={built!.ctx} chart={chart} gen={drawGen} />
+          <RiskTable
+            result={result as KmResult}
+            ctx={built!.ctx}
+            chart={chart}
+            gen={drawGen}
+            mark={props.riskMark ?? null}
+          />
         ) : null}
         {kind === 'response' ? (
           <DataTable table={shown.table} caption={title} testId="tile-counts" />
@@ -255,7 +341,11 @@ export function ViewTile(props: TileProps) {
   } else {
     const msg =
       shown.state === 'empty'
-        ? t(`empty.${shown.reason}`)
+        ? t(
+            shown.reason === 'group' && props.scope?.kind === 'subgroup'
+              ? 'empty.subgroup'
+              : `empty.${shown.reason}`,
+          )
         : shown.state === 'status'
           ? shown.text
           : t('wrongView');
@@ -283,14 +373,14 @@ export function ViewTile(props: TileProps) {
     >
       <header className="cl-panel__head">
         <div className="cl-tile__title">
-          <h2 className="cl-panel__title" id={headingId}>
+          <Heading className="cl-panel__title" id={headingId}>
             {title}
-          </h2>
+          </Heading>
           <MethodPopover
             id={id}
             title={title}
             method={method}
-            population={pop ? t('population', { pop: t(`populations.${pop}`), n: n ?? 0 }) : null}
+            population={pop ? t(popKey, { pop: t(`populations.${pop}`), n: n ?? 0 }) : null}
             fields={fields.map((f) => f.field)}
           />
           {view.edited ? (
@@ -322,11 +412,12 @@ export function ViewTile(props: TileProps) {
         </div>
       </header>
       <p className="cl-panel__cap">{caption}</p>
+      {props.under}
       <div className="cl-tile__bar">
         {controls}
         <div className="cl-seg" role="group" aria-label={t('viewAs')}>
           <button type="button" aria-pressed={!asTable} onClick={() => setAsTable(false)}>
-            {t('asChart')}
+            {props.viewAs?.chart ?? t('asChart')}
           </button>
           <button
             type="button"
@@ -334,7 +425,7 @@ export function ViewTile(props: TileProps) {
             onClick={() => setAsTable(true)}
             data-testid="as-table"
           >
-            {t('asTable')}
+            {props.viewAs?.table ?? t('asTable')}
           </button>
         </div>
       </div>
@@ -342,24 +433,17 @@ export function ViewTile(props: TileProps) {
         className={reserve ? 'cl-tile__main cl-tile__main--reserve' : 'cl-tile__main'}
         data-testid="tile-main"
         data-reserve={reserve ? 'true' : undefined}
-        style={
-          reserve
-            ? ({
-                '--reserve-wide': `${reserve.wide}px`,
-                '--reserve-mid': `${reserve.mid}px`,
-                '--reserve-narrow': `${reserve.narrow}px`,
-              } as CSSProperties)
-            : { minHeight: !view.run ? height : undefined }
-        }
+        style={reserve ? reserveStyle(reserve) : { minHeight: !view.run ? height : undefined }}
       >
         {shown?.state === 'chart' && !asTable ? <Legend items={shown.legend} /> : null}
         <div className="cl-tile__body">
           <div className="cl-tile__scroll">
-            <div ref={bodyRef} style={{ minWidth: MIN_WIDTH[kind] }}>
+            <div ref={bodyRef} style={{ minWidth: minWidth(kind, widest, result) }}>
               {body}
             </div>
           </div>
         </div>
+        {shown?.state === 'chart' && !asTable ? props.after : null}
         {notes?.length ? (
           <ul className="cl-tile__notes" data-testid="tile-notes">
             {notes.map((s, i) => (

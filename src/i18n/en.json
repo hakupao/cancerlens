@@ -105,7 +105,8 @@
         "metric": "Metric",
         "param": "Parameter",
         "steps": "Step",
-        "subgroups": "Subgroup"
+        "subgroups": "Subgroup",
+        "rows": "Row"
       },
       "level": {
         "field": "Derived",
@@ -119,7 +120,12 @@
         "unknownField": "Not a field of the registry:",
         "repeat": "Traced above."
       }
-    }
+    },
+    "groupScope": {
+      "study": "Group of this view (the whole study, fixed; read-only)",
+      "subgroup": "Group of this view (the current group and the chosen subgroup; read-only)"
+    },
+    "related": "This view also runs {n, plural, one {# further request} other {# further requests}} with the same group (read-only):"
   },
   "data": {
     "loading": "Generating the dataset in your browser",
@@ -179,7 +185,9 @@
       "response": "Best overall response: {list}.",
       "responseRow": "{label}, objective response rate {orr} of {n} patients",
       "tte": "{param} hazard ratio {hr}, p {p}.",
-      "range": "Median {field} by {what}: {list}."
+      "range": "Median {field} by {what}: {list}.",
+      "consort": "CONSORT diagram of the whole study, {n} patients screened.",
+      "table1": "Baseline table: {rows} variables by {columns}."
     },
     "km": {
       "censored": "Censored",
@@ -190,13 +198,15 @@
       "median": "Median",
       "medianNR": "Median not reached (NR)",
       "x": "Months since randomization",
-      "atMonths": "{m} months",
       "atRisk": "Patients still followed (number at risk)",
+      "atRiskMarked": "marked: the column of month {m}, the last at or before the line",
       "band": "95% confidence band",
       "medianValue": "median {m} months",
       "medianNotReached": "median not reached",
       "y": "Patients without event",
-      "yOS": "Patients alive"
+      "yOS": "Patients alive",
+      "xDor": "Months since the first response",
+      "notDrawn": "Not drawn, no patients in the group: {list}."
     },
     "forest": {
       "overall": "All patients",
@@ -287,7 +297,8 @@
       "toomany": "Too many categories to draw; the table shows all of them.",
       "summary": "This request returns summary statistics, shown as a table.",
       "overlap": "A patient can be counted in several bars here, so the counts do not add up: stacked bars and pies would mislead. Use grouped bars or the table.",
-      "form": "This chart form cannot show this request; the table shows the numbers."
+      "form": "This chart form cannot show this request; the table shows the numbers.",
+      "subgroup": "This subgroup has no patients in the current group, so there is nothing to draw."
     },
     "wrongView": "This result needs another kind of view; here it is as a table.",
     "errorTitle": "The request is not valid. The engine reported:",
@@ -339,7 +350,36 @@
     },
     "errorLimits": "This request cannot be counted for the current group: it would make too many bins or categories, or a bin width too small for the values.",
     "rateAxisCell": "Share of patients in the combination",
-    "denominatorCell": "{label}: patients in the combination (denominator)"
+    "denominatorCell": "{label}: patients in the combination (denominator)",
+    "populationScope": {
+      "study": "{pop}: {n, number} patients in the whole study (not the current group).",
+      "subgroup": "{pop}: {n, number} patients in the current group and the chosen subgroup."
+    },
+    "table1": {
+      "n": "n",
+      "meanSd": "Mean (SD)",
+      "meanSdValue": "{mean} ({sd})",
+      "medianIqr": "Median (Q1–Q3)",
+      "medianIqrValue": "{median} ({q1}–{q3})",
+      "range": "Min–max",
+      "rangeValue": "{min}–{max}",
+      "total": "Total",
+      "column": "{label} (n = {n})",
+      "testHead": "Test",
+      "p": "p",
+      "lowExpectedName": "{name} (an expected count below 5)",
+      "test": {
+        "chisq": "χ² test",
+        "fisher": "Fisher's exact test",
+        "wilcoxon": "Wilcoxon rank-sum test"
+      },
+      "status": {
+        "degenerate": "not testable",
+        "levels": "not testable",
+        "empty": "not testable",
+        "all-tied": "not testable"
+      }
+    }
   },
   "views": {
     "armBor": {
@@ -373,6 +413,11 @@
         "title": "Kaplan–Meier curves ({param})",
         "caption": "How long patients went without the event of this endpoint ({param}).",
         "method": "Kaplan–Meier estimate. Small ticks mark censored patients."
+      },
+      "dor": {
+        "title": "Duration of response (DoR)",
+        "caption": "How long a response lasted, for the patients whose tumour responded. The higher a line stays, the longer responses lasted in that arm.",
+        "method": "Kaplan–Meier estimate by planned arm, among responders only (DoR starts at the first response). Small ticks mark censored patients."
       }
     },
     "tte": {
@@ -390,11 +435,20 @@
         "title": "{param}: comparison",
         "caption": "The hazard ratio compares the risk of the event between the two levels.",
         "method": "Cox proportional hazards model (Efron ties) and log-rank test."
+      },
+      "dor": {
+        "title": "DoR: comparison of the arms",
+        "caption": "The hazard ratio compares the risk of a response ending (progression or death) between the arms, among responders: below 1 means responses lasted longer on KVR-3318.",
+        "method": "Cox proportional hazards model (Efron ties) and log-rank test among responders; HR = KVR-3318 arm ÷ control arm. Responders are not a randomized comparison, so this is descriptive."
       }
     },
     "forest": {
       "title": "{param} by subgroup",
-      "caption": "Whether the effect on progression-free survival looks similar in different kinds of patients. Squares left of the 1.00 line favour KVR-3318.",
+      "caption": {
+        "pfs": "Whether the effect on progression-free survival looks similar in different kinds of patients. Squares left of the 1.00 line favour KVR-3318.",
+        "os": "Whether the effect on overall survival looks similar in different kinds of patients. Squares left of the 1.00 line favour KVR-3318.",
+        "dor": "Whether the duration of response looks similar in different kinds of patients, among the patients whose tumour responded (a descriptive comparison). Squares left of the 1.00 line favour KVR-3318."
+      },
       "method": "Unstratified Cox model (Efron ties) within each level of {n} subgroup variables; exploratory, no adjustment for multiplicity.",
       "unstratified": "The All patients row uses the same unstratified model as the other rows, so its hazard ratio differs slightly from the stratified {param} comparison of the arms."
     },
@@ -423,22 +477,48 @@
     "ADSL_RASSTAT": "RAS status",
     "ADSL_BRAFSTAT": "BRAF V600E status",
     "ADSL_MSISTAT": "Microsatellite status",
+    "ADSL_PRIMSITE": "Primary tumour location (bowel segment)",
     "ADSL_PRIMSIDE": "Primary tumour side",
     "ADSL_STAGEDX": "Stage at diagnosis",
+    "ADSL_SYNMETFL": "Metastatic at diagnosis",
     "ADSL_LIVMETFL": "Liver metastases",
     "ADSL_METORGGR": "Metastatic organ sites",
     "ADSL_CHEMOBB": "Backbone chemotherapy",
+    "ADSL_BIOLOGIC": "Biologic, by drug",
     "ADSL_BIOLCAT": "Biologic",
     "ADSL_PRADJFL": "Prior adjuvant therapy",
+    "ADSL_BSLD": "Sum of target lesion diameters at baseline, mm",
+    "ADSL_BSLD__text": "Sum of target lesion diameters at baseline",
     "ADSL_SUBL2C": "Line 2",
     "ADSL_SUBL3C": "Line 3",
     "ADSL_RACE": "Race",
+    "ADSL_ETHNIC": "Ethnicity",
     "ADSL_COUNTRY": "Country",
     "ADSL_RANDDT__week": "Week of randomization",
     "ADSL_RANDDT__month": "Month of randomization",
     "ADSL_RANDDT__quarter": "Quarter of randomization",
     "ADSL_RANDDT__year": "Year of randomization",
-    "ADSL_AGE__text": "Age"
+    "ADSL_AGE__text": "Age",
+    "ADSL_RANDFL": "Randomized",
+    "ADSL_ITTFL": "Intention-to-treat population",
+    "ADSL_SAFFL": "Safety population",
+    "ADSL_RSEVALFL": "Response-evaluable population",
+    "ADSL_ARMNRS": "Why no arm is recorded",
+    "ADSL_STRAT1R": "RAS status at randomization (stratification)",
+    "ADSL_STRAT2R": "Tumour side at randomization (stratification)",
+    "ADSL_STRAT3R": "ECOG at randomization (stratification)",
+    "ADSL_DIAGDTF": "Diagnosis date: day filled in",
+    "ADSL_LIVONLFL": "Liver-only metastases",
+    "ADSL_SCRFREAS": "Reason for not passing screening",
+    "ADSL_EOTSTT": "Status at the end of treatment",
+    "ADSL_DCTREAS": "Reason for stopping treatment",
+    "ADSL_EOSSTT": "Status at the end of the study",
+    "ADSL_DCSREAS": "Reason for leaving the study",
+    "ADSL_DTHFL": "Died",
+    "ADSL_DTHCAUS": "Cause of death",
+    "DERIVED_AEWORST": "Worst adverse event grade",
+    "DERIVED_PFSEVFL": "Progression or death (PFS event)",
+    "DERIVED_OSEVFL": "Died (OS event)"
   },
   "values": {
     "ADSL_TRT01P": {
@@ -502,6 +582,17 @@
       "MSI-H": "MSI-H",
       "MSS": "MSS"
     },
+    "ADSL_PRIMSITE": {
+      "CECUM": "Caecum",
+      "COLON, ASCENDING": "Ascending colon",
+      "COLON, HEPATIC FLEXURE": "Hepatic flexure",
+      "COLON, TRANSVERSE": "Transverse colon",
+      "COLON, SPLENIC FLEXURE": "Splenic flexure",
+      "COLON, DESCENDING": "Descending colon",
+      "COLON, SIGMOID": "Sigmoid colon",
+      "RECTOSIGMOID JUNCTION": "Rectosigmoid junction",
+      "RECTUM": "Rectum"
+    },
     "ADSL_PRIMSIDE": {
       "LEFT": "Left-sided",
       "RIGHT": "Right-sided"
@@ -528,6 +619,11 @@
       "FOLFOX": "FOLFOX",
       "FOLFIRI": "FOLFIRI"
     },
+    "ADSL_BIOLOGIC": {
+      "BEVACIZUMAB": "Bevacizumab",
+      "CETUXIMAB": "Cetuximab",
+      "PANITUMUMAB": "Panitumumab"
+    },
     "ADSL_BIOLCAT": {
       "ANTI-VEGF": "Anti-VEGF",
       "ANTI-EGFR": "Anti-EGFR"
@@ -547,6 +643,58 @@
       "CLINICAL TRIAL": "Clinical trial",
       "NONE": "None after progression",
       "_missing": "No progression recorded"
+    },
+    "ADSL_RACE": {
+      "ASIAN": "Asian",
+      "BLACK OR AFRICAN AMERICAN": "Black or African American",
+      "WHITE": "White",
+      "OTHER": "Other",
+      "NOT REPORTED": "Not reported"
+    },
+    "ADSL_ETHNIC": {
+      "HISPANIC OR LATINO": "Hispanic or Latino",
+      "NOT HISPANIC OR LATINO": "Not Hispanic or Latino",
+      "NOT REPORTED": "Not reported"
+    },
+    "ADSL_EOTSTT": {
+      "DISCONTINUED": "Discontinued",
+      "ONGOING": "Ongoing"
+    },
+    "ADSL_EOSSTT": {
+      "DISCONTINUED": "Discontinued",
+      "ONGOING": "Ongoing"
+    },
+    "ADSL_DCTREAS": {
+      "ADVERSE EVENT": "Adverse event",
+      "DEATH": "Death",
+      "LOST TO FOLLOW-UP": "Lost to follow-up",
+      "PHYSICIAN DECISION": "Physician decision",
+      "PROGRESSIVE DISEASE": "Progressive disease",
+      "WITHDRAWAL BY SUBJECT": "Withdrawal by the patient"
+    },
+    "ADSL_DCSREAS": {
+      "ADVERSE EVENT": "Adverse event",
+      "DEATH": "Death",
+      "LOST TO FOLLOW-UP": "Lost to follow-up",
+      "PHYSICIAN DECISION": "Physician decision",
+      "PROGRESSIVE DISEASE": "Progressive disease",
+      "SCREEN FAILURE": "Screen failure",
+      "WITHDRAWAL BY SUBJECT": "Withdrawal by the patient"
+    },
+    "ADSL_SCRFREAS": {
+      "Age 18 years or older": "Age 18 years or older",
+      "Histologically confirmed metastatic adenocarcinoma of the colon or rectum, not amenable to curative resection": "Histologically confirmed metastatic adenocarcinoma of the colon or rectum, not amenable to curative resection",
+      "No prior systemic therapy for metastatic disease; adjuvant therapy completed more than 6 months before recurrence": "No prior systemic therapy for metastatic disease; adjuvant therapy completed more than 6 months before recurrence",
+      "At least one measurable lesion per RECIST 1_1": "At least one measurable lesion per RECIST 1.1",
+      "ECOG performance status 0 or 1": "ECOG performance status 0 or 1",
+      "Known RAS, BRAF V600E and MMR / MSI status from tumour testing": "Known RAS, BRAF V600E and MMR / MSI status from tumour testing",
+      "Adequate organ function": "Adequate organ function",
+      "dMMR / MSI-H tumour": "dMMR / MSI-H tumour",
+      "Active brain metastases": "Active brain metastases",
+      "Major surgery within 4 weeks": "Major surgery within 4 weeks",
+      "Uncontrolled hypertension or other significant uncontrolled illness": "Uncontrolled hypertension or other significant uncontrolled illness",
+      "Prior treatment with an agent of the same class": "Prior treatment with an agent of the same class",
+      "WITHDRAWAL BY SUBJECT": "Withdrawal by the patient"
     }
   },
   "grid": {
@@ -1229,5 +1377,109 @@
       "missing": "This chart was already removed."
     },
     "cannotDraw": "This chart cannot be counted for the current group. {reason} Open it in Charts to change it."
+  },
+  "analysis": {
+    "sections": {
+      "population": "Population",
+      "tte": "Time to event"
+    },
+    "consort": {
+      "title": "Patient flow (CONSORT)",
+      "caption": "How the whole study's patients moved from screening to the analyses: who was randomized, which treatment each arm received, who stopped and why. Select a box to see who is in it.",
+      "method": "This diagram always describes the whole study, whatever the current group: it is the record of how every screened patient was accounted for. Counts are from the patient-level data: randomization and the arm as planned, the treatment actually received, the status and reason at the end of treatment and of the study, and the analysis populations. The safety population is counted by the treatment received.",
+      "screened": "Screened",
+      "excluded": "Not randomized",
+      "randomized": "Randomized",
+      "allocated": "Allocated to {arm}",
+      "receivedSame": "Received {arm}",
+      "receivedOther": "Received {arm} instead",
+      "receivedNone": "Did not receive treatment",
+      "treatment": "Treatment: {status}",
+      "study": "Study: {status}",
+      "itt": "Intention-to-treat",
+      "saf": "Safety (as treated)",
+      "rseval": "Response-evaluable",
+      "stageReceived": "Treatment received",
+      "stageTreatment": "End of treatment",
+      "stageStudy": "Study participation",
+      "stageAnalysed": "Analysed",
+      "reasonsScreen": "Why not randomized",
+      "screenReason": {
+        "Age 18 years or older": "Not met: age 18 or older",
+        "Histologically confirmed metastatic adenocarcinoma of the colon or rectum, not amenable to curative resection": "Not met: confirmed metastatic colorectal adenocarcinoma, not curable by surgery",
+        "No prior systemic therapy for metastatic disease; adjuvant therapy completed more than 6 months before recurrence": "Not met: no earlier treatment for metastatic disease (adjuvant therapy ended more than 6 months before the recurrence)",
+        "At least one measurable lesion per RECIST 1_1": "Not met: a measurable tumour (RECIST 1.1)",
+        "ECOG performance status 0 or 1": "Not met: ECOG performance status 0 or 1",
+        "Known RAS, BRAF V600E and MMR / MSI status from tumour testing": "Not met: known RAS, BRAF and MMR / MSI status",
+        "Adequate organ function": "Not met: adequate organ function",
+        "dMMR / MSI-H tumour": "Exclusion criterion met: dMMR / MSI-H tumour",
+        "Active brain metastases": "Exclusion criterion met: active brain metastases",
+        "Major surgery within 4 weeks": "Exclusion criterion met: major surgery within 4 weeks",
+        "Uncontrolled hypertension or other significant uncontrolled illness": "Exclusion criterion met: uncontrolled illness",
+        "Prior treatment with an agent of the same class": "Exclusion criterion met: earlier treatment with a drug of the same class as the study drug",
+        "WITHDRAWAL BY SUBJECT": "The patient withdrew consent"
+      },
+      "reasonsTreatment": "Reasons for stopping treatment",
+      "reasonsStudy": "Reasons for leaving the study",
+      "n": "n = {n}",
+      "boxLabel": "{label}: {n} patients",
+      "patients": "{n} patients",
+      "condition": "{population}; {condition}",
+      "setGroup": "Set as current group",
+      "setDone": "Set as the current group: {label}, {n} patients.",
+      "undo": "Undo",
+      "restored": "The previous group is back.",
+      "notSet": "This group could not be set."
+    },
+    "table1": {
+      "title": "Baseline characteristics",
+      "caption": "What the patients of the current group were like when they joined the study, arm by arm. Shares are out of the patients with a known value.",
+      "method": "Counts and shares of each value, out of the column's patients with a value; a missing value is counted on its own line. Numbers: n, mean (SD), median (Q1–Q3) and range, with the quartiles of the summary statistics elsewhere on the site. In a randomized trial, differences at baseline arise by chance, so testing them for significance is not recommended; the tests are hidden unless switched on (χ², or Fisher's exact test for a 2 × 2 table with an expected count below 5; Wilcoxon rank-sum for numbers; missing values left out).",
+      "showTests": "Show test results",
+      "viewTable": "Table",
+      "viewData": "Data table",
+      "variable": "Characteristic",
+      "n": "n = {n}",
+      "test": "Test",
+      "p": "p",
+      "lowExpected": "an expected count below 5",
+      "lowExpectedNote": "* χ² test with an expected count below 5: the p value is approximate."
+    },
+    "km": {
+      "groupBy": "Curves by",
+      "groupedBy": "Curves by {field}.",
+      "byCaption": "{param} by {field}: one curve per value. The comparison beside compares the treatment arms.",
+      "byMethod": "Kaplan–Meier estimate, one curve per value of {field} (a missing value is a curve of its own). Small ticks mark censored patients.",
+      "tooMany": "This variable has too many values to draw one curve each (at most 50). Choose another one.",
+      "dorNote": "{n} patients without a response are not in this chart: duration of response only exists for responders."
+    },
+    "crosshair": {
+      "label": "Read the curves at a time",
+      "help": "Left and right arrows move between the times on the curves, Home and End go to the first and the last, Escape hides the line.",
+      "time": "Month {m} (day {d})",
+      "atRisk": "{n} at risk",
+      "events": "{n} events",
+      "spoken": "{time}: {list}.",
+      "spokenCurve": "{label} {s}, {risk} at risk, {events} events",
+      "prompt": "Tap, or use the arrow keys, to read a time."
+    },
+    "subgroup": {
+      "text": "{field} = {value}",
+      "tag": "Subgroup: {sub}",
+      "remove": "Remove the subgroup {sub}",
+      "chosen": "Subgroup {sub} shown on the curves and the comparison.",
+      "cleared": "All patients of the current group shown again.",
+      "armsAgain": "Curves are by treatment arm again, for the chosen subgroup.",
+      "tooComplex": "This subgroup cannot be added to the current group: the group is already as large as a group can be. Simplify the current group on the Explore page."
+    },
+    "tte": {
+      "subCaption": "Subgroup {sub}, unstratified: the same comparison as its row in the forest plot.",
+      "armsNote": "This comparison is always between the treatment arms, whatever the curves are drawn by."
+    },
+    "forest": {
+      "overall": "All patients: show all patients of the current group on the curves",
+      "row": "{field}: {value}. Show this subgroup on the curves",
+      "linkHint": "Select a row to show that subgroup on the curves above."
+    }
   }
 }

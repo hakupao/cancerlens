@@ -5,7 +5,7 @@ import { assertDeterministicModule, hashOf } from '../lib/determinism-trap.ts';
 type ChainModule = typeof import('../lib/engine-chain.ts');
 const CHAIN = fileURLToPath(new URL('../lib/engine-chain.ts', import.meta.url));
 
-describe('pipeline + query engine + requests (aggregate, flow, km, tte, forest, response) under the determinism trap', () => {
+describe('pipeline + query engine + requests (aggregate, flow, km, tte, forest, response, table1) under the determinism trap', () => {
   it('runPipeline(1, { plannedN: 120 }) -> prepare -> evaluate: fresh import, two identical hashes', async () => {
     const hash = await assertDeterministicModule<ChainModule>(CHAIN, (m) => m.run(1, 120));
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
@@ -30,6 +30,8 @@ describe('pipeline + query engine + requests (aggregate, flow, km, tte, forest, 
       if (r.ok && r.type === 'tte') expect([r.status, r.cox?.status]).toEqual(['ok', 'ok']);
       if (r.ok && r.type === 'forest') expect(r.rows.some((x) => x.status === 'ok')).toBe(true);
       if (r.ok && r.type === 'response') expect(r.difference?.status).toBe('ok');
+      if (r.ok && r.type === 'table1')
+        expect(r.rows.every((x) => x.test.status === 'ok')).toBe(true);
     }
     expect(a.requestKeys.every((k) => (k as { ok: boolean }).ok)).toBe(true);
     expect(hashOf(m.run(2, 120))).not.toBe(hashOf(a));

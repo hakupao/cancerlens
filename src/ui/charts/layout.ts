@@ -84,3 +84,15 @@ export function bandOffsets(band: number, k: number, max = 28): number[] {
   const step = Math.min(max, (band * 0.8) / Math.max(1, k));
   return Array.from({ length: k }, (_, i) => (i - (k - 1) / 2) * step);
 }
+
+/** The Kaplan-Meier chart of the analysis page: its height (px) and its grid's top and bottom. */
+export const KM_HEIGHT = 360;
+export const KM_GRID = { top: 30, bottom: 44 } as const;
+/** The size of a curve's name on that chart (px). */
+export const KM_NAME_FONT = 14;
+
+/** One curve name's height on the survival scale (0–1): the text and a little space, over the
+ * plot's height. Names in the column right of the plot are at least this far apart. */
+export function kmNameGap(fontPx = KM_NAME_FONT, chartPx = KM_HEIGHT): number {
+  return (fontPx + 5) / (chartPx - KM_GRID.top - KM_GRID.bottom);
+}

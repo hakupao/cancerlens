@@ -100,14 +100,18 @@ Tests: `engine-stats-reference.test.ts` (against lifelines, statsmodels, scipy a
 
 ## Analysis requests (`analysis/`)
 
-`km`, `tte`, `forest`, `response`: entries of the same request registry (`aggregate/run.ts`),
-specified in [`docs/request-protocol.md`](../../docs/request-protocol.md) §4. `analysis/common.ts`
-reads the ADTTE record of a parameter per subject (exclusions counted) and the levels of a field
-(the aggregation's axis), `analysis/tte.ts` the two arms and their reference (shared with
-`forest`). Results are in days; `DAYS_PER_MONTH` converts for display. Tests:
-`engine-analysis-requests.test.ts` (hand-written data: shapes, statuses, every error code),
-`engine-analysis-full.test.ts` (the published seed against plain code and the reference, the document's
-examples, a loose time bound), and the four requests in `engine-determinism.test.ts`.
+`km`, `tte`, `forest`, `response`, `table1`: entries of the same request registry
+(`aggregate/run.ts`), specified in [`docs/request-protocol.md`](../../docs/request-protocol.md) §4.
+`analysis/common.ts` reads the ADTTE record of a parameter per subject (exclusions counted) and the
+levels of a field (the aggregation's axis), `analysis/tte.ts` the two arms and their reference
+(shared with `forest`), `analysis/table1.ts` the baseline table (§4.7: counts or summaries per
+column, and a test per row with the functions of `stats/`). Results are in days; `DAYS_PER_MONTH`
+converts for display. Tests: `engine-analysis-requests.test.ts` (hand-written data: shapes,
+statuses, every error code), `engine-table1.test.ts` (the same for `table1`),
+`engine-analysis-full.test.ts` (the published seed against plain code and the reference, the
+document's examples, a loose time bound), `engine-page-reference.test.ts` (the analysis page's
+requests on the published seed against lifelines, statsmodels and scipy), and the five requests
+in `engine-determinism.test.ts`.
 
 Measured on the published seed (Node 26, median of 501 warm runs): `tte` stratified 0.2 ms,
 `forest` with the 12 subgroup variables 1.1 ms, `km` by arm 0.06 ms, `response` 0.03 ms.

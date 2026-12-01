@@ -1,7 +1,8 @@
 /**
  * Analysis requests and results (docs/request-protocol.md §4): Kaplan-Meier curves (`km`), a
  * two-arm time-to-event comparison (`tte`), the subgroup forest plot (`forest`) and response
- * rates (`response`). Times are in days (ADaM AVAL); DAYS_PER_MONTH converts for display.
+ * rates (`response`), and the baseline table (`table1`). Times are in days (ADaM AVAL);
+ * DAYS_PER_MONTH converts for display.
  */
 import type { Value } from '../fields.ts';
 import type { Group, GroupSize } from '../query/types.ts';
@@ -181,7 +182,95 @@ export interface ResponseResult {
   } | null;
 }
 
-export type AnalysisResult = KmResult | TteResult | ForestResult | ResponseResult;
+export interface Table1Request {
+  v: 1;
+  type: 'table1';
+  group: Group;
+  /** A subject-level category, ordinal or flag: one column per level. */
+  by: string;
+  /** Subject-level categories, ordinals, flags and numbers: one row (block) each. */
+  rows: string[];
+}
+
+/** A column of a baseline table: a level of `by` (listed levels always, values outside the list
+ * and the missing level when they have subjects). */
+export interface Table1Column {
+  key: Value;
+  missing: boolean;
+  n: number;
+}
+
+/** The test of one row across the non-missing levels of `by` that have subjects; missing values
+ * of the row take no part. `degenerate`: fewer than 2 non-empty rows or columns; `levels`: a
+ * number with other than 2 compared levels; `empty` / `all-tied` as the rank-sum test. */
+export interface Table1Test {
+  name: 'chisq' | 'fisher' | 'wilcoxon' | null;
+  status: 'ok' | 'degenerate' | 'levels' | 'empty' | 'all-tied';
+  /** chi-square: X²; Wilcoxon: W, the rank sum of the first compared level; Fisher: null. */
+  statistic: number | null;
+  df: number | null;
+  p: number | null;
+  /** chi-square and Fisher: the smallest expected count of the table tested. */
+  minExpected: number | null;
+}
+
+export interface Table1LevelRow {
+  /** The value; counts per column (the order of `columns`) and over the whole group. */
+  key: Value;
+  counts: number[];
+  total: number;
+}
+
+export interface Table1CategoryRow {
+  field: string;
+  kind: 'category' | 'ordinal' | 'flag';
+  /** Subjects with a value, per column: the denominator of each share. */
+  n: number[];
+  nTotal: number;
+  /** Listed values always, values outside the list when they occur; in registry order. */
+  levels: Table1LevelRow[];
+  /** Subjects without a value (a Y / null flag has none). */
+  missing: { counts: number[]; total: number };
+  test: Table1Test;
+}
+
+/** The numeric summary of §2.4 (the aggregation's `Summary`, restated here so that the two type
+ * files do not import each other). */
+export interface Table1Summary {
+  n: number;
+  missing: number;
+  mean: number | null;
+  sd: number | null;
+  median: number | null;
+  q1: number | null;
+  q3: number | null;
+  min: number | null;
+  max: number | null;
+}
+
+export interface Table1NumberRow {
+  field: string;
+  kind: 'number';
+  /** Per column, then over the whole group: the summary of §2.4. */
+  summaries: Table1Summary[];
+  total: Table1Summary;
+  test: Table1Test;
+}
+
+export type Table1Row = Table1CategoryRow | Table1NumberRow;
+
+export interface Table1Result {
+  ok: true;
+  type: 'table1';
+  group: GroupSize;
+  by: string;
+  columns: Table1Column[];
+  /** The group's subjects (every column, the missing level included). */
+  total: number;
+  rows: Table1Row[];
+}
+
+export type AnalysisResult = KmResult | TteResult | ForestResult | ResponseResult | Table1Result;
 
 /** Limits of the analysis requests. Data-dependent ones are run-time errors (TOO_MANY_BUCKETS). */
 export const ANALYSIS_LIMITS = {
@@ -193,4 +282,6 @@ export const ANALYSIS_LIMITS = {
   forestRows: 500,
   /** Entries of riskTimes (and of the default list). */
   riskTimes: 100,
+  /** Row fields of a table1 request. */
+  table1Rows: 50,
 } as const;

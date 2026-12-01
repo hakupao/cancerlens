@@ -105,7 +105,8 @@
         "metric": "指標",
         "param": "パラメータ",
         "steps": "ステップ",
-        "subgroups": "サブグループ"
+        "subgroups": "サブグループ",
+        "rows": "行"
       },
       "level": {
         "field": "導出",
@@ -119,7 +120,12 @@
         "unknownField": "フィールド登録簿にない項目：",
         "repeat": "上で示しました。"
       }
-    }
+    },
+    "groupScope": {
+      "study": "この表示のグループ（研究全体で固定、読み取り専用）",
+      "subgroup": "この表示のグループ（現在のグループと選んだサブグループ、読み取り専用）"
+    },
+    "related": "この表示は同じグループでさらに {n} 件のリクエストを実行します（読み取り専用）："
   },
   "data": {
     "loading": "ブラウザ内でデータセットを生成しています",
@@ -179,7 +185,9 @@
       "response": "最良総合効果：{list}。",
       "responseRow": "{label} {n} 例中の奏効率 {orr}",
       "tte": "{param} のハザード比 {hr}、p {p}。",
-      "range": "{what}別の{field}の中央値：{list}。"
+      "range": "{what}別の{field}の中央値：{list}。",
+      "consort": "研究全体の CONSORT 図。スクリーニング {n} 人。",
+      "table1": "背景因子の表：{rows} 項目、{columns}。"
     },
     "km": {
       "censored": "打ち切り",
@@ -190,13 +198,15 @@
       "median": "中央値",
       "medianNR": "中央値は未到達（NR）",
       "x": "ランダム化からの月数",
-      "atMonths": "{m} か月",
       "atRisk": "追跡中の患者数（リスク集合の人数）",
+      "atRiskMarked": "強調：{m} か月の列（線の位置以前で最も近い列）",
       "band": "95% 信頼帯",
       "medianValue": "中央値 {m} か月",
       "medianNotReached": "中央値は未到達",
       "y": "イベントのない患者の割合",
-      "yOS": "生存している患者の割合"
+      "yOS": "生存している患者の割合",
+      "xDor": "最初の奏効からの月数",
+      "notDrawn": "現在のグループに患者がいないため描いていません：{list}。"
     },
     "forest": {
       "overall": "全患者",
@@ -287,7 +297,8 @@
       "toomany": "カテゴリが多すぎるため描けません。表にすべて示します。",
       "summary": "このリクエストは要約統計量を返します。表で示します。",
       "overlap": "ここでは 1 人の患者が複数の棒に数えられるため、合計が意味を持ちません。積み上げや円グラフは誤解を招くので、並列の棒か表を使ってください。",
-      "form": "このチャートの形ではこのリクエストを示せません。数値は表で示します。"
+      "form": "このチャートの形ではこのリクエストを示せません。数値は表で示します。",
+      "subgroup": "このサブグループには現在のグループの患者がいないため、描くものがありません。"
     },
     "wrongView": "この結果には別の種類の表示が必要です。表で示します。",
     "errorTitle": "リクエストが正しくありません。エンジンの報告：",
@@ -339,7 +350,36 @@
     },
     "errorLimits": "このリクエストは現在のグループでは集計できません。階級やカテゴリが多すぎるか、階級の幅が値に対して小さすぎます。",
     "rateAxisCell": "組み合わせ内の患者の割合",
-    "denominatorCell": "{label}：組み合わせの患者数（分母）"
+    "denominatorCell": "{label}：組み合わせの患者数（分母）",
+    "populationScope": {
+      "study": "{pop}：研究全体で {n, number} 人（現在のグループではありません）。",
+      "subgroup": "{pop}：現在のグループと選んだサブグループで {n, number} 人。"
+    },
+    "table1": {
+      "n": "n",
+      "meanSd": "平均（SD）",
+      "meanSdValue": "{mean}（{sd}）",
+      "medianIqr": "中央値（Q1–Q3）",
+      "medianIqrValue": "{median}（{q1}–{q3}）",
+      "range": "最小–最大",
+      "rangeValue": "{min}–{max}",
+      "total": "全体",
+      "column": "{label}（n = {n}）",
+      "testHead": "検定",
+      "p": "p",
+      "lowExpectedName": "{name}（期待度数 5 未満）",
+      "test": {
+        "chisq": "χ² 検定",
+        "fisher": "Fisher の正確検定",
+        "wilcoxon": "Wilcoxon 順位和検定"
+      },
+      "status": {
+        "degenerate": "検定できません",
+        "levels": "検定できません",
+        "empty": "検定できません",
+        "all-tied": "検定できません"
+      }
+    }
   },
   "views": {
     "armBor": {
@@ -373,6 +413,11 @@
         "title": "カプラン・マイヤー曲線（{param}）",
         "caption": "この評価項目（{param}）のイベントが起きるまでの期間を示します。",
         "method": "カプラン・マイヤー推定。小さな縦線は打ち切り例。"
+      },
+      "dor": {
+        "title": "奏効期間（DoR）",
+        "caption": "腫瘍が奏効した患者で、奏効がどれだけ続いたか。線が高いほど、その群で奏効が長く続いたことを示します。",
+        "method": "計画上の群ごとのカプラン・マイヤー推定。奏効した患者のみ（DoR は最初の奏効から始まります）。小さな縦線は打ち切り。"
       }
     },
     "tte": {
@@ -390,11 +435,20 @@
         "title": "{param}：比較",
         "caption": "ハザード比は、2 つの水準のイベントのリスクを比べたものです。",
         "method": "Cox 比例ハザードモデル（Efron 法）とログランク検定。"
+      },
+      "dor": {
+        "title": "DoR：群の比較",
+        "caption": "ハザード比は、奏効した患者で奏効が終わる（増悪または死亡）リスクを群間で比べます。1 未満なら KVR-3318 で奏効が長く続いたことを示します。",
+        "method": "奏効例での Cox 比例ハザードモデル（Efron 法）と log-rank 検定。HR = KVR-3318 群 ÷ 対照群。奏効例は無作為化された比較ではないため記述的です。"
       }
     },
     "forest": {
       "title": "サブグループ別の {param}",
-      "caption": "無増悪生存期間への効果が、さまざまな患者で同じように見えるかを示します。1.00 の線より左の四角は KVR-3318 群が有利です。",
+      "caption": {
+        "pfs": "無増悪生存期間への効果が、さまざまな患者で同じように見えるかを示します。1.00 の線より左の四角は KVR-3318 群が有利です。",
+        "os": "全生存期間への効果が、さまざまな患者で同じように見えるかを示します。1.00 の線より左の四角は KVR-3318 群が有利です。",
+        "dor": "奏効した患者の中で、奏効期間が患者の特徴によって違って見えないかを示します（記述的な比較）。1.00 の線より左の四角は KVR-3318 群が有利です。"
+      },
       "method": "{n} 個のサブグループ変数の各水準で、層別しない Cox モデル（Efron 法）。探索的な解析で、多重性の調整はしていません。",
       "unstratified": "全患者の行もほかの行と同じく層別しないモデルを使うため、そのハザード比は群間の {param} の層別比較とわずかに異なります。"
     },
@@ -423,22 +477,48 @@
     "ADSL_RASSTAT": "RAS 遺伝子",
     "ADSL_BRAFSTAT": "BRAF V600E",
     "ADSL_MSISTAT": "マイクロサテライト",
+    "ADSL_PRIMSITE": "原発部位（腸の区域）",
     "ADSL_PRIMSIDE": "原発部位（左右）",
     "ADSL_STAGEDX": "初診時病期",
+    "ADSL_SYNMETFL": "診断時からの転移（同時性）",
     "ADSL_LIVMETFL": "肝転移",
     "ADSL_METORGGR": "転移臓器数",
     "ADSL_CHEMOBB": "併用化学療法",
+    "ADSL_BIOLOGIC": "バイオ医薬品（薬剤名）",
     "ADSL_BIOLCAT": "バイオ医薬品",
     "ADSL_PRADJFL": "術後補助療法歴",
+    "ADSL_BSLD": "ベースラインの標的病変径和（mm）",
+    "ADSL_BSLD__text": "ベースラインの標的病変径和",
     "ADSL_SUBL2C": "二次治療",
     "ADSL_SUBL3C": "三次治療",
     "ADSL_RACE": "人種",
+    "ADSL_ETHNIC": "民族",
     "ADSL_COUNTRY": "国",
     "ADSL_RANDDT__week": "ランダム化の週",
     "ADSL_RANDDT__month": "ランダム化の月",
     "ADSL_RANDDT__quarter": "ランダム化の四半期",
     "ADSL_RANDDT__year": "ランダム化の年",
-    "ADSL_AGE__text": "年齢"
+    "ADSL_AGE__text": "年齢",
+    "ADSL_RANDFL": "無作為化",
+    "ADSL_ITTFL": "ITT 解析対象集団",
+    "ADSL_SAFFL": "安全性解析対象集団",
+    "ADSL_RSEVALFL": "奏効評価対象集団",
+    "ADSL_ARMNRS": "群の記録がない理由",
+    "ADSL_STRAT1R": "無作為化時の RAS（層別因子）",
+    "ADSL_STRAT2R": "無作為化時の原発部位（層別因子）",
+    "ADSL_STRAT3R": "無作為化時の ECOG（層別因子）",
+    "ADSL_DIAGDTF": "診断日（日を補完）",
+    "ADSL_LIVONLFL": "肝転移のみ",
+    "ADSL_SCRFREAS": "スクリーニング不適格の理由",
+    "ADSL_EOTSTT": "治療終了時の状況",
+    "ADSL_DCTREAS": "治療中止の理由",
+    "ADSL_EOSSTT": "研究終了時の状況",
+    "ADSL_DCSREAS": "研究終了の理由",
+    "ADSL_DTHFL": "死亡",
+    "ADSL_DTHCAUS": "死因",
+    "DERIVED_AEWORST": "有害事象の最悪グレード",
+    "DERIVED_PFSEVFL": "増悪または死亡（PFS イベント）",
+    "DERIVED_OSEVFL": "死亡（OS イベント）"
   },
   "values": {
     "ADSL_TRT01P": {
@@ -502,6 +582,17 @@
       "MSI-H": "MSI-H",
       "MSS": "MSS"
     },
+    "ADSL_PRIMSITE": {
+      "CECUM": "盲腸",
+      "COLON, ASCENDING": "上行結腸",
+      "COLON, HEPATIC FLEXURE": "肝弯曲部",
+      "COLON, TRANSVERSE": "横行結腸",
+      "COLON, SPLENIC FLEXURE": "脾弯曲部",
+      "COLON, DESCENDING": "下行結腸",
+      "COLON, SIGMOID": "S 状結腸",
+      "RECTOSIGMOID JUNCTION": "直腸 S 状部",
+      "RECTUM": "直腸"
+    },
     "ADSL_PRIMSIDE": {
       "LEFT": "左側",
       "RIGHT": "右側"
@@ -528,6 +619,11 @@
       "FOLFOX": "FOLFOX",
       "FOLFIRI": "FOLFIRI"
     },
+    "ADSL_BIOLOGIC": {
+      "BEVACIZUMAB": "ベバシズマブ",
+      "CETUXIMAB": "セツキシマブ",
+      "PANITUMUMAB": "パニツムマブ"
+    },
     "ADSL_BIOLCAT": {
       "ANTI-VEGF": "抗 VEGF 抗体",
       "ANTI-EGFR": "抗 EGFR 抗体"
@@ -547,6 +643,58 @@
       "CLINICAL TRIAL": "臨床試験",
       "NONE": "増悪後の治療なし",
       "_missing": "増悪の記録なし"
+    },
+    "ADSL_RACE": {
+      "ASIAN": "アジア系",
+      "BLACK OR AFRICAN AMERICAN": "黒人またはアフリカ系アメリカ人",
+      "WHITE": "白人",
+      "OTHER": "その他",
+      "NOT REPORTED": "報告なし"
+    },
+    "ADSL_ETHNIC": {
+      "HISPANIC OR LATINO": "ヒスパニックまたはラテン系",
+      "NOT HISPANIC OR LATINO": "ヒスパニックまたはラテン系ではない",
+      "NOT REPORTED": "報告なし"
+    },
+    "ADSL_EOTSTT": {
+      "DISCONTINUED": "中止",
+      "ONGOING": "継続中"
+    },
+    "ADSL_EOSSTT": {
+      "DISCONTINUED": "終了",
+      "ONGOING": "継続中"
+    },
+    "ADSL_DCTREAS": {
+      "ADVERSE EVENT": "有害事象",
+      "DEATH": "死亡",
+      "LOST TO FOLLOW-UP": "追跡不能",
+      "PHYSICIAN DECISION": "医師の判断",
+      "PROGRESSIVE DISEASE": "病勢進行",
+      "WITHDRAWAL BY SUBJECT": "患者の同意撤回"
+    },
+    "ADSL_DCSREAS": {
+      "ADVERSE EVENT": "有害事象",
+      "DEATH": "死亡",
+      "LOST TO FOLLOW-UP": "追跡不能",
+      "PHYSICIAN DECISION": "医師の判断",
+      "PROGRESSIVE DISEASE": "病勢進行",
+      "SCREEN FAILURE": "スクリーニング不適格",
+      "WITHDRAWAL BY SUBJECT": "患者の同意撤回"
+    },
+    "ADSL_SCRFREAS": {
+      "Age 18 years or older": "18 歳以上",
+      "Histologically confirmed metastatic adenocarcinoma of the colon or rectum, not amenable to curative resection": "組織学的に確認された結腸または直腸の転移性腺癌で、根治切除の適応がない",
+      "No prior systemic therapy for metastatic disease; adjuvant therapy completed more than 6 months before recurrence": "転移に対する全身治療歴なし。術後補助療法は再発の 6 か月以上前に終了",
+      "At least one measurable lesion per RECIST 1_1": "RECIST 1.1 で測定可能病変が 1 つ以上",
+      "ECOG performance status 0 or 1": "ECOG PS 0 または 1",
+      "Known RAS, BRAF V600E and MMR / MSI status from tumour testing": "腫瘍検査で RAS、BRAF V600E、MMR / MSI の状態が判明",
+      "Adequate organ function": "十分な臓器機能",
+      "dMMR / MSI-H tumour": "dMMR / MSI-H の腫瘍",
+      "Active brain metastases": "活動性の脳転移",
+      "Major surgery within 4 weeks": "4 週間以内の大手術",
+      "Uncontrolled hypertension or other significant uncontrolled illness": "コントロール不良の高血圧またはその他の重大なコントロール不良の疾患",
+      "Prior treatment with an agent of the same class": "同系統の薬剤による治療歴",
+      "WITHDRAWAL BY SUBJECT": "患者の同意撤回"
     }
   },
   "grid": {
@@ -1229,5 +1377,109 @@
       "missing": "このチャートはすでに外されています。"
     },
     "cannotDraw": "このチャートは現在のグループでは集計できません。{reason}チャートで開いて変更してください。"
+  },
+  "analysis": {
+    "sections": {
+      "population": "対象者",
+      "tte": "イベントまでの時間"
+    },
+    "consort": {
+      "title": "患者の流れ（CONSORT）",
+      "caption": "研究全体の患者がスクリーニングから解析までどう進んだか：誰が無作為化され、各群が何の治療を受け、誰がなぜ中止したか。箱を選ぶと、その中の患者が分かります。",
+      "method": "この図は現在のグループにかかわらず、常に研究全体を表します。スクリーニングした全員の行方を示す記録だからです。数は患者単位のデータから：無作為化と計画上の群、実際に受けた治療、治療終了と研究終了の状況と理由、解析対象集団。安全性解析対象は実際に受けた治療で数えます。",
+      "screened": "スクリーニング",
+      "excluded": "無作為化されず",
+      "randomized": "無作為化",
+      "allocated": "{arm}に割付",
+      "receivedSame": "{arm}の治療を受けた",
+      "receivedOther": "代わりに{arm}の治療を受けた",
+      "receivedNone": "治療を受けなかった",
+      "treatment": "治療：{status}",
+      "study": "研究：{status}",
+      "itt": "ITT（intention-to-treat）",
+      "saf": "安全性（実際の治療）",
+      "rseval": "奏効評価可能",
+      "stageReceived": "受けた治療",
+      "stageTreatment": "治療の終了",
+      "stageStudy": "研究への参加",
+      "stageAnalysed": "解析対象",
+      "reasonsScreen": "無作為化されなかった理由",
+      "screenReason": {
+        "Age 18 years or older": "基準を満たさず：18 歳以上",
+        "Histologically confirmed metastatic adenocarcinoma of the colon or rectum, not amenable to curative resection": "基準を満たさず：切除不能な転移性大腸腺癌",
+        "No prior systemic therapy for metastatic disease; adjuvant therapy completed more than 6 months before recurrence": "基準を満たさず：転移に対する治療歴なし（術後補助療法は再発の 6 か月以上前に終了）",
+        "At least one measurable lesion per RECIST 1_1": "基準を満たさず：測定可能病変あり（RECIST 1.1）",
+        "ECOG performance status 0 or 1": "基準を満たさず：ECOG PS 0 または 1",
+        "Known RAS, BRAF V600E and MMR / MSI status from tumour testing": "基準を満たさず：RAS・BRAF・MMR / MSI の状態が判明",
+        "Adequate organ function": "基準を満たさず：十分な臓器機能",
+        "dMMR / MSI-H tumour": "除外基準に該当：dMMR / MSI-H の腫瘍",
+        "Active brain metastases": "除外基準に該当：活動性の脳転移",
+        "Major surgery within 4 weeks": "除外基準に該当：4 週間以内の大手術",
+        "Uncontrolled hypertension or other significant uncontrolled illness": "除外基準に該当：コントロール不良の疾患",
+        "Prior treatment with an agent of the same class": "除外基準に該当：試験薬と同系統の薬剤による治療歴",
+        "WITHDRAWAL BY SUBJECT": "患者の同意撤回"
+      },
+      "reasonsTreatment": "治療中止の理由",
+      "reasonsStudy": "研究終了の理由",
+      "n": "n = {n}",
+      "boxLabel": "{label}：{n} 人",
+      "patients": "{n} 人",
+      "condition": "{population}；{condition}",
+      "setGroup": "現在のグループに設定",
+      "setDone": "現在のグループに設定しました：{label}、{n} 人。",
+      "undo": "元に戻す",
+      "restored": "前のグループに戻しました。",
+      "notSet": "このグループは設定できませんでした。"
+    },
+    "table1": {
+      "title": "背景因子",
+      "caption": "現在のグループの患者が研究に参加した時点の特徴を群ごとに示します。割合は値が分かっている患者に対するものです。",
+      "method": "各値の人数と割合（分母はその列で値のある患者）。欠測は別の行に数えます。数値：n、平均（SD）、中央値（Q1–Q3）、範囲。四分位はサイトの他の要約統計と同じ定義です。無作為化試験では、ベースラインの差は偶然によるもので、有意差検定は勧められません。そのため検定はオンにしない限り表示しません（χ²、期待度数 5 未満の 2 × 2 表は Fisher の正確検定、数値は Wilcoxon 順位和検定、欠測は除外）。",
+      "showTests": "検定結果を表示",
+      "viewTable": "表",
+      "viewData": "データ表",
+      "variable": "項目",
+      "n": "n = {n}",
+      "test": "検定",
+      "p": "p",
+      "lowExpected": "期待度数 5 未満",
+      "lowExpectedNote": "* 期待度数 5 未満のセルがある χ² 検定：p 値は近似です。"
+    },
+    "km": {
+      "groupBy": "曲線の分け方",
+      "groupedBy": "曲線を{field}で分けました。",
+      "byCaption": "{field}別の {param}：値ごとに 1 本の曲線。横の比較は治療群どうしの比較です。",
+      "byMethod": "{field}の値ごとのカプラン・マイヤー推定（欠測は別の曲線）。小さな縦線は打ち切り。",
+      "tooMany": "この変数は値が多すぎて、値ごとに曲線を描けません（最大 50）。別の変数を選んでください。",
+      "dorNote": "奏効しなかった {n} 人はこの図に含まれません。奏効期間は奏効した患者にのみあります。"
+    },
+    "crosshair": {
+      "label": "ある時点で曲線を読む",
+      "help": "左右の矢印キーで曲線上の時点を移動、Home と End で最初と最後、Escape で線を消します。",
+      "time": "{m} か月（{d} 日目）",
+      "atRisk": "リスク集団 {n}",
+      "events": "イベント {n}",
+      "spoken": "{time}：{list}。",
+      "spokenCurve": "{label} {s}、リスク集団 {risk}、イベント {events}",
+      "prompt": "タップか方向キーで、ある時点の値を表示"
+    },
+    "subgroup": {
+      "text": "{field} = {value}",
+      "tag": "サブグループ：{sub}",
+      "remove": "サブグループ {sub} を解除",
+      "chosen": "サブグループ {sub} を曲線と比較に表示しました。",
+      "cleared": "現在のグループの全患者に戻しました。",
+      "armsAgain": "選んだサブグループのため、曲線を治療群別に戻しました。",
+      "tooComplex": "このサブグループは現在のグループに追加できません。グループがすでに上限の大きさです。探索ページで現在のグループを簡単にしてください。"
+    },
+    "tte": {
+      "subCaption": "サブグループ {sub}、層別なし：フォレストプロットのその行と同じ比較です。",
+      "armsNote": "曲線の分け方にかかわらず、この比較は常に治療群どうしです。"
+    },
+    "forest": {
+      "overall": "全患者：現在のグループの全患者を曲線に表示",
+      "row": "{field}：{value}。このサブグループを曲線に表示",
+      "linkHint": "行を選ぶと、そのサブグループを上の曲線に表示します。"
+    }
   }
 }

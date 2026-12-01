@@ -1,4 +1,4 @@
-// Analysis requests on groups: km, tte, forest, response (docs/request-protocol.md §4).
+// Analysis requests on groups: km, tte, forest, response, table1 (docs/request-protocol.md §4).
 export { STRATA_FIELDS } from './tte.ts';
 export {
   ANALYSIS_LIMITS,
@@ -18,6 +18,15 @@ export {
   type ResponseResult,
   type ResponseRow,
   type SurvivalSummary,
+  type Table1CategoryRow,
+  type Table1Column,
+  type Table1LevelRow,
+  type Table1NumberRow,
+  type Table1Request,
+  type Table1Result,
+  type Table1Row,
+  type Table1Summary,
+  type Table1Test,
   type TteParam,
   type TteRequest,
   type TteResult,

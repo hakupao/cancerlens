@@ -12,6 +12,7 @@ import type {
   ForestResult,
   KmResult,
   ResponseResult,
+  Table1Result,
   TteResult,
 } from '../../../engine/analysis/index.ts';
 import {
@@ -26,16 +27,40 @@ import { rangeBuild, rangeModel, rangeTable } from './range.ts';
 import { forestBuild, forestModel, forestTable } from './forest.ts';
 import { kmBuild, kmModel, kmTable } from './km.ts';
 import { responseBuild, responseModel, responseTable } from './response.ts';
+import { table1Model, table1Summary, table1Table } from './table1.ts';
 import { tteModel, tteTable } from './tte.ts';
 import type { Built, Ctx, TableModel } from './types.ts';
 
-export type ViewKind = 'aggregate' | 'km' | 'forest' | 'flow' | 'response' | 'tte';
+export type ViewKind =
+  | 'aggregate'
+  | 'km'
+  | 'forest'
+  | 'flow'
+  | 'response'
+  | 'tte'
+  /** The CONSORT diagram: a flow result drawn as boxes (HTML, by the page). */
+  | 'consort'
+  | 'table1';
+
+/** The result type each kind of view draws. */
+const RESULT_OF: Record<ViewKind, string> = {
+  aggregate: 'aggregate',
+  km: 'km',
+  forest: 'forest',
+  flow: 'flow',
+  response: 'response',
+  tte: 'tte',
+  consort: 'flow',
+  table1: 'table1',
+};
 
 export interface Draw {
   form: AggForm;
   orientation: Orientation;
   band: boolean;
   hideEmpty: boolean;
+  /** Table 1: the tests are shown (the analysis page's switch; off by default). */
+  tests?: boolean;
 }
 export const DEFAULT_DRAW: Draw = {
   form: 'grouped',
@@ -49,7 +74,9 @@ export type Shown =
   | { state: 'error'; errors: RequestError[] }
   | { state: 'wrong'; table: TableModel | null; summary: string }
   /** A comparison shown as a readout (tte): its table, the tile draws the readout. */
-  | { state: 'readout'; table: TableModel; summary: string };
+  | { state: 'readout'; table: TableModel; summary: string }
+  /** Drawn in HTML by the page (the CONSORT diagram, the baseline table): its table. */
+  | { state: 'dom'; table: TableModel; summary: string };
 
 /** A summary metric (mean, median, ...) per bucket: the table of the range chart. */
 function summaryTable(r: AggregateResult, body: unknown, ctx: Ctx): TableModel {
@@ -77,6 +104,8 @@ export function tableOf(
       return responseTable(responseModel(r, ctx), ctx);
     case 'tte':
       return tteTable(tteModel(r, ctx), ctx);
+    case 'table1':
+      return table1Table(table1Model(r, ctx), ctx);
     default:
       return null;
   }
@@ -90,8 +119,16 @@ export function show(
   ctx: Ctx,
 ): Shown {
   if (!result.ok) return { state: 'error', errors: result.errors };
-  if (result.type !== kind)
+  if (result.type !== RESULT_OF[kind])
     return { state: 'wrong', table: tableOf(result, body, ctx), summary: '' };
+  if (kind === 'consort') {
+    const f = result as FlowResult;
+    return {
+      state: 'dom',
+      table: flowTable(flowModel(f, ctx), ctx),
+      summary: ctx.labels.t('summary.consort', { n: ctx.labels.fmt.int(f.group.count) }),
+    };
+  }
   switch (result.type) {
     case 'aggregate': {
       const summary = 'summary' in result.metric;
@@ -113,6 +150,14 @@ export function show(
       return flowBuild(result as FlowResult, ctx);
     case 'response':
       return responseBuild(result as ResponseResult, ctx);
+    case 'table1': {
+      const m = table1Model(result as Table1Result, ctx);
+      const table = table1Table(m, ctx, draw.tests === true);
+      // no patient in the group: said in words, as the charts do (no empty table)
+      if (m.groupCount === 0)
+        return { state: 'empty', reason: 'group', table, summary: table1Summary(m, ctx) };
+      return { state: 'dom', table, summary: table1Summary(m, ctx) };
+    }
     default: {
       const m = tteModel(result as TteResult, ctx);
       const f = ctx.labels.fmt;
@@ -136,9 +181,12 @@ export function columnLabels(result: RunResult, ctx: Pick<Ctx, 'labels'>): strin
   const L = ctx.labels;
   switch (result.type) {
     case 'km':
-      return result.curves.map((c) =>
-        result.by === null ? L.t('allPatients') : L.value(result.by, c.missing ? null : c.key),
-      );
+      // the curves drawn (levels with patients), as the risk table lists them
+      return result.curves
+        .filter((c) => c.n > 0)
+        .map((c) =>
+          result.by === null ? L.t('allPatients') : L.value(result.by, c.missing ? null : c.key),
+        );
     case 'forest':
       return [
         L.t('forest.overall'),

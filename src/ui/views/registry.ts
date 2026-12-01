@@ -5,9 +5,12 @@
  * The Inspector reads this registry: the original and the current request, the result and the
  * timing of each stage.
  *
- * A view stores its request **without** `group`. The group is always the site's one current
- * group, put in by `compose` when the request runs; an edited request cannot carry a group of its
- * own (`stripGroup`), so every view on every page counts the same patients.
+ * A view stores its request **without** `group`. The group is the site's one current group, put
+ * in by `compose` when the request runs; an edited request cannot carry a group of its own
+ * (`stripGroup`), so every view on every page counts the same patients. Two views of the analysis
+ * page say otherwise in their definition (`scope`): the CONSORT diagram describes the whole study,
+ * and the Kaplan-Meier curves and the comparison of a subgroup chosen on the forest plot run with
+ * the current group and that subgroup. The Inspector shows that group.
  *
  * Edits live in memory only: a reload restores the original requests.
  */
@@ -27,6 +30,11 @@ export interface ViewDef {
   /** The view's name in the language shown (tile title). */
   title: string;
   original: Body;
+  /** The group this view runs with when it is not the site's current group: the whole study
+   * (`study`, the CONSORT diagram) or the current group and a subgroup (`subgroup`). */
+  scope?: { group: Group; kind: 'study' | 'subgroup' } | null;
+  /** Further requests the view runs with the same group, shown read-only in the Inspector. */
+  related?: Body[];
 }
 
 /** Milliseconds per stage of the last run of a view. */

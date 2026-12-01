@@ -38,7 +38,7 @@ import { HATCH_ROTATION } from '../layout.ts';
 import { flowBuild, flowModel } from './flow.ts';
 import { forestBuild } from './forest.ts';
 import { columnLabels, DEFAULT_DRAW, show } from './index.ts';
-import { kmBuild } from './km.ts';
+import { GUIDE_FROM, kmBuild, kmModel, LEVEL_DASH, NAME_GAP, nameHeights } from './km.ts';
 import { responseBuild } from './response.ts';
 import { hrPlain, tteModel } from './tte.ts';
 import type { Built, Ctx, TableModel } from './types.ts';
@@ -405,6 +405,36 @@ describe('Kaplan-Meier', () => {
     expect(r.curves[0]!.atRisk[0]).toEqual({ t: 0, n: 236 });
     expect(b.table.columns.slice(5).length).toBe(r.riskTimes.length);
   });
+  it('the names of the curves never overlap: at least one name apart, order kept', () => {
+    const gap = NAME_GAP;
+    for (const ends of [
+      [0.2, 0.21, 0.22, 0.5, 0.05, 0.0, 0.0, 0.01, 0.9],
+      [1, 1, 1],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0.5],
+    ]) {
+      const ys = nameHeights(ends);
+      const order = ends.map((y, i) => i).sort((a, b) => ends[b]! - ends[a]! || a - b);
+      for (let k = 1; k < order.length; k++)
+        expect(ys[order[k - 1]!]! - ys[order[k]!]!).toBeGreaterThanOrEqual(gap - 1e-12);
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
+    }
+    expect(nameHeights([0.3, 0.7])).toEqual([0.3, 0.7]);
+  });
+  it('arms: the names stay at the end of each curve (no column)', () => {
+    const o = chart(kmBuild(r, EN, { band: false }));
+    for (const s of lines(o)) expect((s['endLabel'] as Opt)['show']).toBe(true);
+    expect((o['grid'] as Opt)['right']).toBe(96);
+    // no guide lines for the arms
+    expect(
+      o.series.filter(
+        (s) => s['type'] === 'line' && !s['endLabel'] && !s['markLine'] && !s['stack'],
+      ),
+    ).toEqual([]);
+  });
+  it('the gap between names comes from the name size and the chart height', () => {
+    expect(NAME_GAP).toBeCloseTo((14 + 5) / (360 - 30 - 44), 12);
+  });
   it('arms: the fixed colour and line type (control 6-4 dashed)', () => {
     const o = chart(kmBuild(r, EN, { band: false }));
     const style = lines(o).map((s) => s['lineStyle']);
@@ -412,6 +442,92 @@ describe('Kaplan-Meier', () => {
       { color: 'arm-exp', width: 2, type: 'solid' },
       { color: 'arm-ctl', width: 2, type: [6, 4] },
     ]);
+  });
+  it('curves by another field: each its own line type, also in the legend (not colour alone)', () => {
+    for (const by of ['ADSL.SEX', 'ADSL.ECOGBL', 'ADSL.REGION1', 'ADSL.AGEGR1'])
+      for (const ep of ['PFS', 'DOR'] as const) {
+        const k = ask<KmResult>({ v: 1, type: 'km', param: ep, by });
+        const b = kmBuild(k, EN, { band: false });
+        const types = lines(chart(b)).map((s) => JSON.stringify((s['lineStyle'] as Opt)['type']));
+        expect(types.length, by).toBeGreaterThan(1);
+        expect(new Set(types).size, `${by} ${ep}`).toBe(types.length);
+        if (b.state === 'chart')
+          expect(b.legend.map((l) => JSON.stringify(l.dash ?? 'solid'))).toEqual(types);
+      }
+  });
+  it('a level no patient of the group has is not drawn (not a flat line at 100%); the table keeps it', () => {
+    for (const [by, drawn] of [
+      ['ADSL.ECOGBL', 2],
+      ['ADSL.DCSREAS', null],
+    ] as const) {
+      const k = ask<KmResult>({ v: 1, type: 'km', param: 'OS', by });
+      const withPatients = k.curves.filter((c) => c.n > 0).length;
+      expect(k.curves.length, by).toBeGreaterThan(withPatients);
+      if (drawn !== null) expect(withPatients).toBe(drawn);
+      const b = kmBuild(k, EN, { band: false });
+      if (b.state !== 'chart') throw new Error(by);
+      const ls = lines(chart(b));
+      expect(ls.length, by).toBe(withPatients);
+      expect(b.legend.length).toBe(withPatients);
+      expect(ticks(chart(b)).length).toBe(withPatients);
+      // line types by the place among the curves drawn: the first solid, then 6-4, ...
+      expect(ls.map((s) => (s['lineStyle'] as Opt)['type'])).toEqual(
+        LEVEL_DASH.slice(0, withPatients).map((d) => d ?? 'solid'),
+      );
+      expect(b.table.rows.length).toBe(k.curves.length);
+      // and said in words under the chart
+      expect(b.notes).toHaveLength(1);
+      expect(b.notes![0]).toMatch(/^Not drawn, no patients in the group: /);
+      // the crosshair and the risk table read the drawn curves only, each at its own place
+      const m = kmModel(k, EN);
+      expect(m.curves.every((c) => k.curves[c.index]!.n > 0)).toBe(true);
+      expect(m.allCurves.length).toBe(k.curves.length);
+    }
+  });
+  it('every drawn curve is named, the names kept apart (not by colour alone)', () => {
+    for (const by of ['ADSL.SEX', 'ADSL.PRIMSITE', 'ADSL.COUNTRY']) {
+      const k = ask<KmResult>({ v: 1, type: 'km', param: 'PFS', by });
+      const o = chart(kmBuild(k, EN, { band: false }));
+      const ls = lines(o);
+      const drawn = k.curves.filter((c) => c.n > 0).length;
+      expect(ls.length).toBe(drawn);
+      // by another field: one series of names right of the plot, at each curve's end
+      const names = o.series.filter(
+        (s) =>
+          s['type'] === 'scatter' &&
+          Array.isArray(s['data']) &&
+          (s['data'] as { name?: string }[]).some((d) => typeof d?.name === 'string'),
+      );
+      expect(names, by).toHaveLength(1);
+      const data = names[0]!['data'] as { name: string; value: number[] }[];
+      expect(data.map((d) => d.name)).toEqual(ls.map((s) => s['name']));
+      const xMax = ((o['xAxis'] as Opt)['max'] as number)!;
+      const guides = o.series.filter(
+        (s) =>
+          s['type'] === 'line' &&
+          !s['endLabel'] &&
+          Array.isArray(s['data']) &&
+          (s['data'] as unknown[]).length === 2,
+      );
+      ls.forEach((s, i) => {
+        const line = s['data'] as number[][];
+        const [xEnd, yEnd] = line[line.length - 1]!;
+        const y = data[i]!.value[1]!;
+        const guide = guides.find(
+          (g) =>
+            JSON.stringify(g['data']) ===
+            JSON.stringify([
+              [xEnd, yEnd],
+              [xMax, y],
+            ]),
+        );
+        // at its curve's end, or joined to it by a guide line
+        if (Math.abs(y - yEnd!) > GUIDE_FROM || xMax - xEnd! > 1)
+          expect(guide, `${by} ${String(s['name'])}`).toBeDefined();
+        else expect(Math.abs(y - yEnd!)).toBeLessThanOrEqual(GUIDE_FROM);
+        expect((s['endLabel'] as Opt)['show']).toBe(false);
+      });
+    }
   });
   it('median guides at the engine medians (PFS 11.2 and 9.3 months)', () => {
     const o = chart(kmBuild(r, EN, { band: false }));

@@ -540,7 +540,7 @@ not a number, `VALUE_TYPE` / `UNKNOWN_FIELD` for a field id, `RECORD_FIELD` / `F
 
 | Code               | When                                                                                                                                                                                                 |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TYPE`     | `type` is not a registered request type (`aggregate`, `flow`, `km`, `tte`, `forest`, `response`); or a cell condition asked of another type than `aggregate`.                                        |
+| `REQUEST_TYPE`     | `type` is not a registered request type (`aggregate`, `flow`, `km`, `tte`, `forest`, `response`, `table1`); or a cell condition asked of another type than `aggregate`.                              |
 | `SOURCE`           | `source` is not `ADSL` or a record-level dataset (`DERIVED` is not a dataset).                                                                                                                       |
 | `WHERE_SOURCE`     | `where` with `source: ADSL`: conditions on subjects belong in the group.                                                                                                                             |
 | `DIM_COUNT`        | `by` is not a list or has more than 2 dimensions; `steps` is not a list of 2 to 5.                                                                                                                   |
@@ -740,9 +740,9 @@ third.
 
 ## 4. Analysis
 
-Four request types run the statistics of the analysis page on a group: Kaplan-Meier curves
+Five request types run the statistics of the analysis page on a group: Kaplan-Meier curves
 (`km`), a two-arm comparison of a time-to-event endpoint (`tte`), the subgroup forest plot
-(`forest`) and response rates (`response`). They use the envelope, the group and the error format
+(`forest`), response rates (`response`) and the baseline table (`table1`, §4.7). They use the envelope, the group and the error format
 of §2; the methods and their conventions are in [`statistical-methods.md`](statistical-methods.md).
 The seed-selection script and the analysis page call the same requests, so a number on the page
 is the number the seed was chosen on.
@@ -857,8 +857,13 @@ Codes added (the others as in §2.5): `PARAM` (an unknown `param`), `REFERENCE` 
 that is not a level of `by`: the wrong type, a value outside the list, `null`); `MISSING_KEY` for
 `param`, `by`, `reference`, `stratified`, `subgroups`; `OPTION` for `reverse` / `stratified` that
 are not booleans and a bad `riskTimes`; `DIM_COUNT` for `subgroups` that is not a list of 1 to 20
-or names a field twice (the path of the repetition). The canonical form (§2.7) writes `reverse: false` and a missing `by` / `reference` / `riskTimes`
-as their defaults; an explicit `riskTimes` stays distinct from the default list.
+or names a field twice (the path of the repetition). For `table1`: `MISSING_KEY` for `by` and
+`rows`; `DIM_COUNT` for `rows` that is not a list of 1 to 50 or names a field twice (the path of
+the repetition); `RECORD_FIELD` for a record-level `by` or row; `DIM_KIND` for a `by` that is a
+number or a date and for a row that is a date. The canonical form (§2.7) writes `reverse: false`
+and a missing `by` / `reference` / `riskTimes` as their defaults; an explicit `riskTimes` stays
+distinct from the default list. A `table1` is written `{ by, rows }` with `rows` in the order
+given (the order of the table).
 
 ### 4.6 Examples
 
@@ -884,3 +889,45 @@ are listed levels without subjects (status `empty`).
 **12. Response.** `{ "type": "response", "param": "BOR", "by": "ADSL.TRT01P", "reference":
 "Chemotherapy + Biologic" }` in RSEVAL: KVR-3318 arm 151 of 236, 64.0% (57.5–70.1%); control 118
 of 231, 51.1% (44.4–57.7%); difference 12.9 points (4.0 to 21.8).
+
+### 4.7 `table1`
+
+```json
+{
+  "v": 1,
+  "type": "table1",
+  "group": { "v": 1, "population": "ITT", "where": { "and": [] } },
+  "by": "ADSL.TRT01P",
+  "rows": ["ADSL.AGE", "ADSL.SEX", "ADSL.ECOGBL"]
+}
+```
+
+The baseline table of the group: one column per level of `by` (a subject-level category, ordinal
+or flag; levels as in the introduction of §4, so the missing level is a column when it has
+subjects) and the whole group; one block per field of `rows` (1 to 50 subject-level categories,
+ordinals, flags or numbers, in the order given).
+
+Result: `columns` (`key`, `missing`, `n`), `total` (the group's size, every column included) and
+per row:
+
+- **category, ordinal, flag**: `n` per column (the subjects with a value: the denominator of each
+  share, which the view writes), `nTotal`, `levels` (listed values always, values outside the list
+  when they occur, in registry order: `key`, `counts` per column and `total`) and `missing`
+  (`counts`, `total`; a `Y` / null flag has none);
+- **number**: `summaries` per column and `total`, each the summary of §2.4 (`n`, `missing`, `mean`,
+  `sd`, `median`, `q1`, `q3`, `min`, `max`; the same quantile rule).
+
+Every row has a `test` `{ name, status, statistic, df, p, minExpected }` across the **compared
+levels**: the non-missing levels of `by` that have subjects. Missing values of the row take no
+part in it.
+
+- category, ordinal, flag: Pearson χ² of the values × the compared levels, after rows and columns
+  with a zero total are left out; when what remains is 2 × 2 and its smallest expected count is
+  below 5, Fisher's exact test instead (`name: "fisher"`, `statistic: null`). `minExpected` is the
+  smallest expected count either way; fewer than 2 rows or columns left is `degenerate`.
+- number: the Wilcoxon rank-sum test, `statistic` = `W`, the rank sum of the first compared
+  level; other than 2 compared levels is `levels`, a level without values `empty`, all values
+  equal `all-tied`.
+
+Methods in `statistical-methods.md` §5. Only with `status: "ok"` are `statistic` (χ², `W`) and `p`
+given. A `by` or row whose levels exceed 1000 is `TOO_MANY_BUCKETS` at run time.

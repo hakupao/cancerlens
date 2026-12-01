@@ -105,7 +105,8 @@
         "metric": "指标",
         "param": "参数",
         "steps": "步骤",
-        "subgroups": "亚组"
+        "subgroups": "亚组",
+        "rows": "行"
       },
       "level": {
         "field": "派生",
@@ -119,7 +120,12 @@
         "unknownField": "不在字段注册表中：",
         "repeat": "已在上方列出。"
       }
-    }
+    },
+    "groupScope": {
+      "study": "本视图的组（整个研究，固定，只读）",
+      "subgroup": "本视图的组（当前组加所选亚组，只读）"
+    },
+    "related": "本视图还用同一组运行另外 {n} 个请求（只读）："
   },
   "data": {
     "loading": "正在你的浏览器内生成数据集",
@@ -179,7 +185,9 @@
       "response": "最佳总体疗效：{list}。",
       "responseRow": "{label} {n} 例中客观缓解率 {orr}",
       "tte": "{param} 风险比 {hr}，P {p}。",
-      "range": "按{what}的{field}中位数：{list}。"
+      "range": "按{what}的{field}中位数：{list}。",
+      "consort": "整个研究的 CONSORT 流程图，筛选 {n} 名患者。",
+      "table1": "基线特征表：{rows} 个变量，{columns}。"
     },
     "km": {
       "censored": "删失",
@@ -190,13 +198,15 @@
       "median": "中位数",
       "medianNR": "中位数未达到（NR）",
       "x": "随机化后月数",
-      "atMonths": "{m} 个月",
       "atRisk": "仍在随访的患者数（风险人数）",
+      "atRiskMarked": "高亮：第 {m} 个月那一列（竖线处或其前最近的一列）",
       "band": "95% 置信带",
       "medianValue": "中位数 {m} 个月",
       "medianNotReached": "中位数未达到",
       "y": "未发生事件的患者比例",
-      "yOS": "存活患者比例"
+      "yOS": "存活患者比例",
+      "xDor": "自首次缓解起的月数",
+      "notDrawn": "当前组中没有患者，未绘制：{list}。"
     },
     "forest": {
       "overall": "全部患者",
@@ -287,7 +297,8 @@
       "toomany": "类别太多，无法绘制；表格中列出全部类别。",
       "summary": "这个请求返回汇总统计量，以表格显示。",
       "overlap": "这里同一位患者可能计入多根柱，人数相加没有意义：堆叠柱和饼图会造成误解。请使用分组柱或表格。",
-      "form": "这种图形无法展示这个请求，数字见表格。"
+      "form": "这种图形无法展示这个请求，数字见表格。",
+      "subgroup": "当前组中没有属于这个亚组的患者，因此没有可画的内容。"
     },
     "wrongView": "这个结果需要换一种视图，下面以表格显示。",
     "errorTitle": "请求不合法。引擎报告：",
@@ -339,7 +350,36 @@
     },
     "errorLimits": "这个请求在当前组下无法计数：分组或类别太多，或组距相对取值太小。",
     "rateAxisCell": "该组合中的患者比例",
-    "denominatorCell": "{label}：该组合的患者数（分母）"
+    "denominatorCell": "{label}：该组合的患者数（分母）",
+    "populationScope": {
+      "study": "{pop}：整个研究共 {n, number} 名患者（不是当前组）。",
+      "subgroup": "{pop}：当前组加所选亚组共 {n, number} 名患者。"
+    },
+    "table1": {
+      "n": "n",
+      "meanSd": "均值（SD）",
+      "meanSdValue": "{mean}（{sd}）",
+      "medianIqr": "中位数（Q1–Q3）",
+      "medianIqrValue": "{median}（{q1}–{q3}）",
+      "range": "最小–最大",
+      "rangeValue": "{min}–{max}",
+      "total": "合计",
+      "column": "{label}（n = {n}）",
+      "testHead": "检验",
+      "p": "p",
+      "lowExpectedName": "{name}（期望频数小于 5）",
+      "test": {
+        "chisq": "χ² 检验",
+        "fisher": "Fisher 精确检验",
+        "wilcoxon": "Wilcoxon 秩和检验"
+      },
+      "status": {
+        "degenerate": "无法检验",
+        "levels": "无法检验",
+        "empty": "无法检验",
+        "all-tied": "无法检验"
+      }
+    }
   },
   "views": {
     "armBor": {
@@ -373,6 +413,11 @@
         "title": "Kaplan–Meier 曲线（{param}）",
         "caption": "这个终点（{param}）的事件发生前经过了多久。",
         "method": "Kaplan–Meier 估计。短竖线表示删失的患者。"
+      },
+      "dor": {
+        "title": "缓解持续时间（DoR）",
+        "caption": "肿瘤缓解的患者，缓解持续了多久。线越高，表示该组的缓解持续得越久。",
+        "method": "按计划组别的 Kaplan–Meier 估计，只包括缓解者（DoR 从首次缓解开始）。小竖线表示删失。"
       }
     },
     "tte": {
@@ -390,11 +435,20 @@
         "title": "{param}：比较",
         "caption": "风险比比较两个水平发生事件的风险。",
         "method": "Cox 比例风险模型（Efron 法）和 log-rank 检验。"
+      },
+      "dor": {
+        "title": "DoR：两组比较",
+        "caption": "风险比比较缓解者中缓解结束（进展或死亡）的风险：小于 1 表示 KVR-3318 组缓解持续更久。",
+        "method": "缓解者中的 Cox 比例风险模型（Efron 法）与 log-rank 检验；HR = KVR-3318 组 ÷ 对照组。缓解者不是随机分组的比较，因此仅作描述。"
       }
     },
     "forest": {
       "title": "各亚组的 {param}",
-      "caption": "对无进展生存期的作用在不同类型的患者中是否相似。1.00 线左侧的方块表示 KVR-3318 组更优。",
+      "caption": {
+        "pfs": "对无进展生存期的作用在不同类型的患者中是否相似。1.00 线左侧的方块表示 KVR-3318 组更优。",
+        "os": "对总生存期的作用在不同类型的患者中是否相似。1.00 线左侧的方块表示 KVR-3318 组更优。",
+        "dor": "在肿瘤缓解的患者中，缓解持续时间在不同特征的患者间是否相似（描述性比较）。1.00 线左侧的方块表示 KVR-3318 组更优。"
+      },
       "method": "在 {n} 个亚组变量的每个水平内，用不分层的 Cox 模型（Efron 法）；探索性分析，未做多重性校正。",
       "unstratified": "“全部患者”一行与其他各行一样使用不分层的模型，所以它的风险比与上方 {param} 的分层比较略有不同。"
     },
@@ -423,22 +477,48 @@
     "ADSL_RASSTAT": "RAS 状态",
     "ADSL_BRAFSTAT": "BRAF V600E 状态",
     "ADSL_MSISTAT": "微卫星状态",
+    "ADSL_PRIMSITE": "原发部位（肠段）",
     "ADSL_PRIMSIDE": "原发部位（左右）",
     "ADSL_STAGEDX": "初诊分期",
+    "ADSL_SYNMETFL": "初诊时即有转移（同时性）",
     "ADSL_LIVMETFL": "肝转移",
     "ADSL_METORGGR": "转移器官数",
     "ADSL_CHEMOBB": "基础化疗",
+    "ADSL_BIOLOGIC": "生物制剂（药名）",
     "ADSL_BIOLCAT": "生物制剂",
     "ADSL_PRADJFL": "既往辅助治疗",
+    "ADSL_BSLD": "基线靶病灶直径总和（mm）",
+    "ADSL_BSLD__text": "基线靶病灶直径总和",
     "ADSL_SUBL2C": "二线",
     "ADSL_SUBL3C": "三线",
     "ADSL_RACE": "种族",
+    "ADSL_ETHNIC": "族裔",
     "ADSL_COUNTRY": "国家",
     "ADSL_RANDDT__week": "随机化周",
     "ADSL_RANDDT__month": "随机化月份",
     "ADSL_RANDDT__quarter": "随机化季度",
     "ADSL_RANDDT__year": "随机化年份",
-    "ADSL_AGE__text": "年龄"
+    "ADSL_AGE__text": "年龄",
+    "ADSL_RANDFL": "已随机化",
+    "ADSL_ITTFL": "意向治疗人群",
+    "ADSL_SAFFL": "安全性人群",
+    "ADSL_RSEVALFL": "可评估缓解人群",
+    "ADSL_ARMNRS": "无组别记录的原因",
+    "ADSL_STRAT1R": "随机化时的 RAS 状态（分层因素）",
+    "ADSL_STRAT2R": "随机化时的原发部位（分层因素）",
+    "ADSL_STRAT3R": "随机化时的 ECOG（分层因素）",
+    "ADSL_DIAGDTF": "诊断日期（日已补全）",
+    "ADSL_LIVONLFL": "仅肝转移",
+    "ADSL_SCRFREAS": "筛选未通过的原因",
+    "ADSL_EOTSTT": "治疗结束时的状态",
+    "ADSL_DCTREAS": "停止治疗的原因",
+    "ADSL_EOSSTT": "研究结束时的状态",
+    "ADSL_DCSREAS": "退出研究的原因",
+    "ADSL_DTHFL": "死亡",
+    "ADSL_DTHCAUS": "死因",
+    "DERIVED_AEWORST": "不良事件的最高分级",
+    "DERIVED_PFSEVFL": "进展或死亡（PFS 事件）",
+    "DERIVED_OSEVFL": "死亡（OS 事件）"
   },
   "values": {
     "ADSL_TRT01P": {
@@ -502,6 +582,17 @@
       "MSI-H": "MSI-H",
       "MSS": "MSS"
     },
+    "ADSL_PRIMSITE": {
+      "CECUM": "盲肠",
+      "COLON, ASCENDING": "升结肠",
+      "COLON, HEPATIC FLEXURE": "结肠肝曲",
+      "COLON, TRANSVERSE": "横结肠",
+      "COLON, SPLENIC FLEXURE": "结肠脾曲",
+      "COLON, DESCENDING": "降结肠",
+      "COLON, SIGMOID": "乙状结肠",
+      "RECTOSIGMOID JUNCTION": "直肠乙状结肠交界",
+      "RECTUM": "直肠"
+    },
     "ADSL_PRIMSIDE": {
       "LEFT": "左半",
       "RIGHT": "右半"
@@ -528,6 +619,11 @@
       "FOLFOX": "FOLFOX",
       "FOLFIRI": "FOLFIRI"
     },
+    "ADSL_BIOLOGIC": {
+      "BEVACIZUMAB": "贝伐珠单抗",
+      "CETUXIMAB": "西妥昔单抗",
+      "PANITUMUMAB": "帕尼单抗"
+    },
     "ADSL_BIOLCAT": {
       "ANTI-VEGF": "抗 VEGF",
       "ANTI-EGFR": "抗 EGFR"
@@ -547,6 +643,58 @@
       "CLINICAL TRIAL": "临床试验",
       "NONE": "进展后未再治疗",
       "_missing": "无进展记录"
+    },
+    "ADSL_RACE": {
+      "ASIAN": "亚裔",
+      "BLACK OR AFRICAN AMERICAN": "黑人或非裔美国人",
+      "WHITE": "白人",
+      "OTHER": "其他",
+      "NOT REPORTED": "未报告"
+    },
+    "ADSL_ETHNIC": {
+      "HISPANIC OR LATINO": "西班牙裔或拉丁裔",
+      "NOT HISPANIC OR LATINO": "非西班牙裔或拉丁裔",
+      "NOT REPORTED": "未报告"
+    },
+    "ADSL_EOTSTT": {
+      "DISCONTINUED": "已停止",
+      "ONGOING": "进行中"
+    },
+    "ADSL_EOSSTT": {
+      "DISCONTINUED": "已退出",
+      "ONGOING": "进行中"
+    },
+    "ADSL_DCTREAS": {
+      "ADVERSE EVENT": "不良事件",
+      "DEATH": "死亡",
+      "LOST TO FOLLOW-UP": "失访",
+      "PHYSICIAN DECISION": "医生决定",
+      "PROGRESSIVE DISEASE": "疾病进展",
+      "WITHDRAWAL BY SUBJECT": "患者撤回同意"
+    },
+    "ADSL_DCSREAS": {
+      "ADVERSE EVENT": "不良事件",
+      "DEATH": "死亡",
+      "LOST TO FOLLOW-UP": "失访",
+      "PHYSICIAN DECISION": "医生决定",
+      "PROGRESSIVE DISEASE": "疾病进展",
+      "SCREEN FAILURE": "筛选失败",
+      "WITHDRAWAL BY SUBJECT": "患者撤回同意"
+    },
+    "ADSL_SCRFREAS": {
+      "Age 18 years or older": "年龄 18 岁及以上",
+      "Histologically confirmed metastatic adenocarcinoma of the colon or rectum, not amenable to curative resection": "组织学确诊的结肠或直肠转移性腺癌，无法根治性切除",
+      "No prior systemic therapy for metastatic disease; adjuvant therapy completed more than 6 months before recurrence": "未接受过针对转移病灶的全身治疗；辅助治疗在复发前 6 个月以上结束",
+      "At least one measurable lesion per RECIST 1_1": "按 RECIST 1.1 至少有一个可测量病灶",
+      "ECOG performance status 0 or 1": "ECOG 体能状态 0 或 1",
+      "Known RAS, BRAF V600E and MMR / MSI status from tumour testing": "肿瘤检测已明确 RAS、BRAF V600E 及 MMR / MSI 状态",
+      "Adequate organ function": "器官功能良好",
+      "dMMR / MSI-H tumour": "dMMR / MSI-H 肿瘤",
+      "Active brain metastases": "活动性脑转移",
+      "Major surgery within 4 weeks": "4 周内做过大手术",
+      "Uncontrolled hypertension or other significant uncontrolled illness": "未控制的高血压或其他严重的未控制疾病",
+      "Prior treatment with an agent of the same class": "曾用同类药物治疗",
+      "WITHDRAWAL BY SUBJECT": "患者撤回同意"
     }
   },
   "grid": {
@@ -1229,5 +1377,109 @@
       "missing": "这张图已经移除了。"
     },
     "cannotDraw": "这张图在当前组下无法计数。{reason}请在图表页打开后修改。"
+  },
+  "analysis": {
+    "sections": {
+      "population": "人群",
+      "tte": "时间事件"
+    },
+    "consort": {
+      "title": "患者流程（CONSORT）",
+      "caption": "整个研究的患者从筛选到分析的去向：谁被随机分组，各组实际接受了什么治疗，谁停止了、为什么。选一个方框可以看到其中的患者。",
+      "method": "无论当前组是什么，这张图始终描述整个研究：它记录了每一名筛选患者的去向。人数来自患者级数据：随机化与计划组别、实际接受的治疗、治疗结束与研究结束的状态和原因、分析人群。安全性人群按实际接受的治疗计数。",
+      "screened": "筛选",
+      "excluded": "未随机化",
+      "randomized": "随机化",
+      "allocated": "分配至{arm}",
+      "receivedSame": "接受了{arm}的治疗",
+      "receivedOther": "改为接受了{arm}的治疗",
+      "receivedNone": "未接受治疗",
+      "treatment": "治疗：{status}",
+      "study": "研究：{status}",
+      "itt": "意向治疗（ITT）",
+      "saf": "安全性（按实际治疗）",
+      "rseval": "可评估缓解",
+      "stageReceived": "接受的治疗",
+      "stageTreatment": "治疗结束",
+      "stageStudy": "研究参与",
+      "stageAnalysed": "纳入分析",
+      "reasonsScreen": "未随机化的原因",
+      "screenReason": {
+        "Age 18 years or older": "未满足：年龄 18 岁及以上",
+        "Histologically confirmed metastatic adenocarcinoma of the colon or rectum, not amenable to curative resection": "未满足：确诊为无法切除的转移性结直肠腺癌",
+        "No prior systemic therapy for metastatic disease; adjuvant therapy completed more than 6 months before recurrence": "未满足：转移后未接受过全身治疗（辅助治疗在复发前 6 个月以上结束）",
+        "At least one measurable lesion per RECIST 1_1": "未满足：有可测量病灶（RECIST 1.1）",
+        "ECOG performance status 0 or 1": "未满足：ECOG 体能状态 0 或 1",
+        "Known RAS, BRAF V600E and MMR / MSI status from tumour testing": "未满足：已明确 RAS、BRAF 及 MMR / MSI 状态",
+        "Adequate organ function": "未满足：器官功能良好",
+        "dMMR / MSI-H tumour": "符合排除条件：dMMR / MSI-H 肿瘤",
+        "Active brain metastases": "符合排除条件：活动性脑转移",
+        "Major surgery within 4 weeks": "符合排除条件：4 周内做过大手术",
+        "Uncontrolled hypertension or other significant uncontrolled illness": "符合排除条件：未控制的严重疾病",
+        "Prior treatment with an agent of the same class": "符合排除条件：曾用与试验药同类的药物治疗",
+        "WITHDRAWAL BY SUBJECT": "患者撤回同意"
+      },
+      "reasonsTreatment": "停止治疗的原因",
+      "reasonsStudy": "退出研究的原因",
+      "n": "n = {n}",
+      "boxLabel": "{label}：{n} 名患者",
+      "patients": "{n} 名患者",
+      "condition": "{population}；{condition}",
+      "setGroup": "设为当前组",
+      "setDone": "已设为当前组：{label}，{n} 名患者。",
+      "undo": "撤销",
+      "restored": "已恢复原来的组。",
+      "notSet": "无法设置这个组。"
+    },
+    "table1": {
+      "title": "基线特征",
+      "caption": "当前组的患者入组时的特征，按组列出。百分比的分母是该项有记录的患者。",
+      "method": "各取值的人数与百分比（分母为该列中有记录的患者），缺失单独计一行。数值变量：n、均值（SD）、中位数（Q1–Q3）、范围，四分位数与本站其他汇总统计的定义相同。随机化试验的基线差异来自随机，不建议做显著性检验，所以检验结果默认不显示，打开后才显示（χ² 检验；2 × 2 表且期望频数小于 5 时用 Fisher 精确检验；数值用 Wilcoxon 秩和检验；缺失不参与检验）。",
+      "showTests": "显示检验结果",
+      "viewTable": "表",
+      "viewData": "数据表",
+      "variable": "特征",
+      "n": "n = {n}",
+      "test": "检验",
+      "p": "p",
+      "lowExpected": "期望频数小于 5",
+      "lowExpectedNote": "* 存在期望频数小于 5 的 χ² 检验：p 值为近似值。"
+    },
+    "km": {
+      "groupBy": "曲线分组",
+      "groupedBy": "曲线已按{field}分组。",
+      "byCaption": "按{field}的 {param}：每个取值一条曲线。旁边的比较仍是治疗组之间的比较。",
+      "byMethod": "按{field}每个取值的 Kaplan–Meier 估计（缺失单独一条曲线）。小竖线表示删失。",
+      "tooMany": "这个变量取值太多，无法每个取值画一条曲线（最多 50 条）。请换一个变量。",
+      "dorNote": "{n} 名未缓解者不在此图中：只有缓解者才有缓解持续时间。"
+    },
+    "crosshair": {
+      "label": "在某一时间读取曲线",
+      "help": "左右方向键在曲线的时间点之间移动，Home 和 End 到第一个和最后一个，Esc 隐藏竖线。",
+      "time": "第 {m} 个月（第 {d} 天）",
+      "atRisk": "风险人数 {n}",
+      "events": "事件 {n}",
+      "spoken": "{time}：{list}。",
+      "spokenCurve": "{label} {s}，风险人数 {risk}，事件 {events}",
+      "prompt": "点按或用方向键查看某一时刻的读数"
+    },
+    "subgroup": {
+      "text": "{field} = {value}",
+      "tag": "亚组：{sub}",
+      "remove": "取消亚组 {sub}",
+      "chosen": "曲线和比较已显示亚组 {sub}。",
+      "cleared": "已恢复为当前组的全部患者。",
+      "armsAgain": "因为选了亚组，曲线已恢复为按治疗组分组。",
+      "tooComplex": "无法把这个亚组加到当前组：当前组已达到组的大小上限。请在探索页简化当前组。"
+    },
+    "tte": {
+      "subCaption": "亚组 {sub}，未分层：与森林图中该行的比较相同。",
+      "armsNote": "无论曲线按什么分组，这里始终比较两个治疗组。"
+    },
+    "forest": {
+      "overall": "全部患者：在曲线上显示当前组的全部患者",
+      "row": "{field}：{value}。在曲线上显示这个亚组",
+      "linkHint": "选一行，可在上方曲线中显示该亚组。"
+    }
   }
 }
