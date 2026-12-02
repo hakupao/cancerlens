@@ -125,7 +125,13 @@
       "study": "Group of this view (the whole study, fixed; read-only)",
       "subgroup": "Group of this view (the current group and the chosen subgroup; read-only)"
     },
-    "related": "This view also runs {n, plural, one {# further request} other {# further requests}} with the same group (read-only):"
+    "related": "This view also runs {n, plural, one {# further request} other {# further requests}} with the same group (read-only):",
+    "dataView": {
+      "text": "Drawn from the data in the browser, with no engine request: the patients of the current group, read from the ADaM datasets (as the data page's Timeline). There is nothing to edit or run here.",
+      "group": "Current group (read-only)",
+      "fields": "Variables read:",
+      "rows": "{n, plural, one {# patient drawn} other {# patients drawn}}"
+    }
   },
   "data": {
     "loading": "Generating the dataset in your browser",
@@ -187,7 +193,10 @@
       "tte": "{param} hazard ratio {hr}, p {p}.",
       "range": "Median {field} by {what}: {list}.",
       "consort": "CONSORT diagram of the whole study, {n} patients screened.",
-      "table1": "Baseline table: {rows} variables by {columns}."
+      "table1": "Baseline table: {rows} variables by {columns}.",
+      "orr": "Objective response rate, {param} best overall response: {list}.",
+      "waterfall": "Waterfall plot of {n} patients; {none} without a measurement after baseline.",
+      "spider": "Spider plot of {n} patients."
     },
     "km": {
       "censored": "Censored",
@@ -234,7 +243,10 @@
     "response": {
       "orr": "ORR",
       "orrLine": "{label}: objective response rate (ORR) {orr} (95% CI {ci})",
-      "difference": "Difference {d} percentage points (95% CI {lo} to {hi})"
+      "difference": "Difference {d} percentage points (95% CI {lo} to {hi})",
+      "patient": "Patient",
+      "bor": "Best overall response",
+      "best": "Best change from baseline"
     },
     "tte": {
       "hr": "Hazard ratio",
@@ -379,6 +391,30 @@
         "empty": "not testable",
         "all-tied": "not testable"
       }
+    },
+    "orr": {
+      "difference": "Difference",
+      "rate": "Objective response rate",
+      "differenceValue": "{d} percentage points (95% CI {lo} to {hi})",
+      "pointsRange": "{lo} to {hi}",
+      "param": {
+        "bor": "unconfirmed",
+        "cbor": "confirmed"
+      },
+      "shareOf": "Share of {label}",
+      "notEstimable": "Not estimable",
+      "notEstimableWhy": "Every rate compared is 0% or 100% (all patients of an arm responded, or none did), so the Wald interval of the difference has no width and no difference is estimated.",
+      "notEstimableInfo": "Why not estimable"
+    },
+    "flowMissing": "No progression was recorded by the data cut-off, so no line after progression is expected. A few of these patients began a further line before any progression (in the column before).",
+    "waterfall": {
+      "panel": "{arm} · {n, plural, one {# patient} other {# patients}}"
+    },
+    "spider": {
+      "axis": "Months since randomization",
+      "measurements": "Scans after baseline",
+      "last": "Last change",
+      "lowest": "Lowest change"
     }
   },
   "views": {
@@ -1381,7 +1417,8 @@
   "analysis": {
     "sections": {
       "population": "Population",
-      "tte": "Time to event"
+      "tte": "Time to event",
+      "response": "Response and subsequent therapy"
     },
     "consort": {
       "title": "Patient flow (CONSORT)",
@@ -1480,6 +1517,102 @@
       "overall": "All patients: show all patients of the current group on the curves",
       "row": "{field}: {value}. Show this subgroup on the curves",
       "linkHint": "Select a row to show that subgroup on the curves above."
+    },
+    "orr": {
+      "title": {
+        "bor": "Objective response rate",
+        "cbor": "Objective response rate (confirmed)"
+      },
+      "caption": "How many patients of each arm had their tumours shrink by at least 30% (partial response) or disappear (complete response), out of all the arm's patients, and how far apart the arms are.",
+      "method": {
+        "bor": "RECIST 1.1 best overall response, unconfirmed: the trial's primary response analysis (confirmation is not required in a randomized trial). Objective response rate (ORR) = complete + partial responses over all patients of the arm, those without an assessment included, with a Clopper–Pearson exact 95% interval. The difference between the arms (the other arm minus the control arm) has a Wald 95% interval.",
+        "cbor": "RECIST 1.1 best overall response, confirmed: a complete or partial response counts only when a later scan at least 28 days on shows it again; the trial's sensitivity analysis. Objective response rate (ORR) = complete + partial responses over all patients of the arm, those without an assessment included, with a Clopper–Pearson exact 95% interval. The difference between the arms (the other arm minus the control arm) has a Wald 95% interval."
+      },
+      "response": "Best overall response",
+      "n": "n = {n}",
+      "rate": "Objective response rate (CR + PR)",
+      "differenceOf": "Difference in ORR, {other} minus {reference}:",
+      "confirmed": "Confirmed responses only",
+      "confirmedHint": "Off: every response counts (the primary analysis). On: only responses seen again at least 4 weeks later.",
+      "nowConfirmed": "The response section now counts confirmed responses only.",
+      "nowUnconfirmed": "The response section now counts every response, confirmed or not."
+    },
+    "borbar": {
+      "title": {
+        "bor": "Best overall response by arm",
+        "cbor": "Best overall response by arm (confirmed)"
+      },
+      "caption": "Each arm's patients by the best result their tumour scans reached, from complete response on the left to not evaluable on the right. Green means the tumour shrank; brown that the disease progressed."
+    },
+    "resp": {
+      "leftGroup": "Patient {id} is not in the new group: no patient is selected.",
+      "selected": "Selected: {what}.",
+      "cleared": "No patient selected.",
+      "keys": "Left and right arrows move from patient to patient in the chart’s order, Home and End to the first and last; Escape clears the selection.",
+      "prompt": "Select a patient (click, tap, or the arrow keys on the chart) to read them here and see them in the other two charts.",
+      "pointing": "Pointer: ",
+      "bor": "Best response:",
+      "best": "Best change:",
+      "dor": "Response lasted:",
+      "dorEvent": "{x}",
+      "dorCensored": "at least {x} (censored)",
+      "record": "Open the patient record",
+      "absent": {
+        "noBaseline": "Not in this chart: this patient has no tumour measurement after the baseline scan.",
+        "afterWindow": "Not in this chart: every measurement of this patient comes after progression or a new treatment, so there is no best change.",
+        "notResponder": "Not in this chart: the swimmer plot shows responders only. Switch on “All patients” to see this patient’s lane.",
+        "notRandomized": "Not in this chart: this patient was not randomized and has no lane."
+      },
+      "waterfall": {
+        "title": {
+          "bor": "Best change in tumour size",
+          "cbor": "Best change in tumour size (confirmed responses)"
+        },
+        "caption": "One bar per patient: how much the tumours shrank (down) or grew (up) at their smallest, compared with the start. The colour is the patient’s best response. Below the lower dashed line the tumours shrank by at least 30%.",
+        "method": "Sum of the longest diameters of the target lesions (RECIST 1.1), the lowest percentage change from baseline before progression or a new treatment (ADTR DTYPE = MINIMUM). The dashed lines are +20% (progression, counted from the smallest sum) and −30% (partial response). Colour: best overall response, unconfirmed or confirmed as the section’s switch.",
+        "none": "No patient of the current group has a tumour measurement after the baseline scan, so there is no bar to draw.",
+        "layer": "Waterfall plot: one bar per patient",
+        "allMeasured": "Every patient of the group has a measurement after the baseline scan and has a bar.",
+        "noBarNone": "{n, plural, one {# patient has} other {# patients have}} no measurement after the baseline scan.",
+        "noBarAfter": "{n, plural, one {# patient has} other {# patients have}} measurements only after progression or a new treatment (in the spider plot).",
+        "notInChart": "They are not in the chart.",
+        "noneBar": "No patient of the current group has a measurement before progression or a new treatment, so there is no bar to draw."
+      },
+      "spider": {
+        "title": "Tumour size over time",
+        "caption": "One line per patient: the change in tumour size at each scan against the months since randomization, starting from the baseline scan at 0. The highlighted line is the selected patient.",
+        "method": "Sum of the longest diameters of the target lesions (RECIST 1.1) at each scan after the baseline, as a percentage change from baseline, against months since randomization. The baseline scan, taken a few days before randomization, is drawn at month 0 with a change of 0, so every line starts there. Dashed lines at +20% and −30% as on the waterfall.",
+        "none": "No patient of the current group has a tumour measurement after the baseline scan, so there is no line to draw.",
+        "colourBy": "Colour by",
+        "by": {
+          "bor": "Best response",
+          "arm": "Treatment arm"
+        },
+        "layer": "Spider plot: one line per patient"
+      },
+      "swimmer": {
+        "title": {
+          "responders": "Course of the responders",
+          "all": "Course of every patient",
+          "respondersCbor": "Course of the responders (confirmed responses)"
+        },
+        "caption": "One lane per patient from randomization: study treatment, later lines of treatment, the first response, the first progression and the last news (death or last known alive).",
+        "method": "The data page’s Timeline for the current group, with each responder’s first response (the earliest complete or partial response). By default only the responders (best response CR or PR, unconfirmed or confirmed as the section’s switch) are shown; the order is the waterfall’s.",
+        "none": "No responder in the current group. Switch on “All patients” to see every lane.",
+        "summary": "{n, plural, one {# lane} other {# lanes}} in the swimmer plot.",
+        "all": "All patients",
+        "firstResponse": "First response, {bor}",
+        "colResponse": "First response (day)",
+        "colPd": "First progression (day)",
+        "colEnd": "Last news (day)",
+        "countResponders": "{n, plural, one {# lane} other {# lanes}}: the responders of the current group",
+        "countAll": "{n, plural, one {# lane} other {# lanes}}: every randomized patient of the current group",
+        "keys": "Up and down (or left and right) arrows select the previous or next lane, Page Up, Page Down, Home and End move further; Escape clears the selection.",
+        "selectLane": "Select {id}"
+      },
+      "days": "{n, plural, one {# day} other {# days}}",
+      "months": "{months} months",
+      "notConfirmed": "– (not a confirmed response)"
     }
   }
 }

@@ -26,6 +26,7 @@ import { flowBuild, flowModel, flowTable } from './flow.ts';
 import { rangeBuild, rangeModel, rangeTable } from './range.ts';
 import { forestBuild, forestModel, forestTable } from './forest.ts';
 import { kmBuild, kmModel, kmTable } from './km.ts';
+import { borBarBuild, orrModel, orrSummary, orrTable } from './orr.ts';
 import { responseBuild, responseModel, responseTable } from './response.ts';
 import { table1Model, table1Summary, table1Table } from './table1.ts';
 import { tteModel, tteTable } from './tte.ts';
@@ -40,7 +41,13 @@ export type ViewKind =
   | 'tte'
   /** The CONSORT diagram: a flow result drawn as boxes (HTML, by the page). */
   | 'consort'
-  | 'table1';
+  | 'table1'
+  /** The objective response rate table: a response result drawn in HTML by the page. */
+  | 'orr'
+  /** The stacked response bar of the response section (no counts table under it). */
+  | 'borbar'
+  /** Drawn from the data in the browser, with no request (views/DataTile.tsx). */
+  | 'data';
 
 /** The result type each kind of view draws. */
 const RESULT_OF: Record<ViewKind, string> = {
@@ -52,6 +59,9 @@ const RESULT_OF: Record<ViewKind, string> = {
   tte: 'tte',
   consort: 'flow',
   table1: 'table1',
+  orr: 'response',
+  borbar: 'response',
+  data: 'none',
 };
 
 export interface Draw {
@@ -129,6 +139,16 @@ export function show(
       summary: ctx.labels.t('summary.consort', { n: ctx.labels.fmt.int(f.group.count) }),
     };
   }
+  if (kind === 'orr') {
+    const m = orrModel(result as ResponseResult, ctx);
+    const table = orrTable(m, ctx);
+    const summary = orrSummary(m, ctx);
+    // no patient in the group: said in words, as the charts do (no empty table)
+    if (m.groupCount === 0 || m.rows.length === 0)
+      return { state: 'empty', reason: 'group', table, summary };
+    return { state: 'dom', table, summary };
+  }
+  if (kind === 'borbar') return borBarBuild(result as ResponseResult, ctx);
   switch (result.type) {
     case 'aggregate': {
       const summary = 'summary' in result.metric;

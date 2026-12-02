@@ -172,9 +172,11 @@ export interface ResponseResult {
   by: string | null;
   reference: Value | null;
   rows: ResponseRow[];
-  /** Only with a reference: other - reference and its Wald interval. */
+  /** Only with a reference: other - reference and its Wald interval. `out-of-range` (§4.2: the
+   * standard error is not a positive finite number): every rate of the two levels is 0 or 1, so
+   * the Wald interval has no width; estimate and bounds are null. */
   difference: {
-    status: ComparisonStatus;
+    status: ComparisonStatus | 'out-of-range';
     other: Value | null;
     estimate: number | null;
     lower: number | null;

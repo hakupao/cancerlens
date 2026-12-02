@@ -26,7 +26,13 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
     least 3:1 on the panel and on the raised reading box in both themes) with a
     wash each for the confidence band, by the curve's place among the curves drawn (the same place
     as the line type, so neighbours always differ), repeating after four. Only the KM chart uses
-    them: every other chart keeps the neutral ramp for such categories. `theme.ts` builds the ECharts theme from the resolved
+    them: every other chart keeps the neutral ramp for such categories. Thin marks of the best
+    overall response (a waterfall bar, a spider line, a swimmer dot) take `BOR_MARK` (`bor-*-mark`,
+    D38): the hues of the `bor-*` fills one step further from the surface, each at least 3:1 on the
+    panel, the raised box and the inset in both themes, CR / PR / PD apart under simulated
+    colour-vision deficiency (all pairs); SD stays the grey midpoint (the validator's chroma floor fails
+    for it by design); NE is drawn hollow (an outline, a dashed line) in a slate blue: a grey one
+    was too close to CR and SD under colour-vision deficiency. `theme.ts` builds the ECharts theme from the resolved
     CSS variables of the current mode; a theme change creates the chart again with the new
     theme, without a reload.
   - `runtime.ts` registers only the chart types, components and the SVG renderer in use; it is
@@ -181,10 +187,11 @@ stored value).
 
 ## Analysis page (`analysis/`, `pages/AnalysisPage.tsx`)
 
-Two sections, each with its own heading: **Population** (the CONSORT diagram, the baseline table)
-and **Time to event** (Kaplan-Meier curves beside the comparison of the arms, the subgroup forest
-plot beside best overall response). Subsequent therapy ends the page. The tiles of a section have
-`h3` titles.
+Three sections, each with its own heading: **Population** (the CONSORT diagram, the baseline
+table), **Time to event** (Kaplan-Meier curves beside the comparison of the arms, the subgroup
+forest plot beside best overall response) and **Response and subsequent therapy** (the objective
+response rate table beside the stacked response bar, then subsequent therapy). The tiles of a
+section have `h3` titles.
 
 **The address is the view** (`address.ts`, written with `pushState` as the chart builder does: a
 new history entry per change; no parameter is the default view; a value that cannot be read falls
@@ -198,12 +205,14 @@ and the CONSORT stages have one box per line below 1024 px and two above, so the
 height changes little within a width. A page opened with a scroll position (reload, Back) does
 not jump (e2e: layout shift below 0.1 at 768 and 1280 px).
 
-| Key   | Value                                                          | Left out when   |
-| ----- | -------------------------------------------------------------- | --------------- |
-| `ep`  | `OS`, `DOR`                                                    | PFS             |
-| `km`  | a subject-level category, ordinal or flag (not an open one)    | the planned arm |
-| `sub` | `field:value` of a forest subgroup; `field:` the missing level | no subgroup     |
-| `t1`  | `1`: Table 1 shows its tests                                   | tests hidden    |
+| Key    | Value                                                                   | Left out when   |
+| ------ | ----------------------------------------------------------------------- | --------------- |
+| `ep`   | `OS`, `DOR`                                                             | PFS             |
+| `km`   | a subject-level category, ordinal or flag (not an open one)             | the planned arm |
+| `sub`  | `field:value` of a forest subgroup; `field:` the missing level          | no subgroup     |
+| `t1`   | `1`: Table 1 shows its tests                                            | tests hidden    |
+| `cbor` | `1`: the response section counts confirmed responses (CBOR)             | unconfirmed     |
+| `subj` | a patient id: the patient selected in the waterfall, spider and swimmer | none            |
 
 A number value (`ADSL.ECOGBL:1`) takes the registry's type. With `sub`, `km` is not read: a
 subgroup always shows the treatment arms.
@@ -272,6 +281,58 @@ subgroup always shows the treatment arms.
   under the curves' title with × (the focus goes back to the row), the same row again or the
   overall row go back. A subgroup sets the curves back to the arms and says so. A current group at
   the limits of §1.8 cannot take the subgroup: a sentence, nothing applied.
+- **Response section** (`charts/build/orr.ts`, `analysis/OrrTable.tsx`): one switch over the
+  section, "Confirmed responses only" (off: unconfirmed best overall response, BOR, the trial's
+  primary response analysis, study-design §2; on: confirmed, CBOR, the sensitivity analysis; in
+  the address as `cbor`). Both tiles run the one `response` request of the best-response tile
+  beside the forest plot (`requests.ts` `responseBody`: the same body with the switch's
+  parameter) with the current group, as every tile does: the denominator is the group's patients
+  of each arm, those without an assessment included (the response-evaluable population is the ITT
+  population in the published seed: the default group's numbers are the ORR of the protocol).
+  The best-response tile itself is not switched (D36: it stays as it was). The **ORR table** is
+  HTML (a caption, column heads with each arm's n, a row per response by its name and
+  abbreviation, "Complete response (CR)", never the code alone; "No response assessment" only
+  when a patient of the group has none; the rate with its responders and the Clopper-Pearson
+  interval; under the table the difference other arm minus control with its Wald interval, or the
+  engine's status as a sentence). Its second view is the data table, shared with the bar. Below
+  600 px each share goes under its count and an interval may break after its dash, so both arms
+  fit a phone's width; with longer column names it scrolls sideways with the first column held.
+  The **stacked bar**: one 100% bar per arm, CR to NE in the `bor-*` colours (NE hatched, SD and NE outlined), a share written in a
+  segment only where it fits (`labelRoom`: the text at a generous width per character), every
+  share in the tooltip and the data table. No counts table under it: that is the ORR table.
+- **Waterfall, spider and swimmer** (`analysis/responseRows.ts`, `ResponseCharts.tsx`,
+  `charts/build/waterfall.ts`): drawn from the data in the browser (the ADaM rows and the current
+  group's subjects through `evaluate`), as the data page's Timeline: no engine request. Their
+  tiles (`views/DataTile.tsx`) look and behave as the others (ⓘ with the population and n,
+  chart / table, reserved heights, loading, empty group, a failed load); the Inspector shows "drawn
+  from the data in the browser", the current group, the variables read and the rows drawn, and
+  nothing to edit or run. The **waterfall**: a panel per arm (both always), a bar per patient of
+  the group with an ADTR `DTYPE = MINIMUM` record, its `PCHG`, largest increase on the left; the
+  colour is the response as a thin mark (`bor-*-mark`, D38; NE hollow); a bar at 0% is 2 px
+  tall; the RECIST lines at +20% and −30%; the change axis has 0 as a tick (both ends whole
+  steps); the patients without a bar are counted under it by reason (no measurement after
+  baseline; measurements only after progression or a new treatment). The **spider**: a line per patient
+  with a post-baseline sum (`ANL01FL = Y`) from (0, 0), by response (default) or by arm,
+  translucent. The **swimmer**: the Timeline component (opt-in props: an order, a first-response
+  dot, the arrows selecting, a fixed height) for the responders of the group (CR or PR under the
+  switch's parameter), or every patient with "All patients"; the order is the waterfall's.
+- **One selected patient** links the three (`subj` in the address; a keyboard step replaces the
+  address entry, a click pushes one). A click or a tap selects; the pointer only outlines, in its
+  own chart. Each chart's layer is focusable: ← / → in the chart's order (the waterfall's), Home /
+  End, Esc clears; the selection is read out. Each chart has a reading line under it, in the
+  page's flow at every width (nothing floats over a chart): id, arm, best response, best change,
+  duration of response (for a responder of the parameter shown only; in days under a month;
+  "at least … (censored)" when censored) and a link to the patient's record on the data page; a chart the patient
+  is not in says why (no measurement after baseline; measurements only after progression or a new
+  treatment; not a responder; not randomized). An address patient outside the group is no
+  selection, the address left as it is; a group change that loses the selected patient says so
+  and takes it out of the address (replacing the entry).
+- **Subsequent therapy** (`flow`) is the last tile of the response section: listed values without
+  patients are not drawn, node names are the dictionary's ("None after progression", "No
+  progression recorded": a missing line-2 or line-3 class means no progression by the cut-off;
+  its tooltip says that a few of these patients began a further line before any progression).
+  Below 600 px (`useNarrow`) it is drawn as one two-column Sankey per pair of steps, stacked, the
+  labels wrapped and never clipped.
 - New tiles have no "Add to dashboard": the dashboard keeps aggregate requests only (v1).
 - `scripts/reference/page_reference.py` recomputes the numbers of this page's default group (all
   ITT patients) with lifelines, statsmodels and scipy: the CONSORT boxes and reasons, every cell

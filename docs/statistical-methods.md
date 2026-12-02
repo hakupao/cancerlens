@@ -112,7 +112,9 @@ with the reference, or a number). Each stratum has its own risk sets and they sh
   `x = n`: lower `(α/2)^{1/n}`, upper 1; `n = 0`: everything `null`.
 - **Difference** of two proportions, other − reference: `d = p₁ − p₂`, Wald interval
   `d ± z √(p₁(1 − p₁)/n₁ + p₂(1 − p₂)/n₂)`; `null` when a denominator is 0. Descriptive, as in
-  study-design §3.
+  study-design §3. When each rate is 0 or 1 the root is 0 and the interval a point: the `response`
+  request then reports the difference as not estimable (`out-of-range`, `request-protocol.md`
+  §4.4); the statistics function itself is unchanged.
 
 ## 5. Tests of a baseline table
 

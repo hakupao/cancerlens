@@ -1,7 +1,8 @@
 /**
  * `response`: best overall response per level of `by`: the counts of CR / PR / SD / PD / NE and
  * missing, the objective response rate (CR or PR) with its Clopper-Pearson interval, and with an
- * explicit reference and two levels the rate difference (other - reference, Wald interval).
+ * explicit reference and two levels the rate difference (other - reference, Wald interval; status
+ * `out-of-range` when the interval has no width because every rate is 0 or 1).
  */
 import type { Value } from '../fields.ts';
 import type { FieldInfo } from '../query/catalog.ts';
@@ -92,13 +93,24 @@ function execute(prepared: Prepared, c: ResponseC, sel: Selection): RunResult {
       const o = row(arms.other);
       const r = row(arms.ref);
       const rd = riskDifference(o.orr.x, o.n, r.orr.x, r.n);
-      difference = {
-        status: 'ok',
-        other: o.key,
-        estimate: rd.estimate,
-        lower: rd.lower,
-        upper: rd.upper,
-      };
+      // both rates 0 or 1 (all of one level responding or none): the standard error is 0 and the
+      // Wald interval a point; as a Cox fit whose se is not a positive finite double (§4.2)
+      if (!(typeof rd.se === 'number' && Number.isFinite(rd.se) && rd.se > 0))
+        difference = {
+          status: 'out-of-range',
+          other: o.key,
+          estimate: null,
+          lower: null,
+          upper: null,
+        };
+      else
+        difference = {
+          status: 'ok',
+          other: o.key,
+          estimate: rd.estimate,
+          lower: rd.lower,
+          upper: rd.upper,
+        };
     }
   }
   return {

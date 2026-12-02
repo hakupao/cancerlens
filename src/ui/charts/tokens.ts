@@ -38,6 +38,11 @@ export const CHART_TOKENS = [
   'bor-sd',
   'bor-pd',
   'bor-ne',
+  'bor-cr-mark',
+  'bor-pr-mark',
+  'bor-sd-mark',
+  'bor-pd-mark',
+  'bor-ne-mark',
   'on-fill-dark',
   'on-fill-light',
 ] as const;
@@ -199,6 +204,19 @@ export function armStyleOf(field: string | null, key: unknown): ArmStyle | null 
   if (!field || !ARM_FIELDS.has(field)) return null;
   return ARM_STYLE[String(key)] ?? null;
 }
+
+/** Best overall response as a thin mark (a waterfall bar of 1–3 px, a spider line, a swimmer
+ * marker; D38): the same hues as the `bor-*` fills, one step further from the surface, each at
+ * least 3:1 on the panel, the raised hover / reading box and the inset; SD stays the neutral
+ * midpoint of the diverging scheme. NE is drawn hollow (an outline, a dashed line) in a slate
+ * blue: a grey outline is too close to CR and SD under colour-vision deficiency. */
+export const BOR_MARK: Readonly<Record<string, Token>> = {
+  CR: 'bor-cr-mark',
+  PR: 'bor-pr-mark',
+  SD: 'bor-sd-mark',
+  PD: 'bor-pd-mark',
+  NE: 'bor-ne-mark',
+};
 
 /** Fills that take a hatch (NE: not evaluable). */
 export const HATCHED: ReadonlySet<Token> = new Set<Token>(['bor-ne']);

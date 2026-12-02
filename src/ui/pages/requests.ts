@@ -93,6 +93,10 @@ export const RESPONSE: Body = {
   by: ARM,
   reference: ARM_CTL,
 };
+/** The response section's request: best overall response, unconfirmed (BOR, the primary
+ * analysis) or confirmed (CBOR, the sensitivity analysis), by arm with the control arm as the
+ * reference. */
+export const responseBody = (param: 'BOR' | 'CBOR'): Body => ({ ...RESPONSE, param });
 export const SUBSEQUENT: Body = {
   v: 1,
   type: 'flow',

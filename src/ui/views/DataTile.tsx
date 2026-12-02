@@ -1,0 +1,165 @@
+'use client';
+
+/**
+ * A tile for a view drawn from the data in the browser, with no engine request (the response
+ * section's waterfall, spider and swimmer plots, as the data page's Timeline). It looks and
+ * behaves as a ViewTile: the title, caption and ⓘ (with the population and the number of
+ * patients of the current group), the Inspector icon, the chart / table switch, the reserved
+ * height while loading and for the drawn view, a sentence for an empty group or a failed load.
+ * It registers itself with `data` (the variables read and the rows drawn), so the Inspector says
+ * what it is drawn from and offers nothing to edit or run.
+ */
+import { useTranslations } from 'next-intl';
+import { useEffect, useState, type ReactNode } from 'react';
+import { DataTable } from '../charts/DataTable';
+import type { LegendItem, TableModel } from '../charts/build/types';
+import { Legend } from '../charts/Legend';
+import { IconButton } from '../components/IconButton';
+import { InspectorIcon } from '../components/icons';
+import { Pending } from '../components/Skeleton';
+import type { Population } from '../../engine/query/index.ts';
+import { inspectView } from './inspect';
+import { useViews } from './registry';
+import { MethodPopover, reserveStyle, type Reserve } from './ViewTile';
+
+export type DataTileState =
+  | { state: 'loading' }
+  | { state: 'error' }
+  /** Nothing to draw: the sentence says why (no patient, no measurement, ...). */
+  | { state: 'empty'; text: string; table: TableModel | null }
+  | { state: 'ready'; table: TableModel; summary: string; legend: LegendItem[] };
+
+export interface DataTileProps {
+  id: string;
+  title: string;
+  caption: string;
+  method: string;
+  /** The variables read (ⓘ and the Inspector). */
+  fields: string[];
+  /** Rows drawn (the Inspector). */
+  rows: number;
+  /** The current group: its population and size (ⓘ). */
+  population: { pop: Population; n: number } | null;
+  reserve: Reserve;
+  controls?: ReactNode;
+  under?: ReactNode;
+  /** The drawing (chart and its layer), shown with `ready` and the chart view. */
+  body: ReactNode;
+  /** Under the drawing, in the page's flow (the reading). */
+  after?: ReactNode;
+  view: DataTileState;
+}
+
+export function DataTile(p: DataTileProps) {
+  const t = useTranslations('chart');
+  const register = useViews((s) => s.register);
+  const unregister = useViews((s) => s.unregister);
+  const [asTable, setAsTable] = useState(false);
+  const { id, title, fields, rows } = p;
+
+  useEffect(() => {
+    register({ id, page: 'analysis', kind: 'data', title, original: {}, data: { fields, rows } });
+  }, [id, title, fields, rows, register]);
+  useEffect(() => () => unregister(id), [id, unregister]);
+
+  const v = p.view;
+  const drawn = v.state === 'ready' && !asTable;
+  const reserve = v.state === 'loading' || drawn ? p.reserve : null;
+  let body: ReactNode;
+  if (v.state === 'loading') body = <div className="cl-tile__skeleton" aria-hidden="true" />;
+  else if (v.state === 'error')
+    body = (
+      <p className="cl-tile__note">
+        <Pending failed />
+      </p>
+    );
+  else if (v.state === 'empty')
+    body = (
+      <>
+        <p className="cl-tile__note" data-testid="tile-empty">
+          {v.text}
+        </p>
+        {v.table && v.table.rows.length ? (
+          <DataTable table={v.table} caption={title} testId="tile-table" />
+        ) : null}
+      </>
+    );
+  else if (asTable) body = <DataTable table={v.table} caption={title} testId="tile-table" />;
+  else body = p.body;
+
+  const headingId = `${id}-title`;
+  return (
+    <section
+      className="cl-panel cl-tile cl-tile--whole"
+      aria-labelledby={headingId}
+      data-view={id}
+      data-testid={`view-${id}`}
+      aria-busy={v.state === 'loading' || undefined}
+    >
+      <header className="cl-panel__head">
+        <div className="cl-tile__title">
+          <h3 className="cl-panel__title" id={headingId}>
+            {title}
+          </h3>
+          <MethodPopover
+            id={id}
+            title={title}
+            method={p.method}
+            population={
+              p.population
+                ? t('population', {
+                    pop: t(`populations.${p.population.pop}`),
+                    n: p.population.n,
+                  })
+                : null
+            }
+            fields={fields}
+          />
+        </div>
+        <div className="cl-tile__tools">
+          <IconButton
+            label={t('inspect')}
+            className="cl-icon-btn cl-tile__inspect"
+            data-testid="tile-inspect"
+            onClick={(e) => inspectView(id, e.currentTarget)}
+          >
+            <InspectorIcon />
+          </IconButton>
+        </div>
+      </header>
+      <p className="cl-panel__cap">{p.caption}</p>
+      {p.under}
+      <div className="cl-tile__bar">
+        {p.controls}
+        <div className="cl-seg" role="group" aria-label={t('viewAs')}>
+          <button type="button" aria-pressed={!asTable} onClick={() => setAsTable(false)}>
+            {t('asChart')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={asTable}
+            onClick={() => setAsTable(true)}
+            data-testid="as-table"
+          >
+            {t('asTable')}
+          </button>
+        </div>
+      </div>
+      <div
+        className={reserve ? 'cl-tile__main cl-tile__main--reserve' : 'cl-tile__main'}
+        data-testid="tile-main"
+        data-reserve={reserve ? 'true' : undefined}
+        style={reserve ? reserveStyle(reserve) : undefined}
+      >
+        {drawn ? <Legend items={v.legend} /> : null}
+        <div className="cl-tile__body">{body}</div>
+        {drawn ? p.after : null}
+      </div>
+      {v.state === 'ready' ? (
+        <p className="cl-sr-only" data-testid="tile-summary">
+          {v.summary}
+        </p>
+      ) : null}
+    </section>
+  );
+}

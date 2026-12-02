@@ -35,6 +35,10 @@ export interface ViewDef {
   scope?: { group: Group; kind: 'study' | 'subgroup' } | null;
   /** Further requests the view runs with the same group, shown read-only in the Inspector. */
   related?: Body[];
+  /** A view drawn from the data in the browser, with no engine request (the response section's
+   * waterfall, spider and swimmer, like the data page's Timeline): the Inspector says so and shows
+   * the current group, the variables read and the rows drawn, and nothing to edit or run. */
+  data?: { fields: string[]; rows: number };
 }
 
 /** Milliseconds per stage of the last run of a view. */

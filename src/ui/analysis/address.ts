@@ -1,5 +1,5 @@
 /**
- * The analysis page's state in the address (`?ep=OS&km=ADSL.SEX&sub=ADSL.ECOGBL:1&t1=1`), so a
+ * The analysis page's state in the address (`?ep=OS&km=ADSL.SEX&sub=ADSL.ECOGBL:1&t1=1&cbor=1`), so a
  * reload, Back / Forward, a language switch or a link from another page shows the same view. No
  * parameter is the default view.
  *
@@ -9,6 +9,8 @@
  * | `km`  | a subject-level category, ordinal or flag: the KM curves' `by` | the planned arm    |
  * | `sub` | `field:value`, a subgroup of the forest plot (`field:` missing) | no subgroup        |
  * | `t1`  | `1`: Table 1 shows its tests                                  | tests hidden       |
+ * | `cbor`| `1`: the response section counts confirmed responses (CBOR)   | unconfirmed (BOR)  |
+ * | `subj`| a patient id: the patient selected in the waterfall, spider, swimmer | none       |
  *
  * Each value that cannot be read falls back to its default on its own; the address is left as
  * written. A subgroup chooses the treatment arm as the curves' `by`, so with `sub`, `km` is not
@@ -33,6 +35,11 @@ export interface AnalysisState {
   km: string;
   sub: Subgroup | null;
   tests: boolean;
+  /** The response section counts confirmed responses (CBOR) instead of unconfirmed (BOR). */
+  cbor: boolean;
+  /** The patient selected in the response section's charts (shown only when the current group
+   * has them: the page checks). */
+  subj: string | null;
 }
 
 export const DEFAULT_STATE: AnalysisState = Object.freeze({
@@ -40,9 +47,14 @@ export const DEFAULT_STATE: AnalysisState = Object.freeze({
   km: ARM,
   sub: null,
   tests: false,
+  cbor: false,
+  subj: null,
 }) as AnalysisState;
 
-export const PARAM_KEYS = ['ep', 'km', 'sub', 't1'] as const;
+export const PARAM_KEYS = ['ep', 'km', 'sub', 't1', 'cbor', 'subj'] as const;
+
+/** A patient id as the address may carry it (the published ids: letters, digits, hyphens). */
+const SUBJ = /^[A-Za-z0-9-]{1,40}$/;
 
 const LEVEL_KINDS = new Set(['category', 'ordinal', 'flag']);
 
@@ -82,6 +94,8 @@ export function readState(q: URLSearchParams): AnalysisState {
     km: !s && km !== null && isGrouping(km) ? km : ARM,
     sub: s,
     tests: q.get('t1') === '1',
+    cbor: q.get('cbor') === '1',
+    subj: SUBJ.test(q.get('subj') ?? '') ? q.get('subj') : null,
   };
 }
 
@@ -92,6 +106,8 @@ export function writeState(s: AnalysisState): string {
   if (!s.sub && s.km !== ARM) q.set('km', s.km);
   if (s.sub) q.set('sub', writeSub(s.sub));
   if (s.tests) q.set('t1', '1');
+  if (s.cbor) q.set('cbor', '1');
+  if (s.subj) q.set('subj', s.subj);
   return q.toString();
 }
 

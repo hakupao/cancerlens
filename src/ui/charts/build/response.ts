@@ -202,7 +202,9 @@ export function responseBuild(r: ResponseResult, ctx: Ctx): Built {
             lo: f.points(d.lower),
             hi: f.points(d.upper),
           })
-        : t(`status.${d.status}`),
+        : d.status === 'out-of-range'
+          ? t('orr.notEstimable')
+          : t(`status.${d.status}`),
     );
   return {
     state: 'chart',

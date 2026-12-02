@@ -1,14 +1,17 @@
 'use client';
 
 /**
- * The Analysis page in two sections, each with its heading:
+ * The Analysis page in three sections, each with its heading:
  *
  * - Population: the CONSORT diagram (always the whole study) and the baseline table of the
  *   current group, its tests hidden unless switched on.
  * - Time to event: Kaplan-Meier curves (endpoint PFS / OS / DoR, curves by any subject-level
  *   category, a crosshair) beside the comparison of the arms, and the subgroup forest plot, whose
  *   rows show a subgroup on the curves and the comparison. Best overall response sits beside the
- *   forest plot, as before; subsequent therapy ends the page.
+ *   forest plot, as before.
+ * - Response and subsequent therapy: one switch for confirmed responses (BOR / CBOR) over the
+ *   objective response rate table and the stacked response bar (one `response` request, the
+ *   one of the best-response tile with the switch's parameter), then subsequent therapy.
  *
  * The state is in the address (`analysis/address.ts`), read on the client under Suspense: the
  * exported page has no address, so a placeholder is shown and the default view is never drawn
@@ -26,7 +29,12 @@ import {
   useState,
 } from 'react';
 import { canonicalizeRequest, type FlowResult } from '../../engine/aggregate/index.ts';
-import type { ForestResult, KmResult, Table1Result } from '../../engine/analysis/index.ts';
+import type {
+  ForestResult,
+  KmResult,
+  ResponseResult,
+  Table1Result,
+} from '../../engine/analysis/index.ts';
 import {
   isGrouping,
   PARAM_KEYS,
@@ -40,6 +48,8 @@ import { Consort } from '../analysis/Consort';
 import { CONSORT_FLOW, CONSORT_RELATED, STUDY } from '../analysis/consortModel';
 import { Crosshair, XHAIR_SLOT } from '../analysis/Crosshair';
 import { ForestRows } from '../analysis/ForestRows';
+import { OrrTable } from '../analysis/OrrTable';
+import { RESPONSE_RESERVE, ResponseCharts } from '../analysis/ResponseCharts';
 import { subgroupGroup } from '../analysis/subgroup';
 import { Table1View } from '../analysis/Table1View';
 import { KM_HEIGHT } from '../charts/layout';
@@ -50,13 +60,23 @@ import { fieldSections, pickField } from '../explore/fields.ts';
 import { compose, useViews, type Body, type ViewDef } from '../views/registry';
 import { reserveStyle, ViewTile, type Reserve } from '../views/ViewTile';
 import { PageHead } from './PageHead';
-import { ARM, forestBody, kmBody, RESPONSE, SUBSEQUENT, TABLE1, tteBody } from './requests';
+import {
+  ARM,
+  forestBody,
+  kmBody,
+  RESPONSE,
+  responseBody,
+  SUBSEQUENT,
+  TABLE1,
+  tteBody,
+} from './requests';
 
 const STUDY_SCOPE: ViewDef['scope'] = { group: STUDY, kind: 'study' };
 
 /** Reserved heights (ViewTile `reserve`): per layout width, the tallest drawn default view in
  * the three languages, measured at the bounds of each width (375 / 599, 600 / 768 / 1023,
- * 1024 / 1279, 1280 / 1440) with Table 1's tests off and on. The placeholder before the address
+ * 1024 / 1279, 1280 / 1440) with Table 1's tests off and on and the response section unconfirmed
+ * and confirmed. The placeholder before the address
  * is read uses the same heights. */
 const RESERVE = {
   consort: { wide: 1120, mid: 1120, tablet: 1392, narrow: 2579 },
@@ -65,6 +85,9 @@ const RESERVE = {
   tte: { wide: 407, mid: 364, narrow: 476 },
   forest: { wide: 1140, mid: 1119, narrow: 1119 },
   response: { wide: 746, mid: 633, tablet: 658, narrow: 771 },
+  orr: { wide: 328, mid: 328, tablet: 350, narrow: 520 },
+  borbar: { wide: 295, mid: 245, tablet: 270, narrow: 320 },
+  flow: { wide: 432, mid: 432, narrow: 960 },
 } satisfies Record<string, Reserve>;
 const ANNOUNCE_MS = 600;
 const EP_LABEL: Record<Endpoint, string> = { PFS: 'PFS', OS: 'OS', DOR: 'DoR' };
@@ -82,14 +105,16 @@ const GROUPINGS = fieldSections(null)
   .filter((s) => s.fields.length > 0);
 
 /** Write a state into the address (a new history entry), keeping other parameters. */
-function navigate(s: AnalysisState): boolean {
+function navigate(s: AnalysisState, replace = false): boolean {
   const q = new URLSearchParams(window.location.search);
   for (const k of PARAM_KEYS) q.delete(k);
   for (const [k, v] of new URLSearchParams(writeState(s))) q.append(k, v);
   const str = q.toString();
   const url = `${window.location.pathname}${str ? `?${str}` : ''}`;
   if (`${window.location.pathname}${window.location.search}` === url) return false;
-  window.history.pushState(null, '', url);
+  // a keyboard step through patients replaces the entry: Back leaves the charts, not each step
+  if (replace) window.history.replaceState(null, '', url);
+  else window.history.pushState(null, '', url);
   return true;
 }
 
@@ -109,7 +134,16 @@ export function AnalysisPage() {
 function AnalysisPlaceholder() {
   return (
     <div className="cl-stack" aria-busy="true" data-testid="analysis-pending">
-      {[RESERVE.consort, RESERVE.table1, RESERVE.km, RESERVE.forest].map((r, i) => (
+      {[
+        RESERVE.consort,
+        RESERVE.table1,
+        RESERVE.km,
+        RESERVE.forest,
+        RESERVE.orr,
+        RESPONSE_RESERVE.waterfall,
+        RESPONSE_RESERVE.spider,
+        RESPONSE_RESERVE.swimmer,
+      ].map((r, i) => (
         <section key={i} className="cl-panel cl-tile">
           <div className="cl-tile__main cl-tile__main--reserve" style={reserveStyle(r)}>
             <div className="cl-tile__skeleton" aria-hidden="true" />
@@ -117,7 +151,9 @@ function AnalysisPlaceholder() {
         </section>
       ))}
       <section className="cl-panel cl-tile">
-        <div className="cl-tile__skeleton" style={{ height: 420 }} aria-hidden="true" />
+        <div className="cl-tile__main cl-tile__main--reserve" style={reserveStyle(RESERVE.flow)}>
+          <div className="cl-tile__skeleton" aria-hidden="true" />
+        </div>
       </section>
     </div>
   );
@@ -145,9 +181,9 @@ function Analysis({ query }: { query: string }) {
   }, []);
   if (optimistic && optimistic.from !== query) setOptimistic(null);
   const state = optimistic && optimistic.from === query ? optimistic.state : parsed;
-  const update = (patch: Partial<AnalysisState>) => {
+  const update = (patch: Partial<AnalysisState>, replace = false) => {
     const next = { ...readState(new URLSearchParams(window.location.search)), ...patch };
-    if (navigate(next)) setOptimistic({ from: query, state: next });
+    if (navigate(next, replace)) setOptimistic({ from: query, state: next });
   };
 
   // ---------- read out ----------
@@ -223,6 +259,7 @@ function Analysis({ query }: { query: string }) {
   const km = useMemo(() => kmBody(ep, kmBy), [ep, kmBy]);
   const tte = useMemo(() => tteBody(ep, !sub), [ep, sub]);
   const forest = useMemo(() => forestBody(ep), [ep]);
+  const resp = useMemo(() => responseBody(state.cbor ? 'CBOR' : 'BOR'), [state.cbor]);
   const setOriginal = useViews((s) => s.setOriginal);
   const keyOf = (b: Body) => JSON.stringify(b);
   const firstRun = useRef(true);
@@ -235,8 +272,10 @@ function Analysis({ query }: { query: string }) {
     setOriginal('analysis-km', km);
     setOriginal('analysis-tte', tte);
     setOriginal('analysis-forest', forest);
+    setOriginal('analysis-orr', resp);
+    setOriginal('analysis-borbar', resp);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keyOf(km), keyOf(tte), keyOf(forest)]);
+  }, [keyOf(km), keyOf(tte), keyOf(forest), keyOf(resp)]);
 
   const [band, setBand] = useState(false);
   const [allLevels, setAllLevels] = useState(false);
@@ -261,6 +300,8 @@ function Analysis({ query }: { query: string }) {
   /** The endpoint as the page writes it (DoR, not the parameter's code DOR). */
   const epName = (b: Body) =>
     Object.hasOwn(EP_LABEL, pname(b)) ? EP_LABEL[pname(b) as Endpoint] : pname(b);
+  /** The response texts follow the request's own parameter (confirmed or not). */
+  const respKey = (b: Body) => (b['param'] === 'CBOR' ? 'cbor' : 'bor');
   const strat = (b: Body) => tc(b['stratified'] === true ? 'stratified' : 'unstratified');
   const byOther = (b: Body) => typeof b['by'] === 'string' && b['by'] !== ARM;
 
@@ -552,17 +593,82 @@ function Analysis({ query }: { query: string }) {
           />
         </div>
       </section>
-      <ViewTile
-        id="analysis-flow"
-        page="analysis"
-        kind="flow"
-        dest="analysis"
-        title={t('flow.title')}
-        caption={t('flow.caption')}
-        method={t('flow.method')}
-        original={SUBSEQUENT}
-        height={420}
-      />
+      <section className="cl-section" aria-labelledby="analysis-resp">
+        <h2 className="cl-section__title" id="analysis-resp">
+          {ta('sections.response')}
+        </h2>
+        <div className="cl-section__bar">
+          <label className="cl-check">
+            <input
+              type="checkbox"
+              checked={state.cbor}
+              onChange={(e) => {
+                announce(ta(e.target.checked ? 'orr.nowConfirmed' : 'orr.nowUnconfirmed'));
+                update({ cbor: e.target.checked });
+              }}
+              data-testid="resp-confirmed"
+            />
+            {ta('orr.confirmed')}
+          </label>
+          <span className="cl-section__hint">{ta('orr.confirmedHint')}</span>
+        </div>
+        <div className="cl-deck">
+          <ViewTile
+            id="analysis-orr"
+            page="analysis"
+            kind="orr"
+            dest="analysis"
+            level={3}
+            title={(b) => ta(`orr.title.${respKey(b)}`)}
+            caption={ta('orr.caption')}
+            method={(b) => ta(`orr.method.${respKey(b)}`)}
+            original={resp}
+            viewAs={{ chart: ta('table1.viewTable'), table: ta('table1.viewData') }}
+            reserve={RESERVE.orr}
+            render={(r, ctx, body) =>
+              r.type === 'response' ? (
+                <OrrTable
+                  result={r as ResponseResult}
+                  ctx={ctx}
+                  caption={ta(`orr.title.${respKey(body)}`)}
+                />
+              ) : null
+            }
+          />
+          <ViewTile
+            id="analysis-borbar"
+            page="analysis"
+            kind="borbar"
+            dest="analysis"
+            level={3}
+            title={(b) => ta(`borbar.title.${respKey(b)}`)}
+            caption={ta('borbar.caption')}
+            method={(b) => ta(`orr.method.${respKey(b)}`)}
+            original={resp}
+            height={140}
+            reserve={RESERVE.borbar}
+          />
+        </div>
+        <ResponseCharts
+          param={state.cbor ? 'CBOR' : 'BOR'}
+          subj={state.subj}
+          onSelect={(u, step) => update({ subj: u }, step)}
+          announce={announce}
+        />
+        <ViewTile
+          id="analysis-flow"
+          page="analysis"
+          kind="flow"
+          dest="analysis"
+          level={3}
+          title={t('flow.title')}
+          caption={t('flow.caption')}
+          method={t('flow.method')}
+          original={SUBSEQUENT}
+          height={420}
+          reserve={RESERVE.flow}
+        />
+      </section>
     </div>
   );
 }

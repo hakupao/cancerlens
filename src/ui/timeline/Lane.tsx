@@ -7,7 +7,7 @@
  * its facts as data attributes (kind, ISO start and end, open, value) and its anchor x.
  */
 import type { ArmStyle } from '../charts/tokens';
-import { aliveBox, barBox, deathPath, LANE_H, MID_Y, pdPath } from './geometry';
+import { aliveBox, barBox, deathPath, LANE_H, MID_Y, PD_Y, pdPath } from './geometry';
 import type { Bar, Lane, Mark } from './model';
 import { monthTicks, type TimeScale } from './scale';
 
@@ -160,6 +160,33 @@ export const scaleData = (s: TimeScale) => ({
   'data-x1': s.x0 + s.width,
 });
 
+/** A first response on a lane (the analysis page's swimmer plot only): a dot above the bars, at
+ * the height of the progression mark, in the response's thin-mark colour (`bor-*-mark`, D38). */
+export interface LaneExtra {
+  day: number;
+  /** CR or PR. */
+  value: string;
+  /** The colour token, without its `--cl-` prefix. */
+  token: string;
+}
+
+export function ResponseDot({ x, extra }: { x: number; extra: LaneExtra }) {
+  return (
+    <circle
+      cx={x}
+      cy={PD_Y - 1}
+      r={4}
+      className="cl-tl__resp"
+      style={{ fill: `var(--cl-${extra.token})` }}
+      data-kind="response"
+      data-value={extra.value}
+      data-day-start={extra.day}
+      data-day-end={extra.day}
+      data-x={x}
+    />
+  );
+}
+
 /** One lane as its own SVG. */
 export function LaneSvg({
   lane,
@@ -167,12 +194,15 @@ export function LaneSvg({
   width,
   armStyle,
   hatch,
+  extra,
 }: {
   lane: Lane;
   scale: TimeScale;
   width: number;
   armStyle: Record<string, ArmStyle>;
   hatch: string;
+  /** Opt-in (the analysis page): the first response. */
+  extra?: LaneExtra | null;
 }) {
   return (
     <svg
@@ -185,6 +215,7 @@ export function LaneSvg({
     >
       {lane.bars.some((b) => b.kind === 'line3') ? <Hatch id={hatch} /> : null}
       <LaneParts lane={lane} scale={scale} armStyle={armStyle} hatch={hatch} />
+      {extra ? <ResponseDot x={scale.x(extra.day)} extra={extra} /> : null}
     </svg>
   );
 }

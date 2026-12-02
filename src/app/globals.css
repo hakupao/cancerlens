@@ -66,6 +66,14 @@
   --cl-bor-sd: #c4c4bf;
   --cl-bor-pd: #844b07;
   --cl-bor-ne: #e3e3df;
+  /* best overall response as a thin mark (waterfall bar, spider line, swimmer marker; D38): at
+     least 3:1 on every surface; SD stays the neutral midpoint; NE, drawn hollow, a slate blue
+     outline (a grey one is too close to CR and SD under colour-vision deficiency) */
+  --cl-bor-cr-mark: #006e4e;
+  --cl-bor-pr-mark: #169719;
+  --cl-bor-sd-mark: #848484;
+  --cl-bor-pd-mark: #914804;
+  --cl-bor-ne-mark: #3e4b94;
   --cl-on-fill-dark: #1c1c1a;
   --cl-on-fill-light: #f7f7f5;
 
@@ -170,6 +178,11 @@
   --cl-bor-sd: #424240;
   --cl-bor-pd: #985b1a;
   --cl-bor-ne: #2f2f2d;
+  --cl-bor-cr-mark: #01bc58;
+  --cl-bor-pr-mark: #29885d;
+  --cl-bor-sd-mark: #949494;
+  --cl-bor-pd-mark: #b45c08;
+  --cl-bor-ne-mark: #4b73ba;
 
   --cl-status-good: #5fb36a;
   --cl-status-warning: #d9a233;
@@ -234,6 +247,11 @@
     --cl-bor-sd: #424240;
     --cl-bor-pd: #985b1a;
     --cl-bor-ne: #2f2f2d;
+    --cl-bor-cr-mark: #01bc58;
+    --cl-bor-pr-mark: #29885d;
+    --cl-bor-sd-mark: #949494;
+    --cl-bor-pd-mark: #b45c08;
+    --cl-bor-ne-mark: #4b73ba;
 
     --cl-status-good: #5fb36a;
     --cl-status-warning: #d9a233;
@@ -1275,6 +1293,134 @@
     color: var(--cl-ink-1);
     font-size: var(--cl-text-lg);
     font-weight: var(--cl-weight-strong);
+  }
+  /* a switch that applies to every tile of a section (confirmed responses) */
+  .cl-section__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--cl-space-1) var(--cl-space-3);
+    /* whole pixels: the tiles below keep the vertical place they are rasterized at */
+    line-height: 24px;
+  }
+  .cl-section__hint {
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  /* Response charts (waterfall, spider): a layer over the chart for the pointer, the selection
+     and the keyboard; the reading is a line in the page's flow under the chart */
+  /* whole-pixel lines in these tiles: a text of an odd number of lines does not move the tiles
+     below by half a pixel (their charts are rasterized where they land: the visual baselines) */
+  .cl-tile--whole :is(.cl-panel__cap, .cl-tile__note, .cl-dt__count) {
+    line-height: 24px;
+  }
+  .cl-resp__layer {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .cl-resp__layer:focus-visible {
+    outline: 2px solid var(--cl-line-focus);
+    outline-offset: 2px;
+  }
+  .cl-resp__bar {
+    position: absolute;
+    pointer-events: none;
+    box-sizing: border-box;
+  }
+  .cl-resp__bar--hover {
+    box-shadow: 0 0 0 1px var(--cl-ink-2);
+  }
+  .cl-resp__bar--selected {
+    box-shadow:
+      0 0 0 2px var(--cl-ink-1),
+      0 0 0 3px var(--cl-surface-panel);
+  }
+  .cl-resp__svg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .cl-resp__line--hover {
+    fill: none;
+    stroke: var(--cl-ink-2);
+    stroke-width: 1.5;
+  }
+  /* a ring of the panel's colour under the selected line, so it stands apart from the others */
+  .cl-resp__line--halo {
+    fill: none;
+    stroke: var(--cl-surface-panel);
+    stroke-width: 6;
+    stroke-linejoin: round;
+  }
+  .cl-resp__line--selected {
+    fill: none;
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+  .cl-resp__reading {
+    margin: var(--cl-space-2) 0 0;
+    min-height: 48px;
+    line-height: 24px;
+    color: var(--cl-ink-2);
+  }
+  .cl-resp__line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--cl-space-3);
+    margin: 0;
+    color: var(--cl-ink-1);
+  }
+  .cl-resp__id code {
+    font-family: var(--cl-font-mono);
+  }
+  .cl-resp__absent {
+    margin: 0;
+    color: var(--cl-ink-2);
+  }
+  .cl-swim .cl-dt__count {
+    margin-top: 0;
+  }
+  /* Objective response rate table (the baseline table's layout): two arms fit a phone's width
+   (the row names wrap), so it scrolls sideways only with longer column names (an edited
+   request, a missing arm) */
+  .cl-t1__table.cl-orr__table {
+    min-width: 0;
+  }
+  .cl-orr__table thead th.cl-t1__stub {
+    white-space: normal;
+  }
+  @media (max-width: 599px) {
+    .cl-orr__table th,
+    .cl-orr__table td {
+      padding-inline: var(--cl-space-1);
+    }
+    .cl-orr__pct {
+      display: block;
+    }
+    .cl-orr__table [data-testid='orr-ci'] td {
+      white-space: normal;
+    }
+  }
+  .cl-orr__rate th,
+  .cl-orr__rate td {
+    font-weight: var(--cl-weight-strong);
+  }
+  .cl-orr__rate tr + tr th,
+  .cl-orr__rate tr + tr td {
+    font-weight: var(--cl-weight-regular);
+  }
+  .cl-orr__diff {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--cl-space-2);
+    margin: var(--cl-space-2) 0 0;
+  }
+  .cl-orr__difflabel {
+    color: var(--cl-ink-2);
   }
   .cl-tile__plot {
     position: relative;
@@ -3343,6 +3489,11 @@
   }
   .cl-tl__pd {
     fill: var(--cl-ink-1);
+  }
+  /* the first response (analysis page's swimmer plot): a dot with a ring of the lane's ground */
+  .cl-tl__resp {
+    stroke: var(--tl-bg, var(--cl-surface-panel));
+    stroke-width: 1;
   }
   .cl-tl__death {
     fill: none;

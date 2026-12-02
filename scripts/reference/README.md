@@ -39,3 +39,23 @@ node scripts/reference/make-page-inputs.ts
 uv run --no-project --python 3.12 --with 'lifelines==0.30.3' --with 'statsmodels==0.15.0' \
   --with 'scipy==1.18.1' --with 'mpmath==1.3.0' python -I scripts/reference/page_reference.py
 ```
+
+**The response section** of the analysis page has a third reference, again separate:
+`make-response-inputs.ts` writes `response-inputs.json` from `../lib/response-reference-inputs.ts`
+(the published seed's ITT subjects in ADSL order, which is id order: a subject is its position;
+no ids, only the SHA-256 of the ids in that order, which the test checks), and
+`response_reference.py` writes `response-expected.json` with the same pinned libraries, and numpy
+and pandas pinned too: the
+objective response rates for BOR and CBOR (statsmodels Clopper-Pearson and Wald difference), the
+waterfall (the window, the percentage change and its rounding computed from the raw sums: every
+bar's subject, value and response, the subjects without one), every spider line, every swimmer
+lane (bars, end, first progression, first response) and the Sankey counts.
+`scripts/tests/response-reference.test.ts` compares the engine and the page's model (over 14,000
+items); `e2e/analysis-linked.spec.ts` compares the page's waterfall with it.
+
+```sh
+node scripts/reference/make-response-inputs.ts
+uv run --no-project --python 3.12 --with 'lifelines==0.30.3' --with 'statsmodels==0.15.0' \
+  --with 'scipy==1.18.1' --with 'mpmath==1.3.0' --with 'numpy==2.5.5' --with 'pandas==2.3.3' \
+  python -I scripts/reference/response_reference.py
+```

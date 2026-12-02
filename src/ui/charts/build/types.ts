@@ -14,6 +14,8 @@ export interface Ctx {
   width: number;
   /** Width of the label column on the left (KM risk table, forest), measured by the caller. */
   labelWidth: number;
+  /** The page is narrower than 600 px (a phone): layouts that change there (the Sankey). */
+  narrow?: boolean;
   /** A record-level source counted in patients by two subject-level dimensions: the patients of
    * the group in each combination (the same `by` counted on ADSL; key: the cell key as JSON). */
   joint?: ReadonlyMap<string, number> | null;

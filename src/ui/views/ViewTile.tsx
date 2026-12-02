@@ -18,6 +18,7 @@ import { Legend } from '../charts/Legend';
 import { textWidth } from '../charts/measure';
 import { RiskTable } from '../charts/RiskTable';
 import { useChartKit } from '../charts/useChartKit';
+import { useNarrow } from '../charts/useNarrow';
 import { IconButton } from '../components/IconButton';
 import { DestIcon, InfoIcon, InspectorIcon } from '../components/icons';
 import { Pending } from '../components/Skeleton';
@@ -127,7 +128,9 @@ const MIN_WIDTH: Partial<Record<ViewKind, number>> = { km: 560, forest: 720, flo
 /** A KM chart by another field than the arm keeps a plot of at least 340 px between its label
  * column on the left and the column of names on the right (as wide): with long names it is wider
  * than 560 px and scrolls sideways sooner. The arms' chart keeps its 560 px. */
-const minWidth = (kind: ViewKind, widest: number, result: RunResult | null) => {
+/** On a narrow page a flow has its narrow layout (build/flow.ts), which fits a phone. */
+const minWidth = (kind: ViewKind, widest: number, result: RunResult | null, narrow: boolean) => {
+  if (kind === 'flow' && narrow) return undefined;
   if (kind !== 'km' || !result?.ok || result.type !== 'km') return MIN_WIDTH[kind];
   const r = result as KmResult;
   const byArm = r.by === null || r.curves.every((c) => armStyleOf(r.by, c.key) !== null);
@@ -137,7 +140,7 @@ const minWidth = (kind: ViewKind, widest: number, result: RunResult | null) => {
 const labelColumn = (kind: ViewKind, widest: number, orientation: 'v' | 'h') => {
   if (kind === 'km') return Math.max(104, Math.ceil(widest + 22 + 8 + 20));
   if (kind === 'forest') return Math.max(140, Math.ceil(widest + 28));
-  if (kind === 'response') return Math.ceil(widest + 16);
+  if (kind === 'response' || kind === 'borbar') return Math.ceil(widest + 16);
   if (kind === 'aggregate' && orientation === 'h') return Math.ceil(widest + 16);
   return 0;
 };
@@ -159,6 +162,7 @@ export function ViewTile(props: TileProps) {
   const draw: Draw = { ...DEFAULT_DRAW, ...props.draw };
   const [asTable, setAsTable] = useState(false);
   const [bodyRef, width] = useWidth<HTMLDivElement>();
+  const narrow = useNarrow();
   const [chart, setChart] = useState<ECharts | null>(null);
   const [drawGen, setDrawGen] = useState(0);
 
@@ -177,6 +181,7 @@ export function ViewTile(props: TileProps) {
       mode: kit.mode,
       width,
       labelWidth: labelColumn(kind, widest, draw.orientation),
+      narrow,
       // a rate by two subject-level dimensions: the patients of each combination
       joint: prepared && view.run ? jointCounts(prepared, view.run.request) : null,
     };
@@ -192,6 +197,7 @@ export function ViewTile(props: TileProps) {
     result,
     kit,
     width,
+    narrow,
     widest,
     kind,
     view.body,
@@ -438,7 +444,7 @@ export function ViewTile(props: TileProps) {
         {shown?.state === 'chart' && !asTable ? <Legend items={shown.legend} /> : null}
         <div className="cl-tile__body">
           <div className="cl-tile__scroll">
-            <div ref={bodyRef} style={{ minWidth: minWidth(kind, widest, result) }}>
+            <div ref={bodyRef} style={{ minWidth: minWidth(kind, widest, result, narrow) }}>
               {body}
             </div>
           </div>
@@ -469,7 +475,7 @@ const focusables = () =>
     ),
   ].filter((e) => e.offsetParent !== null || e === document.activeElement);
 
-function MethodPopover({
+export function MethodPopover({
   id,
   title,
   method,

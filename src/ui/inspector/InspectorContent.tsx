@@ -45,6 +45,32 @@ export function InspectorContent({ page }: { page: PageKey }) {
   }, [focusTick, view?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!view) return <p>{t('empty')}</p>;
+  if (view.data)
+    return (
+      <div className="cl-insp">
+        <div className="cl-insp__head">
+          {views.length > 1 ? (
+            <label className="cl-insp__pick">
+              <span className="cl-sr-only">{t('view')}</span>
+              <select
+                value={view.id}
+                onChange={(e) => select(e.target.value)}
+                data-testid="inspector-view"
+              >
+                {views.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <span className="cl-insp__name">{view.title}</span>
+          )}
+        </div>
+        <DataPanel view={view} data={view.data} />
+      </div>
+    );
   return (
     <Tabs.Root
       className="cl-insp"
@@ -93,6 +119,33 @@ export function InspectorContent({ page }: { page: PageKey }) {
         <LineageTab view={view} />
       </Tabs.Content>
     </Tabs.Root>
+  );
+}
+
+/** A view without an engine request: what it is drawn from, read-only. */
+function DataPanel({ view, data }: { view: ViewDef; data: NonNullable<ViewDef['data']> }) {
+  const t = useTranslations('inspector');
+  const group = useGroup((s) => s.group);
+  return (
+    <div className="cl-insp__panel" data-testid="inspector-data" data-view={view.id}>
+      <p>{t('dataView.text')}</p>
+      <div className="cl-req__group">
+        <div className="cl-req__label">{t('dataView.group')}</div>
+        <pre className="cl-code cl-code--ro" data-testid="request-group" aria-readonly="true">
+          {`"group": ${JSON.stringify(group, null, 2)}`}
+        </pre>
+      </div>
+      <p>
+        {t('dataView.fields')}{' '}
+        {data.fields.map((f, i) => (
+          <span key={f}>
+            {i ? ', ' : ''}
+            <code>{f}</code>
+          </span>
+        ))}
+      </p>
+      <p data-testid="inspector-data-rows">{t('dataView.rows', { n: data.rows })}</p>
+    </div>
   );
 }
 

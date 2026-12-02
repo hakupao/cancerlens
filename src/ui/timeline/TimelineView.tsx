@@ -28,7 +28,7 @@ import type { ArmStyle } from '../charts/tokens';
 import { ArmMarker } from '../components/ArmMarker';
 import { itemWords, laneItems, laneLabel, type Translate } from './describe';
 import { LANE_H, PAD_LEFT, PAD_RIGHT } from './geometry';
-import { AXIS_H, LaneSvg, Sample, TimeAxis } from './Lane';
+import { AXIS_H, LaneSvg, Sample, TimeAxis, type LaneExtra } from './Lane';
 import { laneDomain, sortLanes, swimLanes, type LaneSort, type Row } from './model';
 import { timeScale } from './scale';
 
@@ -58,6 +58,25 @@ export interface TimelineViewProps {
   onSubject: (usubjid: string) => void;
   /** Escape: true when the page used it (closed the panel). */
   onEscape: () => boolean;
+  /** Opt-in (the analysis page's swimmer plot; the data page leaves them out): */
+  /** the lanes in this order of subjects instead of `sort`; */
+  order?: readonly string[];
+  /** a first response on a lane (a dot) and its legend entries; */
+  extra?: (usubjid: string) => LaneExtra | null;
+  extraLegend?: { label: string; token: string }[];
+  /** the arrows (← / → too) and a click on a lane select the subject at once; */
+  selectOnMove?: boolean;
+  /** a fixed height of the list (px) instead of one that follows the window; */
+  height?: number;
+  /** the sentence over the list instead of the number of the group's lanes; */
+  countText?: string;
+  /** no hover text (the page has its own reading under the list); */
+  noTip?: boolean;
+  /** the keys and the lane button described for this page (the lane selects, Enter too). */
+  keysText?: string;
+  subjectLabel?: (usubjid: string) => string;
+  /** an arm's name in the legend (the dictionary's, in the page's language) instead of its value. */
+  armLabel?: (arm: string) => string;
 }
 
 /** Month numbers on the axis, in the page's language (a minus sign for months before 0). */
@@ -69,7 +88,15 @@ export function useMonthFormat() {
 /** The legend: the study treatment once per arm (the row head's marker, a bar in the arm's
  * colour and the arm's name, as TRT01P writes it; the arms in the order of the colour map, the
  * experimental arm first), then the other parts. */
-export function Legend({ armStyle }: { armStyle: Record<string, ArmStyle> }) {
+export function Legend({
+  armStyle,
+  extra,
+  armLabel,
+}: {
+  armStyle: Record<string, ArmStyle>;
+  extra?: { label: string; token: string }[] | undefined;
+  armLabel?: ((arm: string) => string) | undefined;
+}) {
   const t = useTranslations('timeline.legend');
   const hatch = `${useId()}-hatch`;
   const items = ['line2', 'line3', 'open', 'follow', 'pd', 'death', 'alive'] as const;
@@ -79,13 +106,27 @@ export function Legend({ armStyle }: { armStyle: Record<string, ArmStyle> }) {
         <li key={arm} data-kind="trt" data-arm={arm}>
           <ArmMarker style={style} />
           <Sample kind="trt" arm={style} hatch={hatch} />
-          <span>{t('trtArm', { arm })}</span>
+          <span>{t('trtArm', { arm: armLabel ? armLabel(arm) : arm })}</span>
         </li>
       ))}
       {items.map((k) => (
         <li key={k} data-kind={k}>
           <Sample kind={k} hatch={hatch} />
           <span>{t(k === 'follow' ? 'followUp' : k)}</span>
+        </li>
+      ))}
+      {(extra ?? []).map((x) => (
+        <li key={x.token} data-kind="response" data-token={x.token}>
+          <svg className="cl-tl__sample" width="28" height="20" aria-hidden="true">
+            <circle
+              cx={14}
+              cy={10}
+              r={4}
+              className="cl-tl__resp"
+              style={{ fill: `var(--cl-${x.token})` }}
+            />
+          </svg>
+          <span>{x.label}</span>
         </li>
       ))}
     </ul>
@@ -103,7 +144,14 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
     () => (scope.all ? all : all.filter((l) => scope.subjects.has(l.usubjid))),
     [all, scope],
   );
-  const lanes = useMemo(() => sortLanes(shown, p.sort), [shown, p.sort]);
+  const order = p.order;
+  const lanes = useMemo(() => {
+    if (!order) return sortLanes(shown, p.sort);
+    const rank = new Map(order.map((u, i) => [u, i]));
+    return shown
+      .filter((l) => rank.has(l.usubjid))
+      .sort((a, b) => rank.get(a.usubjid)! - rank.get(b.usubjid)!);
+  }, [shown, p.sort, order]);
   const inScope = scope.all ? p.adsl.length : scope.subjects.size;
   const notRandomized = inScope - shown.length;
 
@@ -193,6 +241,7 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
     const to: Record<string, () => number> = {
       ArrowDown: () => a + 1,
       ArrowUp: () => Math.max(0, a - 1),
+      ...(p.selectOnMove ? { ArrowRight: () => a + 1, ArrowLeft: () => Math.max(0, a - 1) } : {}),
       PageDown: () => a + page,
       PageUp: () => Math.max(0, a - page),
       Home: () => 0,
@@ -200,7 +249,9 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
     };
     if (to[e.key] && lanes.length) {
       e.preventDefault();
-      move(to[e.key]!());
+      const i = Math.max(0, Math.min(lanes.length - 1, to[e.key]!()));
+      move(i);
+      if (p.selectOnMove) p.onSubject(lanes[i]!.usubjid);
       return;
     }
     if (e.key === 'Enter' && a >= 0) {
@@ -211,7 +262,13 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
     if (e.key === 'Escape' && p.onEscape()) e.preventDefault();
   };
 
-  const tipLane = hover ? lanes[hover.i] : focused && keyed && a >= 0 ? lanes[a] : undefined;
+  const tipLane = p.noTip
+    ? undefined
+    : hover
+      ? lanes[hover.i]
+      : focused && keyed && a >= 0
+        ? lanes[a]
+        : undefined;
   const tipAt = useRef<HTMLDivElement>(null);
   const [tipPos, setTipPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
@@ -253,7 +310,7 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
         data-unrandomized={notRandomized}
         aria-live="polite"
       >
-        {t(scope.all ? 'countAll' : 'countGroup', { lanes: lanes.length })}
+        {p.countText ?? t(scope.all ? 'countAll' : 'countGroup', { lanes: lanes.length })}
         {notRandomized > 0 ? ` · ${t('notRandomized', { count: notRandomized })}` : ''}
       </p>
       {lanes.length === 0 ? (
@@ -261,9 +318,10 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
           <p>{t('empty')}</p>
         </div>
       ) : null}
-      <Legend armStyle={p.armStyle} />
+      <Legend armStyle={p.armStyle} extra={p.extraLegend} armLabel={p.armLabel} />
       <div
         ref={scroller}
+        style={p.height ? { height: p.height } : undefined}
         className="cl-tl__list"
         role="listbox"
         tabIndex={0}
@@ -287,7 +345,7 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
         data-lane-w={laneW}
       >
         <span id={`${id}-keys`} className="cl-sr-only">
-          {t('keys')}
+          {p.keysText ?? t('keys')}
         </span>
         <div className="cl-tl__canvas" style={{ height: virtual.getTotalSize(), width: total }}>
           <div className="cl-tl__axisrow" style={{ width: total, height: AXIS_H }}>
@@ -310,6 +368,7 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
                 data-subject={lane.usubjid}
                 data-index={v.index}
                 onMouseDown={() => setActive(v.index)}
+                onClick={p.selectOnMove ? () => p.onSubject(lane.usubjid) : undefined}
                 onMouseMove={(e) => setHover({ i: v.index, x: e.clientX, y: e.clientY })}
               >
                 <div className="cl-tl__head" style={{ width: headW }}>
@@ -318,7 +377,9 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
                     type="button"
                     tabIndex={-1}
                     className="cl-grid__subject"
-                    aria-label={t('openSubject', { id: lane.usubjid })}
+                    aria-label={
+                      p.subjectLabel?.(lane.usubjid) ?? t('openSubject', { id: lane.usubjid })
+                    }
                     onClick={() => p.onSubject(lane.usubjid)}
                     title={narrow ? lane.usubjid : undefined}
                     data-testid="lane-subject"
@@ -332,6 +393,7 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
                   width={laneW}
                   armStyle={p.armStyle}
                   hatch={`${hatchBase}-${v.index}`}
+                  extra={p.extra?.(lane.usubjid) ?? null}
                 />
               </div>
             );

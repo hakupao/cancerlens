@@ -89,6 +89,118 @@ export function flowTable(m: FlowModel, ctx: Ctx): TableModel {
   };
 }
 
+/* On a narrow page (< 600 px, `ctx.narrow`) the flow is drawn as one two-column Sankey per pair of
+ * adjacent steps, stacked, with wrapped labels: three columns and their labels do not fit. */
+/** Narrow layout: the second column's place (share of the width) and the gap between nodes (two
+ * lines of a wrapped label). */
+const NARROW_SPLIT = 0.55;
+const NARROW_GAP = 44;
+const NARROW_LINE = 18;
+
+/** A node's tooltip; a missing value after the first step says what it means. */
+function nodeTip(n: FlowNode, field: string, ctx: Ctx): string {
+  const t = ctx.labels.t;
+  const f = ctx.labels.fmt;
+  const note =
+    n.key === null && LINE_FIELDS.has(field)
+      ? `<div style="margin-top:4px;max-width:260px;white-space:normal">${esc(t('flowMissing'))}</div>`
+      : '';
+  return `${esc(n.label)}${tipRow(t('patients'), f.int(n.subjects))}${note}`;
+}
+
+function flowNarrow(m: FlowModel, ctx: Ctx, table: TableModel, summary: string): Built {
+  const p = ctx.palette;
+  const f = ctx.labels.fmt;
+  const t = ctx.labels.t;
+  const dark = ctx.mode === 'dark';
+  const w = ctx.width;
+  const col = Math.floor(w * NARROW_SPLIT);
+  const shown = m.nodes.filter((n) => n.subjects > 0);
+  const byId = new Map(m.nodes.map((n) => [n.id, n]));
+  const graphic: Record<string, unknown>[] = [];
+  const series: Record<string, unknown>[] = [];
+  let top = 0;
+  for (let i = 0; i + 1 < m.steps.length; i++) {
+    const left = shown.filter((n) => n.step === i);
+    const right = shown.filter((n) => n.step === i + 1);
+    const rows = Math.max(left.length, right.length);
+    const height = Math.max(160, rows * (NARROW_GAP + 24));
+    for (const [k, x] of [
+      [i, 0],
+      [i + 1, col],
+    ] as const)
+      graphic.push({
+        type: 'text',
+        left: x,
+        top: top + 3,
+        style: { text: m.steps[k]!.label, fill: p['ink-2'], font: `400 14px ${p.font}` },
+      });
+    const label = (width: number) => ({
+      position: 'right',
+      width,
+      overflow: 'break',
+      lineHeight: NARROW_LINE,
+      color: p['ink-1'],
+      fontFamily: p.font,
+      fontSize: 14,
+      backgroundColor: p['surface-panel'],
+      padding: [1, 3],
+      borderRadius: 2,
+    });
+    series.push({
+      type: 'sankey',
+      left: 0,
+      right: w - col - NODE_WIDTH,
+      top: top + 44,
+      height,
+      nodeWidth: NODE_WIDTH,
+      nodeGap: NARROW_GAP,
+      layoutIterations: 0,
+      draggable: false,
+      emphasis: { focus: 'adjacency' },
+      lineStyle: { curveness: 0.5 },
+      data: [...left, ...right].map((n) => ({
+        name: n.id,
+        depth: n.step - i,
+        value: n.subjects,
+        itemStyle: { color: p[n.token], borderWidth: 0 },
+        label: {
+          ...label(n.step === i ? col - NODE_WIDTH - 14 : w - col - NODE_WIDTH - 12),
+          formatter: `${n.label} ${f.int(n.subjects)}`,
+        },
+        tip: nodeTip(n, m.steps[n.step]?.field ?? '', ctx),
+      })),
+      links: m.links
+        .filter((l) => l.step === i && l.subjects > 0)
+        .map((l) => ({
+          source: l.source,
+          target: l.target,
+          value: l.subjects,
+          lineStyle: {
+            color: p[l.token],
+            opacity: l.step === 0 ? (dark ? 0.26 : 0.3) : dark ? 0.22 : 0.28,
+          },
+          tip: `${esc(byId.get(l.source)?.label ?? '')} → ${esc(byId.get(l.target)?.label ?? '')}${tipRow(
+            t('patients'),
+            f.int(l.subjects),
+          )}`,
+        })),
+    });
+    top += 44 + height + 32;
+  }
+  const option = {
+    animation: false,
+    tooltip: {
+      trigger: 'item',
+      confine: true,
+      formatter: (q: { data: { tip: string } }) => q.data.tip,
+    },
+    graphic,
+    series,
+  };
+  return { state: 'chart', option, table, summary, legend: [], height: top - 20 };
+}
+
 export function flowBuild(r: FlowResult, ctx: Ctx): Built {
   const m = flowModel(r, ctx);
   const table = flowTable(m, ctx);
@@ -99,6 +211,7 @@ export function flowBuild(r: FlowResult, ctx: Ctx): Built {
     n: f.int(m.groupCount),
   });
   if (m.groupCount === 0) return { state: 'empty', reason: 'group', table, summary };
+  if (ctx.narrow && ctx.width > 0) return flowNarrow(m, ctx, table, summary);
   const p = ctx.palette;
   const dark = ctx.mode === 'dark';
   const nodes = m.nodes
@@ -115,7 +228,7 @@ export function flowBuild(r: FlowResult, ctx: Ctx): Built {
         padding: [2, 4],
         borderRadius: 2,
       },
-      tip: `${esc(n.label)}${tipRow(t('patients'), f.int(n.subjects))}`,
+      tip: nodeTip(n, m.steps[n.step]?.field ?? '', ctx),
     }));
   const byId = new Map(m.nodes.map((n) => [n.id, n]));
   const links = m.links

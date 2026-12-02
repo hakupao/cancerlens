@@ -116,4 +116,41 @@ describe('the token file', () => {
       });
     }
   });
+  it('the thin response marks (D38) stand at least 3:1 on the panel, the raised box and the inset, and differ', () => {
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: string, b: string) =>
+      (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    for (const m of [light, dark]) {
+      const marks = ['cr', 'pr', 'sd', 'pd', 'ne'].map((k) => m.get(`--cl-bor-${k}-mark`)!);
+      expect(new Set(marks).size).toBe(5);
+      for (const c of marks) {
+        expect(c).toMatch(/^#[0-9a-f]{6}$/);
+        for (const s of ['panel', 'raised', 'inset'])
+          expect(ratio(c, m.get(`--cl-surface-${s}`)!), `${c} on ${s}`).toBeGreaterThanOrEqual(3);
+      }
+      // SD stays the neutral midpoint (grey) of the diverging green / grey / brown scheme (D30, D38):
+      // the dataviz validator's categorical chroma floor fails for it by design (accepted)
+      const sd = m.get('--cl-bor-sd-mark')!;
+      expect(sd.slice(1, 3)).toBe(sd.slice(3, 5));
+      expect(sd.slice(3, 5)).toBe(sd.slice(5, 7));
+      // NE (the hollow outline) is a slate blue, not a grey: a grey outline sits within ΔE 1.5 of
+      // CR under deutan and close to SD (fix round 1 of Step 17b; the validator's all-pairs run over
+      // the five marks is private/evidence/step_17b_guards/palette/validator_fix1.txt)
+      const ne = m.get('--cl-bor-ne-mark')!;
+      const [r, g, b] = [1, 3, 5].map((k) => parseInt(ne.slice(k, k + 2), 16));
+      expect(b! - Math.max(r!, g!)).toBeGreaterThanOrEqual(40);
+      // a mark whose fill is short of 3:1 on the panel stands further from it than the fill
+      for (const k of ['pr', 'sd', 'pd', 'ne'])
+        if (ratio(m.get(`--cl-bor-${k}`)!, m.get('--cl-surface-panel')!) < 3)
+          expect(ratio(m.get(`--cl-bor-${k}-mark`)!, m.get('--cl-surface-panel')!)).toBeGreaterThan(
+            ratio(m.get(`--cl-bor-${k}`)!, m.get('--cl-surface-panel')!),
+          );
+    }
+  });
 });

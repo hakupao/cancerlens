@@ -15,10 +15,24 @@ describe('address', () => {
   });
   it('round trip', () => {
     const states: AnalysisState[] = [
-      { ep: 'OS', km: 'ADSL.SEX', sub: null, tests: true },
-      { ep: 'DOR', km: 'ADSL.TRT01P', sub: { field: 'ADSL.ECOGBL', key: 1 }, tests: false },
-      { ep: 'PFS', km: 'ADSL.TRT01P', sub: { field: 'ADSL.LIVMETFL', key: 'N' }, tests: false },
-      { ep: 'PFS', km: 'DERIVED.BOR', sub: null, tests: false },
+      { ep: 'OS', km: 'ADSL.SEX', sub: null, tests: true, cbor: false, subj: null },
+      {
+        ep: 'DOR',
+        km: 'ADSL.TRT01P',
+        sub: { field: 'ADSL.ECOGBL', key: 1 },
+        tests: false,
+        cbor: true,
+        subj: 'ORVANTA-301-101-0001',
+      },
+      {
+        ep: 'PFS',
+        km: 'ADSL.TRT01P',
+        sub: { field: 'ADSL.LIVMETFL', key: 'N' },
+        tests: false,
+        cbor: false,
+        subj: null,
+      },
+      { ep: 'PFS', km: 'DERIVED.BOR', sub: null, tests: false, cbor: true, subj: null },
     ];
     for (const s of states) expect(q(writeState(s))).toEqual(s);
   });
@@ -26,6 +40,11 @@ describe('address', () => {
     expect(q('ep=pfs&km=ADSL.AGE&t1=true')).toEqual(DEFAULT_STATE);
     expect(q('ep=OS&km=ADSL.USUBJID')).toEqual({ ...DEFAULT_STATE, ep: 'OS' });
     expect(q('km=ADAE.AEDECOD&t1=1')).toEqual({ ...DEFAULT_STATE, tests: true });
+    // the confirmed-response switch: only `1`
+    for (const v of ['0', 'true', 'CBOR', '', '11'])
+      expect(q(`cbor=${v}`), v).toEqual(DEFAULT_STATE);
+    expect(q('cbor=1&t1=x')).toEqual({ ...DEFAULT_STATE, cbor: true, subj: null });
+    expect(writeState({ ...DEFAULT_STATE, cbor: true, subj: null })).toBe('cbor=1');
   });
   it('a subgroup: a listed level of a forest field, the value with its own type; missing', () => {
     expect(readSub('ADSL.ECOGBL:1')).toEqual({ field: 'ADSL.ECOGBL', key: 1 });
@@ -42,7 +61,14 @@ describe('address', () => {
   it('sub wins over km', () => {
     expect(q('km=ADSL.SEX&sub=ADSL.SEX:M').km).toBe('ADSL.TRT01P');
     expect(
-      writeState({ ep: 'PFS', km: 'ADSL.SEX', sub: { field: 'ADSL.SEX', key: 'M' }, tests: false }),
+      writeState({
+        ep: 'PFS',
+        km: 'ADSL.SEX',
+        sub: { field: 'ADSL.SEX', key: 'M' },
+        tests: false,
+        cbor: false,
+        subj: null,
+      }),
     ).toBe('sub=ADSL.SEX%3AM');
   });
 });

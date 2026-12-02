@@ -848,7 +848,11 @@ at that level: the denominator, including those without a response), `counts` (`
 `PD`, `NE`, `missing`) and `orr` (`x` = CR + PR, `n`, `estimate`, and the Clopper-Pearson 95%
 interval `lower`, `upper`). With a `reference`, `difference` is `{ status, other, estimate,
 lower, upper }`: the rate of the other level minus the reference's, with the Wald interval, given
-when `by` has exactly two non-missing levels (`status` as in §4.2); without one it is `null`. A
+when `by` has exactly two non-missing levels (`status` as in §4.2); without one it is `null`. When
+each of the two rates is 0 or 1 the Wald standard error is 0 and the interval has no width: the
+status is then `out-of-range` (as a Cox fit whose `se` is not a positive finite double, §4.2) and
+`estimate`, `lower`, `upper` are null. A listed level of `by` without subjects in the group is a
+row with `n` 0 and is not compared: with one of the two arms empty, `status` is `levels`. A
 `reference` without `by` is `REFERENCE`.
 
 ### 4.5 Validation and canonical form
