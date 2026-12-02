@@ -1113,12 +1113,15 @@ describe('the hazard ratio in plain words', () => {
       '(95% CI: from 51% lower to 6% higher)',
     );
   });
-  it('OS adds that the arms cannot yet be said to differ', () => {
+  it('OS adds that its comparison is descriptive (a fixed sentence, no claim about the data)', () => {
     const os = tteModel(ask<TteResult>(tteRequest('OS')), EN);
-    expect(hrPlain(os, EN)).toMatch(/risk of death .* cannot yet be said to differ\.$/);
+    expect(hrPlain(os, EN)).toMatch(
+      /risk of death .* At this data cut-off overall survival is an early \(interim\) look, so this comparison is descriptive \(not a formal test\)\.$/,
+    );
+    expect(hrPlain(os, EN)).not.toMatch(/Few patients|cannot yet be said|secondary endpoint/);
     expect(
       hrPlain(tteModel(ask<TteResult>(tteRequest('OS')), ctxFor('ja')), ctxFor('ja')),
-    ).toContain('明確な差があるとはいえません');
+    ).toContain('早期の（中間）解析のため、この比較は記述的なものです（正式な検定ではありません）');
   });
   it('no sentence without an estimate', () => {
     expect(hrPlain(model({ hr: null }), EN)).toBeNull();
@@ -1205,7 +1208,7 @@ describe('shares, notes, axis ticks and plain-language sentences', () => {
     expect([...steps][0]).toBe(5);
     for (const v of ticks) expect(x.axisLabel.formatter(v)).toMatch(/^\d+(\.\d?[1-9])?$/);
   });
-  it('an interval across 1 is said in words; OS keeps its own sentence only', () => {
+  it('an interval across 1 is said in words; OS adds its fixed descriptive sentence', () => {
     const pfs = { ...tteModel(ask<TteResult>(tteRequest('PFS')), EN) };
     const cross = EN.labels.t('tte.crossNote');
     const caution = EN.labels.t('tte.osCaution');
@@ -1218,8 +1221,9 @@ describe('shares, notes, axis ticks and plain-language sentences', () => {
     const os = tteModel(ask<TteResult>(tteRequest('OS')), EN);
     expect(os.hr!.upper).toBeGreaterThan(1);
     const osText = hrPlain(os, EN)!;
-    expect(osText).toContain(caution);
-    expect(osText).not.toContain(cross);
+    // the caution no longer says the arms do not differ (a claim about the data): an interval
+    // across 1 says it in its own sentence, then the fixed descriptive sentence
+    expect(osText.endsWith(`${cross} ${caution}`)).toBe(true);
     const osNarrow = hrPlain({ ...os, hr: { estimate: 0.7, lower: 0.5, upper: 0.9 } }, EN)!;
     expect(osNarrow).toContain(caution);
     expect(osNarrow).not.toContain(cross);

@@ -187,11 +187,11 @@ stored value).
 
 ## Analysis page (`analysis/`, `pages/AnalysisPage.tsx`)
 
-Three sections, each with its own heading: **Population** (the CONSORT diagram, the baseline
+Four sections, each with its own heading: **Population** (the CONSORT diagram, the baseline
 table), **Time to event** (Kaplan-Meier curves beside the comparison of the arms, the subgroup
-forest plot beside best overall response) and **Response and subsequent therapy** (the objective
-response rate table beside the stacked response bar, then subsequent therapy). The tiles of a
-section have `h3` titles.
+forest plot beside best overall response), **Response and subsequent therapy** (the objective
+response rate table beside the stacked response bar, then subsequent therapy) and **Safety** (the
+adverse event table, then the butterfly plot). The tiles of a section have `h3` titles.
 
 **The address is the view** (`address.ts`, written with `pushState` as the chart builder does: a
 new history entry per change; no parameter is the default view; a value that cannot be read falls
@@ -205,14 +205,17 @@ and the CONSORT stages have one box per line below 1024 px and two above, so the
 height changes little within a width. A page opened with a scroll position (reload, Back) does
 not jump (e2e: layout shift below 0.1 at 768 and 1280 px).
 
-| Key    | Value                                                                   | Left out when   |
-| ------ | ----------------------------------------------------------------------- | --------------- |
-| `ep`   | `OS`, `DOR`                                                             | PFS             |
-| `km`   | a subject-level category, ordinal or flag (not an open one)             | the planned arm |
-| `sub`  | `field:value` of a forest subgroup; `field:` the missing level          | no subgroup     |
-| `t1`   | `1`: Table 1 shows its tests                                            | tests hidden    |
-| `cbor` | `1`: the response section counts confirmed responses (CBOR)             | unconfirmed     |
-| `subj` | a patient id: the patient selected in the waterfall, spider and swimmer | none            |
+| Key     | Value                                                                   | Left out when   |
+| ------- | ----------------------------------------------------------------------- | --------------- |
+| `ep`    | `OS`, `DOR`                                                             | PFS             |
+| `km`    | a subject-level category, ordinal or flag (not an open one)             | the planned arm |
+| `sub`   | `field:value` of a forest subgroup; `field:` the missing level          | no subgroup     |
+| `t1`    | `1`: Table 1 shows its tests                                            | tests hidden    |
+| `cbor`  | `1`: the response section counts confirmed responses (CBOR)             | unconfirmed     |
+| `subj`  | a patient id: the patient selected in the waterfall, spider and swimmer | none            |
+| `aerel` | `1`: the safety section counts treatment-related adverse events only    | every event     |
+| `aeg3`  | `1`: the butterfly plot shows grade 3 or higher                         | any grade       |
+| `aeall` | `1`: the butterfly plot shows every event term                          | the common ones |
 
 A number value (`ADSL.ECOGBL:1`) takes the registry's type. With `sub`, `km` is not read: a
 subgroup always shows the treatment arms.
@@ -333,6 +336,55 @@ subgroup always shows the treatment arms.
   its tooltip says that a few of these patients began a further line before any progression).
   Below 600 px (`useNarrow`) it is drawn as one two-column Sankey per pair of steps, stacked, the
   labels wrapped and never clipped.
+- **Safety section** (`charts/build/ae.ts`, `analysis/AeTable.tsx`): adverse events by the
+  CancerLens demo dictionary's organ-system groups and event terms (data-spec §6, not MedDRA;
+  names through `values.ADAE_AEDECOD` / `values.ADAE_AEBODSYS`, never a code). One switch over the
+  section, "Treatment-related events only" (`AEREL`; `aerel` in the address). Both tiles run with
+  the current group's conditions **in the safety population** (registry `scope` `safety`:
+  the group's population replaced by SAF), by the treatment actually received (`TRT01A`); the ⓘ
+  and the Inspector say so. Every count is an aggregate request on ADAE (`requests.ts` `aeBody`,
+  `docs/request-protocol.md` §2.8 example 5): patients with a treatment-emergent event, so a
+  patient counts once per term, once per group and once in "any adverse event", at their worst
+  grade; "grade ≥ 3" filters the records on `ATOXGRN`. The first-worst-occurrence flags
+  (`AOCCPIFL` / `AOCCSIFL`) give the same patients for every event, but not with the related
+  filter (they mark the worst event of any relatedness), so the requests count distinct patients.
+  The **AE table**'s own request is by term and arm; the page runs six more with the same group
+  (by group, by arm only, each at grade ≥ 3, and the term-to-group map), read-only in the
+  Inspector. HTML: per arm any grade and grade ≥ 3, "n (%)" of the arm; "any adverse event", then
+  each group (a button, `aria-expanded`, closed at first; "Expand all groups") with its terms,
+  groups and terms by their patients in both arms, ties in the dictionary's order. Below 600 px the
+  shares go under the counts and the table shows one grade (see the narrow layouts below). The
+  **butterfly plot**: a bar per term and arm (KVR-3318 to the left, control to the right, one
+  scale, the share written at the bar's end: 0.0% has no bar), and the difference KVR-3318 minus
+  control in percentage points with its Wald 95% interval (`riskDifference` of the statistics
+  engine; "not estimable" when both shares are 0% or 100%, as for the response rate). Rows: by
+  default the terms reported in at least 10% of either arm's patients at any grade (`COMMON_AE`),
+  or every term (`aeall`); the same rows at grade ≥ 3 (`aeg3`), so the two grades compare.
+- **Narrow safety layouts**: below 1024 px (and below 720 px of chart width) the butterfly plot
+  has no label column: each term's name is on its own line above its two bars, so both arms and
+  the difference fit without scrolling sideways (`BFLY_NARROW`, `ctx.tablet`). Each bar panel has
+  44 px of its own beyond 100% for the share labels, so a label never reaches a term name or the
+  difference panel. Below 600 px the AE table shows one grade at a time, chosen with the same
+  grade switch (`aeg3`) as the butterfly plot, so the two arms fit a phone. The butterfly plot
+  keeps its reserved height only for its default rows; "treatment-related" or "every term" draws it
+  at its own height (the page's last tile: nothing below it moves).
+- **Plain language** (`analysis/plain.ts`): one switch at the top of the page, off by default, in
+  the address (`plain=1`; `plain=0` off) and remembered in the browser (`localStorage`
+  `cl-plain`; an address without the key takes the remembered choice, written in with
+  `replaceState`). The numbers never change: the page's messages get the dictionaries'
+  `plain.overlay` laid over them (a nested `NextIntlClientProvider`), so titles, captions, table
+  heads, axes, legends and readings take everyday words wherever they are written, and each tile
+  shows one line on how to read it (`plain.read.<tile>`), never what the result means. The ⓘ
+  method texts and the Inspector keep the statistical terms. The AE table keeps the wording data-spec
+  §6 requires. `e2e/plain-words.ts` lists the words that must not appear.
+- **Term explanations** (`components/Term.tsx`): the dictionaries' `term.<key>` (keys of
+  data-spec §8: a one-sentence `def` and the `match` words, technical and plain). In each tile the
+  first occurrence of a term in its title or caption (and the ORR table's interval row) is a
+  button with a dotted underline; `aria-describedby` names a hidden copy of the explanation. It
+  opens on hover, keyboard focus and click or tap; Esc closes it, the focus staying on the term;
+  one is open at a time. From 600 px it floats (fixed, in a portal: no tile clips it) below the
+  term, or above it when that does not fit, moved sideways into the window; below 600 px it opens
+  inline in the page's flow.
 - New tiles have no "Add to dashboard": the dashboard keeps aggregate requests only (v1).
 - `scripts/reference/page_reference.py` recomputes the numbers of this page's default group (all
   ITT patients) with lifelines, statsmodels and scipy: the CONSORT boxes and reasons, every cell
@@ -340,7 +392,10 @@ subgroup always shows the treatment arms.
   at risk, S(t)), the comparison of the three endpoints (stratified and unstratified) and every
   forest row of the three. Other groups and other fields of the curves are not recomputed there.
   `scripts/tests/engine-page-reference.test.ts` compares the engine (an exact count of items) and
-  `e2e/analysis-tte.spec.ts` the page's text.
+  `e2e/analysis-tte.spec.ts` the page's text. The safety section has its own reference,
+  `scripts/reference/safety_reference.py` (six groups, every event and treatment-related), compared
+  by `scripts/tests/safety-reference.test.ts` (engine and model) and `e2e/analysis-safety.spec.ts`
+  (what the page shows, and the drawn bars).
 
 ## Explore page (`explore/`)
 

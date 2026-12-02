@@ -548,7 +548,11 @@ test('PFS / OS: OS medians not reached are NR, its p value descriptive', async (
   const ro = tile(page, 'analysis-tte').getByTestId('tte-readout');
   await expect(ro).toContainText('(descriptive)');
   await expect(ro.locator('td').filter({ hasText: 'NR' })).toHaveCount(2);
-  await expect(ro.getByTestId('tte-plain')).toContainText('cannot yet be said to differ');
+  await expect(ro.getByTestId('tte-plain')).toContainText(
+    'At this data cut-off overall survival is an early (interim) look, so this comparison is descriptive (not a formal test).',
+  );
+  await expect(ro.getByTestId('tte-plain')).not.toContainText('Few patients have died');
+  await expect(ro.getByTestId('tte-plain')).not.toContainText('secondary endpoint');
 });
 
 test('the readout says what was computed: stratified test, the estimate in words', async ({

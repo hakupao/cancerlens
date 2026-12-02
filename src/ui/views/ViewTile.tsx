@@ -18,8 +18,9 @@ import { Legend } from '../charts/Legend';
 import { textWidth } from '../charts/measure';
 import { RiskTable } from '../charts/RiskTable';
 import { useChartKit } from '../charts/useChartKit';
-import { useNarrow } from '../charts/useNarrow';
+import { useNarrow, useTablet } from '../charts/useNarrow';
 import { IconButton } from '../components/IconButton';
+import { Termed, useTermEntries } from '../components/Term';
 import { DestIcon, InfoIcon, InspectorIcon } from '../components/icons';
 import { Pending } from '../components/Skeleton';
 import { useData } from '../data/store';
@@ -104,6 +105,8 @@ export interface TileProps {
   /** Under the chart and its risk table, in the page's flow (the KM reading on a narrow screen);
    * shown with a drawn chart only. */
   after?: ReactNode;
+  /** One line on how to read the view (the analysis page in plain language), under the caption. */
+  howTo?: string;
   /** The names of the two views when the drawing is not a chart (Table 1: a table and its data
    * table); "Chart" and "Table" otherwise. */
   viewAs?: { chart: string; table: string };
@@ -123,7 +126,11 @@ function useWidth<T extends HTMLElement>() {
 }
 
 /** Below these widths a chart keeps its layout and scrolls sideways inside its tile. */
-const MIN_WIDTH: Partial<Record<ViewKind, number>> = { km: 560, forest: 720, flow: 680 };
+const MIN_WIDTH: Partial<Record<ViewKind, number>> = {
+  km: 560,
+  forest: 720,
+  flow: 680,
+};
 
 /** A KM chart by another field than the arm keeps a plot of at least 340 px between its label
  * column on the left and the column of names on the right (as wide): with long names it is wider
@@ -140,7 +147,8 @@ const minWidth = (kind: ViewKind, widest: number, result: RunResult | null, narr
 const labelColumn = (kind: ViewKind, widest: number, orientation: 'v' | 'h') => {
   if (kind === 'km') return Math.max(104, Math.ceil(widest + 22 + 8 + 20));
   if (kind === 'forest') return Math.max(140, Math.ceil(widest + 28));
-  if (kind === 'response' || kind === 'borbar') return Math.ceil(widest + 16);
+  if (kind === 'response' || kind === 'borbar' || kind === 'aebutterfly')
+    return Math.ceil(widest + 16);
   if (kind === 'aggregate' && orientation === 'h') return Math.ceil(widest + 16);
   return 0;
 };
@@ -163,6 +171,7 @@ export function ViewTile(props: TileProps) {
   const [asTable, setAsTable] = useState(false);
   const [bodyRef, width] = useWidth<HTMLDivElement>();
   const narrow = useNarrow();
+  const tablet = useTablet();
   const [chart, setChart] = useState<ECharts | null>(null);
   const [drawGen, setDrawGen] = useState(0);
 
@@ -182,6 +191,7 @@ export function ViewTile(props: TileProps) {
       width,
       labelWidth: labelColumn(kind, widest, draw.orientation),
       narrow,
+      tablet,
       // a rate by two subject-level dimensions: the patients of each combination
       joint: prepared && view.run ? jointCounts(prepared, view.run.request) : null,
     };
@@ -198,6 +208,7 @@ export function ViewTile(props: TileProps) {
     kit,
     width,
     narrow,
+    tablet,
     widest,
     kind,
     view.body,
@@ -206,6 +217,8 @@ export function ViewTile(props: TileProps) {
     draw.band,
     draw.hideEmpty,
     draw.tests,
+    draw.ae,
+    draw.terms,
     prepared,
   ]);
 
@@ -229,6 +242,12 @@ export function ViewTile(props: TileProps) {
 
   const headingId = `${id}-title`;
   const Heading = props.level === 3 ? 'h3' : 'h2';
+  // the terms explained in this tile: the first occurrence of each, title then caption
+  // (only on the analysis page)
+  const terms = useTermEntries();
+  const seen = new Set<string>();
+  const termed = (text: string) =>
+    page === 'analysis' ? <Termed text={text} entries={terms} seen={seen} /> : text;
   const popKey = props.scope ? `populationScope.${props.scope.kind}` : 'population';
   const n = result?.ok ? result.group.count : null;
   const pop = result?.ok ? result.group.population : null;
@@ -348,8 +367,9 @@ export function ViewTile(props: TileProps) {
     const msg =
       shown.state === 'empty'
         ? t(
-            shown.reason === 'group' && props.scope?.kind === 'subgroup'
-              ? 'empty.subgroup'
+            shown.reason === 'group' &&
+              (props.scope?.kind === 'subgroup' || props.scope?.kind === 'safety')
+              ? `empty.${props.scope.kind}`
               : `empty.${shown.reason}`,
           )
         : shown.state === 'status'
@@ -380,7 +400,7 @@ export function ViewTile(props: TileProps) {
       <header className="cl-panel__head">
         <div className="cl-tile__title">
           <Heading className="cl-panel__title" id={headingId}>
-            {title}
+            {termed(title)}
           </Heading>
           <MethodPopover
             id={id}
@@ -417,7 +437,12 @@ export function ViewTile(props: TileProps) {
           ) : null}
         </div>
       </header>
-      <p className="cl-panel__cap">{caption}</p>
+      <p className="cl-panel__cap">{termed(caption)}</p>
+      {props.howTo ? (
+        <p className="cl-tile__howto" data-testid="tile-howto">
+          {props.howTo}
+        </p>
+      ) : null}
       {props.under}
       <div className="cl-tile__bar">
         {controls}

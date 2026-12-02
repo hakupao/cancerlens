@@ -137,9 +137,9 @@ export function hrPlain(m: TteModel, ctx: Pick<Ctx, 'labels'>): string | null {
       : pct < 0
         ? t('tte.plainHigher', { ...vars, pct: -pct })
         : t('tte.plainSame', vars);
-  // a descriptive comparison (OS) already says the arms cannot yet be said to differ; otherwise
-  // an interval across 1 is said in words
-  if (m.descriptive) return t('twoSentences', { a: first, b: t('tte.osCaution') });
+  // an interval across 1 is said in words; a descriptive comparison (OS) says so as well (a fixed
+  // sentence that does not depend on the data)
   const crosses = lower <= 1 && upper >= 1;
-  return crosses ? t('twoSentences', { a: first, b: t('tte.crossNote') }) : first;
+  const said = crosses ? t('twoSentences', { a: first, b: t('tte.crossNote') }) : first;
+  return m.descriptive ? t('twoSentences', { a: said, b: t('tte.osCaution') }) : said;
 }

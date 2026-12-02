@@ -31,8 +31,9 @@ export interface ViewDef {
   title: string;
   original: Body;
   /** The group this view runs with when it is not the site's current group: the whole study
-   * (`study`, the CONSORT diagram) or the current group and a subgroup (`subgroup`). */
-  scope?: { group: Group; kind: 'study' | 'subgroup' } | null;
+   * (`study`, the CONSORT diagram), the current group and a subgroup (`subgroup`), or the current
+   * group's conditions in the safety population (`safety`, the adverse event views). */
+  scope?: { group: Group; kind: 'study' | 'subgroup' | 'safety' } | null;
   /** Further requests the view runs with the same group, shown read-only in the Inspector. */
   related?: Body[];
   /** A view drawn from the data in the browser, with no engine request (the response section's

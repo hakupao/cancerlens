@@ -59,3 +59,23 @@ uv run --no-project --python 3.12 --with 'lifelines==0.30.3' --with 'statsmodels
   --with 'scipy==1.18.1' --with 'mpmath==1.3.0' --with 'numpy==2.5.5' --with 'pandas==2.3.3' \
   python -I scripts/reference/response_reference.py
 ```
+
+**The safety section** has a fourth reference, again separate: `make-safety-inputs.ts` writes
+`safety-inputs.json` from `../lib/safety-reference-inputs.ts` (the published seed's safety
+population in ADSL order, a subject being its position; no ids, only the SHA-256 of the ids in that
+order; the ADAE records with the demo dictionary's term and group, grade, relatedness and the two
+first-worst-occurrence flags), and `safety_reference.py` writes `safety-expected.json` with the same
+pinned environment: for six groups (all, RAS wild-type, the control arm as planned, one patient, a
+patient without any treatment-emergent event, none) and both every event and treatment-related
+only, the arms' sizes, "any adverse event", every organ-system group and event term at any grade
+and grade ≥ 3 in the page's order, the butterfly plot's rows and every difference with its Wald
+interval (statsmodels, checked against the formula), the grade ≥ 3 records of request-protocol
+§2.8 example 6, and whether the flags give the same patients. `scripts/tests/safety-reference.test.ts`
+compares the engine and the page's model, `e2e/analysis-safety.spec.ts` the page.
+
+```sh
+node scripts/reference/make-safety-inputs.ts
+uv run --no-project --python 3.12 --with 'lifelines==0.30.3' --with 'statsmodels==0.15.0' \
+  --with 'scipy==1.18.1' --with 'mpmath==1.3.0' --with 'numpy==2.5.5' --with 'pandas==2.3.3' \
+  python -I scripts/reference/safety_reference.py
+```

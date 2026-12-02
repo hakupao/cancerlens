@@ -80,7 +80,7 @@ export function responseTable(m: ResponseModel, ctx: Ctx): TableModel {
     ],
     rows: [
       ...m.cats.map((c) => ({
-        head: c.key === 'missing' ? c.label : c.key,
+        head: c.key === 'missing' ? c.label : t('responseCode', { code: c.key }),
         cells: m.rows.map((row) => {
           const sh = share(row.counts[c.key], row.n);
           return {

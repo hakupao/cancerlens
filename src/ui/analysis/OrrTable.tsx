@@ -11,6 +11,7 @@
 import { Popover } from 'radix-ui';
 import { useTranslations } from 'next-intl';
 import { IconButton } from '../components/IconButton';
+import { Termed, useTermEntries } from '../components/Term';
 import { InfoIcon } from '../components/icons';
 import type { ResponseResult } from '../../engine/analysis/index.ts';
 import { share } from '../charts/format';
@@ -19,7 +20,7 @@ import type { Ctx } from '../charts/build/types';
 
 /** "140 (59.3%)" as the count and the rest, so that a narrow screen can put the share under the
  * count (the brackets stay the language's). */
-function CountPct({ text, n }: { text: string; n: string }) {
+export function CountPct({ text, n }: { text: string; n: string }) {
   const at = text.indexOf(n);
   if (at !== 0) return <>{text}</>;
   return (
@@ -80,6 +81,8 @@ export function OrrTable({
 }) {
   const t = useTranslations('analysis.orr');
   const m = orrModel(result, ctx);
+  // the interval row's head explains its term (the table's last row: a term at a tile's bottom)
+  const terms = useTermEntries();
   const f = ctx.labels.fmt;
   const tc = ctx.labels.t;
   return (
@@ -148,7 +151,7 @@ export function OrrTable({
             </tr>
             <tr data-testid="orr-ci">
               <th scope="row" className="cl-t1__stub cl-t1__line">
-                {tc('ci95')}
+                <Termed text={tc('ci95')} entries={terms} seen={new Set()} />
               </th>
               {m.rows.map((row, j) => (
                 <td

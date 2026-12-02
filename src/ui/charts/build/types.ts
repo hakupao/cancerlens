@@ -16,6 +16,8 @@ export interface Ctx {
   labelWidth: number;
   /** The page is narrower than 600 px (a phone): layouts that change there (the Sankey). */
   narrow?: boolean;
+  /** The page is narrower than 1024 px (a phone or a tablet): the butterfly plot's narrow layout. */
+  tablet?: boolean;
   /** A record-level source counted in patients by two subject-level dimensions: the patients of
    * the group in each combination (the same `by` counted on ADSL; key: the cell key as JSON). */
   joint?: ReadonlyMap<string, number> | null;

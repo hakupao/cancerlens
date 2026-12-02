@@ -11,6 +11,10 @@
  * | `t1`  | `1`: Table 1 shows its tests                                  | tests hidden       |
  * | `cbor`| `1`: the response section counts confirmed responses (CBOR)   | unconfirmed (BOR)  |
  * | `subj`| a patient id: the patient selected in the waterfall, spider, swimmer | none       |
+ * | `aerel`| `1`: the safety section counts treatment-related adverse events only | every event |
+ * | `aeg3`| `1`: the butterfly plot shows grade 3 or higher                | any grade          |
+ * | `aeall`| `1`: the butterfly plot shows every event term                | the common terms   |
+ * | `plain`| `1`: plain language (`0`: off, whatever the reader's saved choice) | off / saved choice |
  *
  * Each value that cannot be read falls back to its default on its own; the address is left as
  * written. A subgroup chooses the treatment arm as the curves' `by`, so with `sub`, `km` is not
@@ -40,6 +44,17 @@ export interface AnalysisState {
   /** The patient selected in the response section's charts (shown only when the current group
    * has them: the page checks). */
   subj: string | null;
+  /** The safety section counts treatment-related adverse events only. */
+  aeRel: boolean;
+  /** The butterfly plot shows events of grade 3 or higher. */
+  aeG3: boolean;
+  /** The butterfly plot shows every event term, not only the common ones. */
+  aeAll: boolean;
+  /** Plain language: the page's labels in everyday words, and a "how to read" line per tile. */
+  plain: boolean;
+  /** The address says `plain=0`: off, whatever the reader's remembered choice (kept when other
+   * switches write the address). */
+  plainOff: boolean;
 }
 
 export const DEFAULT_STATE: AnalysisState = Object.freeze({
@@ -49,9 +64,25 @@ export const DEFAULT_STATE: AnalysisState = Object.freeze({
   tests: false,
   cbor: false,
   subj: null,
+  aeRel: false,
+  aeG3: false,
+  aeAll: false,
+  plain: false,
+  plainOff: false,
 }) as AnalysisState;
 
-export const PARAM_KEYS = ['ep', 'km', 'sub', 't1', 'cbor', 'subj'] as const;
+export const PARAM_KEYS = [
+  'ep',
+  'km',
+  'sub',
+  't1',
+  'cbor',
+  'subj',
+  'aerel',
+  'aeg3',
+  'aeall',
+  'plain',
+] as const;
 
 /** A patient id as the address may carry it (the published ids: letters, digits, hyphens). */
 const SUBJ = /^[A-Za-z0-9-]{1,40}$/;
@@ -96,6 +127,11 @@ export function readState(q: URLSearchParams): AnalysisState {
     tests: q.get('t1') === '1',
     cbor: q.get('cbor') === '1',
     subj: SUBJ.test(q.get('subj') ?? '') ? q.get('subj') : null,
+    aeRel: q.get('aerel') === '1',
+    aeG3: q.get('aeg3') === '1',
+    aeAll: q.get('aeall') === '1',
+    plain: q.get('plain') === '1',
+    plainOff: q.get('plain') === '0',
   };
 }
 
@@ -108,6 +144,11 @@ export function writeState(s: AnalysisState): string {
   if (s.tests) q.set('t1', '1');
   if (s.cbor) q.set('cbor', '1');
   if (s.subj) q.set('subj', s.subj);
+  if (s.aeRel) q.set('aerel', '1');
+  if (s.aeG3) q.set('aeg3', '1');
+  if (s.aeAll) q.set('aeall', '1');
+  if (s.plain) q.set('plain', '1');
+  else if (s.plainOff) q.set('plain', '0');
   return q.toString();
 }
 

@@ -1307,11 +1307,71 @@
     color: var(--cl-ink-2);
     font-size: var(--cl-text-sm);
   }
+  /* A term with its explanation: a dotted underline; the explanation floats from 600 px (fixed,
+     in a portal: no tile clips it) and opens inline below 600 px */
+  .cl-term {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    text-decoration: underline dotted;
+    text-decoration-color: var(--cl-ink-2);
+    text-underline-offset: 3px;
+    cursor: help;
+  }
+  .cl-term[aria-expanded='true'] {
+    text-decoration-style: solid;
+  }
+  .cl-term__pop {
+    position: fixed;
+    z-index: 60;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: var(--cl-space-2) var(--cl-space-3);
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-raised);
+    box-shadow:
+      0 0 0 1px var(--cl-line-rule),
+      var(--cl-shadow-float);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+    font-weight: var(--cl-weight-regular);
+    line-height: 1.5;
+    pointer-events: none;
+  }
+  .cl-term__inline {
+    /* atomic, so no decoration of the text around it reaches it */
+    display: inline-block;
+    width: 100%;
+    box-sizing: border-box;
+    text-decoration: none;
+    margin: var(--cl-space-1) 0;
+    padding-left: var(--cl-space-2);
+    border-left: 2px solid var(--cl-line-axis);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+    font-weight: var(--cl-weight-regular);
+    line-height: 1.5;
+    white-space: normal;
+  }
+  /* plain language: one line per tile on how to read it (whole-pixel lines) */
+  .cl-tile__howto {
+    margin: var(--cl-space-2) 0 0;
+    padding-left: var(--cl-space-2);
+    border-left: 2px solid var(--cl-line-axis);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+    line-height: 24px;
+  }
   /* Response charts (waterfall, spider): a layer over the chart for the pointer, the selection
      and the keyboard; the reading is a line in the page's flow under the chart */
   /* whole-pixel lines in these tiles: a text of an odd number of lines does not move the tiles
      below by half a pixel (their charts are rasterized where they land: the visual baselines) */
-  .cl-tile--whole :is(.cl-panel__cap, .cl-tile__note, .cl-dt__count) {
+  .cl-tile--whole :is(.cl-panel__cap, .cl-tile__note, .cl-dt__count),
+  :is([data-view='analysis-aetable'], [data-view='analysis-aebutterfly'])
+    :is(.cl-panel__cap, .cl-tile__note) {
     line-height: 24px;
   }
   .cl-resp__layer {
@@ -1421,6 +1481,71 @@
   }
   .cl-orr__difflabel {
     color: var(--cl-ink-2);
+  }
+  /* Adverse event table (the baseline table's layout): a group's button shows its terms; on a
+     narrow screen the shares go under the counts and the table scrolls sideways inside its
+     tile, the first column held in place */
+  .cl-ae__tools {
+    display: flex;
+    justify-content: flex-end;
+    line-height: 24px;
+  }
+  .cl-ae__tools .cl-linkbtn {
+    margin: 0;
+    text-decoration: underline;
+  }
+  .cl-t1__table.cl-ae__table {
+    min-width: 0;
+  }
+  .cl-ae__table thead th.cl-t1__stub,
+  .cl-ae__table tbody th.cl-t1__stub {
+    min-width: 9em;
+    max-width: 18em;
+    white-space: normal;
+  }
+  .cl-ae__table thead th.cl-ae__arm {
+    text-align: center !important;
+    white-space: normal;
+  }
+  .cl-ae__any th,
+  .cl-ae__any td,
+  .cl-ae__group > tr:first-child th,
+  .cl-ae__group > tr:first-child td {
+    font-weight: var(--cl-weight-strong);
+  }
+  .cl-ae__toggle {
+    display: inline-flex;
+    gap: var(--cl-space-1);
+    align-items: baseline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .cl-ae__chev {
+    display: inline-block;
+    width: 1em;
+    color: var(--cl-ink-2);
+  }
+  @media (max-width: 599px) {
+    .cl-ae__table th,
+    .cl-ae__table td {
+      padding-inline: var(--cl-space-1);
+    }
+    .cl-ae__table .cl-orr__pct {
+      display: block;
+    }
+    /* one grade per arm: the heads may wrap, so two arms fit a phone without scrolling */
+    .cl-ae__table thead th {
+      white-space: normal;
+    }
+    .cl-ae__table thead th.cl-t1__stub,
+    .cl-ae__table tbody th.cl-t1__stub {
+      min-width: 7em;
+    }
   }
   .cl-tile__plot {
     position: relative;

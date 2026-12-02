@@ -94,11 +94,13 @@ export interface ResponseChartsProps {
   /** Select (null: clear); `step`: a keyboard step (the address is replaced, not pushed). */
   onSelect: (usubjid: string | null, step: boolean) => void;
   announce: (text: string) => void;
+  /** The "how to read" line of a tile (plain language), or undefined. */
+  howTo?: (tile: string) => string | undefined;
 }
 
 type Chart = 'waterfall' | 'spider' | 'swimmer';
 
-export function ResponseCharts({ param, subj, onSelect, announce }: ResponseChartsProps) {
+export function ResponseCharts({ param, subj, onSelect, announce, howTo }: ResponseChartsProps) {
   const t = useTranslations('analysis.resp');
   const kit = useChartKit();
   const narrow = useNarrow();
@@ -345,6 +347,7 @@ export function ResponseCharts({ param, subj, onSelect, announce }: ResponseChar
       </span>
       <DataTile
         id="analysis-waterfall"
+        howTo={howTo?.('waterfall')}
         title={t(`waterfall.title.${param === 'CBOR' ? 'cbor' : 'bor'}`)}
         caption={t('waterfall.caption')}
         method={t('waterfall.method')}
@@ -399,6 +402,7 @@ export function ResponseCharts({ param, subj, onSelect, announce }: ResponseChar
       />
       <DataTile
         id="analysis-spider"
+        howTo={howTo?.('spider')}
         title={t(`spider.title.${param === 'CBOR' ? 'cbor' : 'bor'}`)}
         caption={t('spider.caption')}
         method={t('spider.method')}
@@ -452,6 +456,7 @@ export function ResponseCharts({ param, subj, onSelect, announce }: ResponseChar
       />
       <DataTile
         id="analysis-swimmer"
+        howTo={howTo?.('swimmer')}
         title={t(
           `swimmer.title.${swimAll ? 'all' : param === 'CBOR' ? 'respondersCbor' : 'responders'}`,
         )}

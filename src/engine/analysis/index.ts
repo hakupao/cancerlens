@@ -1,4 +1,5 @@
 // Analysis requests on groups: km, tte, forest, response, table1 (docs/request-protocol.md §4).
+export { rateDifference, type RateDifference } from './difference.ts';
 export { STRATA_FIELDS } from './tte.ts';
 export {
   ANALYSIS_LIMITS,

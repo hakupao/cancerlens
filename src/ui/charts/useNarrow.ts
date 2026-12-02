@@ -18,3 +18,21 @@ export const useNarrow = (): boolean =>
     () => window.matchMedia(NARROW_QUERY).matches,
     () => false,
   );
+
+/** Whether the page is narrower than 1024 px (a phone or a tablet): the reserved heights'
+ * `tablet` and `narrow` widths. The butterfly plot keeps its narrow layout over all of it, so a
+ * width has one layout and one reserved height. */
+export const TABLET_QUERY = '(max-width: 1023px)';
+
+const subscribeTablet = (on: () => void) => {
+  const q = window.matchMedia(TABLET_QUERY);
+  q.addEventListener('change', on);
+  return () => q.removeEventListener('change', on);
+};
+
+export const useTablet = (): boolean =>
+  useSyncExternalStore(
+    subscribeTablet,
+    () => window.matchMedia(TABLET_QUERY).matches,
+    () => false,
+  );

@@ -123,7 +123,8 @@
     },
     "groupScope": {
       "study": "Group of this view (the whole study, fixed; read-only)",
-      "subgroup": "Group of this view (the current group and the chosen subgroup; read-only)"
+      "subgroup": "Group of this view (the current group and the chosen subgroup; read-only)",
+      "safety": "Group of this view (the current group's conditions in the safety population; read-only)"
     },
     "related": "This view also runs {n, plural, one {# further request} other {# further requests}} with the same group (read-only):",
     "dataView": {
@@ -196,7 +197,10 @@
       "table1": "Baseline table: {rows} variables by {columns}.",
       "orr": "Objective response rate, {param} best overall response: {list}.",
       "waterfall": "Waterfall plot of {n} patients; {none} without a measurement after baseline.",
-      "spider": "Spider plot of {n} patients."
+      "spider": "Spider plot of {n} patients.",
+      "aeTable": "Adverse event table, {groups} organ-system groups and {terms} event terms; patients with any adverse event: {list}.",
+      "aeArm": "{arm} {pct} of {n}",
+      "butterfly": "Butterfly plot of {n} event terms: the share of each arm's patients with the event and the difference between the arms."
     },
     "km": {
       "censored": "Censored",
@@ -266,7 +270,7 @@
       "plainLower": "Estimated: about {pct}% lower risk of {event} with {other} than with {ref} ({ci}).",
       "plainHigher": "Estimated: about {pct}% higher risk of {event} with {other} than with {ref} ({ci}).",
       "plainSame": "Estimated: about the same risk of {event} with {other} as with {ref} ({ci}).",
-      "osCaution": "Few patients have died so far, so the two arms cannot yet be said to differ.",
+      "osCaution": "At this data cut-off overall survival is an early (interim) look, so this comparison is descriptive (not a formal test).",
       "descriptiveNote": " (descriptive)",
       "crossNote": "The interval includes both a lower and a higher risk, so this estimate alone does not show that the arms differ."
     },
@@ -310,7 +314,8 @@
       "summary": "This request returns summary statistics, shown as a table.",
       "overlap": "A patient can be counted in several bars here, so the counts do not add up: stacked bars and pies would mislead. Use grouped bars or the table.",
       "form": "This chart form cannot show this request; the table shows the numbers.",
-      "subgroup": "This subgroup has no patients in the current group, so there is nothing to draw."
+      "subgroup": "This subgroup has no patients in the current group, so there is nothing to draw.",
+      "safety": "No patient of the current group is in the safety population (patients who received study treatment), so there is nothing to show."
     },
     "wrongView": "This result needs another kind of view; here it is as a table.",
     "errorTitle": "The request is not valid. The engine reported:",
@@ -365,7 +370,8 @@
     "denominatorCell": "{label}: patients in the combination (denominator)",
     "populationScope": {
       "study": "{pop}: {n, number} patients in the whole study (not the current group).",
-      "subgroup": "{pop}: {n, number} patients in the current group and the chosen subgroup."
+      "subgroup": "{pop}: {n, number} patients in the current group and the chosen subgroup.",
+      "safety": "{pop}: {n, number} patients of the current group who received study treatment, counted in the arm of the treatment they received."
     },
     "table1": {
       "n": "n",
@@ -415,7 +421,23 @@
       "measurements": "Scans after baseline",
       "last": "Last change",
       "lowest": "Lowest change"
-    }
+    },
+    "ae": {
+      "any": "Any adverse event",
+      "armAll": "{arm} (n = {n}): any grade",
+      "armG3": "{arm} (n = {n}): grade ≥ 3",
+      "armN": "{arm} (n = {n})",
+      "difference": "Difference, percentage points",
+      "diffValue": "{d} percentage points (95% CI {lo} to {hi})",
+      "diffNone": "No comparison (an arm has no patients)",
+      "diffAxis": "KVR-3318 − control\n(percentage points)",
+      "ofN": "{x} of {n} ({pct})",
+      "shownCommon": "{n} of {all} event terms: those reported in at least 10% of the patients of either arm (any grade), most frequent first.",
+      "shownAll": "All {n} event terms reported in the group, most frequent first.",
+      "shownNone": "No event term was reported in at least 10% of either arm's patients; \"Show every event term\" lists them all.",
+      "noEvents": "No patient of the group had an adverse event of this kind."
+    },
+    "responseCode": "{code}"
   },
   "views": {
     "armBor": {
@@ -731,6 +753,60 @@
       "Uncontrolled hypertension or other significant uncontrolled illness": "Uncontrolled hypertension or other significant uncontrolled illness",
       "Prior treatment with an agent of the same class": "Prior treatment with an agent of the same class",
       "WITHDRAWAL BY SUBJECT": "Withdrawal by the patient"
+    },
+    "ADAE_AEDECOD": {
+      "Diarrhoea": "Diarrhoea",
+      "Nausea": "Nausea",
+      "Vomiting": "Vomiting",
+      "Constipation": "Constipation",
+      "Mouth sores": "Mouth sores",
+      "Abdominal pain": "Abdominal pain",
+      "Low neutrophil count": "Low neutrophil count",
+      "Low neutrophil count with fever": "Low neutrophil count with fever",
+      "Low platelet count": "Low platelet count",
+      "Anaemia": "Anaemia",
+      "Tiredness": "Tiredness",
+      "Fever": "Fever",
+      "Swelling of the legs or arms": "Swelling of the legs or arms",
+      "Tingling or numbness in hands and feet": "Tingling or numbness in hands and feet",
+      "Change in taste": "Change in taste",
+      "Headache": "Headache",
+      "Skin rash (other)": "Skin rash (other)",
+      "Hair loss": "Hair loss",
+      "Hand–foot skin reaction": "Hand–foot skin reaction",
+      "Decreased appetite": "Decreased appetite",
+      "Weight loss": "Weight loss",
+      "Low blood potassium": "Low blood potassium",
+      "Infection": "Infection",
+      "Urinary infection": "Urinary infection",
+      "Raised liver enzyme (ALT)": "Raised liver enzyme (ALT)",
+      "High blood pressure": "High blood pressure",
+      "Blood clot in a vein": "Blood clot in a vein",
+      "Shortness of breath": "Shortness of breath",
+      "Nosebleed": "Nosebleed",
+      "Cough": "Cough",
+      "Back pain": "Back pain",
+      "Joint pain": "Joint pain",
+      "Acne-like rash": "Acne-like rash",
+      "Inflamed skin around the nails": "Inflamed skin around the nails",
+      "Low blood magnesium": "Low blood magnesium",
+      "Dry, itchy skin": "Dry, itchy skin",
+      "Protein in urine": "Protein in urine",
+      "Infusion reaction": "Infusion reaction"
+    },
+    "ADAE_AEBODSYS": {
+      "Digestive system": "Digestive system",
+      "Blood counts": "Blood counts",
+      "Whole body": "Whole body",
+      "Nerves": "Nerves",
+      "Skin and hair": "Skin and hair",
+      "Appetite and metabolism": "Appetite and metabolism",
+      "Infections": "Infections",
+      "Liver tests": "Liver tests",
+      "Heart and blood vessels": "Heart and blood vessels",
+      "Breathing": "Breathing",
+      "Muscles and joints": "Muscles and joints",
+      "Kidney and urine": "Kidney and urine"
     }
   },
   "grid": {
@@ -1418,7 +1494,8 @@
     "sections": {
       "population": "Population",
       "tte": "Time to event",
-      "response": "Response and subsequent therapy"
+      "response": "Response and subsequent therapy",
+      "safety": "Safety"
     },
     "consort": {
       "title": "Patient flow (CONSORT)",
@@ -1616,6 +1693,381 @@
       "days": "{n, plural, one {# day} other {# days}}",
       "months": "{months} months",
       "notConfirmed": "– (not a confirmed response)"
+    },
+    "ae": {
+      "related": "Treatment-related events only",
+      "relatedHint": "Off: every adverse event that began during treatment. On: only those the investigator judged related to the study treatment.",
+      "nowRelated": "The safety section now counts treatment-related adverse events only.",
+      "nowAll": "The safety section now counts every adverse event, related to treatment or not.",
+      "nowG3": "The butterfly plot now shows events of grade 3 or higher.",
+      "nowAnyGrade": "The butterfly plot now shows events of any grade.",
+      "relatedMethod": "Only events judged related to the study treatment are counted.",
+      "allMethod": "Every treatment-emergent event is counted, related to the study treatment or not.",
+      "table": {
+        "title": "AE summary by organ-system group and event term (CancerLens demo dictionary — not MedDRA)",
+        "titleRelated": "Treatment-related AE summary by organ-system group and event term (CancerLens demo dictionary — not MedDRA)",
+        "caption": "How many patients of each arm had an adverse event after starting treatment, by organ-system group and event. Each patient counts once per row, at their worst grade; grade 3 or higher means severe or worse.",
+        "method": "Treatment-emergent adverse events (starting between the first dose and 30 days after the last) in the safety population, by the treatment actually received. A patient is counted once per event term, once per organ-system group and once in \"any adverse event\", at their worst grade (NCI CTCAE v5.0 scale); the share is of all the arm's patients. Groups and terms are sorted by their patients in both arms, most first. They come from the CancerLens demo dictionary, not MedDRA."
+      },
+      "event": "Adverse event",
+      "n": "n = {n}",
+      "anyGrade": "Any grade",
+      "grade3": "Grade ≥ 3",
+      "grade": "Grade",
+      "expandAll": "Expand all groups",
+      "collapseAll": "Collapse all groups",
+      "sortNote": "Organ-system groups and event terms are sorted by the number of patients with the event in both arms; each group button shows or hides its event terms",
+      "bfly": {
+        "title": {
+          "all": "Adverse events by arm, with the difference",
+          "allG3": "Adverse events of grade 3 or higher by arm, with the difference",
+          "rel": "Treatment-related adverse events by arm, with the difference",
+          "relG3": "Treatment-related adverse events of grade 3 or higher by arm, with the difference"
+        },
+        "caption": "For each event, the share of each arm's patients who had it (KVR-3318 to the left, control to the right) and how far apart the arms are, with a 95% confidence interval: a point right of the line means more frequent with KVR-3318.",
+        "method": "Share = patients with the event over all the arm's patients in the safety population, at their worst grade (CancerLens demo dictionary, not MedDRA). Difference = KVR-3318 minus control in percentage points, with a Wald 95% interval; descriptive, with no adjustment for testing many events. It is not estimated when both shares are 0% or 100%.",
+        "allTerms": "Show every event term"
+      }
+    },
+    "ep": {
+      "PFS": "PFS",
+      "OS": "OS",
+      "DOR": "DoR"
+    }
+  },
+  "plain": {
+    "ui": {
+      "switch": "Plain language",
+      "hint": "Everyday words instead of statistical terms, and a line on how to read each chart. The numbers stay the same.",
+      "nowOn": "The analysis page now uses plain language.",
+      "nowOff": "The analysis page now uses the statistical terms."
+    },
+    "read": {
+      "consort": "Read from top to bottom: each box is a step of the study, and the number in it is how many patients reached that step.",
+      "table1": "Each row is one characteristic; compare the columns to see whether the patients of the two treatment arms looked alike when they joined.",
+      "km": "Each line starts at 100% and steps down when patients have the event; the lower a line is at a month, the more patients had the event by then.",
+      "tte": "A number below 1 means the event happened less often in the KVR-3318 arm than in the control arm; the range shows how precise the estimate is.",
+      "forest": "Each row is one kind of patient; the square is the estimate and the line its likely range, read against the vertical line at 1.",
+      "response": "Each bar is one treatment arm, split by the best tumour result its patients reached.",
+      "orr": "Each column is one treatment arm; the rows count patients by their best tumour result, and the bold row adds the two best results (tumour gone, or shrunk by at least 30%).",
+      "borbar": "Each bar is one treatment arm, split by the best tumour result; the longer a green part, the more patients had that result.",
+      "waterfall": "Each bar is one patient; bars below the line are tumours that shrank, bars above it tumours that grew.",
+      "spider": "Each line is one patient, showing how the tumour size changed over the months.",
+      "swimmer": "Each lane is one patient, from joining the study to the last news of them; the marks show when the tumour first shrank and when it grew.",
+      "flow": "Read from left to right: the bands show which treatment patients received next; a wider band means more patients.",
+      "aetable": "Each row is a kind of health problem during treatment; the numbers are how many patients of each treatment arm had it at least once, and the share of the arm.",
+      "aebutterfly": "The bars show the share of each treatment arm's patients with a health problem (KVR-3318 left of the middle line, control right); the dot on the right shows the difference between the arms and its range."
+    },
+    "overlay": {
+      "analysis": {
+        "ep": {
+          "PFS": "Alive without growth",
+          "OS": "Alive",
+          "DOR": "Shrinking lasted"
+        },
+        "tte": {
+          "subCaption": "Patients with {sub} only: the same comparison as its row in the chart by kind of patient."
+        },
+        "crosshair": {
+          "atRisk": "{n} still followed",
+          "spokenCurve": "{label} {s}, {risk} still followed, {events} events"
+        },
+        "table1": {
+          "lowExpectedNote": "* Some categories hold few patients, so this chance value is approximate.",
+          "caption": "What the patients of the current group were like when they joined the study, treatment arm by treatment arm. Shares are out of the patients with a known value."
+        },
+        "consort": {
+          "itt": "Analysed in the arm assigned",
+          "screenReason": {
+            "At least one measurable lesion per RECIST 1_1": "Had no tumour that could be measured on scans"
+          },
+          "caption": "How the whole study's patients moved from screening to the analyses: who was randomized, which treatment each arm received, who stopped and why. Select a box to see who is in it."
+        },
+        "orr": {
+          "rate": "Tumours gone or shrank by at least 30%",
+          "title": {
+            "bor": "Patients whose tumours shrank",
+            "cbor": "Patients whose tumours shrank (seen again on a later scan)"
+          },
+          "differenceOf": "Difference, {other} minus {reference}:",
+          "response": "Best tumour result",
+          "caption": "How many patients of each treatment arm had their tumours shrink by at least 30% or disappear, out of all the arm's patients, and the difference between the arms."
+        },
+        "resp": {
+          "dorCensored": "at least {x} (still lasting when last seen)",
+          "swimmer": {
+            "firstResponse": "Tumours first shrank, {bor}"
+          }
+        },
+        "ae": {
+          "anyGrade": "Mild or worse",
+          "grade3": "Severe or worse",
+          "grade": "How serious",
+          "nowG3": "The butterfly plot now shows severe or worse health problems.",
+          "nowAnyGrade": "The butterfly plot now shows health problems of any severity.",
+          "table": {
+            "caption": "How many patients of each treatment arm had a health problem after starting treatment, whatever its cause, by part of the body and kind of problem. Each patient counts once per row, at their most serious episode."
+          },
+          "bfly": {
+            "title": {
+              "all": "Health problems during treatment in each arm, and the difference",
+              "allG3": "Severe health problems during treatment in each arm, and the difference",
+              "rel": "Health problems the doctor judged related to the treatment, in each arm, and the difference",
+              "relG3": "Severe health problems the doctor judged related to the treatment, in each arm, and the difference"
+            },
+            "caption": "For each health problem, the share of each treatment arm's patients who had it (KVR-3318 to the left, control to the right), and the difference between the arms with its likely range."
+          },
+          "event": "Health problem during treatment",
+          "related": "Only those the doctor judged related to the treatment",
+          "relatedHint": "Off: every health problem that began during treatment, whatever its cause. On: only those the study doctor judged related to the study treatment.",
+          "sortNote": "Organ-system groups and kinds of health problem are sorted by the number of patients with the problem in both treatment arms; each organ-system group's button shows or hides its kinds"
+        },
+        "borbar": {
+          "title": {
+            "bor": "Best tumour result in each treatment arm",
+            "cbor": "Best tumour result in each treatment arm (seen again on a later scan)"
+          },
+          "caption": "Each treatment arm's patients by the best result their tumour scans reached, from all tumours gone on the left to could not be assessed on the right. Green means the tumours shrank; brown that they grew."
+        }
+      },
+      "views": {
+        "km": {
+          "pfs": {
+            "title": "Time alive without the cancer growing"
+          },
+          "os": {
+            "title": "Time alive"
+          },
+          "dor": {
+            "title": "How long tumour shrinking lasted",
+            "caption": "How long tumour shrinking lasted, for the patients whose tumours shrank. The higher a line stays, the longer it lasted in that treatment arm."
+          },
+          "other": {
+            "title": "Time to the event, by value"
+          }
+        },
+        "tte": {
+          "pfs": {
+            "title": "Cancer growing or death: the two treatment arms compared",
+            "caption": "The event ratio compares how often the cancer grew or patients died in the KVR-3318 arm with the control arm: below 1 means less often with KVR-3318."
+          },
+          "os": {
+            "title": "Death: the two treatment arms compared",
+            "caption": "The event ratio compares how often patients died in the KVR-3318 arm with the control arm: below 1 means fewer deaths with KVR-3318. This comparison is descriptive only (not a formal test)."
+          },
+          "dor": {
+            "title": "Tumour shrinking that ended (the cancer grew or the patient died): the two treatment arms compared",
+            "caption": "Among patients whose tumours shrank, the event ratio compares how often the shrinking ended (the cancer grew or the patient died) in the two treatment arms: below 1 means it lasted longer with KVR-3318. Descriptive only."
+          },
+          "other": {
+            "caption": "The event ratio compares how often the event happened for the two values."
+          }
+        },
+        "forest": {
+          "unstratified": "The All patients row is worked out the same way as the other rows, so it differs slightly from the comparison beside the curves.",
+          "caption": {
+            "pfs": "Whether the event ratio for the cancer growing or death looks similar in different kinds of patients. Squares left of the line at 1.00 mean fewer events (growth or death) with KVR-3318.",
+            "os": "Whether the event ratio for death looks similar in different kinds of patients. Squares left of the line at 1.00 mean fewer deaths with KVR-3318.",
+            "dor": "Among patients whose tumours shrank, whether how long that lasted looks similar in different kinds of patients. Squares left of the line at 1.00 mean it lasted longer with KVR-3318."
+          }
+        },
+        "response": {
+          "title": "Best tumour result in each treatment arm",
+          "caption": "The best result each patient reached across all their tumour scans, from all tumours gone to tumours grown. Green means the tumours shrank; brown means they grew."
+        }
+      },
+      "chart": {
+        "km": {
+          "censored": "Follow-up ended without the event",
+          "censoredMark": "follow-up ended without the event",
+          "median": "Half-way time",
+          "medianMonths": "Half-way time (months)",
+          "medianNR": "Half-way not reached yet",
+          "medianValue": "half-way at {m} months",
+          "medianNotReached": "half-way not reached yet",
+          "atRisk": "Patients still followed",
+          "atRiskAt": "Still followed, month {m}",
+          "band": "Likely range around each line"
+        },
+        "summary": {
+          "km": "Curves of time to the event: {list}.",
+          "kmCurve": "{label}, {n} patients, {events} events, {median}",
+          "tte": "Event ratio {hr}; chance of a gap at least this big if the treatments were equal {p}.",
+          "forest": "Chart of {rows} rows by kind of patient; all patients {overall}.",
+          "range": "Middle {field} by {what}: {list}.",
+          "responseRow": "{label}, tumours gone or shrank by at least 30% in {orr} of {n} patients",
+          "orr": "Tumours gone or shrank by at least 30% ({param}): {list}.",
+          "butterfly": "Butterfly plot of {n} health problems: the share of each treatment arm's patients and the difference.",
+          "aeTable": "Health problems during treatment, {groups} parts of the body and {terms} kinds; patients with any: {list}.",
+          "response": "Best tumour result: {list}."
+        },
+        "tte": {
+          "hr": "Event ratio (KVR-3318 ÷ control)",
+          "hrOf": "Event ratio, KVR-3318 ÷ control (1 = the same)",
+          "p": "Chance of a gap at least this big if the treatments were equal (smaller: harder to explain by chance)",
+          "pStratified": "Chance of a gap at least this big if the treatments were equal (smaller: harder to explain by chance)",
+          "osCaution": "It is still early for this comparison, so it is only a description, not a test.",
+          "median": "Half-way time, months",
+          "ciLower": "likely range: {a}% to {b}% lower",
+          "ciHigher": "likely range: {a}% to {b}% higher",
+          "ciCross": "likely range: from {a}% lower to {b}% higher",
+          "crossNote": "The likely range includes both a lower and a higher chance of the event, so this estimate alone does not show that the treatment arms differ."
+        },
+        "stratified": "Taking into account the patient features used when assigning treatment.",
+        "unstratified": "Without taking the assignment features into account.",
+        "ci95": "Likely range (95%)",
+        "forest": {
+          "hr": "Event ratio (KVR-3318 ÷ control)",
+          "axis": "Event ratio, KVR-3318 ÷ control (1 = the same)",
+          "hrCi": "Ratio (range)"
+        },
+        "status": {
+          "no-events": "No events yet, so the two treatment arms cannot be compared",
+          "monotone-likelihood": "The events fall so unevenly between the treatment arms (for example, one has none) that no comparison number can be given"
+        },
+        "table1": {
+          "meanSd": "Average (typical distance from the average)",
+          "medianIqr": "Middle value (range of the middle half of patients)"
+        },
+        "stats": {
+          "median": "Middle value",
+          "q1": "Value a quarter of patients are below"
+        },
+        "forms": {
+          "range": "Middle value and range"
+        },
+        "populations": {
+          "ITT": "Randomized patients (each counted in the treatment arm they were assigned to)"
+        },
+        "withCode": "{label}",
+        "responseCode": "{code, select, CR {Gone} PR {Shrank ≥ 30%} SD {Stable} PD {Grew ≥ 20% or new} NE {Not assessed} other {{code}}}",
+        "response": {
+          "orr": "Tumours gone or shrank by at least 30%",
+          "orrLine": "{label}: tumours gone or shrank by at least 30% in {orr} (likely range {ci})",
+          "difference": "Difference {d} percentage points (likely range {lo} to {hi})"
+        },
+        "orr": {
+          "rate": "Tumours gone or shrank by at least 30%",
+          "differenceValue": "{d} percentage points (likely range {lo} to {hi})",
+          "notEstimableWhy": "Every share compared is 0% or 100% (in each treatment arm all patients' tumours shrank, or none did), so no difference can be worked out with a likely range."
+        },
+        "ae": {
+          "armAll": "{arm} (n = {n}): mild or worse",
+          "armG3": "{arm} (n = {n}): severe or worse",
+          "difference": "Difference, percentage points",
+          "diffValue": "{d} percentage points (likely range {lo} to {hi})",
+          "diffAxis": "KVR-3318 − control\n(percentage points)",
+          "shownCommon": "{n} of {all} health problems: those in at least 10% of the patients of either treatment arm, most frequent first.",
+          "shownAll": "All {n} health problems reported in the current group, most frequent first.",
+          "shownNone": "No health problem was reported in at least 10% of either treatment arm's patients; \"Show every event term\" lists them all.",
+          "any": "Any health problem",
+          "noEvents": "No patient of the current group had a health problem of this kind.",
+          "diffNone": "No comparison (a treatment arm has no patients)"
+        },
+        "statusShort": {
+          "levels": "Not two treatment arms"
+        },
+        "nrNote": "\"not reached yet\": the line has not yet come down to 50%.",
+        "nr": "not yet"
+      },
+      "values": {
+        "DERIVED_BOR": {
+          "CR": "All tumours gone",
+          "PR": "Tumours shrank by at least 30%",
+          "SD": "Tumours neither shrank by 30% nor grew by 20%",
+          "PD": "Tumours grew by at least 20%, or new tumours",
+          "NE": "Could not be assessed"
+        },
+        "DERIVED_CBOR": {
+          "CR": "All tumours gone",
+          "PR": "Tumours shrank by at least 30%",
+          "SD": "Tumours neither shrank by 30% nor grew by 20%",
+          "PD": "Tumours grew by at least 20%, or new tumours",
+          "NE": "Could not be assessed"
+        }
+      }
+    }
+  },
+  "term": {
+    "consort": {
+      "match": "CONSORT",
+      "def": "A standard diagram that follows every patient of a trial from screening to the analysis, so nobody silently disappears."
+    },
+    "table1": {
+      "match": "Baseline characteristics",
+      "def": "A table describing what the patients were like when they joined (age, sex, disease features), treatment arm by treatment arm."
+    },
+    "randomization": {
+      "match": "randomization|randomized",
+      "def": "Assigning each patient to a treatment arm by chance, so the arms are alike except for the treatment."
+    },
+    "km": {
+      "match": "Kaplan–Meier",
+      "def": "A curve showing, month by month, the share of patients who have not yet had the event, allowing for patients followed for different lengths of time."
+    },
+    "pfs": {
+      "match": "Progression-free survival|Time alive without the cancer growing",
+      "def": "The time from joining the study until the cancer grows or the patient dies, whichever comes first."
+    },
+    "os": {
+      "match": "Overall survival|Time alive",
+      "def": "The time from joining the study until death from any cause."
+    },
+    "dor": {
+      "match": "Duration of response|How long tumour shrinking lasted",
+      "def": "For patients whose tumours shrank, the time from that first shrinking until the cancer grows again or the patient dies."
+    },
+    "hr": {
+      "match": "hazard ratio|event ratio",
+      "def": "How often the event (for example the cancer growing, or death) happens in one treatment arm compared with the other at any moment: 1 means the same, 0.75 means a quarter less often."
+    },
+    "subgroup": {
+      "match": "subgroup",
+      "def": "Part of the patients that share a feature (for example women, or patients over 65), looked at on their own."
+    },
+    "orr": {
+      "match": "Objective response rate",
+      "def": "The share of patients whose tumours shrank by at least 30% or disappeared on scans."
+    },
+    "bor": {
+      "match": "Best overall response|Best tumour result",
+      "def": "The best tumour result a patient reached across all their scans, from all tumours gone to tumours growing."
+    },
+    "waterfall": {
+      "match": "Best change in tumour size",
+      "def": "A chart with one bar per patient, showing how much the tumours shrank or grew at their smallest compared with the start."
+    },
+    "spider": {
+      "match": "Tumour size over time",
+      "def": "A chart with one line per patient, following the change in tumour size from scan to scan."
+    },
+    "swimmer": {
+      "match": "Course of the responders|Course of every patient",
+      "def": "A chart with one lane per patient, showing their treatment and key events along a time line."
+    },
+    "subsequent": {
+      "match": "Subsequent therapy",
+      "def": "Cancer treatment a patient received after stopping the study treatment, usually once the cancer had grown."
+    },
+    "ae": {
+      "match": "adverse event|health problem",
+      "def": "Any unwanted health problem during the study, whether or not it was caused by the treatment."
+    },
+    "grade": {
+      "match": "grade 3 or higher|Severe or worse",
+      "def": "How serious a health problem was on a 1–5 scale (NCI CTCAE v5.0): 1 mild, 2 moderate, 3 severe, 4 life-threatening, 5 death."
+    },
+    "ae_group": {
+      "match": "organ-system group|part of the body",
+      "def": "The part of the body a health problem concerns, from the CancerLens demo dictionary (not MedDRA)."
+    },
+    "risk_diff": {
+      "match": "difference between the arms",
+      "def": "The share of patients with the event in one treatment arm minus the share in the other, in percentage points."
+    },
+    "ci": {
+      "match": "95% confidence interval|95% CI|Likely range|likely range",
+      "def": "The range of values that fit the data well; a narrower range means a more precise estimate."
     }
   }
 }

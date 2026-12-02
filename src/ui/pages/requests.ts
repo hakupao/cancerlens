@@ -121,3 +121,42 @@ export const tteBody = (ep: TteEndpoint, stratified = true): Body => ({
   stratified,
 });
 export const forestBody = (ep: TteEndpoint): Body => ({ ...FOREST, param: ep });
+
+/** The safety section's requests (docs/request-protocol.md §2.8 examples 5 and 6): patients with
+ * a treatment-emergent adverse event (ADAE `TRTEMFL`), by actual treatment (`ADSL.TRT01A`, joined
+ * through the patient), counted once per row whatever the number of their events, so a patient is
+ * counted once per event term, once per organ-system group and once in "any event". "Grade 3 or
+ * higher" keeps the events of grade ≥ 3 (`ATOXGRN`): a patient is counted there when their worst
+ * grade is 3 or more. "Treatment-related" keeps the events the investigator judged related
+ * (`AEREL`). The terms and groups are the CancerLens demo dictionary's (data-spec §6), not
+ * MedDRA. */
+export const ACT = 'ADSL.TRT01A';
+export type AeRows = 'term' | 'group' | 'any';
+export function aeBody(rows: AeRows, grade3: boolean, related: boolean): Body {
+  const where: Record<string, unknown>[] = [{ field: 'ADAE.TRTEMFL', op: 'is', value: 'Y' }];
+  if (grade3) where.push({ field: 'ADAE.ATOXGRN', op: 'between', value: { min: 3 } });
+  if (related) where.push({ field: 'ADAE.AEREL', op: 'in', value: ['RELATED'] });
+  const row =
+    rows === 'term'
+      ? [{ field: 'ADAE.AEDECOD', empty: false, missing: false }]
+      : rows === 'group'
+        ? [{ field: 'ADAE.AEBODSYS', empty: false, missing: false }]
+        : [];
+  return {
+    v: 1,
+    type: 'aggregate',
+    source: 'ADAE',
+    where: where.length === 1 ? where[0] : { and: where },
+    by: [...row, { field: ACT, missing: false }],
+    metric: { count: 'subjects' },
+  };
+}
+/** Which organ-system group each event term is in: the dictionary's two levels as the events
+ * carry them (a term in the table always has an event, so it always has its group here). */
+export const aeMapBody = (related: boolean): Body => ({
+  ...aeBody('term', false, related),
+  by: [
+    { field: 'ADAE.AEBODSYS', empty: false, missing: false },
+    { field: 'ADAE.AEDECOD', empty: false, missing: false },
+  ],
+});

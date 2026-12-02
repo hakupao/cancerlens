@@ -12,12 +12,16 @@
  * - Response and subsequent therapy: one switch for confirmed responses (BOR / CBOR) over the
  *   objective response rate table and the stacked response bar (one `response` request, the
  *   one of the best-response tile with the switch's parameter), then subsequent therapy.
+ * - Safety: one switch for treatment-related events over the adverse event table and the
+ *   butterfly plot (aggregate requests on ADAE, `requests.ts` `aeBody`). Both run with the current
+ *   group's conditions in the safety population (patients who received study treatment, by the
+ *   treatment received), whatever the group's own population.
  *
  * The state is in the address (`analysis/address.ts`), read on the client under Suspense: the
  * exported page has no address, so a placeholder is shown and the default view is never drawn
  * before the one asked for.
  */
-import { useTranslations } from 'next-intl';
+import { NextIntlClientProvider, useLocale, useMessages, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import {
   Suspense,
@@ -28,7 +32,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { canonicalizeRequest, type FlowResult } from '../../engine/aggregate/index.ts';
+import {
+  canonicalizeRequest,
+  run,
+  type AggregateResult,
+  type FlowResult,
+} from '../../engine/aggregate/index.ts';
+import type { Group } from '../../engine/query/index.ts';
 import type {
   ForestResult,
   KmResult,
@@ -41,9 +51,10 @@ import {
   readState,
   writeState,
   type AnalysisState,
-  type Endpoint,
   type Subgroup,
 } from '../analysis/address';
+import { AeTable } from '../analysis/AeTable';
+import { plainMessages, storedPlain, storePlain } from '../analysis/plain';
 import { Consort } from '../analysis/Consort';
 import { CONSORT_FLOW, CONSORT_RELATED, STUDY } from '../analysis/consortModel';
 import { Crosshair, XHAIR_SLOT } from '../analysis/Crosshair';
@@ -52,15 +63,20 @@ import { OrrTable } from '../analysis/OrrTable';
 import { RESPONSE_RESERVE, ResponseCharts } from '../analysis/ResponseCharts';
 import { subgroupGroup } from '../analysis/subgroup';
 import { Table1View } from '../analysis/Table1View';
+import { aeChoice, type AeExtra } from '../charts/build/ae';
 import { KM_HEIGHT } from '../charts/layout';
 import { useChartKit } from '../charts/useChartKit';
+import { useNarrow } from '../charts/useNarrow';
 import { FieldPicker } from '../components/FieldPicker';
 import { useGroup } from '../data/group';
+import { useData } from '../data/store';
 import { fieldSections, pickField } from '../explore/fields.ts';
 import { compose, useViews, type Body, type ViewDef } from '../views/registry';
 import { reserveStyle, ViewTile, type Reserve } from '../views/ViewTile';
 import { PageHead } from './PageHead';
 import {
+  aeBody,
+  aeMapBody,
   ARM,
   forestBody,
   kmBody,
@@ -75,8 +91,9 @@ const STUDY_SCOPE: ViewDef['scope'] = { group: STUDY, kind: 'study' };
 
 /** Reserved heights (ViewTile `reserve`): per layout width, the tallest drawn default view in
  * the three languages, measured at the bounds of each width (375 / 599, 600 / 768 / 1023,
- * 1024 / 1279, 1280 / 1440) with Table 1's tests off and on and the response section unconfirmed
- * and confirmed. The placeholder before the address
+ * 1024 / 1279, 1280 / 1440) with Table 1's tests off and on, the response section unconfirmed
+ * and confirmed, and the safety section with every event, grade ≥ 3 and treatment-related only
+ * (the AE table with its groups closed). The placeholder before the address
  * is read uses the same heights. */
 const RESERVE = {
   consort: { wide: 1120, mid: 1120, tablet: 1392, narrow: 2579 },
@@ -88,9 +105,11 @@ const RESERVE = {
   orr: { wide: 328, mid: 328, tablet: 350, narrow: 520 },
   borbar: { wide: 295, mid: 245, tablet: 270, narrow: 320 },
   flow: { wide: 432, mid: 432, narrow: 960 },
+  aetable: { wide: 552, mid: 552, tablet: 678, narrow: 867 },
+  aebutterfly: { wide: 638, mid: 638, tablet: 1059, narrow: 1080 },
 } satisfies Record<string, Reserve>;
+
 const ANNOUNCE_MS = 600;
-const EP_LABEL: Record<Endpoint, string> = { PFS: 'PFS', OS: 'OS', DOR: 'DoR' };
 /** The canonical form of the CONSORT trunk: only this request is drawn as the diagram (an edit
  * that changes anything, even `missing`, is shown as its table). */
 const consortKey = (b: Body) => {
@@ -150,24 +169,44 @@ function AnalysisPlaceholder() {
           </div>
         </section>
       ))}
-      <section className="cl-panel cl-tile">
-        <div className="cl-tile__main cl-tile__main--reserve" style={reserveStyle(RESERVE.flow)}>
-          <div className="cl-tile__skeleton" aria-hidden="true" />
-        </div>
-      </section>
+      {[RESERVE.flow, RESERVE.aetable, RESERVE.aebutterfly].map((r, i) => (
+        <section key={`w${i}`} className="cl-panel cl-tile">
+          <div className="cl-tile__main cl-tile__main--reserve" style={reserveStyle(r)}>
+            <div className="cl-tile__skeleton" aria-hidden="true" />
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
 
 function AnalysisFromAddress() {
   const params = useSearchParams();
-  return <Analysis query={params.toString()} />;
+  const query = params.toString();
+  const plain = params.get('plain') === '1';
+  // an address without `plain` takes the reader's remembered choice (no new history entry)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('plain') === null && storedPlain() === true) {
+      q.set('plain', '1');
+      window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`);
+    }
+  }, []);
+  const locale = useLocale();
+  const messages = useMessages() as Record<string, unknown>;
+  const shown = useMemo(() => (plain ? plainMessages(messages) : messages), [plain, messages]);
+  return (
+    <NextIntlClientProvider locale={locale} messages={shown as never}>
+      <Analysis query={query} />
+    </NextIntlClientProvider>
+  );
 }
 
 function Analysis({ query }: { query: string }) {
   const t = useTranslations('views');
   const tc = useTranslations('chart');
   const ta = useTranslations('analysis');
+  const tpl = useTranslations('plain');
   const L = useChartKit().labels;
   /** A field as the page names it (D35: the dictionary's name, never its code). */
   const fieldName = useCallback((id: string) => L.field(id, undefined, 'text'), [L]);
@@ -260,6 +299,62 @@ function Analysis({ query }: { query: string }) {
   const tte = useMemo(() => tteBody(ep, !sub), [ep, sub]);
   const forest = useMemo(() => forestBody(ep), [ep]);
   const resp = useMemo(() => responseBody(state.cbor ? 'CBOR' : 'BOR'), [state.cbor]);
+  // the safety section: the current group's conditions in the safety population
+  const safetyGroup = useMemo<Group>(() => ({ ...current, population: 'SAF' }) as Group, [current]);
+  const safetyScope = useMemo<ViewDef['scope']>(
+    () => ({ group: safetyGroup, kind: 'safety' }),
+    [safetyGroup],
+  );
+  const aeTable = useMemo(() => aeBody('term', false, state.aeRel), [state.aeRel]);
+  const aeFurther = useMemo(
+    () => ({
+      termG3: aeBody('term', true, state.aeRel),
+      group: aeBody('group', false, state.aeRel),
+      groupG3: aeBody('group', true, state.aeRel),
+      any: aeBody('any', false, state.aeRel),
+      anyG3: aeBody('any', true, state.aeRel),
+      map: aeMapBody(state.aeRel),
+    }),
+    [state.aeRel],
+  );
+  const aeRelated = useMemo(() => Object.values(aeFurther), [aeFurther]);
+  const aeBfly = useMemo(() => aeBody('term', state.aeG3, state.aeRel), [state.aeG3, state.aeRel]);
+  const aeBflyRelated = useMemo(() => (state.aeG3 ? [aeTable] : undefined), [state.aeG3, aeTable]);
+  const prepared = useData((s) => s.prepared);
+  // below 600 px the AE table shows one grade at a time (the butterfly plot's grade switch)
+  const narrow = useNarrow();
+  const aeRuns = useMemo(() => {
+    if (!prepared) return null;
+    const one = (b: Body) => {
+      const r = run(prepared, compose(b, safetyGroup));
+      return r.ok && r.type === 'aggregate' ? (r as AggregateResult) : null;
+    };
+    const extra: Partial<AeExtra> = {};
+    for (const [k, b] of Object.entries(aeFurther)) {
+      const r = one(b);
+      if (!r) return null;
+      extra[k as keyof AeExtra] = r;
+    }
+    return { extra: extra as AeExtra, terms: one(aeTable) };
+  }, [prepared, safetyGroup, aeFurther, aeTable]);
+  const aeDraw = useMemo(
+    () => ({ ae: aeRuns ? { body: aeTable, extra: aeRuns.extra } : null }),
+    [aeRuns, aeTable],
+  );
+  /** The butterfly plot's terms (any grade, most frequent first; by default the common ones). */
+  const aeTerms = useMemo(() => (aeRuns?.terms ? aeChoice(aeRuns.terms) : null), [aeRuns]);
+  const bflyTerms = useMemo(
+    () =>
+      aeTerms
+        ? {
+            keys: state.aeAll ? aeTerms.all : aeTerms.common,
+            of: aeTerms.all.length,
+            every: state.aeAll,
+          }
+        : null,
+    [aeTerms, state.aeAll],
+  );
+  const bflyDraw = useMemo(() => ({ terms: bflyTerms }), [bflyTerms]);
   const setOriginal = useViews((s) => s.setOriginal);
   const keyOf = (b: Body) => JSON.stringify(b);
   const firstRun = useRef(true);
@@ -274,8 +369,10 @@ function Analysis({ query }: { query: string }) {
     setOriginal('analysis-forest', forest);
     setOriginal('analysis-orr', resp);
     setOriginal('analysis-borbar', resp);
+    setOriginal('analysis-aetable', aeTable);
+    setOriginal('analysis-aebutterfly', aeBfly);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keyOf(km), keyOf(tte), keyOf(forest), keyOf(resp)]);
+  }, [keyOf(km), keyOf(tte), keyOf(forest), keyOf(resp), keyOf(aeTable), keyOf(aeBfly)]);
 
   const [band, setBand] = useState(false);
   const [allLevels, setAllLevels] = useState(false);
@@ -299,11 +396,15 @@ function Analysis({ query }: { query: string }) {
   const pname = (b: Body) => String(b['param'] ?? '');
   /** The endpoint as the page writes it (DoR, not the parameter's code DOR). */
   const epName = (b: Body) =>
-    Object.hasOwn(EP_LABEL, pname(b)) ? EP_LABEL[pname(b) as Endpoint] : pname(b);
+    (['PFS', 'OS', 'DOR'] as string[]).includes(pname(b)) ? ta(`ep.${pname(b)}`) : pname(b);
   /** The response texts follow the request's own parameter (confirmed or not). */
   const respKey = (b: Body) => (b['param'] === 'CBOR' ? 'cbor' : 'bor');
   const strat = (b: Body) => tc(b['stratified'] === true ? 'stratified' : 'unstratified');
   const byOther = (b: Body) => typeof b['by'] === 'string' && b['by'] !== ARM;
+  /** The safety texts follow the request's own filters: treatment-related, grade 3 or higher. */
+  const aeWhere = (b: Body) => JSON.stringify(b['where'] ?? null);
+  const aeRelOf = (b: Body) => aeWhere(b).includes('"ADAE.AEREL"');
+  const aeG3Of = (b: Body) => aeWhere(b).includes('"ADAE.ATOXGRN"');
 
   const endpoint = (
     <div className="cl-seg" role="group" aria-label={tc('endpoint')} data-testid="endpoint">
@@ -317,7 +418,7 @@ function Analysis({ query }: { query: string }) {
             if (p !== ep) update({ ep: p });
           }}
         >
-          {EP_LABEL[p]}
+          {ta(`ep.${p}`)}
         </button>
       ))}
     </div>
@@ -341,17 +442,58 @@ function Analysis({ query }: { query: string }) {
     </div>
   );
 
+  /** The "how to read" line of a tile, in plain language only. */
+  const howTo = (tile: string) => (state.plain ? tpl(`read.${tile}`) : undefined);
+
+  /** The safety section's grade switch (the butterfly plot's; the AE table's too below 600 px). */
+  const gradeSeg = (testId: string) => (
+    <div className="cl-seg" role="group" aria-label={ta('ae.grade')} data-testid={testId}>
+      {([false, true] as const).map((g3) => (
+        <button
+          key={String(g3)}
+          type="button"
+          aria-pressed={state.aeG3 === g3}
+          onClick={() => {
+            if (g3 === state.aeG3) return;
+            announce(ta(g3 ? 'ae.nowG3' : 'ae.nowAnyGrade'));
+            update({ aeG3: g3 });
+          }}
+        >
+          {ta(g3 ? 'ae.grade3' : 'ae.anyGrade')}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="cl-stack">
       <p className="cl-sr-only" aria-live="polite" data-testid="analysis-live">
         {live}
       </p>
+      <div className="cl-section__bar cl-plainbar">
+        <label className="cl-check">
+          <input
+            type="checkbox"
+            checked={state.plain}
+            onChange={(e) => {
+              storePlain(e.target.checked);
+              announce(tpl(e.target.checked ? 'ui.nowOn' : 'ui.nowOff'));
+              // switched off here: no `plain=0` needed, the remembered choice is now off too
+              update({ plain: e.target.checked, plainOff: false });
+            }}
+            data-testid="plain-switch"
+          />
+          {tpl('ui.switch')}
+        </label>
+        <span className="cl-section__hint">{tpl('ui.hint')}</span>
+      </div>
       <section className="cl-section" aria-labelledby="analysis-population">
         <h2 className="cl-section__title" id="analysis-population">
           {ta('sections.population')}
         </h2>
         <ViewTile
           id="analysis-consort"
+          howTo={howTo('consort')}
           page="analysis"
           kind="consort"
           dest="analysis"
@@ -371,6 +513,7 @@ function Analysis({ query }: { query: string }) {
         />
         <ViewTile
           id="analysis-table1"
+          howTo={howTo('table1')}
           page="analysis"
           kind="table1"
           dest="analysis"
@@ -412,6 +555,7 @@ function Analysis({ query }: { query: string }) {
         <div className="cl-deck">
           <ViewTile
             id="analysis-km"
+            howTo={howTo('km')}
             page="analysis"
             kind="km"
             dest="analysis"
@@ -501,6 +645,7 @@ function Analysis({ query }: { query: string }) {
           />
           <ViewTile
             id="analysis-tte"
+            howTo={howTo('tte')}
             page="analysis"
             kind="tte"
             dest="analysis"
@@ -531,6 +676,7 @@ function Analysis({ query }: { query: string }) {
         <div className="cl-deck">
           <ViewTile
             id="analysis-forest"
+            howTo={howTo('forest')}
             page="analysis"
             kind="forest"
             dest="analysis"
@@ -580,6 +726,7 @@ function Analysis({ query }: { query: string }) {
           />
           <ViewTile
             id="analysis-response"
+            howTo={howTo('response')}
             page="analysis"
             kind="response"
             dest="analysis"
@@ -615,6 +762,7 @@ function Analysis({ query }: { query: string }) {
         <div className="cl-deck">
           <ViewTile
             id="analysis-orr"
+            howTo={howTo('orr')}
             page="analysis"
             kind="orr"
             dest="analysis"
@@ -637,6 +785,7 @@ function Analysis({ query }: { query: string }) {
           />
           <ViewTile
             id="analysis-borbar"
+            howTo={howTo('borbar')}
             page="analysis"
             kind="borbar"
             dest="analysis"
@@ -654,9 +803,11 @@ function Analysis({ query }: { query: string }) {
           subj={state.subj}
           onSelect={(u, step) => update({ subj: u }, step)}
           announce={announce}
+          howTo={howTo}
         />
         <ViewTile
           id="analysis-flow"
+          howTo={howTo('flow')}
           page="analysis"
           kind="flow"
           dest="analysis"
@@ -667,6 +818,97 @@ function Analysis({ query }: { query: string }) {
           original={SUBSEQUENT}
           height={420}
           reserve={RESERVE.flow}
+        />
+      </section>
+      <section className="cl-section" aria-labelledby="analysis-safety">
+        <h2 className="cl-section__title" id="analysis-safety">
+          {ta('sections.safety')}
+        </h2>
+        <div className="cl-section__bar">
+          <label className="cl-check">
+            <input
+              type="checkbox"
+              checked={state.aeRel}
+              onChange={(e) => {
+                announce(ta(e.target.checked ? 'ae.nowRelated' : 'ae.nowAll'));
+                update({ aeRel: e.target.checked });
+              }}
+              data-testid="ae-related"
+            />
+            {ta('ae.related')}
+          </label>
+          <span className="cl-section__hint">{ta('ae.relatedHint')}</span>
+        </div>
+        <ViewTile
+          id="analysis-aetable"
+          howTo={howTo('aetable')}
+          page="analysis"
+          kind="aetable"
+          dest="analysis"
+          level={3}
+          title={(b) => ta(aeRelOf(b) ? 'ae.table.titleRelated' : 'ae.table.title')}
+          caption={ta('ae.table.caption')}
+          method={(b) =>
+            tc('twoSentences', {
+              a: ta('ae.table.method'),
+              b: ta(aeRelOf(b) ? 'ae.relatedMethod' : 'ae.allMethod'),
+            })
+          }
+          original={aeTable}
+          scope={safetyScope}
+          related={aeRelated}
+          draw={aeDraw}
+          viewAs={{ chart: ta('table1.viewTable'), table: ta('table1.viewData') }}
+          reserve={RESERVE.aetable}
+          controls={narrow ? gradeSeg('ae-table-grade') : undefined}
+          render={(r, ctx, body) =>
+            r.type === 'aggregate' && aeRuns && keyOf(body) === keyOf(aeTable) ? (
+              <AeTable
+                result={r as AggregateResult}
+                extra={aeRuns.extra}
+                ctx={ctx}
+                caption={ta(aeRelOf(body) ? 'ae.table.titleRelated' : 'ae.table.title')}
+                grades={narrow ? (state.aeG3 ? 'g3' : 'all') : 'both'}
+              />
+            ) : null
+          }
+        />
+        <ViewTile
+          id="analysis-aebutterfly"
+          howTo={howTo('aebutterfly')}
+          page="analysis"
+          kind="aebutterfly"
+          dest="analysis"
+          level={3}
+          title={(b) => ta(`ae.bfly.title.${aeRelOf(b) ? 'rel' : 'all'}${aeG3Of(b) ? 'G3' : ''}`)}
+          caption={ta('ae.bfly.caption')}
+          method={(b) =>
+            tc('twoSentences', {
+              a: ta('ae.bfly.method'),
+              b: ta(aeRelOf(b) ? 'ae.relatedMethod' : 'ae.allMethod'),
+            })
+          }
+          original={aeBfly}
+          scope={safetyScope}
+          related={aeBflyRelated}
+          draw={bflyDraw}
+          // the default rows only: "treatment-related" (fewer rows) or "every term" (more) draws
+          // the plot at its own height (the last tile of the page: nothing below moves)
+          reserve={state.aeRel || state.aeAll ? undefined : RESERVE.aebutterfly}
+          controls={
+            <>
+              {gradeSeg('ae-grade')}
+              <label className="cl-check">
+                <input
+                  type="checkbox"
+                  checked={state.aeAll}
+                  onChange={(e) => update({ aeAll: e.target.checked })}
+                  data-testid="ae-all-terms"
+                />
+                {ta('ae.bfly.allTerms')}
+              </label>
+            </>
+          }
         />
       </section>
     </div>

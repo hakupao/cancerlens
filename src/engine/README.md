@@ -113,6 +113,12 @@ document's examples, a loose time bound), `engine-page-reference.test.ts` (the a
 requests on the published seed against lifelines, statsmodels and scipy), and the five requests
 in `engine-determinism.test.ts`.
 
+`analysis/difference.ts` (`rateDifference`) is not a request: the difference of two rates whose
+counts an aggregate result holds (the analysis page's adverse event rates by arm), with the Wald
+interval of `stats/` and the `response` request's rule for a zero-width interval (`out-of-range`).
+The interface never imports `stats/` itself; `scripts/tests/safety-reference.test.ts` checks the
+differences against statsmodels.
+
 Measured on the published seed (Node 26, median of 501 warm runs): `tte` stratified 0.2 ms,
 `forest` with the 12 subgroup variables 1.1 ms, `km` by arm 0.06 ms, `response` 0.03 ms.
 

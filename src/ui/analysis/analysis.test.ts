@@ -15,24 +15,30 @@ describe('address', () => {
   });
   it('round trip', () => {
     const states: AnalysisState[] = [
-      { ep: 'OS', km: 'ADSL.SEX', sub: null, tests: true, cbor: false, subj: null },
+      { ...DEFAULT_STATE, ep: 'OS', km: 'ADSL.SEX', tests: true },
       {
+        ...DEFAULT_STATE,
         ep: 'DOR',
         km: 'ADSL.TRT01P',
         sub: { field: 'ADSL.ECOGBL', key: 1 },
         tests: false,
         cbor: true,
         subj: 'ORVANTA-301-101-0001',
+        aeRel: true,
       },
       {
+        ...DEFAULT_STATE,
         ep: 'PFS',
         km: 'ADSL.TRT01P',
         sub: { field: 'ADSL.LIVMETFL', key: 'N' },
         tests: false,
         cbor: false,
         subj: null,
+        aeG3: true,
+        aeAll: true,
       },
-      { ep: 'PFS', km: 'DERIVED.BOR', sub: null, tests: false, cbor: true, subj: null },
+      { ...DEFAULT_STATE, km: 'DERIVED.BOR', cbor: true },
+      { ...DEFAULT_STATE, aeRel: true, aeG3: true, aeAll: true },
     ];
     for (const s of states) expect(q(writeState(s))).toEqual(s);
   });
@@ -45,6 +51,14 @@ describe('address', () => {
       expect(q(`cbor=${v}`), v).toEqual(DEFAULT_STATE);
     expect(q('cbor=1&t1=x')).toEqual({ ...DEFAULT_STATE, cbor: true, subj: null });
     expect(writeState({ ...DEFAULT_STATE, cbor: true, subj: null })).toBe('cbor=1');
+    // the safety section's switches: only `1`, each on its own
+    for (const k of ['aerel', 'aeg3', 'aeall'])
+      for (const v of ['0', 'true', 'Y', '', '11', 'yes'])
+        expect(q(`${k}=${v}`), `${k}=${v}`).toEqual(DEFAULT_STATE);
+    expect(q('aerel=1&aeg3=x&aeall=1')).toEqual({ ...DEFAULT_STATE, aeRel: true, aeAll: true });
+    expect(writeState({ ...DEFAULT_STATE, aeRel: true, aeG3: true, aeAll: true })).toBe(
+      'aerel=1&aeg3=1&aeall=1',
+    );
   });
   it('a subgroup: a listed level of a forest field, the value with its own type; missing', () => {
     expect(readSub('ADSL.ECOGBL:1')).toEqual({ field: 'ADSL.ECOGBL', key: 1 });
@@ -62,6 +76,7 @@ describe('address', () => {
     expect(q('km=ADSL.SEX&sub=ADSL.SEX:M').km).toBe('ADSL.TRT01P');
     expect(
       writeState({
+        ...DEFAULT_STATE,
         ep: 'PFS',
         km: 'ADSL.SEX',
         sub: { field: 'ADSL.SEX', key: 'M' },

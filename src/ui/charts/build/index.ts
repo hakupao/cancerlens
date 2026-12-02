@@ -26,6 +26,14 @@ import { flowBuild, flowModel, flowTable } from './flow.ts';
 import { rangeBuild, rangeModel, rangeTable } from './range.ts';
 import { forestBuild, forestModel, forestTable } from './forest.ts';
 import { kmBuild, kmModel, kmTable } from './km.ts';
+import {
+  aeTableModel,
+  aeTableSummary,
+  aeTableTable,
+  bflyBuild,
+  type AeExtra,
+  type BflyRows,
+} from './ae.ts';
 import { borBarBuild, orrModel, orrSummary, orrTable } from './orr.ts';
 import { responseBuild, responseModel, responseTable } from './response.ts';
 import { table1Model, table1Summary, table1Table } from './table1.ts';
@@ -46,6 +54,10 @@ export type ViewKind =
   | 'orr'
   /** The stacked response bar of the response section (no counts table under it). */
   | 'borbar'
+  /** The adverse event table: aggregate results drawn in HTML by the page. */
+  | 'aetable'
+  /** The adverse event butterfly plot (shares of each arm and their difference, by event term). */
+  | 'aebutterfly'
   /** Drawn from the data in the browser, with no request (views/DataTile.tsx). */
   | 'data';
 
@@ -61,6 +73,8 @@ const RESULT_OF: Record<ViewKind, string> = {
   table1: 'table1',
   orr: 'response',
   borbar: 'response',
+  aetable: 'aggregate',
+  aebutterfly: 'aggregate',
   data: 'none',
 };
 
@@ -71,6 +85,11 @@ export interface Draw {
   hideEmpty: boolean;
   /** Table 1: the tests are shown (the analysis page's switch; off by default). */
   tests?: boolean;
+  /** The AE table: the request it draws (its own, unedited) and the section's further results,
+   * run by the page with the same group. An edited request is shown as its data table. */
+  ae?: { body: unknown; extra: AeExtra } | null;
+  /** The butterfly plot: the event terms drawn, in order (null: every term of the result). */
+  terms?: BflyRows | null;
 }
 export const DEFAULT_DRAW: Draw = {
   form: 'grouped',
@@ -149,6 +168,31 @@ export function show(
     return { state: 'dom', table, summary };
   }
   if (kind === 'borbar') return borBarBuild(result as ResponseResult, ctx);
+  // the safety views count patients: a request counting records (an edit) is shown as its table
+  const patients = (r: AggregateResult) => (r.metric as { count?: string }).count === 'subjects';
+  if ((kind === 'aetable' || kind === 'aebutterfly') && !patients(result as AggregateResult))
+    return { state: 'wrong', table: tableOf(result, body, ctx), summary: '' };
+  if (kind === 'aetable') {
+    const own = draw.ae && JSON.stringify(draw.ae.body) === JSON.stringify(body);
+    if (!own) return { state: 'wrong', table: tableOf(result, body, ctx), summary: '' };
+    const m = aeTableModel(result as AggregateResult, draw.ae!.extra, ctx);
+    const table = aeTableTable(m, ctx);
+    const summary = aeTableSummary(m, ctx);
+    // no patient in the group: said in words, as the charts do (no empty table)
+    if (m.groupCount === 0 || m.arms.length === 0)
+      return { state: 'empty', reason: 'group', table, summary };
+    // patients but no event of this kind: a sentence over the one-row table, no reserved space
+    if (m.groups.length === 0)
+      return { state: 'status', text: ctx.labels.t('ae.noEvents'), table, summary };
+    return { state: 'dom', table, summary };
+  }
+  if (kind === 'aebutterfly') {
+    const r = result as AggregateResult;
+    // an edited request of another shape is drawn as its table
+    if (r.dims.length !== 2 || r.dims[0]!.field !== 'ADAE.AEDECOD')
+      return { state: 'wrong', table: tableOf(result, body, ctx), summary: '' };
+    return bflyBuild(r, draw.terms ?? null, ctx);
+  }
   switch (result.type) {
     case 'aggregate': {
       const summary = 'summary' in result.metric;

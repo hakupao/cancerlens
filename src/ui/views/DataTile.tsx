@@ -14,6 +14,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { DataTable } from '../charts/DataTable';
 import type { LegendItem, TableModel } from '../charts/build/types';
 import { Legend } from '../charts/Legend';
+import { Termed, useTermEntries } from '../components/Term';
 import { IconButton } from '../components/IconButton';
 import { InspectorIcon } from '../components/icons';
 import { Pending } from '../components/Skeleton';
@@ -42,6 +43,8 @@ export interface DataTileProps {
   population: { pop: Population; n: number } | null;
   reserve: Reserve;
   controls?: ReactNode;
+  /** One line on how to read the view (plain language), under the caption. */
+  howTo?: string;
   under?: ReactNode;
   /** The drawing (chart and its layer), shown with `ready` and the chart view. */
   body: ReactNode;
@@ -88,6 +91,8 @@ export function DataTile(p: DataTileProps) {
   else body = p.body;
 
   const headingId = `${id}-title`;
+  const terms = useTermEntries();
+  const seen = new Set<string>();
   return (
     <section
       className="cl-panel cl-tile cl-tile--whole"
@@ -99,7 +104,7 @@ export function DataTile(p: DataTileProps) {
       <header className="cl-panel__head">
         <div className="cl-tile__title">
           <h3 className="cl-panel__title" id={headingId}>
-            {title}
+            <Termed text={title} entries={terms} seen={seen} />
           </h3>
           <MethodPopover
             id={id}
@@ -127,7 +132,14 @@ export function DataTile(p: DataTileProps) {
           </IconButton>
         </div>
       </header>
-      <p className="cl-panel__cap">{p.caption}</p>
+      <p className="cl-panel__cap">
+        <Termed text={p.caption} entries={terms} seen={seen} />
+      </p>
+      {p.howTo ? (
+        <p className="cl-tile__howto" data-testid="tile-howto">
+          {p.howTo}
+        </p>
+      ) : null}
       {p.under}
       <div className="cl-tile__bar">
         {p.controls}
