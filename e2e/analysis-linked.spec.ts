@@ -600,3 +600,31 @@ test.describe('the swimmer code fails to load', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test('under confirmed responses the three charts say so in their titles (D40), three languages', async ({
+  page,
+}) => {
+  const want = {
+    en: [
+      'Best change in tumour size (confirmed responses)',
+      'Tumour size over time (confirmed responses)',
+      'Course of the responders (confirmed responses)',
+    ],
+    ja: ['腫瘍径の最大変化（確定奏効）', '腫瘍径の推移（確定奏効）', '奏効例の経過（確定奏効）'],
+    zh: [
+      '肿瘤大小的最大变化（已确认缓解）',
+      '肿瘤大小随时间的变化（已确认缓解）',
+      '缓解者的病程（已确认缓解）',
+    ],
+  } as const;
+  for (const l of ['en', 'ja', 'zh'] as const) {
+    await page.goto(`/${l}/analysis/?cbor=1`);
+    await waitForData(page);
+    for (const [i, id] of ['analysis-waterfall', 'analysis-spider', 'analysis-swimmer'].entries())
+      await expect(tile(page, id).locator('h3'), `${l} ${id}`).toHaveText(want[l][i]!);
+  }
+  // unconfirmed: no such words
+  await page.goto('/en/analysis/');
+  await waitForData(page);
+  await expect(tile(page, 'analysis-spider').locator('h3')).toHaveText('Tumour size over time');
+});

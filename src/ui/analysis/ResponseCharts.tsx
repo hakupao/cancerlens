@@ -399,7 +399,7 @@ export function ResponseCharts({ param, subj, onSelect, announce }: ResponseChar
       />
       <DataTile
         id="analysis-spider"
-        title={t('spider.title')}
+        title={t(`spider.title.${param === 'CBOR' ? 'cbor' : 'bor'}`)}
         caption={t('spider.caption')}
         method={t('spider.method')}
         fields={SP_FIELDS}

@@ -1579,7 +1579,10 @@
         "noneBar": "No patient of the current group has a measurement before progression or a new treatment, so there is no bar to draw."
       },
       "spider": {
-        "title": "Tumour size over time",
+        "title": {
+          "bor": "Tumour size over time",
+          "cbor": "Tumour size over time (confirmed responses)"
+        },
         "caption": "One line per patient: the change in tumour size at each scan against the months since randomization, starting from the baseline scan at 0. The highlighted line is the selected patient.",
         "method": "Sum of the longest diameters of the target lesions (RECIST 1.1) at each scan after the baseline, as a percentage change from baseline, against months since randomization. The baseline scan, taken a few days before randomization, is drawn at month 0 with a change of 0, so every line starts there. Dashed lines at +20% and −30% as on the waterfall.",
         "none": "No patient of the current group has a tumour measurement after the baseline scan, so there is no line to draw.",
