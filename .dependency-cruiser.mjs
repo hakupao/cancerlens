@@ -103,6 +103,20 @@ const config = {
       },
     },
     {
+      name: 'grid-only-on-the-dashboard-page',
+      severity: 'error',
+      comment:
+        'react-grid-layout and src/ui/dashboard/ (the grid, its keyboard steps, the fixed analysis ' +
+        'views) belong to the Dashboard page only: any other module importing them puts them into ' +
+        'the Charts page or another page (the Charts page shares builder/ with the dashboard).',
+      // (a unit test may compare with the library: tests are not in any page)
+      from: {
+        path: '^src/',
+        pathNot: ['^src/ui/dashboard/', '^src/ui/pages/DashboardPage[.]tsx$', '[.]test[.]ts$'],
+      },
+      to: { path: ['/react-grid-layout/', '^src/ui/dashboard/'] },
+    },
+    {
       name: 'src-imports-nothing-outside-src-and-spec',
       severity: 'error',
       comment:

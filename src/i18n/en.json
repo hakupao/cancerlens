@@ -22,7 +22,7 @@
     "explore": "Pick out a group of patients with conditions and see how many they are. Apply it, and every page of the site shows only them.",
     "charts": "Charts of the study population, treatment and outcomes.",
     "analysis": "Survival, response and safety analyses comparing the two arms.",
-    "dashboard": "Charts added from the Charts page, all counted for the current group.",
+    "dashboard": "Your charts in one place, all counted for the current group. Start from a preset or add charts from the Charts page, then move and resize them.",
     "pipeline": "How the raw records become analysis datasets, and the conformance checks on each step."
   },
   "shell": {
@@ -1475,20 +1475,73 @@
     "removed": "Removed.",
     "undo": "Undo",
     "restored": "Put back.",
-    "empty": "The dashboard is empty: make a chart on the Charts page and click “Add to dashboard”.",
+    "empty": "The dashboard is empty: make a chart on the Charts page and click “Add to dashboard”, or start from a preset.",
     "toCharts": "Go to Charts",
-    "discarded": "The dashboard could not be read and was cleared.",
+    "discarded": "The dashboard could not be read, so the default dashboard is shown.",
     "dropped": "{n, plural, one {# chart could not be read and was removed.} other {# charts could not be read and were removed.}}",
-    "unavailable": "This browser does not let the site keep anything, so the dashboard is empty and cannot keep charts.",
+    "unavailable": "This browser does not let the site keep anything, so the dashboard shows the default charts and cannot keep changes.",
     "failed": {
       "quota": "The browser’s storage is full, so the change was not kept.",
       "unavailable": "The browser did not let the site store the change.",
       "full": "The dashboard is full again, so the chart could not be put back.",
       "invalid": "This chart can no longer be kept on the dashboard.",
       "duplicate": "This chart is already on the dashboard.",
-      "missing": "This chart was already removed."
+      "missing": "This chart was already removed.",
+      "changed": "The dashboard was changed elsewhere, so this can’t be undone."
     },
-    "cannotDraw": "This chart cannot be counted for the current group. {reason} Open it in Charts to change it."
+    "cannotDraw": "This chart cannot be counted for the current group. {reason} Open it in Charts to change it.",
+    "presets": {
+      "title": "Start from a preset",
+      "hint": "A preset replaces the charts on this dashboard. You can undo it.",
+      "default": "default",
+      "overview": {
+        "name": "Trial overview",
+        "about": "Response, stage at diagnosis, enrolment and the worst adverse event, by arm."
+      },
+      "patients": {
+        "name": "Patients at baseline",
+        "about": "Age, sex, ECOG performance status and region."
+      },
+      "efficacy": {
+        "name": "Efficacy overview",
+        "about": "Survival curves for PFS and OS, best overall response, the patients with a PFS event, and PFS by subgroup."
+      },
+      "safety": {
+        "name": "Safety overview",
+        "about": "The common adverse events by arm with the difference, body systems, grades and each patient’s worst grade."
+      }
+    },
+    "reset": "Reset",
+    "resetHint": "Put the default dashboard back (you can undo it).",
+    "replaced": "Replaced with “{name}”.",
+    "wasReset": "The default dashboard is back.",
+    "undone": "Undone: the dashboard is as it was.",
+    "arrange": {
+      "label": "Move or resize: {title}",
+      "hint": "Drag to move the chart, or click for buttons that move and resize it.",
+      "help": "Move or resize this chart one step at a time: a move swaps it with the chart next to it in that direction. You can also drag its handle, and drag its lower right corner to resize it.",
+      "left": "Move left",
+      "right": "Move right",
+      "up": "Move up",
+      "down": "Move down",
+      "wider": "Wider",
+      "narrower": "Narrower",
+      "taller": "Taller",
+      "shorter": "Shorter",
+      "moved": "Moved to row {row}, column {col}.",
+      "sized": "Now {w} of {cols} columns wide and {h} rows high.",
+      "no": {
+        "left": "There is no chart to its left to swap with.",
+        "right": "There is no chart to its right to swap with.",
+        "up": "There is no chart above it to swap with.",
+        "down": "There is no chart below it to swap with.",
+        "wider": "It is already as wide as the dashboard.",
+        "narrower": "It is already as narrow as it can be.",
+        "taller": "It is already as tall as it can be.",
+        "shorter": "It is already as short as it can be."
+      }
+    },
+    "openInAnalysis": "Open in Analysis"
   },
   "analysis": {
     "sections": {

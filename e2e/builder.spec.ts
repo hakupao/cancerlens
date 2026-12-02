@@ -22,6 +22,7 @@ import {
   type Dim,
   type Metric,
 } from '../src/ui/builder/config.ts';
+import { DEFAULT_PRESET, PRESETS } from '../src/ui/builder/presets.ts';
 import { DEFAULT_DRAW, show } from '../src/ui/charts/build/index.ts';
 import { jointCounts } from '../src/ui/views/joint.ts';
 import type { Ctx } from '../src/ui/charts/build/types.ts';
@@ -39,6 +40,8 @@ import { expect, int, LOCALES, test, waitForData } from './fixtures';
  */
 
 const ID = 'charts-arm-bor';
+/** The tiles of the default preset, shown when nothing is stored (Step 18). */
+const DEFAULT_TILES = PRESETS[DEFAULT_PRESET].length;
 const EN = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'));
 const tr = createTranslator({ locale: 'en', messages: EN, namespace: 'chart' as never });
 const tt = (k: string, v?: Record<string, string | number>) =>
@@ -175,7 +178,14 @@ async function settled(page: Page, want: ReturnType<typeof expectation>, before:
 test.describe.configure({ mode: 'parallel' });
 
 let warnings: string[] = [];
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
+  // These tests were written for a dashboard that starts empty (Step 16). Since Step 18 a reader
+  // who has never changed it sees the default preset (dashboard.spec.ts): an emptied dashboard is
+  // stored here before each page, unless the test stores its own value.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('cl-dashboard') === null)
+      localStorage.setItem('cl-dashboard', '{"version":2,"tiles":[],"layout":[]}');
+  });
   warnings = [];
   page.on('console', (m) => {
     if (m.type() === 'warning') warnings.push(m.text());
@@ -760,16 +770,20 @@ test('the same chart is not added twice; a full dashboard says why', async ({ pa
 });
 
 test.describe('dashboard storage that fails', () => {
-  test('a whole value that cannot be read: cleared, one sentence', async ({ page }) => {
+  test('a whole value that cannot be read: cleared, one sentence, the default preset', async ({
+    page,
+  }) => {
     await page.addInitScript(() =>
       localStorage.setItem('cl-dashboard', '{"version":1,"tiles":{}}'),
     );
     await page.goto('/en/dashboard/');
     await waitForData(page);
     await expect(page.getByTestId('dash-notice')).toHaveText(
-      'The dashboard could not be read and was cleared.',
+      'The dashboard could not be read, so the default dashboard is shown.',
     );
-    await expect(page.getByTestId('dash-empty')).toBeVisible();
+    // Step 18: a value that cannot be read is no dashboard at all, so the default preset shows
+    await expect(await dashboardTiles(page)).toHaveCount(DEFAULT_TILES);
+    expect(await page.evaluate(() => localStorage.getItem('cl-dashboard'))).toBeNull();
   });
 
   test('single tiles that cannot be read: removed, the others kept', async ({ page }) => {
@@ -853,13 +867,18 @@ test.describe('dashboard storage that fails', () => {
     const ctx = await browser.newContext();
     const a = await ctx.newPage();
     const b = await ctx.newPage();
+    // (a new context: nothing stored, so both tabs start from the default preset)
     await a.goto('/en/dashboard/');
     await waitForData(a);
-    await expect(a.getByTestId('dash-empty')).toBeVisible();
+    await expect(a.getByTestId('dash-grid').locator('[data-testid^=view-dash-]')).toHaveCount(
+      DEFAULT_TILES,
+    );
     await b.goto('/en/charts/?d1=ADSL.SEX');
     await waitForData(b);
     await b.getByTestId(`view-${ID}`).getByTestId('add-dashboard').click();
-    await expect(a.getByTestId('dash-grid').locator('[data-testid^=view-dash-]')).toHaveCount(1);
+    await expect(a.getByTestId('dash-grid').locator('[data-testid^=view-dash-]')).toHaveCount(
+      DEFAULT_TILES + 1,
+    );
     await ctx.close();
   });
 });
@@ -1416,7 +1435,7 @@ test('M3: the builder swaps its tile for the note and back: the focused box keep
 });
 
 for (const [name, raw, sentence] of [
-  ['a whole value', '{', 'The dashboard could not be read and was cleared.'],
+  ['a whole value', '{', 'The dashboard could not be read, so the default dashboard is shown.'],
   [
     'single tiles',
     JSON.stringify({
@@ -1482,11 +1501,13 @@ test('D3: another tab clears the storage (a storage event without a key): read a
   await a.getByTestId(`view-${ID}`).getByTestId('add-dashboard').click();
   await a.goto('/en/dashboard/');
   await waitForData(a);
-  await expect(a.locator('[data-testid^=view-dash-]')).toHaveCount(1);
+  // (a new context: the first add stored the default preset with the chart)
+  await expect(a.locator('[data-testid^=view-dash-]')).toHaveCount(DEFAULT_TILES + 1);
   const b = await ctx.newPage();
   await b.goto('/en/');
   await b.evaluate(() => localStorage.clear());
-  await expect(a.getByTestId('dash-empty')).toBeVisible();
+  // nothing stored any more: the default preset (Step 18)
+  await expect(a.locator('[data-testid^=view-dash-]')).toHaveCount(DEFAULT_TILES);
   await ctx.close();
 });
 

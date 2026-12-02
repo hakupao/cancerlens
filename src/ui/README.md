@@ -161,29 +161,103 @@ the request is the first one that can. Other parameters (`?theme=`) are kept.
   address reads nothing out. The exported page has no address: the builder waits for it under
   Suspense (a placeholder of the tile's size), so the default chart is never drawn first.
 
-**Dashboard** (`dashboard.ts`, `store.ts`, `pages/DashboardPage.tsx`). One dashboard per browser,
-`cl-dashboard`: `{ "version": 1, "tiles": [{ "id", "kind": "aggregate", "body", "draw": { "form",
-"orientation" } }] }`, at most 24, strict (no other key). `body` is a request without group that
-the builder can make; on reading each tile is checked (expressible, valid with the default group,
-a form `formsFor` allows in a direction it has) and a bad one is dropped with one sentence; a
-whole value that cannot be read is cleared. Only the dashboard page cleans the stored value: every
-other page (the Charts page) reads it without writing back, and when "Add to dashboard" writes a
-value that had bad tiles, the same sentence is said beside the button. Once the data is there, the
-dashboard page also drops, with the same sentence, a tile whose bin width would make more than
-1,000 bins over the whole data of its field (`binsFit`). Such a width can still fit a small
-group, so the Charts page draws it, but "Add to dashboard" is off with that reason and the bin
-width box says it cannot be kept: a stored tile like that can only come from outside the page. Each tile
-runs its request with the current group first: one the data of that group cannot count shows a
-sentence and "Open in Charts" instead of a chart. The same chart (canonical request and normalized
-drawing) is added once; then "Add to dashboard" becomes "On the dashboard · Open dashboard" and
-the focus moves there. The page shows the tiles in the order added, one column below 1024 px and
-two above, each a `ViewTile` of the current group with "Open in Charts" (the address of its
-chart) and "Remove from dashboard" ("Removed · Undo" for 10 s, the focus on Undo; undo puts the
-tile back at its place, the focus on it; when the 10 s run out with the focus on Undo, the status
-line takes it). Nothing is shown before the list is read, so the empty state never flashes.
-Storage that cannot be read, is full or not writable, and another tab's change are handled as for
-the saved groups. Drag, resize, preset dashboards and reset come in Step 18 (with version 2 of the
-stored value).
+**Dashboard** (`dashboard.ts`, `presets.ts`, `store.ts`, `pages/DashboardPage.tsx`,
+`dashboard/`). One dashboard per browser, `cl-dashboard`, version 2:
+`{ "version": 2, "tiles": [{ "id", "kind": "aggregate", "body", "draw": { "form", "orientation" } }],
+"layout": [{ "id", "x", "y", "w", "h" }] }`, strict (no other key at the top, in a tile or in a
+layout entry).
+
+- Tiles: at most 24. `body` is a request without group that the builder can make; on reading each
+  tile is checked (expressible, valid with the default group, a form `formsFor` allows in a
+  direction it has) and a bad one is dropped with one sentence. The same chart (canonical request
+  and normalized drawing) is kept once. `kind` says what a tile is: version 2 reads `aggregate`
+  (a chart of the builder) and `view` (a fixed view of the Analysis page, below); the second kind
+  came without a new version, since the layout refers to tiles by id.
+- Layout: one place per tile on a grid of 6 columns (column, row, width in columns, height in
+  rows, whole numbers): the one layout of the widest grid, kept compacted upwards as the grid
+  draws it. A place that is not valid (off the grid, under the tile's minimum size, over a place
+  before it, missing) does not drop its tile: the tile is placed again at the first free place
+  (top to bottom, left to right) at its default size, without a sentence. Every chart's minimum
+  and default size is 3 columns × 11 rows (half the grid; 560 px): at 1024 px, where a column is
+  narrowest, that leaves each chart at least 220 px under its title, caption, controls and legend
+  in every language (`e2e/dashboard.combo.ts`).
+- Nothing stored means the reader has never changed the dashboard: every page shows and counts
+  the **default preset** (`presets.ts`), without writing it, so the Charts page's "On the
+  dashboard" and the 24-tile limit already count its charts; the first change on any page writes
+  it together with the change. A stored value with no tiles is a dashboard the reader emptied (the
+  empty state, with the way to the Charts page and the presets). A whole value that cannot be read
+  is cleared with one sentence, and the default preset shows. Storage that cannot be read at all
+  shows the default preset and says changes cannot be kept.
+- Fixed views of the Analysis page (`kind: "view"`, `dashboard/FixedTile.tsx`):
+  `{ "id", "kind": "view", "view", "params" }` with a closed set of views and parameters, read
+  strictly (another view, parameter or value drops the tile with the same sentence):
+  `km` (`{ "ep": "PFS" | "OS" }`, the curves by planned arm), `forest` (`{ "ep": "PFS" | "OS" }`,
+  empty levels hidden), `borbar` (`{ "cbor": false | true }`, best overall response, unconfirmed
+  or confirmed) and `aebutterfly` (`{ "g3": false | true }`, every adverse event or grade 3 or
+  higher, the common terms). Each runs the analysis page's own request for the current group with
+  the page's rules (the butterfly plot in the safety population of the current group, D41 ①),
+  with the page's titles, captions and methods; the same view with the same parameters is kept
+  once. Left out on the dashboard: the KM crosshair, band and curves by another field, the forest
+  rows that pick a subgroup, "every level", "every term" and treatment-related events only. "Open
+  in Analysis" opens the view with the tile's parameters (`?ep=OS`, `?cbor=1`, `?aeg3=1`); the
+  Inspector shows the tile's request like any other. Minimum (and default) sizes: KM 4 columns ×
+  14 rows (the plot needs 560 px), forest 6 × 26, response bar 3 × 10, butterfly 6 × 17 (the
+  forest and butterfly plots draw their rows at their own heights; in a group with more rows the
+  plot scrolls inside its tile). In the one column below 1024 px they keep the analysis page's
+  reserved heights (`analysis/reserve.ts`), and the KM and forest plots scroll sideways inside
+  their tiles as on that page.
+- Version 1 (`{ "version": 1, "tiles": [...] }`, Step 16) is read as version 2, its tiles placed in
+  their stored order two to a row; reading does not write it, the next change writes version 2.
+- Only the dashboard page cleans the stored value (removes a whole value that cannot be read,
+  writes back one without its bad tiles, and drops a tile whose bin width makes more than 1,000
+  bins over the whole data, `binsFit`); every other page (the Charts page) reads it without
+  writing back, and when "Add to dashboard" writes a value that had bad tiles, the same sentence is
+  said beside the button. Every change reads the stored value again first, so another tab's change
+  in the meantime is kept, and another tab's change is read and shown (`storage` event).
+
+**The grid** (`dashboard/DashboardGrid.tsx`, react-grid-layout, imported by the dashboard page
+only: the Charts page never downloads it). From 1024 px: 6 columns, rows of 40 px and gaps of
+12 px, so every tile is a whole number of pixels high; the chart takes the height its tile leaves
+under the title, caption, controls and legend (a pie no taller than 0.8 × its width), a table or a
+note scrolls inside the tile. A tile moves by its handle (the four arrows in its title bar, not the
+whole tile, so text, the Inspector and the buttons keep working) and is resized by its lower right
+corner; tiles move with the motion tokens, not at all under reduced motion. The layout is written
+only when the reader acts: drag stop, resize stop, a step by keyboard, remove, undo, a preset,
+reset, an add from the Charts page. Never on mount, compaction, a change of width or another tab's
+change (the grid's `onLayoutChange` is not used). Below 1024 px the tiles are one column in the
+grid's reading order (top to bottom, left to right), with the charts' own heights, no handles and
+no writing, and the page scrolls by touch as any other.
+
+- Keyboard: the handle is a button; it opens eight steps, "Move left / right / up / down",
+  "Wider / Narrower / Taller / Shorter". A move swaps the tile with its neighbour in that
+  direction: left and right, the nearest tile on that side whose rows overlap the tile's (side by
+  side, whatever their heights or top edges; the two keep the span they shared across and
+  exchange their top rows); up and down, the nearest tile above or below that shares a column
+  (the two exchange places). The layout is compacted as the grid draws it, so a move leaves no
+  gap and no half column; with no neighbour the step says so and nothing moves. A drag keeps the library's own rule. A size
+  changes by one column or row within the minimum and the grid (a tile at the right edge grows to
+  the left), the tiles it would cover moving down. The focus stays on the step; the status line
+  says what happened ("Moved to row 2, column 4.", "Now 4 of 6 columns wide and 11 rows high.",
+  or why nothing moved). Escape closes the steps, the focus back on the handle.
+- "Start from a preset" lists the presets (the default "Trial overview": the KM curves of PFS across the top, D44, and
+  four charts under them; "Patients at baseline",
+  "Efficacy overview" with both KM curves, the response bar and the PFS forest plot, and "Safety
+  overview" with the butterfly plot and three adverse event charts); one replaces the dashboard, "Replaced with … · Undo". "Reset" puts the default preset
+  back, "The default dashboard is back. · Undo". "Remove from dashboard" takes one tile off,
+  "Removed. · Undo". Undo lasts 10 s and has the focus; it puts back the exact stored value from
+  before the change (tiles and places; for a dashboard never changed, nothing stored), but only
+  while the stored value is still the one the change wrote: after a later change elsewhere (another tab) a
+  preset or reset is not undone (one sentence says so, without naming where), and a removed tile comes back at its place
+  and size, the tiles there moving down. No change asks for confirmation. After an undo the focus
+  goes to the tile put back, or to the control that made the change.
+- A change the browser refuses (storage full or not writable) is said in the status line, nothing
+  is written, the tiles stay where they were, and the focus stays on a control: on the one used
+  (a step, the handle, "Remove", "Reset"); a preset chosen in the list returns it to "Start from a
+  preset"; a refused undo (after a removal, a preset or a reset) removes Undo either way and gives
+  the focus to the status line, which says why. The focus never falls to the page.
+- Each tile runs its request with the current group first: one the data of that group cannot count
+  shows a sentence and "Open in Charts" instead of a chart. Nothing is shown before the dashboard
+  has been read, so the empty state never flashes and the default preset is there at once.
 
 ## Analysis page (`analysis/`, `pages/AnalysisPage.tsx`)
 

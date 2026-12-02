@@ -2447,6 +2447,139 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  /* the dashboard's grid (react-grid-layout, without its stylesheet): tiles placed by transforms,
+     moving with the site's motion tokens (none under reduced motion) */
+  .cl-dash__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2) var(--cl-space-4);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-dash__menu ul {
+    display: grid;
+    gap: var(--cl-space-1);
+    margin: var(--cl-space-3) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cl-dash__menu > p {
+    margin: 0;
+  }
+  .cl-dash__choice {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: var(--cl-space-2);
+    border: 0;
+    border-radius: var(--cl-radius-control);
+    background: transparent;
+    color: var(--cl-ink-2);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .cl-dash__choice:hover {
+    background: var(--cl-surface-inset);
+  }
+  .cl-dash__choice strong {
+    color: var(--cl-ink-1);
+    font-weight: var(--cl-weight-medium);
+  }
+  .cl-dash__steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--cl-space-2);
+    margin-top: var(--cl-space-3);
+  }
+  .cl-dash-grid {
+    position: relative;
+    transition: height var(--cl-motion-base) var(--cl-ease);
+  }
+  .cl-dash-grid > .react-grid-item {
+    transition:
+      transform var(--cl-motion-base) var(--cl-ease),
+      width var(--cl-motion-base) var(--cl-ease),
+      height var(--cl-motion-base) var(--cl-ease);
+  }
+  .cl-dash-grid > .react-grid-item.react-draggable-dragging,
+  .cl-dash-grid > .react-grid-item.resizing {
+    z-index: 3;
+    transition: none;
+  }
+  .cl-dash-grid > .react-grid-placeholder {
+    z-index: 2;
+    border: 1px dashed var(--cl-line-input);
+    border-radius: var(--cl-radius-panel);
+    background: var(--cl-surface-inset);
+    transition: none;
+  }
+  .cl-dash__cell {
+    display: flex;
+    flex-direction: column;
+  }
+  .cl-dash__fill {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .cl-dash__cell > .cl-dash__fill {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .cl-dash__grip {
+    color: var(--cl-ink-2);
+    cursor: grab;
+    touch-action: none;
+  }
+  .react-draggable-dragging .cl-dash__grip {
+    cursor: grabbing;
+  }
+  .cl-dash__resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    width: 20px;
+    height: 20px;
+    cursor: se-resize;
+    touch-action: none;
+  }
+  .cl-dash__resize::after {
+    content: '';
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--cl-line-input);
+    border-bottom: 2px solid var(--cl-line-input);
+  }
+  .react-grid-item:hover > .cl-dash__resize::after,
+  .react-grid-item.resizing > .cl-dash__resize::after {
+    border-color: var(--cl-ink-2);
+  }
+  /* a tile in a grid cell fills it: the chart takes the room the rest leaves (DashboardPage
+     measures the body, which does not depend on the chart); a table or a note scrolls inside */
+  .cl-dash__cell .cl-tile {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+  }
+  .cl-dash__cell .cl-tile__main {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .cl-dash__cell .cl-tile__body {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+  }
+  .cl-dash__cell .cl-chart {
+    min-height: 0;
+  }
   @media (max-width: 599px) {
     .cl-build {
       grid-template-columns: minmax(0, 1fr);
