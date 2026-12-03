@@ -1,4 +1,5 @@
 import { createTranslator } from 'next-intl';
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { run, type AggregateResult } from '../../engine/aggregate/index.ts';
 import type { KmResult, ResponseResult, TteResult } from '../../engine/analysis/index.ts';
@@ -27,6 +28,7 @@ import {
   orrNote,
   orrPerArm,
   osNote,
+  READOUT_REQUESTS,
   readoutLabels,
   scalePos,
 } from './results.ts';
@@ -229,6 +231,20 @@ describe('the key results on the published seed', () => {
       expect(light.value('ADSL.TRT01A', ARMS[0])).toBe(full.value('ADSL.TRT01A', ARMS[0]));
     }
   });
+  it('the first paint’s labels report a missing `values` namespace instead of showing stored values', () => {
+    const errors: unknown[] = [];
+    const original = console.error;
+    console.error = (...a: unknown[]) => void errors.push(a.join(' '));
+    try {
+      const { values: _dropped, ...rest } = MESSAGES.ja;
+      void _dropped;
+      const t = tr('ja', 'chart');
+      readoutLabels(rest, t, makeFormat('ja', t('nr')));
+    } finally {
+      console.error = original;
+    }
+    expect(errors).toEqual(['MISSING_NAMESPACE: values (see src/i18n/scopes.ts)']);
+  });
 });
 
 describe('edge sentences in three languages: whole, with their punctuation', () => {
@@ -335,5 +351,40 @@ describe('each tile’s link carries its state', () => {
     expect(homeHref('response', 'OS')).toBe(want.response);
     expect(DEST.baseline).toBe('explore');
     expect(ANCHOR.baseline).toBeNull();
+  });
+});
+
+describe('the key results run exactly READOUT_REQUESTS (what the consistency check reads for V14)', () => {
+  const src = readFileSync(new URL('./Readout.tsx', import.meta.url), 'utf8');
+  it('builds no request of its own: from the request module it takes ARM only, and writes no request literal', () => {
+    // every import from the request module, with or without the .ts suffix, by name or namespace
+    const imports = [
+      ...src.matchAll(/import\s+([^;]*?)\s+from\s+'[^']*\/pages\/requests(?:\.ts)?'/g),
+    ];
+    expect(imports.length).toBe(1);
+    expect(imports[0]![1]!.replace(/\s+/g, ' ').trim()).toBe('{ ARM }');
+    // the shape of a request (src/ui/pages/requests.ts, docs/request-protocol.md): `v: 1`, a
+    // request `type`, a `source` dataset, a `metric`, a `by` list, `steps`, `subgroups`, `rows`
+    const literal =
+      /\bv:\s*1\b|\btype:\s*['"](aggregate|km|tte|forest|response|table1|flow)['"]|\bsource:\s*['"]AD|\bmetric:\s*\{|\bby:\s*[[{'"]|\b(steps|subgroups|rows):\s*\[/;
+    expect(src).not.toMatch(literal);
+    // nor a builder or request constant reached another way (a re-export, an alias)
+    expect(src).not.toMatch(
+      /\b(tteBody|kmBody|aeBody|aeMapBody|responseBody|forestBody|SUBSEQUENT|TABLE1|ARM_BY_BOR)\b/,
+    );
+  });
+  it('runs every request of the list', () => {
+    const taken = /const \{([^}]*)\} = READOUT_REQUESTS;/.exec(src)?.[1] ?? '';
+    const alias = Object.fromEntries(
+      [...taken.matchAll(/(\w+): (\w+)/g)].map((m) => [m[1]!, m[2]!]),
+    );
+    const ran = new Set([
+      ...[...src.matchAll(/\bone\((\w+)/g)].map((m) => m[1]!),
+      ...[...src.matchAll(/useView\([^)]*?, (\w+), null/g)].map((m) => m[1]!),
+    ]);
+    for (const k of Object.keys(READOUT_REQUESTS)) {
+      expect(alias[k], `READOUT_REQUESTS.${k} is taken by Readout.tsx`).toBeDefined();
+      expect(ran.has(alias[k]!), `Readout.tsx runs READOUT_REQUESTS.${k}`).toBe(true);
+    }
   });
 });

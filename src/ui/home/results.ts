@@ -13,7 +13,23 @@ import type { Ctx } from '../charts/build/types.ts';
 import { share } from '../charts/format.ts';
 import type { Format } from '../charts/format.ts';
 import type { Labels, T } from '../charts/labels.ts';
+import { requireNamespaces } from '../../i18n/scopes.ts';
+import { aeBody, FOLLOW_UP, RESPONSE, tteBody } from '../pages/requests.ts';
 import { ARM_CTL, ARM_EXP } from '../charts/tokens.ts';
+
+/**
+ * The requests of the key results, the one list the readout runs (`Readout.tsx`) and the
+ * consistency check reads (data-spec §2.1 / §2.2 V14): the PFS comparison, the OS comparison,
+ * the objective response rate, the median follow-up, and grade ≥ 3 adverse events (run in the
+ * safety population of the group's conditions).
+ */
+export const READOUT_REQUESTS = {
+  pfs: tteBody('PFS'),
+  os: tteBody('OS'),
+  response: RESPONSE,
+  followUp: FOLLOW_UP,
+  aeG3: aeBody('any', true, false),
+} as const;
 
 /** The two arms, in the order of the readout's columns: the experimental arm, then control. */
 export const ARMS = [ARM_EXP, ARM_CTL] as const;
@@ -25,6 +41,8 @@ export const ARMS = [ARM_EXP, ARM_CTL] as const;
  * equal to `makeLabels`'s for the arms.
  */
 export function readoutLabels(messages: Record<string, unknown>, t: T, fmt: Format): Labels {
+  // a missing namespace would show stored values without a word: make it a console error
+  requireNamespaces(messages, ['values']);
   const values = (messages['values'] ?? {}) as Record<string, unknown>;
   const key = (s: string) => s.replace(/\./g, '_');
   const value: Labels['value'] = (f, k) => {

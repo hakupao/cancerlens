@@ -69,7 +69,7 @@ General conventions:
 | V11 | AE summary table (demo group / term; any grade, grade ≥ 3; all vs treatment-related) | ADAE: `AEBODSYS` `AEDECOD` `ATOXGRN` `TRTEMFL` `AESER` `AEREL` `AOCCPIFL` `AOCCSIFL`; ADSL `SAFFL` `TRT01A` | AE | F13 |
 | V12 | AE butterfly plot (risk difference) | as V11 | AE | F13 |
 | V13 | Sankey of subsequent therapy | ADSL `TRT01P` `SUBL2C` `SUBL3C` | CM | F15 |
-| V14 | Overview KPI cards (N, median follow-up, ORR, median OS) | ADSL; ADTTE OS (reverse KM); ADRS BOR | — | — |
+| V14 | Overview KPI cards (N, median follow-up, ORR, median OS) | ADSL; ADTTE OS (reverse KM); ADRS BOR; ADAE `TRTEMFL` `ATOXGRN` (grade ≥ 3, safety population: ADSL `SAFFL` `TRT01A`) | — | — |
 | V15 | Overview distributions (stage, primary site, biomarkers) | ADSL `STAGEDX` `PRIMSITE` `PRIMSIDE` `RASSTAT` `BRAFSTAT` | RS, MH, GF | F04 F05 F07 |
 | V16 | Data table (three layers; ADSL main tab; ADTTE / ADRS / ADTR / ADAE tabs) | all ADaM | all SDTM | all CDASH |
 | V17 | Explore (condition builder dimensions) | ADSL variables of V2 + V5 + `TRT01P` `ITTFL` `SAFFL` `DTHFL`; joined: BOR (ADRS), worst AE grade (ADAE). This is the minimum: the full list of searchable fields is `spec/fields.json`, and the joined values are its derived fields `DERIVED.BOR`, `DERIVED.CBOR`, `DERIVED.AEWORST`, `DERIVED.PFSEVFL`, `DERIVED.OSEVFL` (`request-protocol.md` §1.2). The explore page's "Common" fields are exactly this minimum | — | — |
@@ -95,7 +95,7 @@ General conventions:
 | V11 AE table | ● | | | | ● | | | | | | ○ | | | | | | | | | | |
 | V12 AE butterfly | ● | | | | ● | | | | | | ○ | | | | | | | | | | |
 | V13 Sankey | ● | | | | | | | | | | | ○ | | | | | | | | | |
-| V14 KPI | ● | ● | ● | | | | | | | | | | | | | | | | | | |
+| V14 KPI | ● | ● | ● | | ● | | | | | | | | | | | | | | | | |
 | V15 Distributions | ● | | | | | | | | | | | | ○ | ○ | | | ○ | | | | |
 | V16 Data table | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | V17 Explore | ● | | ● | | ● | | | | | | | | | | | | | | | | |
@@ -451,7 +451,7 @@ Variables:
 Variables:
 - `PARAMN` (OVR = 1, BOR = 2, CBOR = 3).
 - `AVALC` takes CR / PR / SD / PD / NE; `AVAL` = 1–5 in that order.
-- `ADT`, `ADY`, `AVISIT`, `AVISITN`, `ANL01FL` (Y for OVR records on or before min(first PD, NACTDT, DCUTDT), the end of the BOR window), `SRCDOM`, `SRCSEQ`: ✓2.
+- `ADT`, `ADY`, `AVISIT`, `AVISITN`, `ANL01FL` (Y for OVR records on or before min(first PD, NACTDT, DCUTDT), the end of the BOR window), `SRCDOM`, `SRCVAR`, `SRCSEQ`: ✓2.
 - `TRTP`.
 
 **ADTR** (BDS): `PARAMCD = SUMDIAM`, "Sum of Diameters of Target Lesions (mm)".
@@ -466,7 +466,7 @@ Variables:
 **ADAE** (OCCDS): 1 record per AE.
 
 Variables:
-- Carried from SDTM: `AETERM`, `AEDECOD`, `AEBODSYS`, `AESER`, `AEREL`, `AEACN`, `AEOUT`, `AESDTH`, `AETOXGR`.
+- Carried from SDTM: `AESEQ`, `AETERM`, `AEDECOD`, `AEBODSYS`, `AESER`, `AEREL`, `AEACN`, `AEOUT`, `AESDTH`, `AETOXGR`.
 - `TRTA` = TRT01A (✓2), `ASTDT`, `ASTDY`, `AENDT`, `AENDY`, `ADURN`, `ADURU`, `TRTEMFL`, `AOCCIFL` (1st max severity / intensity occurrence flag): ✓2.
 - `ATOXGR` (✓2) and `ATOXGRN` (S). **ATOXGRN** is defined for this demo: the numeric form of ATOXGR. It is needed because the AE table filters "grade ≥ 3" and picks the worst grade with a numeric comparison, and a character grade would sort wrongly if a grade ever had two digits or a text value.
 - `AOCCPIFL` and `AOCCSIFL` (S). These are defined for this demo, following the flag pattern seen in public admiral examples; no public normative source was found. They mark the first maximum-grade occurrence within an event term / organ-system group. They are needed so that the AE table counts each subject **once per term and once per group at the worst grade**. Without them every row would have to recompute the subject-level maximum, and the counts could not be traced to a single ADAE record in the Inspector. Both flags are set among TEAEs only; ties on the maximum grade take the earliest start date, then the lowest AESEQ.

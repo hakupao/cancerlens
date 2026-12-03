@@ -882,8 +882,25 @@ describe('three languages', () => {
     expect(f.points(-0.05)).toBe('−5.0');
   });
   it('a value without a translation shows the stored value, a field without one its ADaM label', () => {
-    expect(EN.labels.value('ADSL.COUNTRY', 'JPN')).toBe('JPN');
-    expect(EN.labels.field('ADTR.PCHG')).toBe('Percent Change from Baseline');
+    expect(EN.labels.value('ADSL.COUNTRY', 'JPN')).toBe('Japan');
+    expect(EN.labels.field('ADTR.PCHG')).toBe('Change from baseline, %');
+    // the same with the entries taken out of the dictionary
+    const { values, fields, ...rest } = en as unknown as Record<string, Record<string, unknown>>;
+    const bare = {
+      ...rest,
+      values: { ...values, ADSL_COUNTRY: undefined },
+      fields: { ...fields, ADTR_PCHG: undefined },
+    };
+    const t = createTranslator({
+      locale: 'en',
+      messages: bare as never,
+      namespace: 'chart' as never,
+    });
+    const tt = (k: string, v?: Record<string, string | number>) =>
+      (t as (a: string, b?: unknown) => string)(k, v);
+    const L = makeLabels(bare, tt, makeFormat('en', tt('nr')));
+    expect(L.value('ADSL.COUNTRY', 'JPN')).toBe('JPN');
+    expect(L.field('ADTR.PCHG')).toBe('Percent Change from Baseline');
     expect(EN.labels.value('ADSL.SUBL2C', null)).toBe('No progression recorded');
     expect(EN.labels.value('ADSL.SEX', null)).toBe('Missing');
   });

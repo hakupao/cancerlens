@@ -236,6 +236,8 @@ export const pipelineDeterminismConfig: Linter.Config = {
   files: [
     'src/pipeline/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
     'src/engine/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+    // the data worker's message types and issue cap: part of the generation path in the site
+    'src/ui/data/protocol.ts',
   ],
   // An eslint-disable comment must not be able to switch these rules off.
   linterOptions: { noInlineConfig: true },
@@ -372,6 +374,56 @@ export const pipelineDeterminismConfig: Linter.Config = {
       {
         selector: "CallExpression[callee.name='Date'], CallExpression[callee.property.name='Date']",
         message: message('Date() called as a function'),
+      },
+    ],
+  },
+};
+
+/** What the data worker (src/ui/data/pipeline.worker.ts) needs beyond the pipeline's rules, and
+ * nothing more: `self`, to post its messages, and `performance.now()`, to time the stages it
+ * reports (`timing`; the data, conformance and hashes do not depend on it). */
+const WORKER_GLOBALS = ['self', 'performance'];
+const NOW_SELECTOR = `MemberExpression[computed=false][property.name=/^(${CLOCK_OR_RANDOM_NAMES})$/]`;
+const pipelineSyntax = (
+  pipelineDeterminismConfig.rules!['no-restricted-syntax'] as [string, ...unknown[]]
+).slice(1) as { selector: string; message: string }[];
+
+/** The worker runs the pipeline in the site: every determinism rule of src/pipeline, except that
+ * `self` may be used and `performance` may be used as `performance.now()` only.
+ * performance.now() is for timing only: its value must never reach the data (seed, records,
+ * conformance, hashes). Lint cannot tell the two uses apart; code review keeps it so. */
+export const pipelineWorkerConfig: Linter.Config = {
+  files: ['src/ui/data/pipeline.worker.ts'],
+  linterOptions: { noInlineConfig: true },
+  plugins: { cancerlens: pipelinePlugin },
+  rules: {
+    ...pipelineDeterminismConfig.rules,
+    'no-restricted-globals': [
+      'error',
+      ...RESTRICTED_GLOBALS.filter((g) => !WORKER_GLOBALS.includes(g.name)),
+    ],
+    'no-restricted-syntax': [
+      'error',
+      ...pipelineSyntax.map((x) =>
+        x.selector === NOW_SELECTOR
+          ? {
+              ...x,
+              selector: `${NOW_SELECTOR}:not([object.name='performance'][property.name='now'])`,
+            }
+          : x,
+      ),
+      {
+        selector: "MemberExpression[object.name='performance'][property.name!='now']",
+        message: 'The worker reads performance.now() only, to time its stages.',
+      },
+      {
+        selector:
+          "Identifier[name='performance']:not(MemberExpression[object.name='performance'][property.name='now'] > Identifier)",
+        message: 'The worker reads performance.now() only, to time its stages.',
+      },
+      {
+        selector: "MemberExpression[object.name='self']",
+        message: 'The worker uses self to post messages only: self can reach Math / Date / crypto.',
       },
     ],
   },

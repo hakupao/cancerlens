@@ -569,7 +569,79 @@
     "ADSL_DTHCAUS": "Cause of death",
     "DERIVED_AEWORST": "Worst adverse event grade",
     "DERIVED_PFSEVFL": "Progression or death (PFS event)",
-    "DERIVED_OSEVFL": "Died (OS event)"
+    "DERIVED_OSEVFL": "Died (OS event)",
+    "ADSL_USUBJID": "Patient ID",
+    "ADSL_SUBJID": "Patient number within the site",
+    "ADSL_SITEID": "Study site",
+    "ADSL_TRTSDT": "Date of first dose",
+    "ADSL_TRTEDT": "Date of last dose",
+    "ADSL_TRTDURD": "Treatment duration, days",
+    "ADSL_TRTDURD__text": "Treatment duration",
+    "ADSL_DIAGDT": "Date of first diagnosis",
+    "ADSL_METORGN": "Number of metastatic organ sites",
+    "ADSL_DTHDT": "Date of death",
+    "ADSL_LSTALVDT": "Date last known alive",
+    "ADSL_NACTDT": "Start of the next anticancer therapy",
+    "ADSL_SUBL2SDT": "Line 2 start date",
+    "ADSL_SUBL2EDT": "Line 2 end date",
+    "ADSL_SUBL3SDT": "Line 3 start date",
+    "ADSL_SUBL3EDT": "Line 3 end date",
+    "ADTTE_PARAMCD": "Endpoint",
+    "ADTTE_STARTDT": "Start date (time zero)",
+    "ADTTE_ADT": "Event or censoring date",
+    "ADTTE_AVAL": "Time to event or censoring, days",
+    "ADTTE_AVAL__text": "Time to event or censoring",
+    "ADTTE_CNSR": "Event or censored",
+    "ADTTE_EVNTDESC": "What ended the time count",
+    "ADTTE_CNSDTDSC": "Censoring date taken from",
+    "ADRS_PARAMCD": "Response measure",
+    "ADRS_AVISIT": "Tumour assessment visit",
+    "ADRS_ADT": "Assessment date",
+    "ADRS_ADY": "Assessment time, study day",
+    "ADRS_AVALC": "Response",
+    "ADRS_ANL01FL": "Within the best-response window",
+    "ADTR_PARAMCD": "Measurement",
+    "ADTR_AVISIT": "Scan visit",
+    "ADTR_ADT": "Scan date",
+    "ADTR_ADY": "Scan time, study day",
+    "ADTR_AVAL": "Sum of target lesion diameters, mm",
+    "ADTR_AVAL__text": "Sum of target lesion diameters",
+    "ADTR_BASE": "Baseline sum of diameters, mm",
+    "ADTR_BASE__text": "Baseline sum of diameters",
+    "ADTR_CHG": "Change from baseline, mm",
+    "ADTR_CHG__text": "Change from baseline",
+    "ADTR_PCHG": "Change from baseline, %",
+    "ADTR_PCHG__text": "Percentage change from baseline",
+    "ADTR_NADIR": "Smallest sum so far (nadir), mm",
+    "ADTR_NADIR__text": "Smallest sum so far (nadir)",
+    "ADTR_PCHGNAD": "Change from the smallest sum, %",
+    "ADTR_PCHGNAD__text": "Percentage change from the smallest sum",
+    "ADTR_ABLFL": "Baseline scan",
+    "ADTR_ANL01FL": "Used in the analysis",
+    "ADTR_DTYPE": "Derived record type",
+    "ADAE_AEDECOD": "Adverse event term",
+    "ADAE_AEBODSYS": "Organ-system group",
+    "ADAE_AESER": "Serious",
+    "ADAE_AEREL": "Related to treatment",
+    "ADAE_AEACN": "Action taken with treatment",
+    "ADAE_AEOUT": "Outcome",
+    "ADAE_AESDTH": "Led to death",
+    "ADAE_ATOXGRN": "Grade",
+    "ADAE_ASTDT": "Onset date",
+    "ADAE_ASTDY": "Onset time, study day",
+    "ADAE_AENDT": "End date",
+    "ADAE_AENDY": "End time, study day",
+    "ADAE_ADURN": "Duration, days",
+    "ADAE_ADURN__text": "Duration",
+    "ADAE_TRTEMFL": "Started on treatment",
+    "ADAE_AOCCIFL": "First event at the patient's worst grade",
+    "ADAE_AOCCPIFL": "First event at the worst grade, per term",
+    "ADAE_AOCCSIFL": "First event at the worst grade, per group",
+    "ADSL_METORGN__text": "Number of organs with metastases",
+    "ADRS_ADY__text": "Assessment time",
+    "ADTR_ADY__text": "Scan time",
+    "ADAE_ASTDY__text": "Onset time",
+    "ADAE_AENDY__text": "End time"
   },
   "values": {
     "ADSL_TRT01P": {
@@ -800,6 +872,122 @@
       "Breathing": "Breathing",
       "Muscles and joints": "Muscles and joints",
       "Kidney and urine": "Kidney and urine"
+    },
+    "ADSL_COUNTRY": {
+      "USA": "United States",
+      "CAN": "Canada",
+      "DEU": "Germany",
+      "ESP": "Spain",
+      "FRA": "France",
+      "GBR": "United Kingdom",
+      "ITA": "Italy",
+      "AUS": "Australia",
+      "JPN": "Japan",
+      "KOR": "South Korea"
+    },
+    "ADSL_ARMNRS": {
+      "SCREEN FAILURE": "Screen failure",
+      "ASSIGNED, NOT TREATED": "Randomized, not treated"
+    },
+    "ADSL_STRAT1R": {
+      "RAS WILD-TYPE": "RAS wild-type",
+      "RAS MUTANT": "RAS mutant"
+    },
+    "ADSL_STRAT2R": {
+      "LEFT": "Left-sided",
+      "RIGHT": "Right-sided"
+    },
+    "ADSL_STRAT3R": {
+      "0": "ECOG 0",
+      "1": "ECOG 1"
+    },
+    "ADSL_DIAGDTF": {
+      "D": "Day filled in"
+    },
+    "ADSL_DTHCAUS": {
+      "PROGRESSIVE DISEASE": "Progressive disease",
+      "ADVERSE EVENT": "Adverse event",
+      "OTHER": "Other"
+    },
+    "ADTTE_PARAMCD": {
+      "PFS": "Progression-free survival (PFS)",
+      "OS": "Overall survival (OS)",
+      "DOR": "Duration of response (DoR)"
+    },
+    "ADTTE_CNSR": {
+      "0": "Event",
+      "1": "Censored"
+    },
+    "ADTTE_EVNTDESC": {
+      "DISEASE PROGRESSION": "Disease progression",
+      "DEATH": "Death",
+      "NEW ANTICANCER THERAPY BEFORE PD": "New anticancer therapy before progression",
+      "EVENT AFTER >= 2 MISSED ASSESSMENTS": "Event after 2 or more missed assessments",
+      "LAST ADEQUATE ASSESSMENT": "Last adequate assessment",
+      "NO POST-BASELINE ASSESSMENT": "No assessment after baseline",
+      "LAST KNOWN ALIVE": "Last known alive"
+    },
+    "ADTTE_CNSDTDSC": {
+      "LAST ADEQUATE ASSESSMENT": "Last adequate assessment",
+      "RANDOMIZATION": "Randomization",
+      "FIRST RESPONSE": "First response",
+      "LAST KNOWN ALIVE": "Last known alive"
+    },
+    "ADRS_PARAMCD": {
+      "OVR": "Response at each scan",
+      "BOR": "Best overall response",
+      "CBOR": "Confirmed best overall response"
+    },
+    "ADRS_AVISIT": {
+      "WEEK 8 TUMOR ASSESSMENT": "Week 8 scan",
+      "WEEK 16 TUMOR ASSESSMENT": "Week 16 scan",
+      "WEEK 24 TUMOR ASSESSMENT": "Week 24 scan",
+      "WEEK 32 TUMOR ASSESSMENT": "Week 32 scan",
+      "WEEK 40 TUMOR ASSESSMENT": "Week 40 scan",
+      "WEEK 48 TUMOR ASSESSMENT": "Week 48 scan",
+      "WEEK 60 TUMOR ASSESSMENT": "Week 60 scan",
+      "WEEK 72 TUMOR ASSESSMENT": "Week 72 scan",
+      "WEEK 84 TUMOR ASSESSMENT": "Week 84 scan",
+      "WEEK 96 TUMOR ASSESSMENT": "Week 96 scan",
+      "WEEK 108 TUMOR ASSESSMENT": "Week 108 scan"
+    },
+    "ADTR_PARAMCD": {
+      "SUMDIAM": "Sum of target lesion diameters"
+    },
+    "ADTR_AVISIT": {
+      "SCREENING": "Screening",
+      "WEEK 8 TUMOR ASSESSMENT": "Week 8 scan",
+      "WEEK 16 TUMOR ASSESSMENT": "Week 16 scan",
+      "WEEK 24 TUMOR ASSESSMENT": "Week 24 scan",
+      "WEEK 32 TUMOR ASSESSMENT": "Week 32 scan",
+      "WEEK 40 TUMOR ASSESSMENT": "Week 40 scan",
+      "WEEK 48 TUMOR ASSESSMENT": "Week 48 scan",
+      "WEEK 60 TUMOR ASSESSMENT": "Week 60 scan",
+      "WEEK 72 TUMOR ASSESSMENT": "Week 72 scan",
+      "WEEK 84 TUMOR ASSESSMENT": "Week 84 scan",
+      "WEEK 96 TUMOR ASSESSMENT": "Week 96 scan",
+      "WEEK 108 TUMOR ASSESSMENT": "Week 108 scan"
+    },
+    "ADTR_DTYPE": {
+      "MINIMUM": "Best % change (derived record)"
+    },
+    "ADAE_AEREL": {
+      "RELATED": "Related",
+      "NOT RELATED": "Not related"
+    },
+    "ADAE_AEACN": {
+      "DOSE NOT CHANGED": "Dose not changed",
+      "DOSE REDUCED": "Dose reduced",
+      "DRUG INTERRUPTED": "Treatment interrupted",
+      "DRUG WITHDRAWN": "Treatment stopped",
+      "NOT APPLICABLE": "Not applicable"
+    },
+    "ADAE_AEOUT": {
+      "RECOVERED/RESOLVED": "Recovered",
+      "RECOVERING/RESOLVING": "Recovering",
+      "NOT RECOVERED/NOT RESOLVED": "Not recovered",
+      "RECOVERED/RESOLVED WITH SEQUELAE": "Recovered with lasting effects",
+      "FATAL": "Fatal"
     }
   },
   "grid": {

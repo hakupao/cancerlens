@@ -6,6 +6,25 @@ Build-time and verification scripts, run with Node's built-in TypeScript support
 - `scan-denylist.mjs`: blocks commits that contain private-list terms
 - `verify-i18n-keys.ts`: en/ja/zh dictionaries have identical keys and no empty values
 - `verify-spec-data-only.ts`: `spec/` holds only `.json` data (and `.md` notes), no code
+- `verify-consistency.ts` (`pnpm verify:consistency`): five consistency checks, each printing what it inspected
+  (a check that inspects nothing fails) and OK or its findings; all five run, exit code 1 when any failed. The last
+  step of `pnpm verify` (about 1 s).
+  1. one population: the groups of `e2e/consistency.spec.ts` tell SCREENED / ITT / SAF apart (`lib/consistency-groups.ts`);
+     the pages themselves: `pnpm build && pnpm exec playwright test e2e/consistency.spec.ts`
+  2. i18n coverage: every registry field has a name and every category value the charts label (registry list plus the
+     values in the published datasets) a translation in en / ja / zh, or is on the allow-list (`lib/i18n-coverage.ts`)
+  3. banned APIs: the import closure of `src/pipeline/index.ts` and `src/ui/data/pipeline.worker.ts` stays in the
+     determinism lint scope (`lib/pipeline-lint.ts` as `eslint.config.mjs` applies it, ignores included; the worker
+     under `pipelineWorkerConfig`, which only adds `self` and `performance.now()`) or on an allow-list of files with
+     reasons, today only `spec/*.json` (`lib/dep-closure.ts`)
+  4. cycles: the dependency-cruiser graph of `src`, `scripts` and `e2e` (as `pnpm check:deps`) holds the workers, `.ts` and `.tsx`, and has no cycle
+     (found from the edges, so it does not rely on the `no-circular` rule of the configuration)
+  5. spec = implementation: docs/data-spec.md §2.1 / §2.2 (views, coverage matrix, against spec/adam.json and the
+     pages' requests; V14 is `READOUT_REQUESTS` of `src/ui/home/results.ts`, the list the key results run), §4 (against spec/sdtm.json), §5.0 (against spec/adam.json), §5.5 and the assertion table of
+     `src/pipeline/README.md` (against the conformance catalog) (`lib/doc-spec.ts`); §3 is `tests/cdash-meta.test.ts`'s
+     Known limit: for V2-V13 the request parameters are written in the runner (only the builders are the pages'
+     own); a page that switches builder or parameters, or writes a request literal, is not seen. The worst case is a
+     missed drift of the docs §2.2 matrix; the data are not affected.
 - `lib/pipeline-lint.ts`: ESLint rules for `src/pipeline/**` and `src/engine/**` (first line of defence, run by `pnpm lint`)
 - `lib/determinism-trap.ts`: runtime trap (`assertDeterministicModule`) that makes clock and random sources throw; the final
   guarantee that `src/pipeline` is deterministic (see `src/pipeline/README.md`). It re-exports `stableSerialize` / `hashOf`

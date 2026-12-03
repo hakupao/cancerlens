@@ -32,8 +32,13 @@ const EN = tFor('en');
 const JA = tFor('ja');
 const ZH = tFor('zh');
 /** The chart layer's name function in a language. */
-const namesFor = (locale: keyof typeof MESSAGES) => {
-  const messages = MESSAGES[locale] as unknown as Record<string, unknown>;
+const namesFor = (locale: keyof typeof MESSAGES, without: string[] = []) => {
+  // `without`: field names taken out of the dictionary, to see the fallback
+  const all = MESSAGES[locale] as unknown as Record<string, Record<string, unknown>>;
+  const fields = Object.fromEntries(
+    Object.entries(all['fields']!).filter(([k]) => !without.includes(k)),
+  );
+  const messages = { ...all, fields } as Record<string, unknown>;
   const t = createTranslator({ locale, messages: messages as never, namespace: 'chart' as never });
   const tt = (k: string, v?: Record<string, string | number>) =>
     (t as (a: string, b?: unknown) => string)(k, v);
@@ -76,9 +81,15 @@ describe('names (one function for every text of a chart)', () => {
     ]);
     expect(N_EN('DERIVED.BOR')).toBe('Best overall response');
     expect(N_JA('ADSL.AGE')).toBe('年齢（歳）');
-    expect([N_EN, N_JA, N_ZH].map((f) => f('ADAE.ASTDY'))).toEqual(
-      Array(3).fill('Analysis Start Relative Day'),
-    );
+    expect([N_EN, N_JA, N_ZH].map((f) => f('ADAE.ASTDY'))).toEqual([
+      'Onset time, study day',
+      '発現時期（試験日）',
+      '发生时间（研究日）',
+    ]);
+    // a field the dictionary does not name: its ADaM label, in every language
+    expect(
+      (['en', 'ja', 'zh'] as const).map((l) => namesFor(l, ['ADAE_ASTDY'])('ADAE.ASTDY')),
+    ).toEqual(Array(3).fill('Analysis Start Relative Day'));
     expect(N_ZH('DERIVED.AEWORST')).toBe('不良事件的最高分级');
   });
 
@@ -101,18 +112,18 @@ describe('names (one function for every text of a chart)', () => {
       ],
       // the name and the period
       'ADAE.ASTDT': [
-        'Analysis Start Date, by week',
-        'Analysis Start Date, by month',
-        'Analysis Start Date, by quarter',
-        'Analysis Start Date, by year',
-        'Analysis Start Date（週ごと）',
-        'Analysis Start Date（月ごと）',
-        'Analysis Start Date（四半期ごと）',
-        'Analysis Start Date（年ごと）',
-        'Analysis Start Date（按周）',
-        'Analysis Start Date（按月）',
-        'Analysis Start Date（按季度）',
-        'Analysis Start Date（按年）',
+        'Onset date, by week',
+        'Onset date, by month',
+        'Onset date, by quarter',
+        'Onset date, by year',
+        '発現日（週ごと）',
+        '発現日（月ごと）',
+        '発現日（四半期ごと）',
+        '発現日（年ごと）',
+        '发生日期（按周）',
+        '发生日期（按月）',
+        '发生日期（按季度）',
+        '发生日期（按年）',
       ],
     };
     for (const [id, names] of Object.entries(want))
@@ -159,8 +170,12 @@ describe('names: an axis with its unit, running text without', () => {
       '年齢',
       '年龄',
     ]);
-    expect(N_EN('ADSL.TRTDURD')).toBe('Total Treatment Duration (Days)');
-    expect(N_EN('ADSL.TRTDURD', undefined, 'text')).toBe('Total Treatment Duration');
+    expect(N_EN('ADSL.TRTDURD')).toBe('Treatment duration, days');
+    expect(N_EN('ADSL.TRTDURD', undefined, 'text')).toBe('Treatment duration');
+    // without a dictionary name: the ADaM label, and in running text without its "(Days)"
+    const bare = namesFor('en', ['ADSL_TRTDURD', 'ADSL_TRTDURD__text']);
+    expect(bare('ADSL.TRTDURD')).toBe('Total Treatment Duration (Days)');
+    expect(bare('ADSL.TRTDURD', undefined, 'text')).toBe('Total Treatment Duration');
     // a dictionary name with its unit has a running-text form too (Step 17a: BSLD in Table 1)
     expect(N_EN('ADSL.BSLD')).toBe('Sum of target lesion diameters at baseline, mm');
     expect(N_EN('ADSL.BSLD', undefined, 'text')).toBe('Sum of target lesion diameters at baseline');
@@ -214,9 +229,16 @@ describe('chartTitle', () => {
     );
     expect(chartTitle(ARM_BY_BOR, JA, N_JA)).toBe('治療群 × 最良総合効果 · 患者数');
     expect(chartTitle(ARM_BY_BOR, ZH, N_ZH)).toBe('治疗组 × 最佳总体疗效 · 患者数');
-    // a field without a translated name: its ADaM label, with the language's spacing
     expect(
       chartTitle(req('ADAE', [{ field: 'ADAE.AEDECOD' }], { count: 'records' }), JA, N_JA),
+    ).toBe('有害事象名 · 有害事象のレコードの件数');
+    // a field without a translated name: its ADaM label, with the language's spacing
+    expect(
+      chartTitle(
+        req('ADAE', [{ field: 'ADAE.AEDECOD' }], { count: 'records' }),
+        JA,
+        namesFor('ja', ['ADAE_AEDECOD']),
+      ),
     ).toBe('Dictionary-Derived Term · 有害事象のレコードの件数');
     const age = req('ADSL', [{ field: 'ADSL.AGE', bins: { width: 5 } }], { summary: 'ADSL.AGE' });
     expect(chartTitle(age, EN, N_EN)).toBe('Age · Median and range of Age');
@@ -226,14 +248,12 @@ describe('chartTitle', () => {
       'All patients · Median and range of Sum of target lesion diameters at baseline',
     );
     expect(chartTitle(req('ADAE', [TERM], { count: 'records' }), EN, N_EN)).toBe(
-      'Dictionary-Derived Term · Number of adverse event records',
+      'Adverse event term · Number of adverse event records',
     );
     expect(chartTitle(req('ADAE', [TERM, { field: 'ADSL.TRT01A' }]), EN, N_EN)).toBe(
-      'Dictionary-Derived Term × Actual treatment · Share of patients with adverse event records',
+      'Adverse event term × Actual treatment · Share of patients with adverse event records',
     );
-    expect(chartTitle(req('ADAE', [TERM]), ZH, N_ZH)).toBe(
-      'Dictionary-Derived Term · 有不良事件记录的患者数',
-    );
+    expect(chartTitle(req('ADAE', [TERM]), ZH, N_ZH)).toBe('不良事件名称 · 有不良事件记录的患者数');
     expect(chartTitle(AGE_BINS, EN, N_EN)).toBe('Age · Patients');
     expect(chartTitle(ENROLMENT, JA, N_JA)).toBe('ランダム化の月 · 患者数');
   });
@@ -270,7 +290,7 @@ describe('captions: what each number is and what it is out of (§2.2)', () => {
     );
     const two = req('ADAE', [TERM, { field: 'ADSL.TRT01A' }]);
     expect(chartCaption(two, EN, N_EN)).toBe(
-      'Each bar counts the patients with at least one of the adverse event records in that value of Dictionary-Derived Term, as a share of all the patients with that value of Actual treatment.',
+      'Each bar counts the patients with at least one of the adverse event records in that value of Adverse event term, as a share of all the patients with that value of Actual treatment.',
     );
     // the subject-level dimension gives the denominator, whichever place it has
     const swapped = req('ADAE', [{ field: 'ADSL.TRT01A' }, TERM]);
@@ -289,7 +309,7 @@ describe('captions: what each number is and what it is out of (§2.2)', () => {
     const b = req('ADAE', [TERM]);
     expect(readingOf(fromBody(b)!)).toBe('withRecords');
     expect(chartCaption(b, EN, N_EN)).toBe(
-      'How many patients have at least one of the adverse event records in each value of Dictionary-Derived Term. A patient with several records can be in several bars; shares are out of all patients in the group.',
+      'How many patients have at least one of the adverse event records in each value of Adverse event term. A patient with several records can be in several bars; shares are out of all patients in the group.',
     );
     expect(chartCaption(req('ADAE', [TERM, GRADE]), EN, N_EN)).toContain('can be in several bars');
   });
@@ -298,7 +318,7 @@ describe('captions: what each number is and what it is out of (§2.2)', () => {
     const b = req('ADTR', [{ field: 'ADTR.AVISIT' }], { count: 'records' });
     expect(readingOf(fromBody(b)!)).toBe('records');
     expect(chartCaption(b, EN, N_EN)).toBe(
-      'How many tumour measurement records of the current group’s patients have each value of Analysis Visit. Shares are out of all those records.',
+      'How many tumour measurement records of the current group’s patients have each value of Scan visit. Shares are out of all those records.',
     );
     const two = req('ADAE', [ARM, GRADE], { count: 'records' });
     expect(readingOf(fromBody(two)!)).toBe('recordsRow');
@@ -311,7 +331,7 @@ describe('captions: what each number is and what it is out of (§2.2)', () => {
       'Age of the patients in each value of Treatment arm: the dot is the median, the thick line runs from the first to the third quartile (the middle half of the values) and the thin line from the smallest to the largest value.',
     );
     expect(chartCaption(req('ADAE', [], { summary: 'ADAE.ADURN' }), EN, N_EN)).toContain(
-      'Analysis Duration of the adverse event records of the current group',
+      'Duration of the adverse event records of the current group',
     );
     expect(chartCaption(b, ZH, N_ZH)).toContain('中位数');
   });

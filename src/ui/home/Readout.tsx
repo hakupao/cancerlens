@@ -21,7 +21,7 @@ import { InspectorIcon } from '../components/icons';
 import { Pending } from '../components/Skeleton';
 import { useGroup } from '../data/group';
 import { useData } from '../data/store';
-import { aeBody, ARM, FOLLOW_UP, RESPONSE, tteBody } from '../pages/requests';
+import { ARM } from '../pages/requests';
 import { inspectView } from '../views/inspect';
 import { compose, type Body } from '../views/registry';
 import { reserveStyle } from '../views/reserve';
@@ -38,15 +38,14 @@ import {
   orrPerArm,
   osNote,
   perArm,
+  READOUT_REQUESTS,
   readoutLabels,
   scalePos,
   SCALE,
 } from './results';
 import { HOME_RESERVE } from './reserve';
 
-const PFS = tteBody('PFS');
-const OS = tteBody('OS');
-const AE_G3 = aeBody('any', true, false);
+const { pfs: PFS, os: OS, response: RESPONSE, followUp: FOLLOW_UP, aeG3: AE_G3 } = READOUT_REQUESTS;
 
 function ok<T>(r: RunResult | null | undefined, type: string): T | null {
   return r && r.ok && r.type === type ? (r as unknown as T) : null;

@@ -569,7 +569,79 @@
     "ADSL_DTHCAUS": "死因",
     "DERIVED_AEWORST": "有害事象の最悪グレード",
     "DERIVED_PFSEVFL": "増悪または死亡（PFS イベント）",
-    "DERIVED_OSEVFL": "死亡（OS イベント）"
+    "DERIVED_OSEVFL": "死亡（OS イベント）",
+    "ADSL_USUBJID": "患者 ID",
+    "ADSL_SUBJID": "施設内の患者番号",
+    "ADSL_SITEID": "実施施設",
+    "ADSL_TRTSDT": "初回投与日",
+    "ADSL_TRTEDT": "最終投与日",
+    "ADSL_TRTDURD": "治療期間（日）",
+    "ADSL_TRTDURD__text": "治療期間",
+    "ADSL_DIAGDT": "初回診断日",
+    "ADSL_METORGN": "転移臓器の数",
+    "ADSL_DTHDT": "死亡日",
+    "ADSL_LSTALVDT": "最終生存確認日",
+    "ADSL_NACTDT": "後治療の開始日",
+    "ADSL_SUBL2SDT": "二次治療の開始日",
+    "ADSL_SUBL2EDT": "二次治療の終了日",
+    "ADSL_SUBL3SDT": "三次治療の開始日",
+    "ADSL_SUBL3EDT": "三次治療の終了日",
+    "ADTTE_PARAMCD": "評価項目",
+    "ADTTE_STARTDT": "起算日",
+    "ADTTE_ADT": "イベント・打ち切りの日",
+    "ADTTE_AVAL": "イベント・打ち切りまでの期間（日）",
+    "ADTTE_AVAL__text": "イベント・打ち切りまでの期間",
+    "ADTTE_CNSR": "イベント／打ち切り",
+    "ADTTE_EVNTDESC": "イベント・打ち切りの内容",
+    "ADTTE_CNSDTDSC": "打ち切り日の根拠",
+    "ADRS_PARAMCD": "効果判定の種類",
+    "ADRS_AVISIT": "腫瘍評価の時点",
+    "ADRS_ADT": "評価日",
+    "ADRS_ADY": "評価時期（試験日）",
+    "ADRS_AVALC": "効果",
+    "ADRS_ANL01FL": "最良総合効果の判定期間内",
+    "ADTR_PARAMCD": "測定項目",
+    "ADTR_AVISIT": "画像評価の時点",
+    "ADTR_ADT": "画像検査日",
+    "ADTR_ADY": "画像検査時期（試験日）",
+    "ADTR_AVAL": "標的病変径和（mm）",
+    "ADTR_AVAL__text": "標的病変径和",
+    "ADTR_BASE": "ベースラインの径和（mm）",
+    "ADTR_BASE__text": "ベースラインの径和",
+    "ADTR_CHG": "ベースラインからの変化量（mm）",
+    "ADTR_CHG__text": "ベースラインからの変化量",
+    "ADTR_PCHG": "ベースラインからの変化率（%）",
+    "ADTR_PCHG__text": "ベースラインからの変化率",
+    "ADTR_NADIR": "それまでの最小径和（mm）",
+    "ADTR_NADIR__text": "それまでの最小径和",
+    "ADTR_PCHGNAD": "最小径和からの変化率（%）",
+    "ADTR_PCHGNAD__text": "最小径和からの変化率",
+    "ADTR_ABLFL": "ベースラインの画像",
+    "ADTR_ANL01FL": "解析に使用",
+    "ADTR_DTYPE": "導出レコードの種類",
+    "ADAE_AEDECOD": "有害事象名",
+    "ADAE_AEBODSYS": "器官別グループ",
+    "ADAE_AESER": "重篤",
+    "ADAE_AEREL": "治療との関連",
+    "ADAE_AEACN": "治験治療に対する処置",
+    "ADAE_AEOUT": "転帰",
+    "ADAE_AESDTH": "死亡に至った",
+    "ADAE_ATOXGRN": "グレード",
+    "ADAE_ASTDT": "発現日",
+    "ADAE_ASTDY": "発現時期（試験日）",
+    "ADAE_AENDT": "終了日",
+    "ADAE_AENDY": "終了時期（試験日）",
+    "ADAE_ADURN": "持続期間（日）",
+    "ADAE_ADURN__text": "持続期間",
+    "ADAE_TRTEMFL": "治療下で発現",
+    "ADAE_AOCCIFL": "患者ごとの最悪グレード初回",
+    "ADAE_AOCCPIFL": "事象名ごとの最悪グレード初回",
+    "ADAE_AOCCSIFL": "器官別グループごとの最悪グレード初回",
+    "ADSL_METORGN__text": "転移臓器の数",
+    "ADRS_ADY__text": "評価時期",
+    "ADTR_ADY__text": "画像検査時期",
+    "ADAE_ASTDY__text": "発現時期",
+    "ADAE_AENDY__text": "終了時期"
   },
   "values": {
     "ADSL_TRT01P": {
@@ -800,6 +872,122 @@
       "Breathing": "呼吸",
       "Muscles and joints": "筋肉・関節",
       "Kidney and urine": "腎臓・尿"
+    },
+    "ADSL_COUNTRY": {
+      "USA": "米国",
+      "CAN": "カナダ",
+      "DEU": "ドイツ",
+      "ESP": "スペイン",
+      "FRA": "フランス",
+      "GBR": "英国",
+      "ITA": "イタリア",
+      "AUS": "オーストラリア",
+      "JPN": "日本",
+      "KOR": "韓国"
+    },
+    "ADSL_ARMNRS": {
+      "SCREEN FAILURE": "スクリーニング不適格",
+      "ASSIGNED, NOT TREATED": "割付後に未投与"
+    },
+    "ADSL_STRAT1R": {
+      "RAS WILD-TYPE": "RAS 野生型",
+      "RAS MUTANT": "RAS 変異型"
+    },
+    "ADSL_STRAT2R": {
+      "LEFT": "左側",
+      "RIGHT": "右側"
+    },
+    "ADSL_STRAT3R": {
+      "0": "PS 0",
+      "1": "PS 1"
+    },
+    "ADSL_DIAGDTF": {
+      "D": "日を補完"
+    },
+    "ADSL_DTHCAUS": {
+      "PROGRESSIVE DISEASE": "病勢進行",
+      "ADVERSE EVENT": "有害事象",
+      "OTHER": "その他"
+    },
+    "ADTTE_PARAMCD": {
+      "PFS": "無増悪生存期間（PFS）",
+      "OS": "全生存期間（OS）",
+      "DOR": "奏効期間（DoR）"
+    },
+    "ADTTE_CNSR": {
+      "0": "イベント",
+      "1": "打ち切り"
+    },
+    "ADTTE_EVNTDESC": {
+      "DISEASE PROGRESSION": "病勢進行",
+      "DEATH": "死亡",
+      "NEW ANTICANCER THERAPY BEFORE PD": "増悪前に後治療を開始",
+      "EVENT AFTER >= 2 MISSED ASSESSMENTS": "2 回以上の評価欠測後のイベント",
+      "LAST ADEQUATE ASSESSMENT": "最終の適切な腫瘍評価",
+      "NO POST-BASELINE ASSESSMENT": "ベースライン後の評価なし",
+      "LAST KNOWN ALIVE": "最終生存確認"
+    },
+    "ADTTE_CNSDTDSC": {
+      "LAST ADEQUATE ASSESSMENT": "最終の適切な腫瘍評価",
+      "RANDOMIZATION": "無作為化",
+      "FIRST RESPONSE": "初回奏効",
+      "LAST KNOWN ALIVE": "最終生存確認"
+    },
+    "ADRS_PARAMCD": {
+      "OVR": "各時点の総合効果",
+      "BOR": "最良総合効果",
+      "CBOR": "確定した最良総合効果"
+    },
+    "ADRS_AVISIT": {
+      "WEEK 8 TUMOR ASSESSMENT": "第 8 週の腫瘍評価",
+      "WEEK 16 TUMOR ASSESSMENT": "第 16 週の腫瘍評価",
+      "WEEK 24 TUMOR ASSESSMENT": "第 24 週の腫瘍評価",
+      "WEEK 32 TUMOR ASSESSMENT": "第 32 週の腫瘍評価",
+      "WEEK 40 TUMOR ASSESSMENT": "第 40 週の腫瘍評価",
+      "WEEK 48 TUMOR ASSESSMENT": "第 48 週の腫瘍評価",
+      "WEEK 60 TUMOR ASSESSMENT": "第 60 週の腫瘍評価",
+      "WEEK 72 TUMOR ASSESSMENT": "第 72 週の腫瘍評価",
+      "WEEK 84 TUMOR ASSESSMENT": "第 84 週の腫瘍評価",
+      "WEEK 96 TUMOR ASSESSMENT": "第 96 週の腫瘍評価",
+      "WEEK 108 TUMOR ASSESSMENT": "第 108 週の腫瘍評価"
+    },
+    "ADTR_PARAMCD": {
+      "SUMDIAM": "標的病変径和"
+    },
+    "ADTR_AVISIT": {
+      "SCREENING": "スクリーニング",
+      "WEEK 8 TUMOR ASSESSMENT": "第 8 週の腫瘍評価",
+      "WEEK 16 TUMOR ASSESSMENT": "第 16 週の腫瘍評価",
+      "WEEK 24 TUMOR ASSESSMENT": "第 24 週の腫瘍評価",
+      "WEEK 32 TUMOR ASSESSMENT": "第 32 週の腫瘍評価",
+      "WEEK 40 TUMOR ASSESSMENT": "第 40 週の腫瘍評価",
+      "WEEK 48 TUMOR ASSESSMENT": "第 48 週の腫瘍評価",
+      "WEEK 60 TUMOR ASSESSMENT": "第 60 週の腫瘍評価",
+      "WEEK 72 TUMOR ASSESSMENT": "第 72 週の腫瘍評価",
+      "WEEK 84 TUMOR ASSESSMENT": "第 84 週の腫瘍評価",
+      "WEEK 96 TUMOR ASSESSMENT": "第 96 週の腫瘍評価",
+      "WEEK 108 TUMOR ASSESSMENT": "第 108 週の腫瘍評価"
+    },
+    "ADTR_DTYPE": {
+      "MINIMUM": "最良変化率（導出レコード）"
+    },
+    "ADAE_AEREL": {
+      "RELATED": "関連あり",
+      "NOT RELATED": "関連なし"
+    },
+    "ADAE_AEACN": {
+      "DOSE NOT CHANGED": "用量変更なし",
+      "DOSE REDUCED": "減量",
+      "DRUG INTERRUPTED": "休薬",
+      "DRUG WITHDRAWN": "投与中止",
+      "NOT APPLICABLE": "該当なし"
+    },
+    "ADAE_AEOUT": {
+      "RECOVERED/RESOLVED": "回復",
+      "RECOVERING/RESOLVING": "軽快",
+      "NOT RECOVERED/NOT RESOLVED": "未回復",
+      "RECOVERED/RESOLVED WITH SEQUELAE": "後遺症を伴う回復",
+      "FATAL": "死亡"
     }
   },
   "grid": {

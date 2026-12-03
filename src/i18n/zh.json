@@ -569,7 +569,79 @@
     "ADSL_DTHCAUS": "死因",
     "DERIVED_AEWORST": "不良事件的最高分级",
     "DERIVED_PFSEVFL": "进展或死亡（PFS 事件）",
-    "DERIVED_OSEVFL": "死亡（OS 事件）"
+    "DERIVED_OSEVFL": "死亡（OS 事件）",
+    "ADSL_USUBJID": "患者编号",
+    "ADSL_SUBJID": "中心内患者编号",
+    "ADSL_SITEID": "研究中心",
+    "ADSL_TRTSDT": "首次给药日期",
+    "ADSL_TRTEDT": "末次给药日期",
+    "ADSL_TRTDURD": "治疗持续时间（天）",
+    "ADSL_TRTDURD__text": "治疗持续时间",
+    "ADSL_DIAGDT": "初次诊断日期",
+    "ADSL_METORGN": "转移器官个数",
+    "ADSL_DTHDT": "死亡日期",
+    "ADSL_LSTALVDT": "最后已知存活日期",
+    "ADSL_NACTDT": "后续抗肿瘤治疗开始日期",
+    "ADSL_SUBL2SDT": "二线开始日期",
+    "ADSL_SUBL2EDT": "二线结束日期",
+    "ADSL_SUBL3SDT": "三线开始日期",
+    "ADSL_SUBL3EDT": "三线结束日期",
+    "ADTTE_PARAMCD": "终点",
+    "ADTTE_STARTDT": "起始日期",
+    "ADTTE_ADT": "事件或删失日期",
+    "ADTTE_AVAL": "至事件或删失的时间（天）",
+    "ADTTE_AVAL__text": "至事件或删失的时间",
+    "ADTTE_CNSR": "事件或删失",
+    "ADTTE_EVNTDESC": "事件或删失说明",
+    "ADTTE_CNSDTDSC": "删失日期依据",
+    "ADRS_PARAMCD": "疗效指标",
+    "ADRS_AVISIT": "肿瘤评估访视",
+    "ADRS_ADT": "评估日期",
+    "ADRS_ADY": "评估时间（研究日）",
+    "ADRS_AVALC": "疗效",
+    "ADRS_ANL01FL": "在最佳疗效判定窗口内",
+    "ADTR_PARAMCD": "测量指标",
+    "ADTR_AVISIT": "影像评估访视",
+    "ADTR_ADT": "影像检查日期",
+    "ADTR_ADY": "影像检查时间（研究日）",
+    "ADTR_AVAL": "靶病灶直径总和（mm）",
+    "ADTR_AVAL__text": "靶病灶直径总和",
+    "ADTR_BASE": "基线直径总和（mm）",
+    "ADTR_BASE__text": "基线直径总和",
+    "ADTR_CHG": "较基线变化（mm）",
+    "ADTR_CHG__text": "较基线变化",
+    "ADTR_PCHG": "较基线变化率（%）",
+    "ADTR_PCHG__text": "较基线变化率",
+    "ADTR_NADIR": "此前最小直径总和（mm）",
+    "ADTR_NADIR__text": "此前最小直径总和",
+    "ADTR_PCHGNAD": "较最小直径总和变化率（%）",
+    "ADTR_PCHGNAD__text": "较最小直径总和变化率",
+    "ADTR_ABLFL": "基线影像",
+    "ADTR_ANL01FL": "纳入分析",
+    "ADTR_DTYPE": "派生记录类型",
+    "ADAE_AEDECOD": "不良事件名称",
+    "ADAE_AEBODSYS": "器官系统分组",
+    "ADAE_AESER": "严重",
+    "ADAE_AEREL": "与治疗的相关性",
+    "ADAE_AEACN": "对研究治疗采取的措施",
+    "ADAE_AEOUT": "转归",
+    "ADAE_AESDTH": "导致死亡",
+    "ADAE_ATOXGRN": "分级",
+    "ADAE_ASTDT": "发生日期",
+    "ADAE_ASTDY": "发生时间（研究日）",
+    "ADAE_AENDT": "结束日期",
+    "ADAE_AENDY": "结束时间（研究日）",
+    "ADAE_ADURN": "持续时间（天）",
+    "ADAE_ADURN__text": "持续时间",
+    "ADAE_TRTEMFL": "治疗期间出现",
+    "ADAE_AOCCIFL": "患者首次最高分级事件",
+    "ADAE_AOCCPIFL": "按事件名称的首次最高分级事件",
+    "ADAE_AOCCSIFL": "按器官系统分组的首次最高分级事件",
+    "ADSL_METORGN__text": "转移器官个数",
+    "ADRS_ADY__text": "评估时间",
+    "ADTR_ADY__text": "影像检查时间",
+    "ADAE_ASTDY__text": "发生时间",
+    "ADAE_AENDY__text": "结束时间"
   },
   "values": {
     "ADSL_TRT01P": {
@@ -800,6 +872,122 @@
       "Breathing": "呼吸",
       "Muscles and joints": "肌肉与关节",
       "Kidney and urine": "肾脏与泌尿"
+    },
+    "ADSL_COUNTRY": {
+      "USA": "美国",
+      "CAN": "加拿大",
+      "DEU": "德国",
+      "ESP": "西班牙",
+      "FRA": "法国",
+      "GBR": "英国",
+      "ITA": "意大利",
+      "AUS": "澳大利亚",
+      "JPN": "日本",
+      "KOR": "韩国"
+    },
+    "ADSL_ARMNRS": {
+      "SCREEN FAILURE": "筛选失败",
+      "ASSIGNED, NOT TREATED": "已随机化但未治疗"
+    },
+    "ADSL_STRAT1R": {
+      "RAS WILD-TYPE": "RAS 野生型",
+      "RAS MUTANT": "RAS 突变型"
+    },
+    "ADSL_STRAT2R": {
+      "LEFT": "左半",
+      "RIGHT": "右半"
+    },
+    "ADSL_STRAT3R": {
+      "0": "ECOG 0",
+      "1": "ECOG 1"
+    },
+    "ADSL_DIAGDTF": {
+      "D": "日已补全"
+    },
+    "ADSL_DTHCAUS": {
+      "PROGRESSIVE DISEASE": "疾病进展",
+      "ADVERSE EVENT": "不良事件",
+      "OTHER": "其他"
+    },
+    "ADTTE_PARAMCD": {
+      "PFS": "无进展生存期（PFS）",
+      "OS": "总生存期（OS）",
+      "DOR": "缓解持续时间（DoR）"
+    },
+    "ADTTE_CNSR": {
+      "0": "事件",
+      "1": "删失"
+    },
+    "ADTTE_EVNTDESC": {
+      "DISEASE PROGRESSION": "疾病进展",
+      "DEATH": "死亡",
+      "NEW ANTICANCER THERAPY BEFORE PD": "进展前开始新的抗肿瘤治疗",
+      "EVENT AFTER >= 2 MISSED ASSESSMENTS": "缺失 2 次及以上评估后的事件",
+      "LAST ADEQUATE ASSESSMENT": "末次充分的肿瘤评估",
+      "NO POST-BASELINE ASSESSMENT": "无基线后评估",
+      "LAST KNOWN ALIVE": "最后已知存活"
+    },
+    "ADTTE_CNSDTDSC": {
+      "LAST ADEQUATE ASSESSMENT": "末次充分的肿瘤评估",
+      "RANDOMIZATION": "随机化",
+      "FIRST RESPONSE": "首次缓解",
+      "LAST KNOWN ALIVE": "最后已知存活"
+    },
+    "ADRS_PARAMCD": {
+      "OVR": "每次评估的总体疗效",
+      "BOR": "最佳总体疗效",
+      "CBOR": "确认的最佳总体疗效"
+    },
+    "ADRS_AVISIT": {
+      "WEEK 8 TUMOR ASSESSMENT": "第 8 周肿瘤评估",
+      "WEEK 16 TUMOR ASSESSMENT": "第 16 周肿瘤评估",
+      "WEEK 24 TUMOR ASSESSMENT": "第 24 周肿瘤评估",
+      "WEEK 32 TUMOR ASSESSMENT": "第 32 周肿瘤评估",
+      "WEEK 40 TUMOR ASSESSMENT": "第 40 周肿瘤评估",
+      "WEEK 48 TUMOR ASSESSMENT": "第 48 周肿瘤评估",
+      "WEEK 60 TUMOR ASSESSMENT": "第 60 周肿瘤评估",
+      "WEEK 72 TUMOR ASSESSMENT": "第 72 周肿瘤评估",
+      "WEEK 84 TUMOR ASSESSMENT": "第 84 周肿瘤评估",
+      "WEEK 96 TUMOR ASSESSMENT": "第 96 周肿瘤评估",
+      "WEEK 108 TUMOR ASSESSMENT": "第 108 周肿瘤评估"
+    },
+    "ADTR_PARAMCD": {
+      "SUMDIAM": "靶病灶直径总和"
+    },
+    "ADTR_AVISIT": {
+      "SCREENING": "筛选期",
+      "WEEK 8 TUMOR ASSESSMENT": "第 8 周肿瘤评估",
+      "WEEK 16 TUMOR ASSESSMENT": "第 16 周肿瘤评估",
+      "WEEK 24 TUMOR ASSESSMENT": "第 24 周肿瘤评估",
+      "WEEK 32 TUMOR ASSESSMENT": "第 32 周肿瘤评估",
+      "WEEK 40 TUMOR ASSESSMENT": "第 40 周肿瘤评估",
+      "WEEK 48 TUMOR ASSESSMENT": "第 48 周肿瘤评估",
+      "WEEK 60 TUMOR ASSESSMENT": "第 60 周肿瘤评估",
+      "WEEK 72 TUMOR ASSESSMENT": "第 72 周肿瘤评估",
+      "WEEK 84 TUMOR ASSESSMENT": "第 84 周肿瘤评估",
+      "WEEK 96 TUMOR ASSESSMENT": "第 96 周肿瘤评估",
+      "WEEK 108 TUMOR ASSESSMENT": "第 108 周肿瘤评估"
+    },
+    "ADTR_DTYPE": {
+      "MINIMUM": "最佳变化率（派生记录）"
+    },
+    "ADAE_AEREL": {
+      "RELATED": "相关",
+      "NOT RELATED": "不相关"
+    },
+    "ADAE_AEACN": {
+      "DOSE NOT CHANGED": "剂量未改变",
+      "DOSE REDUCED": "减量",
+      "DRUG INTERRUPTED": "暂停用药",
+      "DRUG WITHDRAWN": "停药",
+      "NOT APPLICABLE": "不适用"
+    },
+    "ADAE_AEOUT": {
+      "RECOVERED/RESOLVED": "痊愈",
+      "RECOVERING/RESOLVING": "好转",
+      "NOT RECOVERED/NOT RESOLVED": "未痊愈",
+      "RECOVERED/RESOLVED WITH SEQUELAE": "痊愈但有后遗症",
+      "FATAL": "死亡"
     }
   },
   "grid": {

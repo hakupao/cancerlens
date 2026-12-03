@@ -299,3 +299,29 @@ describe('src/pipeline determinism rules', () => {
     expect(m.length).toBeGreaterThan(0);
   });
 });
+
+describe('the data worker and its protocol (the generation path in the site)', () => {
+  const WORKER = 'src/ui/data/pipeline.worker.ts';
+  it('src/ui/data/protocol.ts gets every determinism rule of src/pipeline', async () => {
+    for (const [name, code] of Object.entries(MUST_FAIL))
+      expect((await messages(code, 'src/ui/data/protocol.ts')).length, name).toBeGreaterThan(0);
+  });
+  it('the worker may post through self and time its stages with performance.now()', async () => {
+    const code =
+      'const scope = self as unknown as { postMessage(m: unknown): void };\n' +
+      'const t0 = performance.now();\nscope.postMessage({ t: performance.now() - t0 });\n';
+    expect(await messages(code, WORKER)).toEqual([]);
+  });
+  const WORKER_FAIL: Record<string, string> = {
+    'performance.timeOrigin': 'export const x = performance.timeOrigin;',
+    'alias performance': 'const p = performance; export const x = p.now();',
+    'performance as a value': 'export const x = [performance];',
+    'self.Math': 'export const x = self.Math.random();',
+  };
+  for (const [name, code] of Object.entries({ ...MUST_FAIL, ...WORKER_FAIL })) {
+    if (name === 'performance.now') continue;
+    it(`the worker rejects ${name}`, async () => {
+      expect((await messages(code, WORKER)).length).toBeGreaterThan(0);
+    });
+  }
+});
