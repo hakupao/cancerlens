@@ -18,6 +18,7 @@
  *
  * `Termed` wraps, in a text, the first occurrence of each term not yet shown in the same tile.
  */
+import { requireNamespaces } from '../../i18n/scopes';
 import { useMessages } from 'next-intl';
 import {
   Fragment,
@@ -55,7 +56,10 @@ export interface TermEntry {
 /** The terms of the dictionary in the current language. */
 export function useTermEntries(): TermEntry[] {
   const messages = useMessages() as Record<string, unknown>;
-  return useMemo(() => termEntries(messages), [messages]);
+  return useMemo(() => {
+    requireNamespaces(messages, ['term']);
+    return termEntries(messages);
+  }, [messages]);
 }
 
 /** Where `word` first occurs in `text` (case-insensitive; a Latin word only as a whole word). */

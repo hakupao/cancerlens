@@ -143,13 +143,6 @@
     "reload": "Reload the page",
     "details": "Details"
   },
-  "placeholder": {
-    "note": "This page is being built. The panel below already reads the live data.",
-    "panelTitle": "Current group",
-    "panelCaption": "The number of patients in the group every view on this site is restricted to.",
-    "patients": "{count, plural, one {# patient} other {# patients}}",
-    "ofAll": "of {all, number} randomized"
-  },
   "hashes": {
     "title": "Dataset fingerprint",
     "caption": "On every visit your browser generates the synthetic dataset again from seed {seed} and compares the <nw>SHA-256</nw> fingerprint of each layer with the value committed with the source code.",
@@ -2171,6 +2164,338 @@
       "method": "Treatment-emergent adverse events in the safety population (patients who received study treatment, by the treatment received), any grade: a patient counts once per event term. The share is of all the arm’s patients. The 8 terms with the most patients in both arms together are shown, most first; a tie keeps the dictionary’s order, and a group with fewer terms shows all of them. The last row is the patients with any event of grade 3 or higher. Terms from the CancerLens demo dictionary.",
       "g3": "Grade ≥ 3, any event",
       "share": "{arm}: {pct}"
+    }
+  },
+  "pipeline": {
+    "layers": {
+      "cdash": {
+        "name": "CDASH",
+        "role": "Collection: the case report forms",
+        "title": "CDASH: what the case report forms collect",
+        "about": "The generator fills the case report forms as a site would. These are the forms and their fields, and the checks on the raw records.",
+        "specTitle": "Form definitions",
+        "specCaption": "The forms and fields the generator writes (spec/cdash-meta.json). The SDTM mapping reads these fields.",
+        "datasets": "Case report forms"
+      },
+      "sdtm": {
+        "name": "SDTM",
+        "role": "Tabulation: one domain per kind of record",
+        "title": "SDTM: the collected data in standard domains",
+        "about": "The mapping specification turns the forms into SDTM domains. The engine reads this specification as data and runs it; the table below shows that same object.",
+        "specTitle": "Mapping specification: CDASH to SDTM",
+        "specCaption": "One row per SDTM variable: where its value comes from, the operation that makes it, its codelist and the data-spec rule it implements (spec/sdtm.json). Labels and descriptions are in English, as in the specification.",
+        "datasets": "SDTM domains"
+      },
+      "adam": {
+        "name": "ADaM",
+        "role": "Analysis: datasets ready for statistics",
+        "title": "ADaM: the analysis datasets",
+        "about": "The derivation specification turns the SDTM domains into analysis datasets. The engine reads this specification as data and runs it; the table below shows that same object.",
+        "specTitle": "Derivation specification: SDTM to ADaM",
+        "specCaption": "One row per ADaM variable: its sources, the operation or derivation, the records it applies to and the data-spec rule it implements (spec/adam.json). Labels and descriptions are in English, as in the specification.",
+        "datasets": "ADaM datasets"
+      }
+    },
+    "flow": {
+      "title": "From raw records to analysis datasets",
+      "caption": "The first layer is generated from the seed; each later layer is computed from the one before it, in your browser, from synthetic data. Choose a layer to see its specification and its conformance checks.",
+      "label": "Layers of the pipeline",
+      "generator": "Generator version {version}",
+      "forms": "{count, plural, one {# form} other {# forms}}",
+      "spec": "{standard} · specification version {version}",
+      "records": "{layer, select, cdash {{datasets, plural, one {# form} other {# forms}}} other {{datasets, plural, one {# dataset} other {# datasets}}}} · {records, plural, one {# record} other {# records}}",
+      "mapping": "{count, plural, one {# mapping rule} other {# mapping rules}}",
+      "derivation": "{count, plural, one {# derivation rule} other {# derivation rules}}",
+      "specMismatch": "The data was produced with a specification that differs from the one shown here."
+    },
+    "spec": {
+      "search": "Search",
+      "searchHint": "Variable, label, source…",
+      "count": "{all, plural, one {# variable} other {# variables}}",
+      "matching": "{shown, number} of {all, plural, one {# variable} other {# variables}} match",
+      "tableLabel": "Specification of {id}",
+      "none": "No variable matches “{text}”.",
+      "download": "Download the specification (.xlsx)",
+      "downloading": "Creating the file…",
+      "downloaded": "Saved {name} ({kb} KB).",
+      "downloadFailed": "The file could not be created: {detail}",
+      "about": {
+        "byVisit": "One record per visit",
+        "class": "Class",
+        "structure": "Structure",
+        "keys": "Keys",
+        "records": "Records",
+        "parameters": "Parameters"
+      },
+      "col": {
+        "field": "Field",
+        "label": "Label",
+        "type": "Type",
+        "variable": "Variable",
+        "core": "Core",
+        "op": "Operation",
+        "source": "Source",
+        "params": "Parameters",
+        "byForm": "Per form",
+        "ct": "Codelist",
+        "ctWhere": "Codelist applies where",
+        "when": "Applies when",
+        "byKind": "Per record kind",
+        "rule": "Data-spec rule",
+        "description": "Description"
+      }
+    },
+    "conf": {
+      "title": "Conformance checks",
+      "caption": "The rules run in your browser on the data this site shows, the same run as the badge at the top. Rule descriptions and findings are in English, as written in the rule catalog.",
+      "failed": "The data could not be generated, so the checks did not run.",
+      "summary": "{rules, plural, one {# rule} other {# rules}} · {errors, plural, one {# error} other {# errors}} · {warnings, plural, one {# warning} other {# warnings}} · {info, plural, one {# note} other {# notes}}",
+      "group": {
+        "CDASH": "CDASH rules",
+        "SDTM": "SDTM rules",
+        "ADaM": "ADaM rules",
+        "CROSS": "Rules across layers (ADaM against its SDTM)"
+      },
+      "severity": {
+        "ERROR": "Error rules: the data is wrong",
+        "WARNING": "Warning rules: a plausibility limit or a protocol time window — unusual, but possible in real data",
+        "INFO": "Information: true and worth showing, never a failure"
+      },
+      "ruleCount": "{count, plural, one {# rule} other {# rules}}",
+      "col": {
+        "rule": "Rule",
+        "description": "What it checks",
+        "result": "Result"
+      },
+      "state": {
+        "passed": "Passed",
+        "found": "{count, plural, one {# finding} other {# findings}}",
+        "notRun": "Not run (a layer it needs is missing)",
+        "crashed": "The rule failed"
+      },
+      "empty": "(empty)",
+      "more": "The first {shown, number} are listed; {count, number} more are not."
+    },
+    "demo": {
+      "title": "Inject dirty data",
+      "caption": "Writes {kinds, number} kinds of known defects, {perKind, plural, one {# place} other {# places}} each, into a copy of the data and runs the same rules on it, in a separate worker. The data the rest of the site shows is not changed, and nothing is saved.",
+      "inject": "Inject dirty data",
+      "running": "Generating and checking…",
+      "reset": "Reset",
+      "found": "{found, number} of {places, number} injected defects reported by the rule expected for them.",
+      "failed": "The demonstration could not run: {detail}",
+      "cleared": "The demonstration was reset.",
+      "summary": "{found, number} of {places, number} defects in {kinds, number} kinds were reported by the rule expected for them. On the dirty copy: {errors, plural, one {# error} other {# errors}} · {warnings, plural, one {# warning} other {# warnings}} · {info, plural, one {# note} other {# notes}}.",
+      "liveNote": "The data the site shows is unchanged: {errors, plural, one {# error} other {# errors}} · {warnings, plural, one {# warning} other {# warnings}}.",
+      "col": {
+        "kind": "Defect",
+        "layer": "Written into",
+        "where": "Where (dataset · subject · record · variable: before → after)",
+        "expected": "Expected rule",
+        "found": "Found",
+        "reported": "Reported by"
+      },
+      "foundOf": "{found, number} / {places, number}",
+      "none": "None",
+      "seedNote": "The places are drawn from seed {seed}, among records where the defect is the only change; no two defects share a patient. The layers after the one written into are not derived again.",
+      "kinds": {
+        "crf-date": "An AE end date on the CRF that does not exist (day 32).",
+        "date-format": "AEENDTC left in the CRF format (DD-MON-YYYY) instead of ISO 8601.",
+        "date-order": "An adverse event that starts the day before the first dose.",
+        "ct-value": "AEOUT = RESOLVED, a value outside the codelist.",
+        "orphan-usubjid": "An AE record whose USUBJID has no DM record.",
+        "duplicate-key": "An AE record written twice (same USUBJID and AESEQ).",
+        "seq-gap": "The last EXSEQ of a subject skips a number.",
+        "required-null": "DSTERM, a Required variable, left empty.",
+        "after-cutoff": "An AE end date 30 days after the data cut-off.",
+        "pfs-gt-os": "PFS made 30 days longer than OS.",
+        "bor-pchg": "The best % change of a partial responder set to -10%.",
+        "cnsr-value": "CNSR = 2 on a censored PFS record."
+      }
+    },
+    "ref": {
+      "title": "Lookup tables and reference data",
+      "count": "{count, plural, one {# table} other {# tables}}",
+      "caption": "The tables the rules above refer to, from the same specification object the engine runs. A highlighted name in a rule (a lookup, a codelist, an operation) leads here.",
+      "follow": "Show {name} in the reference data",
+      "back": "Back to {variable}",
+      "kind": {
+        "ops": "Operations",
+        "lookup": "Lookup table {name}",
+        "ct": "Codelists",
+        "visits": "Visit numbering",
+        "reference": "Reference dates",
+        "unmapped": "CRF fields not mapped to SDTM",
+        "constants": "Constants",
+        "schedule": "Assessment schedule"
+      },
+      "col": {
+        "op": "Operation",
+        "description": "Description",
+        "item": "Item",
+        "source": "Source",
+        "note": "Note",
+        "visit": "Visit",
+        "visitnum": "VISITNUM",
+        "key": "Key",
+        "value": "Value",
+        "codelist": "Codelist",
+        "name": "Name",
+        "sponsor": "Sponsor extension",
+        "version": "CT version",
+        "retired": "Retired in",
+        "values": "Values",
+        "form": "Form",
+        "field": "Field"
+      }
+    },
+    "seed": {
+      "title": "Reproduce with another seed",
+      "caption": "Run the whole chain for a seed of your choice, in a separate worker: generation, SDTM, ADaM, the conformance rules and the seed-selection targets. The rest of the site keeps seed {seed}.",
+      "note": "With a different seed the result may not be significant — that is sampling variability, which the published seed was selected to avoid. About one dataset in ten also has more than 3% mis-stratified patients, which raises a conformance warning.",
+      "label": "Seed",
+      "run": "Run",
+      "runningShort": "Running…",
+      "cancel": "Cancel",
+      "range": "A whole number from {min, number} to {max, number}.",
+      "bad": {
+        "empty": "Enter a seed: a whole number from {min, number} to {max, number}.",
+        "notWhole": "Use digits only: a whole number from {min, number} to {max, number}.",
+        "range": "Out of range: the seed is a whole number from {min, number} to {max, number}."
+      },
+      "running": "Generating and checking seed {seed}…",
+      "done": "Seed {seed}: {decision, select, pass {every target met} ambiguous {the outcome needs review} other {{missed, plural, =0 {every target met, but the conformance report is not clean} one {# target missed} other {# targets missed}}}}.",
+      "failed": "The run could not finish: {detail}",
+      "cancelled": "The run for seed {seed} was cancelled.",
+      "summary": "Seed {seed}: {decision, select, pass {every target is met and the conformance report is clean, as for the published seed} ambiguous {a comparison is too close to a bound to decide; the scan would stop here for review} other {{missed, plural, =0 {all targets are met, but the conformance report is not clean} one {# of {targets} targets is missed} other {# of {targets} targets are missed}}}}. Conformance: {errors, plural, one {# error} other {# errors}} · {warnings, plural, one {# warning} other {# warnings}} · {info, plural, one {# note} other {# notes}}.",
+      "time": "Computed in {seconds} s in the worker.",
+      "other": "This is not the published dataset: every other page still shows seed {seed}.",
+      "col": {
+        "layer": "Layer",
+        "records": "Records",
+        "hash": "Fingerprint, seed {seed}",
+        "published": "Against the published seed {seed}"
+      },
+      "same": "Same as the committed value",
+      "differs": "Differs from the committed value",
+      "conformanceClean": "The conformance condition of the scan holds: no error, no warning.",
+      "conformanceNot": "The conformance condition of the scan does not hold: findings from {rules}."
+    },
+    "scan": {
+      "title": "How the published seed was chosen",
+      "summary": "The scan tried {tried, plural, one {# seed} other {# seeds}} in order, from {from} to {last}. {outcome, select, selected {It stopped at seed {seed}: the first that meets every target with a clean conformance report.} ambiguous {It stopped at seed {seed} for review: a comparison was too close to a bound.} other {No seed in the range met every target.}} The upper limit given was {to}.",
+      "rule": "Values are compared {comparison, select, raw {as computed, without rounding} other {after rounding}}; the scan starts at seed {start}.",
+      "versions": {
+        "generator": "Generator version",
+        "sdtmSpec": "SDTM specification",
+        "adamSpec": "ADaM specification",
+        "targets": "Targets version",
+        "studyDesignRevision": "Study design revision"
+      },
+      "col": {
+        "seed": "Seed",
+        "decision": "Outcome",
+        "failed": "Checks not met",
+        "conformance": "Conformance"
+      },
+      "decision": {
+        "pass": "Selected",
+        "fail": "Not met",
+        "ambiguous": "Needs review"
+      },
+      "conformanceCell": "{errors, plural, one {# error} other {# errors}} · {warnings, plural, one {# warning} other {# warnings}}",
+      "targetsTitle": "The targets",
+      "frozen": "Pre-registered: the intervals were written down before the generator was built, and they are frozen; every revision is recorded in the revision record of docs/study-design.md §6 (targets version {version}, study design revision {revision}). The interval column quotes that document."
+    },
+    "targets": {
+      "pass": "Met",
+      "fail": "Not met",
+      "ambiguous": "needs review",
+      "reported": "Reported only",
+      "col": {
+        "check": "Check",
+        "description": "What is measured",
+        "interval": "Target (study design §6)",
+        "unit": "Unit",
+        "value": "Value",
+        "result": "Result"
+      },
+      "unit": {
+        "subjects": "subjects",
+        "events": "events",
+        "ratio": "ratio",
+        "p": "p-value",
+        "months": "months",
+        "percent": "%",
+        "points": "percentage points",
+        "rows": "rows",
+        "terms": "terms",
+        "reasons": "reasons",
+        "years": "years",
+        "countries": "countries",
+        "sites": "sites"
+      }
+    },
+    "stack": {
+      "title": "How this site is built and tested",
+      "static": "The site is a static export: plain files, with no server code and no database. Your choices (the group, the dashboard, the language, the theme) stay in your browser's storage.",
+      "worker": "On every visit your browser generates the whole dataset again from seed {seed} in a Web Worker, runs the conformance rules and compares each layer's fingerprint with the committed one.",
+      "engine": "Counts, survival curves, hazard ratios and the other statistics are computed in your browser by this project's own engine, written in TypeScript without a statistics library.",
+      "packages": {
+        "runtime": "Packages shipped to the browser",
+        "tools": "Build and test tools",
+        "engines": "Required runtime"
+      },
+      "testsTitle": "What is tested",
+      "tests": {
+        "unit": "Unit and reference tests (Vitest): {src, plural, one {# file} other {# files}} beside the code under src/, {scripts, plural, one {# file} other {# files}} under scripts/tests/ and {other, plural, one {# file} other {# files}} elsewhere under scripts/.",
+        "golden": "{files, plural, one {# golden-fingerprint test file} other {# golden-fingerprint test files}}, run in {zones, plural, one {# time zone and locale} other {# time zones and locales}}: the dataset must be byte-for-byte the same in each.",
+        "e2e": "End-to-end tests in Chrome (Playwright): {specs, plural, one {# test file} other {# test files}}, {combos, plural, one {# long combination run} other {# long combination runs}} and {baselines, plural, one {# screenshot baseline} other {# screenshot baselines}}.",
+        "reference": "{files, plural, one {# Python script computes} other {# Python scripts compute}} reference values for the statistics engine with established libraries; the tests compare the engine with them."
+      },
+      "verifyTitle": "The project's full check, pnpm verify, which contributors run before each commit (there is no continuous integration yet; the commit hooks run only the content scanner):",
+      "verify": {
+        "typecheck": "TypeScript types",
+        "lint": "lint rules, including the determinism rules of the generation code",
+        "format_check": "formatting",
+        "test": "all unit tests",
+        "test_golden": "golden fingerprints in {zones, plural, one {# time zone} other {# time zones}}",
+        "check_deps": "which layer may import which",
+        "scan_denylist": "a content scanner on every text file",
+        "verify_i18n": "the {count, number} dictionaries have the same keys",
+        "verify_spec": "the specifications are data only"
+      }
+    },
+    "real": {
+      "title": "A real study's process and this demonstration",
+      "caption": "This site follows public CDISC practice, in a much smaller form. Where it differs:",
+      "real": "In a real study:",
+      "here": "Here:",
+      "collection": {
+        "title": "Data collection",
+        "real": "sites enter data in an electronic data capture (EDC) system; data managers raise queries on doubtful values, and every change keeps an audit trail.",
+        "here": "a seeded generator writes the case report forms directly: no sites, no queries, no audit trail."
+      },
+      "validation": {
+        "title": "Standards and validation",
+        "real": "SDTM and ADaM datasets for a regulatory submission are checked against published conformance and validation rules, and are delivered with define.xml and reviewer's guides.",
+        "here": "{rules, plural, one {# rule} other {# rules}} written for this project run in your browser; there is no define.xml and no reviewer's guide."
+      },
+      "dictionaries": {
+        "title": "Medical dictionaries",
+        "real": "adverse events are coded with MedDRA and medications with WHODrug, both licensed dictionaries.",
+        "here": "adverse events use a demo dictionary of {terms, plural, one {# term} other {# terms}}; no licensed dictionary is used."
+      },
+      "analysis": {
+        "title": "Analysis",
+        "real": "analyses follow a statistical analysis plan written in advance, and key outputs are often programmed twice, independently, and compared.",
+        "here": "each number is computed once, in your browser, by this site's engine; its tests compare it with reference values from established libraries."
+      },
+      "data": {
+        "title": "The data",
+        "real": "the data are about real people and are protected by privacy law and the patients' consent.",
+        "here": "everything is synthetic: one fictional study, generated from seed {seed} with a fixed data cut-off ({dcut})."
+      }
     }
   }
 }

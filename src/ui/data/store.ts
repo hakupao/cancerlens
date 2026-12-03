@@ -8,11 +8,13 @@
  */
 import { create } from 'zustand';
 import { prepare, type Prepared } from '../../engine/query/index.ts';
+import type { Issue, RuleResult } from '../../pipeline/conformance/index.ts';
 import type { PipelineResult } from '../../pipeline/index.ts';
 import {
   LAYERS,
   type Hashes,
   type Layer,
+  type SpecHashes,
   type WorkerMessage,
   type WorkerTiming,
 } from './protocol.ts';
@@ -48,8 +50,18 @@ export interface DataState {
   seed: number | null;
   data: PipelineResult | null;
   prepared: Prepared | null;
-  conformance: { errors: number; warnings: number } | null;
+  /** The conformance check of this data: totals by severity, every rule's result and the first
+   * findings of each rule (protocol.ts ISSUE_CAP). */
+  conformance: {
+    errors: number;
+    warnings: number;
+    info: number;
+    rules: RuleResult[];
+    issues: Issue[];
+  } | null;
   checks: LayerCheck[] | null;
+  /** Fingerprints of the specifications the worker ran (protocol.ts). */
+  specs: SpecHashes | null;
   /** Worker stages, transfer and indexing, in ms. */
   timing: (WorkerTiming & { total: number; prepare: number }) | null;
 }
@@ -63,6 +75,7 @@ export const useData = create<DataState>()(() => ({
   prepared: null,
   conformance: null,
   checks: null,
+  specs: null,
   timing: null,
 }));
 
@@ -134,8 +147,15 @@ export function startData(expected: Hashes): void {
         seed: m.seed,
         data: m.data,
         prepared,
-        conformance: { errors: m.conformance.ERROR, warnings: m.conformance.WARNING },
+        conformance: {
+          errors: m.conformance.ERROR,
+          warnings: m.conformance.WARNING,
+          info: m.conformance.INFO,
+          rules: m.rules,
+          issues: m.issues,
+        },
         checks: compareHashes(m.hashes, expected),
+        specs: m.specs,
         timing: { ...m.timing, prepare: t2 - t1, total: t2 - t0 },
       });
     } catch (err) {

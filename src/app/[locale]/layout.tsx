@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
+import { sharedMessages } from '@/i18n/scopes';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { preload } from 'react-dom';
@@ -54,7 +55,9 @@ export default async function LocaleLayout({
         <noscript>
           <p className="cl-noscript">{t('noscript')}</p>
         </noscript>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider
+          messages={sharedMessages((await getMessages()) as Record<string, unknown>) as never}
+        >
           <Shell expected={EXPECTED}>{children}</Shell>
         </NextIntlClientProvider>
       </body>

@@ -53,9 +53,16 @@ function ConformanceBadge() {
   const c = useData((s) => s.conformance);
   const failed = useData((s) => s.status === 'error');
   const ok = !!c && c.errors === 0 && c.warnings === 0;
+  const router = useRouter();
+  // the pipeline page's code is fetched on the reader's intent only, as in the module row
+  const intent = () => router.prefetch('/pipeline');
   return (
     <Link
       href="/pipeline"
+      prefetch={false}
+      onPointerEnter={intent}
+      onFocus={intent}
+      onTouchStart={intent}
       className="cl-badge cl-conformance"
       title={t('conformanceTitle')}
       data-testid="conformance"

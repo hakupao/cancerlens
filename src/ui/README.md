@@ -5,7 +5,8 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 - `shell/`: the frame of every page (tool strip, module navigation, inspector drawer).
 - `data/`: the data layer. `store.ts` starts one Web Worker per page load (`pipeline.worker.ts`:
   generate → SDTM → ADaM → conformance, plus the SHA-256 fingerprints of `src/pipeline/hash.ts`)
-  and keeps the result for every page; `group.ts` is the one current group, kept in localStorage
+  and keeps the result for every page (the conformance totals for the strip's badge, and every
+  rule's result with its first 50 findings, `protocol.ts` `ISSUE_CAP`, for the pipeline page); `group.ts` is the one current group, kept in localStorage
   and checked with the engine's `validate` when read back.
 - `theme/`: the theme choice. `decide.ts` is serialized into the inline script that sets
   `<html data-theme>` before the first paint.
@@ -309,6 +310,80 @@ the chart builders: `results.ts` restates the two pieces it needs (the arms' nam
 difference sentence), each kept equal to the original by a unit test. `e2e/weight.spec.ts`
 checks the JavaScript before the mark (at most 236,817 bytes) and after network idle, and that
 no script carrying the chart code starts before the mark.
+
+## Pipeline page (`pipeline/`)
+
+How the raw records become analysis datasets (`PipelinePage.tsx`):
+
+- **The flow**: the three layers (CDASH collection → SDTM tabulation → ADaM analysis) as tabs,
+  each with its datasets and record counts from the live data, its version (the generator's;
+  the SDTM and ADaM specification versions and standards) and its conformance summary; between
+  them the number of mapping and derivation rules. The chosen layer is the address's `layer`
+  (`address.ts`: `sdtm` or `adam`; none is CDASH; any other value falls back to CDASH and the
+  address is left as written). A click is one history entry (none for the layer shown); the
+  arrow keys, Home and End move between the layers and replace the entry (Back leaves the
+  steps at once, as the analysis page's keyboard steps). Below 1024 px the flow is one column. When
+  Back or Forward replaces the panel's content while the focus is in it, the focus goes to the
+  chosen layer's tab.
+- **The specification** (`spec.ts`): `SPECS` holds the very objects the engines run
+  (`SDTM_SPEC` from `pipeline/sdtm/index.ts`, `ADAM_SPEC` from `pipeline/adam/index.ts`, the
+  CDASH form metadata), never a copy (`spec.test.ts`: identity, and a change to the object
+  changes what `toSdtm` / `toAdam` write). In the browser the page and the data worker are two
+  realms with their own copies of the modules: the worker posts the SHA-256 fingerprints of the
+  mapping and derivation specifications it ran, and the page compares them with its own
+  (`SpecCheck`; a difference shows an alert). One table per dataset, one row per variable, every
+  key a rule carries as a column (structured values as compact JSON, as in the file; a column
+  with no value in the dataset is left out on the page). A dataset picker with the number of
+  variables (matching ones while searching) and a search box (any case, a plain substring, not
+  locale-sensitive). Labels, descriptions and rule texts stay in English, as in the files.
+- **The workbook** (`xlsx.ts`, loaded on the click only): a hand-written xlsx writer (D45 ②):
+  inline-string text cells, a bold frozen header row, column widths; zip entries stored (not
+  deflated: deflate output may differ between engines), in a fixed order, dated 1980-01-01, no
+  document properties, so the bytes depend only on the specifications (`xlsx.test.ts` pins the
+  hash and reads the file back, checking each entry with Node's CRC-32). No cell is a formula; a
+  cell that starts with `=`, `+`, `-` or `@` also carries the quote-prefix style. Seven sheets:
+  About, CDASH fields, SDTM domains, variables and codelists, ADaM datasets and variables
+  (`cancerlens-spec-v{sdtm}-{adam}.xlsx`). The end-to-end test compares the download with the
+  file Node writes, byte for byte.
+- **Conformance** (`conformance.ts`): the rules of the chosen layer (the rules across layers
+  with ADaM, as a group of their own) by severity, each with its result (passed, findings, not
+  run, the rule failed); findings open as a list of where (dataset · subject · record ·
+  variable = value) and the message, the first 50 with the number of the others. The results
+  are the data worker's run, the same as the strip's badge: nothing is checked again here.
+- **The dirty-data demonstration** (`demo.ts`, `demo.worker.ts`): on the click, a worker of its
+  own generates the published data again, writes the twelve kinds of defects of
+  `injectDefects` (two places each, seed 1), runs the rules and posts back where each defect
+  went, which rules reported it and the totals; the table says, per kind, found / places. The
+  result lives in the panel's state only: the store, the badge, the group, the address and
+  localStorage are untouched (`e2e/pipeline.spec.ts`), and Reset or leaving the page drops it.
+  Its watchdog limits are the data layer's; a failure says why and keeps the focus on the
+  button.
+- The pipeline page is fetched on intent only (module row and the strip's badge), as every
+  other module.
+- **Lookup tables and reference data** (`refdata.ts`, `RefLinks.tsx`): under the SDTM and ADaM
+  specifications, a section that opens and closes with every reference structure the engines
+  read from the same objects: the operations, the lookup tables, the codelists, the visit
+  numbering, the reference dates and the CRF fields left unmapped (SDTM); the operations, the
+  constants and date convention, the assessment schedule and the lookup tables (ADaM). A lookup,
+  a codelist or an operation named in a rule cell is a link: it opens the section, brings the
+  table (or the row) into view with the focus on it, and the table offers the way back to the
+  cell. `refdata.test.ts` requires every reference of every rule to resolve to a table shown.
+  The workbook has the same tables as sheets (`workbook.ts`).
+- **Seed reproduction** (`SeedPanel.tsx`, `seed.ts`): the reader types a seed (a whole number
+  from 1 to 999,999; anything else says why and starts nothing; not in the address); a worker of
+  its own (`demo.ts` `runSeed`; the worker runs `demoRun.ts`, which the unit tests import) runs generation, SDTM, ADaM, the conformance rules and
+  `judgeSeed` (the scan's judge) and posts the three fingerprints, the record counts, the
+  conformance totals and the judgement per check. The panel compares the fingerprints with
+  `spec/golden/` (equal for the published seed), quotes study-design §6 that another seed may
+  not be significant and may raise a conformance warning, and says that the rest of the site
+  keeps the published seed. A run can be cancelled (the worker is terminated).
+- **How the published seed was chosen** (`ScanPanel.tsx`): the scan record (spec/seed-scan.json,
+  read at build time without the per-seed values) and the targets (`SEED_TARGETS`, the judge's
+  own object), with the interval wording of study-design §6 and its revision record.
+- **Stack and tests, and a real process** (`AboutPanels.tsx`): the packages and versions of
+  package.json, the test files by kind and the steps of `pnpm verify`, all read or counted when
+  the site is built (`src/app/[locale]/pipeline/facts.ts`); and five differences between a real
+  study's process and this demonstration, with the numbers taken from the pipeline.
 
 ## Analysis page (`analysis/`, `pages/AnalysisPage.tsx`)
 

@@ -30,7 +30,10 @@ const READY: WorkerMessage = {
   seed: 1016,
   data: { adam: {} } as never,
   conformance: { ERROR: 0, WARNING: 0, INFO: 0 },
+  rules: [],
+  issues: [],
   hashes: HASHES,
+  specs: { sdtm: 's', adam: 'a' },
   timing: { pipeline: 1, conformance: 1, hash: 1 },
 };
 
@@ -113,8 +116,10 @@ describe('pipeline.worker posts `started` before it runs anything', () => {
         calls.push('run');
         return { cdash: {}, sdtm: {}, adam: {} };
       },
-      runConformance: () => ({ totals: { ERROR: 0, WARNING: 0, INFO: 0 } }),
+      runConformance: () => ({ totals: { ERROR: 0, WARNING: 0, INFO: 0 }, rules: [], issues: [] }),
       hashOf: () => 'h',
+      SDTM_SPEC: {},
+      ADAM_SPEC: {},
     }));
     const posted: WorkerMessage[] = [];
     vi.stubGlobal('self', {

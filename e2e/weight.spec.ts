@@ -79,7 +79,10 @@ for (const locale of LOCALES) {
     const scripts = entries.filter((e) => /\.js$/.test(new URL(e.name).pathname));
     let carriers = 0;
     for (const e of scripts) {
-      if (!CHART_CODE.test(await (await page.request.get(e.name)).text())) continue;
+      const text = await (await page.request.get(e.name)).text();
+      // the pipeline page's workbook writer is loaded on its own click only
+      expect(text.includes('xl/workbook.xml'), new URL(e.name).pathname).toBe(false);
+      if (!CHART_CODE.test(text)) continue;
       carriers++;
       expect(e.start, new URL(e.name).pathname).toBeGreaterThanOrEqual(marks.charts!);
     }
@@ -94,7 +97,9 @@ for (const locale of LOCALES) {
     expect(
       entries
         .map((e) => new URL(e.name).pathname)
-        .filter((p) => /^\/(en|ja|zh)\/(data|explore|charts|analysis|dashboard)\//.test(p)),
+        .filter((p) =>
+          /^\/(en|ja|zh)\/(data|explore|charts|analysis|dashboard|pipeline)\//.test(p),
+        ),
     ).toEqual([]);
     expect(report.fontFiles).toBeLessThanOrEqual(8);
     expect(entries.every((e) => !/plex-sans-jp|IBMPlexSansJP/.test(e.name))).toBe(true);
@@ -124,7 +129,11 @@ test('the other pages do not fetch the overview ahead (its key results compute i
         .map((e) => e.name)
         .filter((u) => u.endsWith('.js')),
     );
-    for (const u of urls)
-      expect(/home-readout-title/.test(await (await page.request.get(u)).text()), u).toBe(false);
+    for (const u of urls) {
+      const text = await (await page.request.get(u)).text();
+      expect(/home-readout-title/.test(text), u).toBe(false);
+      // nor the pipeline page's workbook writer (loaded on its own click only)
+      expect(text.includes('xl/workbook.xml'), u).toBe(false);
+    }
   }
 });

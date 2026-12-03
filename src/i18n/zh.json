@@ -143,13 +143,6 @@
     "reload": "刷新页面",
     "details": "详细信息"
   },
-  "placeholder": {
-    "note": "本页正在建设中。下面的面板已经读取实时数据。",
-    "panelTitle": "当前组",
-    "panelCaption": "本站所有视图所限定的那一组患者的人数。",
-    "patients": "{count, number} 例",
-    "ofAll": "随机化共 {all, number} 例"
-  },
   "hashes": {
     "title": "数据集指纹",
     "caption": "每次打开页面，浏览器都会用种子 {seed} 重新生成合成数据集，并把每一层的 <nw>SHA-256</nw> 指纹与随源代码公开的值比对。",
@@ -2171,6 +2164,338 @@
       "method": "安全性人群（接受了研究治疗的患者，按实际接受的治疗统计）中治疗期间出现的不良事件，任意级别；每名患者每个事件名称只计一次。比例的分母为该治疗组的全部患者。按两个治疗组合计患者数从多到少列出前 8 个事件；人数相同时按词典顺序，事件不足 8 个的组列出全部。最后一行为发生过任何 3 级及以上事件的患者。事件名称来自 CancerLens 演示词典。",
       "g3": "3 级及以上（任何事件）",
       "share": "{arm}：{pct}"
+    }
+  },
+  "pipeline": {
+    "layers": {
+      "cdash": {
+        "name": "CDASH",
+        "role": "采集：病例报告表",
+        "title": "CDASH：病例报告表采集的内容",
+        "about": "生成器像研究中心那样填写病例报告表。这里列出这些表单及其字段，以及对原始记录的检查。",
+        "specTitle": "表单定义",
+        "specCaption": "生成器写出的表单和字段（spec/cdash-meta.json）。SDTM 映射读取的就是这些字段。",
+        "datasets": "病例报告表"
+      },
+      "sdtm": {
+        "name": "SDTM",
+        "role": "制表：每类记录一个域",
+        "title": "SDTM：把采集的数据放进标准的域",
+        "about": "映射规格把表单转换成 SDTM 域。引擎把这份规格当作数据读取并执行；下面的表格显示的正是同一个对象。",
+        "specTitle": "映射规格：CDASH 到 SDTM",
+        "specCaption": "每个 SDTM 变量一行：值从哪里来、用什么操作生成、代码表，以及它实现的 data-spec 规则（spec/sdtm.json）。标签和说明与规格一致，为英文。",
+        "datasets": "SDTM 域"
+      },
+      "adam": {
+        "name": "ADaM",
+        "role": "分析：可直接用于统计的数据集",
+        "title": "ADaM：分析数据集",
+        "about": "派生规格把 SDTM 域转换成分析数据集。引擎把这份规格当作数据读取并执行；下面的表格显示的正是同一个对象。",
+        "specTitle": "派生规格：SDTM 到 ADaM",
+        "specCaption": "每个 ADaM 变量一行：来源、操作或派生方法、适用的记录，以及它实现的 data-spec 规则（spec/adam.json）。标签和说明与规格一致，为英文。",
+        "datasets": "ADaM 数据集"
+      }
+    },
+    "flow": {
+      "title": "从原始记录到分析数据集",
+      "caption": "第一层由种子生成，之后每一层都由前一层算出，在你的浏览器里、用合成数据完成。选择一层，查看它的规格和合规检查。",
+      "label": "流水线的各层",
+      "generator": "生成器版本 {version}",
+      "forms": "{count, number} 张表单",
+      "spec": "{standard} · 规格版本 {version}",
+      "records": "{layer, select, cdash {{datasets, number} 张表单} other {{datasets, number} 个数据集}} · {records, number} 条记录",
+      "mapping": "{count, number} 条映射规则",
+      "derivation": "{count, number} 条派生规则",
+      "specMismatch": "这份数据是用与此处显示的规格不同的规格生成的。"
+    },
+    "spec": {
+      "search": "搜索",
+      "searchHint": "变量、标签、来源…",
+      "count": "{all, number} 个变量",
+      "matching": "{all, number} 个变量中有 {shown, number} 个匹配",
+      "tableLabel": "{id} 的规格",
+      "none": "没有与“{text}”匹配的变量。",
+      "download": "下载规格（.xlsx）",
+      "downloading": "正在生成文件…",
+      "downloaded": "已保存 {name}（{kb} KB）。",
+      "downloadFailed": "无法生成文件：{detail}",
+      "about": {
+        "byVisit": "每次访视一条记录",
+        "class": "类别",
+        "structure": "结构",
+        "keys": "键",
+        "records": "记录",
+        "parameters": "参数"
+      },
+      "col": {
+        "field": "字段",
+        "label": "标签",
+        "type": "类型",
+        "variable": "变量",
+        "core": "Core",
+        "op": "操作",
+        "source": "来源",
+        "params": "参数",
+        "byForm": "按表单",
+        "ct": "代码表",
+        "ctWhere": "代码表适用条件",
+        "when": "适用条件",
+        "byKind": "按记录类型",
+        "rule": "data-spec 规则",
+        "description": "说明"
+      }
+    },
+    "conf": {
+      "title": "合规检查",
+      "caption": "这些规则在你的浏览器里、对本站显示的数据运行，与顶部徽章是同一次运行。规则说明和检出内容与规则目录一致，为英文。",
+      "failed": "数据未能生成，因此检查没有运行。",
+      "summary": "{rules, number} 条规则 · {errors, number} 个错误 · {warnings, number} 个警告 · {info, number} 条提示",
+      "group": {
+        "CDASH": "CDASH 规则",
+        "SDTM": "SDTM 规则",
+        "ADaM": "ADaM 规则",
+        "CROSS": "跨层规则（ADaM 与其来源 SDTM 对照）"
+      },
+      "severity": {
+        "ERROR": "错误级规则：数据有误",
+        "WARNING": "警告级规则：合理性界限或方案时间窗——少见，但真实数据里也可能出现",
+        "INFO": "提示：属实且值得展示，从不算失败"
+      },
+      "ruleCount": "{count, number} 条",
+      "col": {
+        "rule": "规则",
+        "description": "检查什么",
+        "result": "结果"
+      },
+      "state": {
+        "passed": "通过",
+        "found": "{count, number} 条检出",
+        "notRun": "未运行（缺少所需的层）",
+        "crashed": "规则本身出错"
+      },
+      "empty": "（空）",
+      "more": "只列出前 {shown, number} 条，另有 {count, number} 条未列出。"
+    },
+    "demo": {
+      "title": "注入脏数据",
+      "caption": "在数据的一份副本里写入 {kinds, number} 类已知缺陷、每类 {perKind, number} 处，并在单独的 worker 里对它运行同一套规则。本站其他部分显示的数据不会改变，也不会保存任何内容。",
+      "inject": "注入脏数据",
+      "running": "正在生成并检查…",
+      "reset": "重置",
+      "found": "注入的 {places, number} 处缺陷中，有 {found, number} 处被预期的规则检出。",
+      "failed": "演示无法运行：{detail}",
+      "cleared": "演示已重置。",
+      "summary": "{kinds, number} 类共 {places, number} 处缺陷中，有 {found, number} 处被预期的规则检出。脏数据副本上：{errors, number} 个错误 · {warnings, number} 个警告 · {info, number} 条提示。",
+      "liveNote": "本站显示的数据没有改变：{errors, number} 个错误 · {warnings, number} 个警告。",
+      "col": {
+        "kind": "缺陷",
+        "layer": "写入的层",
+        "where": "位置（数据集 · 受试者 · 记录 · 变量：修改前 → 修改后）",
+        "expected": "预期规则",
+        "found": "检出",
+        "reported": "检出的规则"
+      },
+      "foundOf": "{found, number} / {places, number}",
+      "none": "无",
+      "seedNote": "位置由种子 {seed} 抽取，只在缺陷是唯一改动的记录中选；两个缺陷不会落在同一名患者上。写入层之后的各层不重新派生。",
+      "kinds": {
+        "crf-date": "CRF 上一个不存在的不良事件结束日期（32 日）。",
+        "date-format": "AEENDTC 保留 CRF 格式（DD-MON-YYYY），没有转成 ISO 8601。",
+        "date-order": "一条在首次给药前一天开始的不良事件。",
+        "ct-value": "AEOUT = RESOLVED，不在代码表中的值。",
+        "orphan-usubjid": "一条 USUBJID 在 DM 中没有记录的 AE 记录。",
+        "duplicate-key": "同一条 AE 记录写了两次（USUBJID 与 AESEQ 相同）。",
+        "seq-gap": "某受试者最后一个 EXSEQ 跳过了一个号。",
+        "required-null": "Required 变量 DSTERM 留空。",
+        "after-cutoff": "一个在数据截止日之后 30 天的 AE 结束日期。",
+        "pfs-gt-os": "PFS 被改成比 OS 长 30 天。",
+        "bor-pchg": "一名部分缓解受试者的最佳变化百分比改为 -10%。",
+        "cnsr-value": "一条删失的 PFS 记录上 CNSR = 2。"
+      }
+    },
+    "ref": {
+      "title": "查找表与参考数据",
+      "count": "{count, number} 张表",
+      "caption": "上面规则所引用的表，取自引擎执行的同一个规格对象。规则里高亮的名称（查找表、代码表、操作）可以跳到这里。",
+      "follow": "在参考数据中显示 {name}",
+      "back": "返回 {variable}",
+      "kind": {
+        "ops": "操作",
+        "lookup": "查找表 {name}",
+        "ct": "代码表",
+        "visits": "访视编号规则",
+        "reference": "参考日期",
+        "unmapped": "未映射到 SDTM 的 CRF 字段",
+        "constants": "常量",
+        "schedule": "评估日程"
+      },
+      "col": {
+        "op": "操作",
+        "description": "说明",
+        "item": "项目",
+        "source": "来源",
+        "note": "备注",
+        "visit": "访视",
+        "visitnum": "VISITNUM",
+        "key": "键",
+        "value": "值",
+        "codelist": "代码表",
+        "name": "名称",
+        "sponsor": "申办方扩展",
+        "version": "CT 版本",
+        "retired": "废止版本",
+        "values": "取值",
+        "form": "表单",
+        "field": "字段"
+      }
+    },
+    "seed": {
+      "title": "用另一个种子复现",
+      "caption": "在单独的 worker 里，用你选的种子跑完整条链：生成、SDTM、ADaM、合规规则和种子筛选目标。本站其他部分仍使用种子 {seed}。",
+      "note": "换一个种子，结果可能不显著——这是抽样变异，公开种子正是为避开这一点而选的。另外，约十分之一的数据集分层错误超过 3%，会触发合规警告。",
+      "label": "种子",
+      "run": "运行",
+      "runningShort": "运行中…",
+      "cancel": "取消",
+      "range": "{min, number} 到 {max, number} 之间的整数。",
+      "bad": {
+        "empty": "请输入种子：{min, number} 到 {max, number} 之间的整数。",
+        "notWhole": "只能输入数字：{min, number} 到 {max, number} 之间的整数。",
+        "range": "超出范围：种子是 {min, number} 到 {max, number} 之间的整数。"
+      },
+      "running": "正在生成并检查种子 {seed}…",
+      "done": "种子 {seed}：{decision, select, pass {全部目标达成} ambiguous {结果需要复核} other {{missed, plural, =0 {全部目标达成，但合规报告不干净} other {# 个目标未达成}}}}。",
+      "failed": "运行未能完成：{detail}",
+      "cancelled": "种子 {seed} 的运行已取消。",
+      "summary": "种子 {seed}：{decision, select, pass {与公开种子一样，全部目标达成，合规报告干净} ambiguous {有一项比较离界限太近，无法判定；扫描会在这里停下复核} other {{missed, plural, =0 {全部目标达成，但合规报告不干净} other {{targets, number} 个目标中有 # 个未达成}}}}。合规：{errors, number} 个错误 · {warnings, number} 个警告 · {info, number} 条提示。",
+      "time": "在 worker 中计算耗时 {seconds} 秒。",
+      "other": "这不是公开的数据集：其他所有页面仍显示种子 {seed}。",
+      "col": {
+        "layer": "层",
+        "records": "记录",
+        "hash": "指纹（种子 {seed}）",
+        "published": "与公开种子 {seed} 比较"
+      },
+      "same": "与公开的值相同",
+      "differs": "与公开的值不同",
+      "conformanceClean": "满足扫描的合规条件：没有错误，没有警告。",
+      "conformanceNot": "不满足扫描的合规条件：{rules} 有检出。"
+    },
+    "scan": {
+      "title": "公开种子是怎样选出的",
+      "summary": "扫描从 {from} 到 {last} 按顺序试了 {tried, number} 个种子。{outcome, select, selected {它停在种子 {seed}：第一个达成全部目标且合规报告干净的种子。} ambiguous {它停在种子 {seed} 等待复核：有一项比较离界限太近。} other {范围内没有种子达成全部目标。}}给定的上限是 {to}。",
+      "rule": "数值{comparison, select, raw {按计算值、不经舍入} other {先舍入再}}比较；扫描从种子 {start} 开始。",
+      "versions": {
+        "generator": "生成器版本",
+        "sdtmSpec": "SDTM 规格",
+        "adamSpec": "ADaM 规格",
+        "targets": "目标版本",
+        "studyDesignRevision": "研究设计修订"
+      },
+      "col": {
+        "seed": "种子",
+        "decision": "结果",
+        "failed": "未达成的检查",
+        "conformance": "合规"
+      },
+      "decision": {
+        "pass": "入选",
+        "fail": "未达成",
+        "ambiguous": "需复核"
+      },
+      "conformanceCell": "{errors, number} 个错误 · {warnings, number} 个警告",
+      "targetsTitle": "目标",
+      "frozen": "预先登记：这些区间在生成器构建之前写定，现已冻结；每次修订都记在 docs/study-design.md §6 的修订记录里（目标版本 {version}，研究设计修订 {revision}）。区间一列引自该文档。"
+    },
+    "targets": {
+      "pass": "达成",
+      "fail": "未达成",
+      "ambiguous": "需复核",
+      "reported": "仅报告",
+      "col": {
+        "check": "检查",
+        "description": "测量什么",
+        "interval": "目标（研究设计 §6）",
+        "unit": "单位",
+        "value": "值",
+        "result": "结果"
+      },
+      "unit": {
+        "subjects": "受试者",
+        "events": "事件",
+        "ratio": "比值",
+        "p": "p 值",
+        "months": "个月",
+        "percent": "%",
+        "points": "个百分点",
+        "rows": "行",
+        "terms": "术语",
+        "reasons": "原因",
+        "years": "岁",
+        "countries": "个国家",
+        "sites": "个中心"
+      }
+    },
+    "stack": {
+      "title": "本站如何构建与测试",
+      "static": "本站是静态导出：只有文件，没有服务器端代码，也没有数据库。你的选择（组、看板、语言、主题）保存在你浏览器的存储里。",
+      "worker": "每次访问，你的浏览器都会在 Web Worker 里用种子 {seed} 重新生成整个数据集，运行合规规则，并把每一层的指纹与公开的值比对。",
+      "engine": "计数、生存曲线、风险比等统计量由本项目自己的引擎在浏览器里计算，用 TypeScript 编写，不使用统计库。",
+      "packages": {
+        "runtime": "发送到浏览器的软件包",
+        "tools": "构建与测试工具",
+        "engines": "所需运行环境"
+      },
+      "testsTitle": "测试了什么",
+      "tests": {
+        "unit": "单元与参考值测试（Vitest）：src/ 下代码旁的 {src, number} 个文件，scripts/tests/ 下的 {scripts, number} 个文件，以及 scripts/ 其他位置的 {other, number} 个文件。",
+        "golden": "{files, number} 个黄金指纹测试文件，在 {zones, number} 种时区与区域设置下运行：数据集在每种设置下都必须逐字节相同。",
+        "e2e": "Chrome 中的端到端测试（Playwright）：{specs, number} 个测试文件、{combos, number} 个长组合运行文件、{baselines, number} 张截图基准。",
+        "reference": "{files, number} 个 Python 脚本用成熟的库计算统计引擎的参考值，测试把引擎的结果与之比对。"
+      },
+      "verifyTitle": "项目的完整检查 pnpm verify，由贡献者在每次提交前运行（目前还没有持续集成；提交钩子只运行内容扫描）：",
+      "verify": {
+        "typecheck": "TypeScript 类型",
+        "lint": "lint 规则，包括生成代码的确定性规则",
+        "format_check": "格式",
+        "test": "全部单元测试",
+        "test_golden": "{zones, number} 种时区下的黄金指纹",
+        "check_deps": "哪一层可以导入哪一层",
+        "scan_denylist": "对每个文本文件的内容扫描",
+        "verify_i18n": "{count, number} 份词典的键一致",
+        "verify_spec": "规格只包含数据"
+      }
+    },
+    "real": {
+      "title": "真实研究的流程与本演示的差异",
+      "caption": "本站遵循公开的 CDISC 实践，但规模小得多。不同之处如下：",
+      "real": "真实研究：",
+      "here": "本站：",
+      "collection": {
+        "title": "数据采集",
+        "real": "研究中心把数据录入电子数据采集（EDC）系统；数据管理员对可疑的值发起质疑，每次修改都留有稽查轨迹。",
+        "here": "由固定种子的生成器直接写出病例报告表：没有研究中心、没有质疑、没有稽查轨迹。"
+      },
+      "validation": {
+        "title": "标准与核查",
+        "real": "用于监管递交的 SDTM 和 ADaM 数据集要按公开的合规规则和核查规则检查，并随附 define.xml 和审阅者指南（Reviewer's Guide）。",
+        "here": "为本项目编写的 {rules, number} 条规则在你的浏览器里运行；没有 define.xml，也没有审阅者指南。"
+      },
+      "dictionaries": {
+        "title": "医学词典",
+        "real": "不良事件用 MedDRA 编码，药物用 WHODrug 编码，两者都需要授权。",
+        "here": "不良事件使用含 {terms, number} 个术语的演示词典，没有使用需授权的词典。"
+      },
+      "analysis": {
+        "title": "分析",
+        "real": "分析遵循事先写好的统计分析计划，关键输出常由两人独立编程并比对。",
+        "here": "每个数字由本站的引擎在你的浏览器里计算一次；它的测试会与成熟库给出的参考值比对。"
+      },
+      "data": {
+        "title": "数据",
+        "real": "数据涉及真实的人，受隐私法律和患者知情同意的保护。",
+        "here": "全部是合成数据：一项虚构的研究，用种子 {seed} 和固定的数据截止日（{dcut}）生成。"
+      }
     }
   }
 }

@@ -143,13 +143,6 @@
     "reload": "ページを再読み込み",
     "details": "詳細"
   },
-  "placeholder": {
-    "note": "このページは作成中です。下のパネルはすでに実際のデータを読み込んでいます。",
-    "panelTitle": "現在のグループ",
-    "panelCaption": "このサイトのすべての表示の対象となるグループの患者数です。",
-    "patients": "{count, number} 例",
-    "ofAll": "ランダム化 {all, number} 例のうち"
-  },
   "hashes": {
     "title": "データセットのフィンガープリント",
     "caption": "アクセスのたびに、ブラウザがシード {seed} から合成データセットを生成し直し、各層の <nw>SHA-256</nw> フィンガープリントをソースコードとともに公開している値と照合します。",
@@ -2171,6 +2164,338 @@
       "method": "安全性解析対象集団（試験治療を受けた患者、実際に受けた治療で集計）の治療下で発現した有害事象、全グレード。患者は事象名ごとに 1 回数えます。割合の分母はその群の全患者です。両群合計の患者数が多い順に 8 事象を示します。同数の場合は辞書の順とし、事象が 8 未満のグループではすべてを示します。最後の行はグレード 3 以上の事象が 1 件以上あった患者です。事象名は CancerLens のデモ辞書によります。",
       "g3": "グレード 3 以上（全事象）",
       "share": "{arm}：{pct}"
+    }
+  },
+  "pipeline": {
+    "layers": {
+      "cdash": {
+        "name": "CDASH",
+        "role": "収集：症例報告書",
+        "title": "CDASH：症例報告書で収集する内容",
+        "about": "生成器は、実施医療機関が記入するように症例報告書を埋めます。ここではその様式と項目、そして生の記録に対するチェックを示します。",
+        "specTitle": "様式の定義",
+        "specCaption": "生成器が書く様式と項目です（spec/cdash-meta.json）。SDTM のマッピングはこれらの項目を読みます。",
+        "datasets": "症例報告書の様式"
+      },
+      "sdtm": {
+        "name": "SDTM",
+        "role": "表形式化：記録の種類ごとのドメイン",
+        "title": "SDTM：収集したデータを標準のドメインに",
+        "about": "マッピング仕様が様式を SDTM ドメインに変換します。エンジンはこの仕様をデータとして読んで実行し、下の表はその同じオブジェクトを表示しています。",
+        "specTitle": "マッピング仕様：CDASH から SDTM",
+        "specCaption": "SDTM 変数ごとに 1 行：値の出どころ、値を作る操作、コードリスト、実装している data-spec のルール（spec/sdtm.json）。ラベルと説明は仕様のとおり英語です。",
+        "datasets": "SDTM ドメイン"
+      },
+      "adam": {
+        "name": "ADaM",
+        "role": "解析：統計にそのまま使えるデータセット",
+        "title": "ADaM：解析用データセット",
+        "about": "導出仕様が SDTM ドメインを解析用データセットに変換します。エンジンはこの仕様をデータとして読んで実行し、下の表はその同じオブジェクトを表示しています。",
+        "specTitle": "導出仕様：SDTM から ADaM",
+        "specCaption": "ADaM 変数ごとに 1 行：出どころ、操作または導出、対象のレコード、実装している data-spec のルール（spec/adam.json）。ラベルと説明は仕様のとおり英語です。",
+        "datasets": "ADaM データセット"
+      }
+    },
+    "flow": {
+      "title": "生の記録から解析用データセットまで",
+      "caption": "最初の層はシードから生成され、その後の各層は前の層から、あなたのブラウザの中で合成データから計算されます。層を選ぶと、その仕様と適合性チェックが表示されます。",
+      "label": "パイプラインの層",
+      "generator": "生成器 バージョン {version}",
+      "forms": "{count, number} 様式",
+      "spec": "{standard} · 仕様 バージョン {version}",
+      "records": "{layer, select, cdash {{datasets, number} 様式} other {{datasets, number} データセット}} · {records, number} レコード",
+      "mapping": "マッピングルール {count, number} 件",
+      "derivation": "導出ルール {count, number} 件",
+      "specMismatch": "データは、ここに表示している仕様とは異なる仕様で作られています。"
+    },
+    "spec": {
+      "search": "検索",
+      "searchHint": "変数、ラベル、出どころ…",
+      "count": "{all, number} 変数",
+      "matching": "{all, number} 変数のうち {shown, number} 件が一致",
+      "tableLabel": "{id} の仕様",
+      "none": "「{text}」に一致する変数はありません。",
+      "download": "仕様をダウンロード（.xlsx）",
+      "downloading": "ファイルを作成しています…",
+      "downloaded": "{name} を保存しました（{kb} KB）。",
+      "downloadFailed": "ファイルを作成できませんでした：{detail}",
+      "about": {
+        "byVisit": "来院ごとに 1 レコード",
+        "class": "クラス",
+        "structure": "構造",
+        "keys": "キー",
+        "records": "レコード",
+        "parameters": "パラメータ"
+      },
+      "col": {
+        "field": "項目",
+        "label": "ラベル",
+        "type": "型",
+        "variable": "変数",
+        "core": "Core",
+        "op": "操作",
+        "source": "出どころ",
+        "params": "パラメータ",
+        "byForm": "様式ごと",
+        "ct": "コードリスト",
+        "ctWhere": "コードリストの適用条件",
+        "when": "適用条件",
+        "byKind": "レコードの種類ごと",
+        "rule": "data-spec のルール",
+        "description": "説明"
+      }
+    },
+    "conf": {
+      "title": "適合性チェック",
+      "caption": "ルールは、このサイトが表示しているデータに対してブラウザの中で実行されます。上部のバッジと同じ実行結果です。ルールの説明と指摘はルールカタログのとおり英語です。",
+      "failed": "データを生成できなかったため、チェックは実行されていません。",
+      "summary": "ルール {rules, number} 件 · エラー {errors, number} · 警告 {warnings, number} · 情報 {info, number}",
+      "group": {
+        "CDASH": "CDASH のルール",
+        "SDTM": "SDTM のルール",
+        "ADaM": "ADaM のルール",
+        "CROSS": "層をまたぐルール（ADaM とその元の SDTM）"
+      },
+      "severity": {
+        "ERROR": "エラーのルール：データが誤っている",
+        "WARNING": "警告のルール：妥当性の限度または実施計画書の時間枠（まれだが実データでも起こりうる）",
+        "INFO": "情報：事実として示す価値があり、失敗ではない"
+      },
+      "ruleCount": "{count, number} 件",
+      "col": {
+        "rule": "ルール",
+        "description": "チェック内容",
+        "result": "結果"
+      },
+      "state": {
+        "passed": "合格",
+        "found": "指摘 {count, number} 件",
+        "notRun": "未実行（必要な層がない）",
+        "crashed": "ルール自体が失敗"
+      },
+      "empty": "（空）",
+      "more": "最初の {shown, number} 件を表示しています。ほかに {count, number} 件あります。"
+    },
+    "demo": {
+      "title": "汚れたデータを注入する",
+      "caption": "既知の欠陥 {kinds, number} 種類を {perKind, number} か所ずつデータのコピーに書き込み、別のワーカーで同じルールを実行します。サイトのほかの部分が表示するデータは変わらず、何も保存されません。",
+      "inject": "汚れたデータを注入",
+      "running": "生成してチェックしています…",
+      "reset": "リセット",
+      "found": "注入した欠陥 {places, number} 件のうち {found, number} 件を、想定どおりのルールが指摘しました。",
+      "failed": "デモを実行できませんでした：{detail}",
+      "cleared": "デモをリセットしました。",
+      "summary": "{kinds, number} 種類・{places, number} 件の欠陥のうち {found, number} 件を、想定どおりのルールが指摘しました。汚れたコピーでは エラー {errors, number} · 警告 {warnings, number} · 情報 {info, number}。",
+      "liveNote": "サイトが表示しているデータは変わっていません：エラー {errors, number} · 警告 {warnings, number}。",
+      "col": {
+        "kind": "欠陥",
+        "layer": "書き込んだ層",
+        "where": "場所（データセット · 被験者 · レコード · 変数：変更前 → 変更後）",
+        "expected": "想定のルール",
+        "found": "検出",
+        "reported": "指摘したルール"
+      },
+      "foundOf": "{found, number} / {places, number}",
+      "none": "なし",
+      "seedNote": "場所はシード {seed} から、欠陥だけが変化になるレコードの中で選びます。2 つの欠陥が同じ患者に入ることはありません。書き込んだ層より後の層は導出し直しません。",
+      "kinds": {
+        "crf-date": "CRF 上の有害事象の終了日を、存在しない日付（32 日）にする。",
+        "date-format": "AEENDTC を ISO 8601 ではなく CRF の形式（DD-MON-YYYY）のまま残す。",
+        "date-order": "初回投与の前日に始まる有害事象。",
+        "ct-value": "AEOUT = RESOLVED（コードリストにない値）。",
+        "orphan-usubjid": "DM にレコードのない USUBJID を持つ AE レコード。",
+        "duplicate-key": "同じ AE レコードを 2 回書く（USUBJID と AESEQ が同じ）。",
+        "seq-gap": "被験者の最後の EXSEQ が番号を 1 つ飛ばす。",
+        "required-null": "Required 変数の DSTERM を空にする。",
+        "after-cutoff": "データカットオフの 30 日後の AE 終了日。",
+        "pfs-gt-os": "PFS を OS より 30 日長くする。",
+        "bor-pchg": "部分奏効の被験者の最大変化率を -10% にする。",
+        "cnsr-value": "打ち切りの PFS レコードで CNSR = 2。"
+      }
+    },
+    "ref": {
+      "title": "参照テーブルと参照データ",
+      "count": "{count, number} 表",
+      "caption": "上のルールが参照する表です。エンジンが実行するのと同じ仕様オブジェクトから表示しています。ルール中の強調された名前（ルックアップ、コードリスト、操作）からここへ移動できます。",
+      "follow": "参照データで {name} を表示",
+      "back": "{variable} に戻る",
+      "kind": {
+        "ops": "操作",
+        "lookup": "ルックアップ表 {name}",
+        "ct": "コードリスト",
+        "visits": "来院番号の付け方",
+        "reference": "基準日",
+        "unmapped": "SDTM にマッピングしない CRF 項目",
+        "constants": "定数",
+        "schedule": "評価スケジュール"
+      },
+      "col": {
+        "op": "操作",
+        "description": "説明",
+        "item": "項目",
+        "source": "出どころ",
+        "note": "注記",
+        "visit": "来院",
+        "visitnum": "VISITNUM",
+        "key": "キー",
+        "value": "値",
+        "codelist": "コードリスト",
+        "name": "名称",
+        "sponsor": "スポンサー拡張",
+        "version": "CT バージョン",
+        "retired": "廃止された版",
+        "values": "値の一覧",
+        "form": "様式",
+        "field": "項目"
+      }
+    },
+    "seed": {
+      "title": "別のシードで再現する",
+      "caption": "選んだシードで、生成、SDTM、ADaM、適合性ルール、シード選定の目標までの一連の処理を別のワーカーで実行します。サイトのほかの部分はシード {seed} のままです。",
+      "note": "別のシードでは結果が有意にならないことがあります。それは標本変動であり、公開シードはそれを避けるように選ばれています。また、データセットの約 10 に 1 つは層別の誤りが 3% を超え、適合性チェックの警告になります。",
+      "label": "シード",
+      "run": "実行",
+      "runningShort": "実行中…",
+      "cancel": "中止",
+      "range": "{min, number} から {max, number} までの整数です。",
+      "bad": {
+        "empty": "シードを入力してください（{min, number} から {max, number} までの整数）。",
+        "notWhole": "数字だけで入力してください（{min, number} から {max, number} までの整数）。",
+        "range": "範囲外です。シードは {min, number} から {max, number} までの整数です。"
+      },
+      "running": "シード {seed} を生成してチェックしています…",
+      "done": "シード {seed}：{decision, select, pass {すべての目標を満たしました} ambiguous {判定には確認が必要です} other {{missed, plural, =0 {目標はすべて満たしましたが、適合性レポートがクリーンではありません} other {目標 # 件を満たしませんでした}}}}。",
+      "failed": "実行を完了できませんでした：{detail}",
+      "cancelled": "シード {seed} の実行を中止しました。",
+      "summary": "シード {seed}：{decision, select, pass {公開シードと同じく、すべての目標を満たし、適合性レポートもクリーンです} ambiguous {境界に近すぎて判定できない比較があります。スキャンならここで止まって確認します} other {{missed, plural, =0 {目標はすべて満たしますが、適合性レポートがクリーンではありません} other {目標 {targets, number} 件のうち # 件を満たしません}}}}。適合性：エラー {errors, number} · 警告 {warnings, number} · 情報 {info, number}。",
+      "time": "ワーカーでの計算時間 {seconds} 秒。",
+      "other": "これは公開データセットではありません。ほかのページはすべてシード {seed} のままです。",
+      "col": {
+        "layer": "層",
+        "records": "レコード",
+        "hash": "フィンガープリント（シード {seed}）",
+        "published": "公開シード {seed} との比較"
+      },
+      "same": "公開している値と同じ",
+      "differs": "公開している値と異なる",
+      "conformanceClean": "スキャンの適合性条件を満たします（エラーなし、警告なし）。",
+      "conformanceNot": "スキャンの適合性条件を満たしません：{rules} の指摘。"
+    },
+    "scan": {
+      "title": "公開シードの選び方",
+      "summary": "スキャンは {from} から {last} まで順に {tried, number} 個のシードを試しました。{outcome, select, selected {シード {seed} で止まりました。すべての目標を満たし、適合性レポートがクリーンな最初のシードです。} ambiguous {境界に近すぎる比較があったため、確認のためにシード {seed} で止まりました。} other {範囲内にすべての目標を満たすシードはありませんでした。}}指定した上限は {to} でした。",
+      "rule": "値は{comparison, select, raw {丸めずに計算値のまま} other {丸めてから}}比較します。スキャンはシード {start} から始まります。",
+      "versions": {
+        "generator": "生成器のバージョン",
+        "sdtmSpec": "SDTM 仕様",
+        "adamSpec": "ADaM 仕様",
+        "targets": "目標のバージョン",
+        "studyDesignRevision": "試験デザインの改訂"
+      },
+      "col": {
+        "seed": "シード",
+        "decision": "結果",
+        "failed": "満たさなかったチェック",
+        "conformance": "適合性"
+      },
+      "decision": {
+        "pass": "選定",
+        "fail": "未達",
+        "ambiguous": "要確認"
+      },
+      "conformanceCell": "エラー {errors, number} · 警告 {warnings, number}",
+      "targetsTitle": "目標",
+      "frozen": "事前登録：区間は生成器を作る前に書き定め、凍結しています。変更はすべて docs/study-design.md §6 の改訂記録に記録します（目標のバージョン {version}、試験デザインの改訂 {revision}）。区間の列はその文書からの引用です。"
+    },
+    "targets": {
+      "pass": "達成",
+      "fail": "未達",
+      "ambiguous": "要確認",
+      "reported": "報告のみ",
+      "col": {
+        "check": "チェック",
+        "description": "測るもの",
+        "interval": "目標（試験デザイン §6）",
+        "unit": "単位",
+        "value": "値",
+        "result": "結果"
+      },
+      "unit": {
+        "subjects": "被験者",
+        "events": "イベント",
+        "ratio": "比",
+        "p": "p 値",
+        "months": "か月",
+        "percent": "%",
+        "points": "ポイント",
+        "rows": "行",
+        "terms": "用語",
+        "reasons": "理由",
+        "years": "歳",
+        "countries": "か国",
+        "sites": "施設"
+      }
+    },
+    "stack": {
+      "title": "このサイトの作りとテスト",
+      "static": "このサイトは静的エクスポートです。ファイルだけで、サーバー側のコードもデータベースもありません。選んだもの（グループ、ダッシュボード、言語、テーマ）はブラウザのストレージに保存されます。",
+      "worker": "アクセスのたびに、ブラウザが Web Worker の中でシード {seed} からデータセット全体を生成し直し、適合性ルールを実行し、各層のフィンガープリントを公開している値と照合します。",
+      "engine": "件数、生存曲線、ハザード比などの統計は、このプロジェクト独自のエンジンがブラウザの中で計算します。統計ライブラリは使わず TypeScript で書いています。",
+      "packages": {
+        "runtime": "ブラウザに配信するパッケージ",
+        "tools": "ビルドとテストのツール",
+        "engines": "必要な実行環境"
+      },
+      "testsTitle": "テストしていること",
+      "tests": {
+        "unit": "単体・参照値のテスト（Vitest）：src/ のコードの隣に {src, number} ファイル、scripts/tests/ に {scripts, number} ファイル、scripts/ のそのほかの場所に {other, number} ファイル。",
+        "golden": "ゴールデン・フィンガープリントのテスト {files, number} ファイルを {zones, number} 通りのタイムゾーンとロケールで実行し、どこでもデータセットがバイト単位で同じであることを確かめます。",
+        "e2e": "Chrome でのエンドツーエンドテスト（Playwright）：テスト {specs, number} ファイル、長い組み合わせ実行 {combos, number} ファイル、スクリーンショットの基準画像 {baselines, number} 枚。",
+        "reference": "Python スクリプト {files, number} 本が、定評のあるライブラリで統計エンジンの参照値を計算し、テストでエンジンと比較します。"
+      },
+      "verifyTitle": "プロジェクトの全体チェック pnpm verify。コミット前に貢献者が実行します（継続的インテグレーションはまだなく、コミットのフックが実行するのは内容スキャナーだけです）：",
+      "verify": {
+        "typecheck": "TypeScript の型",
+        "lint": "リントルール（生成コードの決定性のルールを含む）",
+        "format_check": "書式",
+        "test": "すべての単体テスト",
+        "test_golden": "{zones, number} 通りのタイムゾーンでのゴールデン・フィンガープリント",
+        "check_deps": "どの層がどの層を import できるか",
+        "scan_denylist": "すべてのテキストファイルに対する内容スキャナー",
+        "verify_i18n": "{count, number} つの辞書のキーが一致すること",
+        "verify_spec": "仕様がデータだけであること"
+      }
+    },
+    "real": {
+      "title": "実際の試験の流れとこのデモの違い",
+      "caption": "このサイトは公開されている CDISC の実務に沿っていますが、規模はずっと小さく、次の点が異なります。",
+      "real": "実際の試験：",
+      "here": "ここでは：",
+      "collection": {
+        "title": "データ収集",
+        "real": "実施医療機関が電子データ収集（EDC）システムに入力し、データマネージャーが疑わしい値にクエリを出し、すべての変更に監査証跡が残ります。",
+        "here": "シードを固定した生成器が症例報告書を直接書きます。医療機関もクエリも監査証跡もありません。"
+      },
+      "validation": {
+        "title": "標準と検証",
+        "real": "規制当局への申請用の SDTM・ADaM データセットは、公開されている適合性ルールと検証ルールでチェックされ、define.xml とレビューアーズガイドを添えて提出されます。",
+        "here": "このプロジェクトのために書いたルール {rules, number} 件がブラウザで実行されます。define.xml もレビューアーズガイドもありません。"
+      },
+      "dictionaries": {
+        "title": "医学辞書",
+        "real": "有害事象は MedDRA、薬剤は WHODrug でコード化します。どちらもライセンスが必要な辞書です。",
+        "here": "有害事象には {terms, number} 語のデモ辞書を使い、ライセンスが必要な辞書は使っていません。"
+      },
+      "analysis": {
+        "title": "解析",
+        "real": "解析は事前に作成した統計解析計画書に従い、主要な出力は独立に 2 回プログラムして照合することが多くあります。",
+        "here": "数値はこのサイトのエンジンがブラウザの中で 1 回計算します。テストでは、定評のあるライブラリの参照値と比較しています。"
+      },
+      "data": {
+        "title": "データ",
+        "real": "データは実在の人に関するもので、プライバシー法と患者の同意によって保護されます。",
+        "here": "すべて合成データです。架空の試験 1 つを、シード {seed} と固定のデータカットオフ（{dcut}）から生成しています。"
+      }
     }
   }
 }
