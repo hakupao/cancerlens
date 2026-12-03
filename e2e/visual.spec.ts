@@ -4,7 +4,7 @@ import { expect, test, waitForData } from './fixtures';
 /**
  * Screenshot baselines of every basic chart form, light and dark, in English: 11 forms × 2 =
  * 22 images in e2e/baselines/, plus the chart builder (its tile) and a dashboard of two charts,
- * light and dark. They are made and compared on this machine's Chrome only (fonts
+ * light and dark, and the overview's six tiles (Step 19a), light and dark. They are made and compared on this machine's Chrome only (fonts
  * and anti-aliasing differ between systems); after an intended change, update them with
  * `pnpm e2e --update-snapshots` and look at every image before committing it.
  */
@@ -118,6 +118,28 @@ for (const mode of ['light', 'dark'] as const) {
         ['analysis-response', 'response'],
       ] as const)
         await expect(await settle(page, id)).toHaveScreenshot(`${name}-${mode}.png`);
+    });
+
+    test(`overview tiles, ${mode}`, async ({ page }) => {
+      // the overview's six tiles as whole panels (key results, KM, response, subsequent
+      // therapy, adverse events, baseline) at 1440 px, the viewport as tall as the page
+      await page.setViewportSize({ width: 1440, height: 6000 });
+      await page.goto('/en/');
+      await waitForData(page);
+      for (const id of ['home-km', 'home-response', 'home-flow']) await settle(page, id);
+      const tall = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
+      await page.setViewportSize({ width: 1440, height: tall });
+      await page.addStyleTag({ content: '.cl-chart { will-change: transform; }' });
+      await page.mouse.move(0, 0);
+      for (const [id, name] of [
+        ['home-readout', 'home-readout'],
+        ['view-home-km', 'home-km'],
+        ['view-home-response', 'home-response'],
+        ['view-home-flow', 'home-flow'],
+        ['view-home-ae', 'home-ae'],
+        ['view-home-baseline', 'home-baseline'],
+      ] as const)
+        await expect(page.getByTestId(id)).toHaveScreenshot(`${name}-${mode}.png`);
     });
   });
 }

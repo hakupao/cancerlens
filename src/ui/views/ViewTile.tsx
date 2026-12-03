@@ -8,8 +8,7 @@
  */
 import { Popover } from 'radix-ui';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from '../../i18n/navigation';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { show, columnLabels, DEFAULT_DRAW, type Draw, type ViewKind } from '../charts/build/index';
 import type { Ctx } from '../charts/build/types';
 import { DataTable } from '../charts/DataTable';
@@ -21,11 +20,13 @@ import { useChartKit } from '../charts/useChartKit';
 import { useNarrow, useTablet } from '../charts/useNarrow';
 import { IconButton } from '../components/IconButton';
 import { Termed, useTermEntries } from '../components/Term';
-import { DestIcon, InfoIcon, InspectorIcon } from '../components/icons';
+import { DestLink } from '../components/DestLink';
+import { InfoIcon, InspectorIcon } from '../components/icons';
 import { Pending } from '../components/Skeleton';
 import { useData } from '../data/store';
 import { PAGES, type PageKey } from '../shell/pages';
 import { usedFields } from './fields';
+import { reserveStyle, type Reserve } from './reserve';
 import { inspectView } from './inspect';
 import { useViews, type Body, type ViewDef } from './registry';
 import type { RunResult } from '../../engine/aggregate/index.ts';
@@ -36,22 +37,7 @@ import type { KmResult, TteResult } from '../../engine/analysis/index.ts';
 import { TteReadout } from '../charts/TteReadout';
 import { armStyleOf } from '../charts/tokens';
 
-/** The reserved heights of a tile (`TileProps.reserve`). */
-export interface Reserve {
-  wide: number;
-  mid: number;
-  narrow: number;
-  tablet?: number;
-}
-
-/** The CSS variables of reserved heights (a tile's main part, the analysis page's placeholder). */
-export const reserveStyle = (r: Reserve): CSSProperties =>
-  ({
-    '--reserve-wide': `${r.wide}px`,
-    '--reserve-mid': `${r.mid}px`,
-    '--reserve-narrow': `${r.narrow}px`,
-    ...(r.tablet === undefined ? {} : { '--reserve-tablet': `${r.tablet}px` }),
-  }) as CSSProperties;
+export { reserveStyle, type Reserve } from './reserve';
 
 /** A text, or a text written from the view's current request. */
 export type Text = string | ((body: Body) => string);
@@ -67,6 +53,9 @@ export interface TileProps {
   /** One to three sentences on the method (no numbers: the population and n are added). */
   method: Text;
   dest: PageKey;
+  /** The destination link's address with the view's state (an address of `dest`: its query and
+   * anchor); without it, the page itself. */
+  destHref?: string;
   original: Body;
   /** Chart height in px (content such as a forest plot may ask for more). */
   height?: number;
@@ -158,7 +147,6 @@ export function ViewTile(props: TileProps) {
   const current = useViews((s) => s.edits[id] ?? s.defs[id]?.original) ?? original;
   const title = resolve(props.title, current);
   const t = useTranslations('chart');
-  const tp = useTranslations('pages');
   const kit = useChartKit();
   const status = useData((s) => s.status);
   const prepared = useData((s) => s.prepared);
@@ -426,14 +414,10 @@ export function ViewTile(props: TileProps) {
             <InspectorIcon />
           </IconButton>
           {dest !== page ? (
-            <Link
-              className="cl-dest"
-              href={PAGES.find((p) => p.key === dest)!.path}
-              title={t('opensIn', { page: tp(dest) })}
-            >
-              {tp(dest)}
-              <DestIcon />
-            </Link>
+            <DestLink
+              dest={dest}
+              href={props.destHref ?? PAGES.find((p) => p.key === dest)!.path}
+            />
           ) : null}
         </div>
       </header>

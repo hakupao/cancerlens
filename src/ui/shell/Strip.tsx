@@ -5,7 +5,7 @@ import { Popover } from 'radix-ui';
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { LOCALE_STORAGE_KEY } from '../../i18n/detect';
-import { Link, usePathname } from '../../i18n/navigation';
+import { Link, usePathname, useRouter } from '../../i18n/navigation';
 import { routing, htmlLang } from '../../i18n/routing';
 import { Segmented } from '../components/Segmented';
 import { Pending } from '../components/Skeleton';
@@ -208,11 +208,21 @@ function Tools() {
  * narrow screens; the synthetic-data label never folds). */
 export function Strip() {
   const t = useTranslations();
+  const router = useRouter();
+  // the overview's code is fetched on the reader's intent only, as in the module row
+  const intent = () => router.prefetch('/');
   return (
     <div className="cl-strip">
       <div className="cl-strip__row">
         <div className="cl-strip__id">
-          <Link href="/" className="cl-wordmark">
+          <Link
+            href="/"
+            className="cl-wordmark"
+            prefetch={false}
+            onPointerEnter={intent}
+            onFocus={intent}
+            onTouchStart={intent}
+          >
             {t('common.siteName')}
           </Link>
           <Tooltip label={t('common.syntheticNote')}>

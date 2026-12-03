@@ -6,8 +6,9 @@ import { Link, usePathname, useRouter } from '../../i18n/navigation';
 import { PAGES, pageOf, type PageKey } from './pages';
 
 /** Pages whose code is large and only needed there: not fetched with the page that links to
- * them, only when the reader shows the intent to go (pointer over the link, focus, touch). */
-const ON_INTENT = /^(data|explore|charts|analysis|dashboard)$/;
+ * them, only when the reader shows the intent to go (pointer over the link, focus, touch). The
+ * overview is one since it computes its key results in the page (Step 19a). */
+export const ON_INTENT = /^(home|data|explore|charts|analysis|dashboard)$/;
 /** A navigation still not done after this long is taken as not happening. */
 const PENDING_MS = 15_000;
 

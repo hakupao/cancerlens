@@ -17,7 +17,7 @@ test('the overview shows the three fingerprints, equal to the committed ones; N 
   await expect(page.getByTestId('group-all')).toHaveText('467');
   await expect(page.getByTestId('group-current')).toHaveText('467');
   await expect(page.getByTestId('conformance')).toHaveText('0 errors · 0 warnings');
-  await expect(page.getByTestId('page-group-count')).toHaveText('467 patients');
+  await expect(page.getByTestId('ro-total')).toHaveAttribute('data-value', '467');
 });
 
 for (const ctx of [
@@ -162,7 +162,8 @@ test.describe('without Web Workers', () => {
     await expect(page.getByTestId('data-error')).toBeVisible();
     await expect(page.locator('.cl-skeleton')).toHaveCount(0);
     await expect(page.locator('.cl-sr-only', { hasText: 'Loading data' })).toHaveCount(0);
-    await expect(page.getByTestId('page-group-count')).toHaveText('–');
+    await expect(page.getByTestId('ro-n-0')).toHaveText('–');
+    await expect(page.getByTestId('ro-hr')).toHaveText('–');
   });
   test('a clear error panel, and the shell still works', async ({ page }) => {
     await page.addInitScript(() => {

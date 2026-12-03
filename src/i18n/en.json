@@ -17,7 +17,7 @@
     "pipeline": "Pipeline"
   },
   "intro": {
-    "home": "A fictional phase III randomized trial in metastatic colorectal cancer. Every figure on this site is computed in your browser from synthetic data.",
+    "home": "ORVANTA-301 is a fictional phase III randomized trial in metastatic colorectal cancer: KVR-3318 added to chemotherapy and a biologic, against chemotherapy and a biologic alone. Every figure below is computed in your browser from synthetic data, for the current group.",
     "data": "The study data as tables, from the case report forms to the analysis datasets.",
     "explore": "Pick out a group of patients with conditions and see how many they are. Apply it, and every page of the site shows only them.",
     "charts": "Charts of the study population, treatment and outcomes.",
@@ -2121,6 +2121,56 @@
     "ci": {
       "match": "95% confidence interval|95% CI|Likely range|likely range",
       "def": "The range of values that fit the data well; a narrower range means a more precise estimate."
+    }
+  },
+  "home": {
+    "readout": {
+      "title": "Key results",
+      "caption": "The main numbers of the current group, per treatment arm.",
+      "noPatients": "The current group has no patients, so there are no results to show.",
+      "noHr": "No hazard ratio: {why}.",
+      "scale": "Hazard ratio {hr} with its 95% confidence interval {ci}, on a log scale from 0.25 to 4",
+      "patients": "Patients",
+      "patientsNote": "{n, number} in total: {pop}",
+      "mPfs": "Median PFS, months",
+      "mPfsNote": "Months until half the patients had progressed or died.",
+      "orr": "Objective response rate (ORR)",
+      "orrWhat": "The share of patients whose tumour shrank partly or completely.",
+      "orrDiff": "The share of patients whose tumour shrank partly or completely. Difference: {diff}.",
+      "orrNone": "The share of patients whose tumour shrank partly or completely. {why}.",
+      "mOs": "Median OS, months",
+      "deaths": "Deaths: {a} | {b}.",
+      "osHr": "HR {hr} (95% CI {ci}), p {p}.",
+      "ae3": "Grade ≥ 3 adverse events",
+      "ae3Note": "Patients with at least one event of grade 3 or higher that started on treatment, in the safety population ({a} | {b} patients).",
+      "fu": "Median follow-up",
+      "fuNote": "Reverse Kaplan–Meier estimate on overall survival, the group’s patients of both arms together.",
+      "months": "months",
+      "noArm": "{n, plural, one {# of them was} other {# of them were}} not randomized and {n, plural, one {has} other {have}} no arm, so the two columns do not add up to the total.",
+      "patientsSentence": "{n, number} in total: {pop}."
+    },
+    "baseline": {
+      "title": "Baseline characteristics",
+      "caption": "Who took part: where the tumour started, gene mutations, stage, everyday fitness and age, both arms together.",
+      "method": "Counts of the current group’s patients: the total column of the baseline table on the Analysis page (Table 1). The age histogram counts patients in 5-year bins, each closed on the left.",
+      "n": "{n, number} patients: {pop}",
+      "site": "Primary tumour site",
+      "markers": "Gene mutation status",
+      "stage": "Stage and performance status",
+      "ageAxis": "Age, years (5-year bins)"
+    },
+    "code": {
+      "failed": "The charts could not be loaded.",
+      "timedOut": "The charts did not arrive. Reload the page to try again.",
+      "retry": "Try again",
+      "reload": "Reload the page"
+    },
+    "ae": {
+      "title": "Most common adverse events",
+      "caption": "The unwanted medical events reported most often after starting treatment (caused by it or not), as the share of each arm’s patients who had them.",
+      "method": "Treatment-emergent adverse events in the safety population (patients who received study treatment, by the treatment received), any grade: a patient counts once per event term. The share is of all the arm’s patients. The 8 terms with the most patients in both arms together are shown, most first; a tie keeps the dictionary’s order, and a group with fewer terms shows all of them. The last row is the patients with any event of grade 3 or higher. Terms from the CancerLens demo dictionary.",
+      "g3": "Grade ≥ 3, any event",
+      "share": "{arm}: {pct}"
     }
   }
 }

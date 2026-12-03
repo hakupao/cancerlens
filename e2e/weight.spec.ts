@@ -1,12 +1,29 @@
+import { readFileSync } from 'node:fs';
 import { expect, LOCALES, test, waitForData } from './fixtures';
+import { CHART_CODE } from './home';
 
 /**
  * What the home page downloads, per language (compressed bytes as served by the static server).
  * Printed for the record. Only the Latin IBM Plex faces are shipped; Japanese and Chinese text
  * uses the system's fonts, so every language loads the same few font files.
  */
-/** The overview's JavaScript before the data page had its grid (232,721 bytes), plus 4 KiB. */
-const HOME_JS_MAX = 232_721 + 4_096;
+/**
+ * The overview's JavaScript in two parts (D45 ①, Step 19a).
+ *
+ * Before the first paint: the scripts whose request starts before the page asks for its chart
+ * code. The page sets the performance mark `cl-home-charts` (`home/HomePage.tsx` `CHARTS_MARK`)
+ * just before that request, once the browser has reported the first contentful paint (paint
+ * timing), so every script requested before the mark is what the first paint
+ * needed (the shell, the data layer, the key results and the tiles' frames). Its cap is the
+ * overview's JavaScript before the data page had its grid (232,721 bytes), plus 4 KiB, as
+ * before Step 19a. Measured at Step 19a: 226,706 or 227,304 bytes in each language (the
+ * worker's 598-byte loader falls before or after the mark).
+ */
+const HOME_FIRST_PAINT_JS_MAX = 232_721 + 4_096;
+/** Everything after network idle: the first paint, then the chart code (ViewTile and the
+ * builders, about 31 KB) and the ECharts runtime (217,134 bytes). Measured at Step 19a:
+ * 482,287 bytes in each language (Step 19a part B and its fix rounds 1 and 2); plus 4 KiB. */
+const HOME_JS_MAX = 482_287 + 4_096;
 
 for (const locale of LOCALES) {
   test(`home page bytes, ${locale}`, async ({ page }) => {
@@ -20,9 +37,20 @@ for (const locale of LOCALES) {
         ...performance.getEntriesByType('resource'),
       ].map((e) => {
         const r = e as PerformanceResourceTiming;
-        return { name: r.name, bytes: r.encodedBodySize, type: r.initiatorType };
+        return {
+          name: r.name,
+          bytes: r.encodedBodySize,
+          type: r.initiatorType,
+          start: r.startTime,
+        };
       }),
     );
+    const marks = await page.evaluate(() => ({
+      charts: performance.getEntriesByName('cl-home-charts')[0]?.startTime ?? null,
+      paint: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
+    }));
+    expect(marks.charts).not.toBeNull();
+    expect(marks.paint).not.toBeNull();
     const sum = (re: RegExp) =>
       entries.filter((e) => re.test(new URL(e.name).pathname)).reduce((a, e) => a + e.bytes, 0);
     const count = (re: RegExp) => entries.filter((e) => re.test(new URL(e.name).pathname)).length;
@@ -33,12 +61,35 @@ for (const locale of LOCALES) {
       css: sum(/\.css$/),
       fonts: sum(/\.woff2$/),
       fontFiles: count(/\.woff2$/),
+      firstPaintJs: entries
+        .filter((e) => /\.js$/.test(new URL(e.name).pathname) && e.start < marks.charts!)
+        .reduce((a, e) => a + e.bytes, 0),
     };
     console.log(`WEIGHT ${JSON.stringify(report)}`);
-    // JavaScript of the overview, prefetched pages included (compressed), at most 4 KiB above
-    // what it was before the data page had its grid. A page's code that leaks into the others (a prefetched route, a module shared
-    // with the chart pages) shows here first.
-    expect(report.js).toBeLessThanOrEqual(HOME_JS_MAX);
+    // JavaScript of the overview, prefetched pages included (compressed). A page's code that
+    // leaks into the others (a prefetched route, a module shared with the chart pages) shows
+    // here first.
+    // soft: a failure here still runs the checks of where the chart code is below
+    expect.soft(report.firstPaintJs).toBeLessThanOrEqual(HOME_FIRST_PAINT_JS_MAX);
+    expect.soft(report.js).toBeLessThanOrEqual(HOME_JS_MAX);
+    // the chart code is asked for after the first paint: every script that carries it (the
+    // ECharts core, ViewTile, the overview's chart module) starts after the mark, and the mark
+    // comes after the first contentful paint; the page's HTML does not list or preload it
+    expect(marks.charts!).toBeGreaterThanOrEqual(marks.paint!);
+    const scripts = entries.filter((e) => /\.js$/.test(new URL(e.name).pathname));
+    let carriers = 0;
+    for (const e of scripts) {
+      if (!CHART_CODE.test(await (await page.request.get(e.name)).text())) continue;
+      carriers++;
+      expect(e.start, new URL(e.name).pathname).toBeGreaterThanOrEqual(marks.charts!);
+    }
+    expect(carriers).toBeGreaterThanOrEqual(3);
+    const html = readFileSync(new URL(`../out/${locale}/index.html`, import.meta.url), 'utf8');
+    for (const src of html.match(/\/_next\/static\/chunks\/[^"' ]+\.js/g) ?? [])
+      expect(
+        CHART_CODE.test(readFileSync(new URL(`../out${src}`, import.meta.url), 'utf8')),
+        src,
+      ).toBe(false);
     // the pages whose code is large and only needed there are not fetched ahead (ModuleNav)
     expect(
       entries
@@ -50,3 +101,30 @@ for (const locale of LOCALES) {
     expect(report.fontFiles).toBeGreaterThan(0);
   });
 }
+
+test('the other pages do not fetch the overview ahead (its key results compute in the page)', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  // the module row and the wordmark fetch the overview on intent only (ModuleNav ON_INTENT)
+  for (const path of [
+    '/en/data/',
+    '/en/explore/',
+    '/en/charts/',
+    '/en/analysis/',
+    '/en/dashboard/',
+    '/en/pipeline/',
+  ]) {
+    await page.goto(path);
+    await waitForData(page);
+    await page.waitForLoadState('networkidle');
+    const urls = await page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .map((e) => e.name)
+        .filter((u) => u.endsWith('.js')),
+    );
+    for (const u of urls)
+      expect(/home-readout-title/.test(await (await page.request.get(u)).text()), u).toBe(false);
+  }
+});

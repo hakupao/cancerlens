@@ -89,16 +89,19 @@ export function HashView({
           {t('mismatchNote')}
         </p>
       ) : null}
-      {timing ? (
-        <p className="cl-panel__cap" style={{ marginTop: 'var(--cl-space-3)' }}>
-          {t('timing', {
+      {/* the line is there before the timing, so the panel keeps its height when it arrives */}
+      <p className="cl-panel__cap" style={{ marginTop: 'var(--cl-space-3)' }}>
+        {timing ? (
+          t('timing', {
             seconds: format.number(timing.total / 1000, {
               maximumFractionDigits: 1,
               minimumFractionDigits: 1,
             }),
-          })}
-        </p>
-      ) : null}
+          })
+        ) : (
+          <Pending width="12ch" failed={failed} />
+        )}
+      </p>
     </Panel>
   );
 }

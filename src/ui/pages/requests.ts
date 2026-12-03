@@ -160,3 +160,8 @@ export const aeMapBody = (related: boolean): Body => ({
     { field: 'ADAE.AEDECOD', empty: false, missing: false },
   ],
 });
+
+/** The overview's median follow-up (docs/statistical-methods.md, reverse Kaplan-Meier): overall
+ * survival with events and censorings swapped, the group's patients of both arms together
+ * (docs/request-protocol.md §4.6 example 10). */
+export const FOLLOW_UP: Body = { v: 1, type: 'km', param: 'OS', reverse: true };

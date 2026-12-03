@@ -10,7 +10,7 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 - `theme/`: the theme choice. `decide.ts` is serialized into the inline script that sets
   `<html data-theme>` before the first paint.
 - `components/`: panel, segmented control, tooltip, icon button, skeleton, the arm marker, the
-  field picker (explore conditions and the chart builder).
+  field picker (explore conditions and the chart builder), a tile's destination link.
 - `charts/`: the chart library.
   - `build/` turns an engine result into a model, and the model into the ECharts option, the
     table view and the text summary (pure functions, unit-tested; no DOM, no ECharts runtime).
@@ -92,10 +92,12 @@ group exactly as Apply does (the explore page's draft follows it like any other 
 
 ## Chart builder and dashboard (`builder/`)
 
-Code that only the Charts and Dashboard pages import. The navigation does not prefetch the data,
-explore, charts, analysis or dashboard pages (`ModuleNav.tsx`; `e2e/weight.spec.ts` checks that
-the overview fetches none of them): the analysis page alone pulled the whole chart library
-(about 33 KB) into the overview's download. They are fetched when the reader shows the intent to
+Code that only the Charts and Dashboard pages import. The navigation does not prefetch the
+overview, data, explore, charts, analysis or dashboard pages (`ModuleNav.tsx`, and the wordmark
+in `Strip.tsx` for the overview; `e2e/weight.spec.ts` checks that the overview fetches none of the
+others and that the Charts and Explore pages do not fetch the overview): the analysis page alone
+pulled the whole chart library (about 33 KB) into the overview's download, and the overview's
+key results compute in the page (Step 19a). They are fetched when the reader shows the intent to
 go (the pointer over the link, its focus, a touch), and a module clicked to open here (not with a
 modifier key or another button, which opens it elsewhere) is marked at once (`data-pending`)
 until its page is there, or until the navigation turns out not to happen (Back, the page shown
@@ -258,6 +260,55 @@ no writing, and the page scrolls by touch as any other.
 - Each tile runs its request with the current group first: one the data of that group cannot count
   shows a sentence and "Open in Charts" instead of a chart. Nothing is shown before the dashboard
   has been read, so the empty state never flashes and the default preset is there at once.
+
+## Overview page (`home/`)
+
+The study at a glance for the current group (`HomePage.tsx`):
+
+- **Key results** (`Readout.tsx`, sentences in `results.ts`): the PFS hazard ratio (stratified,
+  as the Analysis page's comparison) with its interval, p, the plain sentence of `charts/build/tte.ts`
+  `hrPlain` and a small scale (log axis 0.25–4, ends clamped); per arm the patients, median PFS,
+  the objective response rate with the difference, median OS with the deaths, the ratio and the
+  fixed caution that OS is an early, descriptive look, grade ≥ 3 adverse events in the safety
+  population of the group's conditions (D41 ①), and the median follow-up (reverse Kaplan–Meier
+  on OS, `requests.ts` `FOLLOW_UP`). Every sentence is correct for any group (a ratio above or
+  below 1, an interval across 1, no estimate, an empty arm, no patients) or says why there is
+  nothing (`home.test.ts`).
+- The tiles (`HomeCharts.tsx`): the KM curves (PFS by default, a PFS / OS switch), best overall
+  response, subsequent therapy, the most common adverse events (the Analysis page's AE table
+  request in the safety population, drawn as HTML bars: each arm's share for the 8 terms with the
+  most patients, `aeTop.ts`, and one row of grade ≥ 3, any event; D46) and the baseline
+  characteristics (the Analysis page's Table 1
+  request drawn as four blocks of its total column, and the age histogram of the Charts page's
+  request). The same requests as the Analysis page (`pages/requests.ts`), so the same numbers.
+- From 1280 px two columns, each as tall as its own tiles: the key results and best overall
+  response at the side, the curves, subsequent therapy and adverse events in the main column;
+  one column below, in the same order (key results first). The dataset fingerprints
+  (`HashPanel.tsx`) close the page.
+
+**Links with the tile's state** (`links.ts`). Each tile has one destination link
+(`components/DestLink.tsx`, fetched on intent only, as the module row): the KM tile opens the
+Analysis page with its endpoint (`?ep=OS`, the address keys of `analysis/address.ts`) at the KM
+tile, the key results at the comparison of the arms, best overall response at the response
+section, subsequent therapy at its tile, adverse events at the safety section, the baseline at
+the Explore page. The current group needs no parameter. The Analysis page brings the anchor
+into view under the sticky shell once its blocks are there.
+
+**Chart code after the first paint (D45 ①).** The first paint is the page head, the key results
+(skeletons until the data is generated) and every chart tile as a frame of its final size (the
+same title, caption, controls, view switch and reserved height as `ViewTile`; `home/reserve.ts`).
+The chart code (`ViewTile`, the builders and the ECharts runtime) is imported once the browser
+reports the first contentful paint (performance mark `cl-home-charts`), and each frame becomes
+its tile. The reserved heights are measured on the default group (all randomized patients), the
+rule of the Analysis page: for that group nothing moves when the data or the chart code arrives.
+A group whose sentences or tables are longer (an interval across 1 adds a sentence; the screened
+population adds a column of patients without an arm) can make a tile taller than its reserve,
+and the tiles below it move down once. The tiles' heights and tops are whole pixels. A failed
+load says so in every frame, with a retry (a time-out: reload). The key results do not import `charts/labels.ts` (it reads the datasets' metadata) or
+the chart builders: `results.ts` restates the two pieces it needs (the arms' names, the
+difference sentence), each kept equal to the original by a unit test. `e2e/weight.spec.ts`
+checks the JavaScript before the mark (at most 236,817 bytes) and after network idle, and that
+no script carrying the chart code starts before the mark.
 
 ## Analysis page (`analysis/`, `pages/AnalysisPage.tsx`)
 

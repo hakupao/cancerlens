@@ -54,6 +54,7 @@ describe('HashPanel', () => {
   it('after a failure: dashes, not skeletons', () => {
     const html = render(null, true);
     expect(html).not.toContain('cl-skeleton');
-    expect(html.match(/data-pending="failed"/g)).toHaveLength(3);
+    // the three fingerprints and the generation time (its line is kept while it is not there)
+    expect(html.match(/data-pending="failed"/g)).toHaveLength(4);
   });
 });

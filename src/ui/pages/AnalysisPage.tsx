@@ -206,6 +206,28 @@ function Analysis({ query }: { query: string }) {
     if (navigate(next, replace)) setOptimistic({ from: query, state: next });
   };
 
+  // an address with an anchor (a tile's link from the overview): that tile or section in view,
+  // under the sticky shell, once the page's blocks are there (they keep their reserved heights)
+  useEffect(() => {
+    const raw = window.location.hash.slice(1);
+    if (!raw) return;
+    // a malformed escape (a lone `%`, or `100%`) is not an error: its raw text matches no anchor
+    let id = raw;
+    try {
+      id = decodeURIComponent(raw);
+    } catch {
+      id = raw;
+    }
+    const frame = requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const shell = document.querySelector<HTMLElement>('.cl-shell')?.offsetHeight ?? 0;
+      const top = el.getBoundingClientRect().top + window.scrollY - shell - 12;
+      window.scrollTo({ top: Math.max(0, Math.round(top)) });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   // ---------- read out ----------
   const [live, setLive] = useState('');
   const say = useRef<string | null>(null);
