@@ -145,6 +145,18 @@ export function where(layout: readonly Entry[], id: string) {
   return { row: tops.indexOf(e.y) + 1, col: e.x + 1, w: e.w, h: e.h };
 }
 
+/** The columns left empty beside a tile, in the grid row at its top (no tile covers them there):
+ * after a move the status line says that "Wider" can fill them (D53 ①; a move never changes a
+ * size). */
+export function freeColumns(layout: readonly Entry[], id: string): number {
+  const e = layout.find((l) => l.id === id);
+  if (!e) return 0;
+  const taken = new Set<number>();
+  for (const t of layout)
+    if (t.y <= e.y && e.y < t.y + t.h) for (let c = t.x; c < t.x + t.w; c++) taken.add(c);
+  return GRID_COLS - taken.size;
+}
+
 /** The tiles in reading order (top to bottom, left to right): the order of the one column on a
  * narrow page. */
 export function readingOrder<T extends { id: string }>(

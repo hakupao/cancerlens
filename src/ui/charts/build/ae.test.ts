@@ -25,6 +25,7 @@ import {
   bflyBuild,
   bflyLayout,
   bflyModel,
+  bflyTable,
   COMMON_AE,
   SHARE_ROOM,
   diffAxis,
@@ -335,13 +336,48 @@ describe('the butterfly plot', () => {
     expect(b.state).toBe('status');
     if (b.state === 'status') expect(b.text).toMatch(/^No event term was reported in at least 10%/);
   });
+  it('the table view: a Total column of both arms, each patient once (U5)', () => {
+    const r = ask(aeBody('term', false, false));
+    const m = bflyModel(r, aeChoice(r).common, EN);
+    expect(m.total).toBe(m.exp!.n + m.ctl!.n);
+    expect(m.total).toBe(460);
+    for (const row of m.rows) {
+      expect(row.total!.x).toBe(row.exp!.x + row.ctl!.x);
+      expect(row.total!.share).toBeCloseTo(row.total!.x / 460, 15);
+    }
+    const tb = bflyTable(m, EN);
+    expect(tb.columns.map((c) => c.label)).toEqual([
+      '',
+      'KVR-3318 (n = 232)',
+      'Control (n = 228)',
+      'Total (n = 460)',
+      'Difference, percentage points',
+      '95% CI',
+    ]);
+    expect(tb.rows[0]!.head).toBe('Low neutrophil count');
+    expect(tb.rows[0]!.cells.slice(0, 3).map((c) => c.text)).toEqual([
+      '186 (80.2%)',
+      '153 (67.1%)',
+      '339 (73.7%)',
+    ]);
+    // one arm only: no Total column (it would repeat the arm)
+    const ctl = ask(
+      aeBody('term', false, false),
+      grp({ field: 'ADSL.TRT01P', op: 'in', value: [ARM_CTL] }),
+    );
+    const one = bflyModel(ctl, null, EN);
+    expect(one.total).toBeNull();
+    expect(bflyTable(one, EN).columns).toHaveLength(4);
+  });
   it('boundary groups: no patient, one arm only, one patient', () => {
     const body = aeBody('term', false, false);
     expect(bflyBuild(ask(body, grp({ or: [] })), null, EN).state).toBe('empty');
     const ctl = ask(body, grp({ field: 'ADSL.TRT01P', op: 'in', value: [ARM_CTL] }));
     const m = bflyModel(ctl, null, EN);
     expect(m.exp).toBeNull();
-    expect(m.rows.every((x) => x.exp === null && x.diff.status === 'none')).toBe(true);
+    expect(
+      m.rows.every((x) => x.exp === null && x.total === null && x.diff.status === 'none'),
+    ).toBe(true);
     const b = bflyBuild(ctl, null, EN);
     expect(b.state).toBe('chart');
     // both arms in the legend whatever the group (the tile keeps its height)

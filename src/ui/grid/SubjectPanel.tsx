@@ -4,10 +4,13 @@
  * The subject panel: one subject's case report. The head gives the subject id, the arm (when
  * randomized, with the site's arm colour and marker) and a few facts from ADSL; the body lists
  * a timeline (randomized subjects; ../timeline/PanelTimeline.tsx), then the CDASH forms by visit
- * (./caseReport.ts). Values are the data as stored; headings come from
- * the dictionary.
+ * (./caseReport.ts). The head's facts are named from the dictionary (`fields.*`, `values.*`), each
+ * code beside its name where the name is not the value itself (the populations: "Safety
+ * population (SAFFL)"); the forms' values are the data as stored, their headings from the
+ * dictionary.
  */
-import { useTranslations } from 'next-intl';
+import { useMessages, useTranslations } from 'next-intl';
+import { requireNamespaces } from '../../i18n/scopes';
 import {
   forwardRef,
   useCallback,
@@ -211,8 +214,27 @@ export const SubjectPanel = forwardRef<
   );
   const s = (k: string) =>
     facts && facts[k] !== null && facts[k] !== undefined ? String(facts[k]) : '';
+  // an ADSL value by its name in the dictionary, else as stored
+  const messages = useMessages() as Record<string, unknown>;
+  requireNamespaces(messages, ['fields', 'values']);
+  const dict = (ns: string, k: string): Record<string, unknown> => {
+    const own = (messages[ns] as Record<string, unknown> | undefined)?.[`ADSL_${k}`];
+    return typeof own === 'object' && own !== null ? (own as Record<string, unknown>) : {};
+  };
+  const v = (k: string) => {
+    // message keys cannot hold '.', so the dictionary writes one as '_' (charts/labels.ts)
+    const name = dict('values', k)[s(k).replace(/\./g, '_')];
+    return typeof name === 'string' ? name : s(k);
+  };
+  const fieldName = (k: string) => {
+    const name = (messages['fields'] as Record<string, unknown> | undefined)?.[`ADSL_${k}`];
+    return typeof name === 'string' ? name : k;
+  };
   const arm = s('TRT01P');
-  const pops = ['ITTFL', 'SAFFL', 'RSEVALFL'].filter((k) => facts?.[k] === 'Y');
+  // a population by its name, with its flag's code (the data page's column)
+  const pops = ['ITTFL', 'SAFFL', 'RSEVALFL']
+    .filter((k) => facts?.[k] === 'Y')
+    .map((k) => t('withCode', { name: fieldName(k), code: k }));
   return (
     <aside
       ref={ref}
@@ -252,21 +274,27 @@ export const SubjectPanel = forwardRef<
         </h2>
         {arm ? (
           <p className="cl-subject__arm">
-            <ArmMarker style={grid.colours.armStyle[arm]} /> {arm}
+            <ArmMarker style={grid.colours.armStyle[arm]} /> {v('TRT01P')}
           </p>
         ) : (
           <p className="cl-subject__arm">{t('notRandomized')}</p>
         )}
         <dl className="cl-crf__facts">
-          {fact('ageSex', `${s('AGE')} ${s('AGEU')} · ${s('SEX')}`)}
-          {fact('site', `${s('COUNTRY')} · ${s('SITEID')}`)}
+          {fact(
+            'ageSex',
+            `${s('AGEU') === 'YEARS' ? t('ageYears', { age: s('AGE') }) : `${s('AGE')} ${s('AGEU')}`} · ${v('SEX')}`,
+          )}
+          {fact('site', t('siteOf', { country: v('COUNTRY'), site: s('SITEID') }))}
           {fact('populations', pops.length ? pops.join(' · ') : '—')}
           {facts?.['RANDFL'] === 'Y'
             ? fact(
                 'status',
-                `${s('EOTSTT') || '—'}${s('DCTREAS') ? ` (${s('DCTREAS')})` : ''} · ${s('EOSSTT')}${s('DCSREAS') ? ` (${s('DCSREAS')})` : ''}`,
+                t('statusOf', {
+                  treatment: `${v('EOTSTT') || '—'}${s('DCTREAS') ? t('because', { reason: v('DCTREAS') }) : ''}`,
+                  study: `${v('EOSSTT')}${s('DCSREAS') ? t('because', { reason: v('DCSREAS') }) : ''}`,
+                }),
               )
-            : fact('screenFail', s('SCRFREAS') || '—')}
+            : fact('screenFail', v('SCRFREAS') || '—')}
         </dl>
       </header>
       <div className="cl-subject__tools">

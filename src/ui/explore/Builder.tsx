@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react';
 import { POPULATIONS, type NodeCount, type Op, type Population } from '../../engine/query/index.ts';
 import { CloseIcon } from '../components/icons';
+import { Tooltip } from '../components/Tooltip';
 import {
   addNode,
   canAdd,
@@ -48,7 +49,15 @@ import {
   readNumber,
   TextValue,
 } from './Inputs';
-import { editDraft, useExplore } from './store';
+import {
+  addToDraft,
+  editDraft,
+  removeFromDraft,
+  touchNode,
+  undoRemove,
+  useExplore,
+  type Removed,
+} from './store';
 import { FieldPicker } from '../components/FieldPicker';
 
 interface Ctx {
@@ -147,6 +156,7 @@ export function Builder({
       <div className="cl-xb" data-testid="x-builder">
         <NodeView node={draft.where} root />
       </div>
+      <RemovedSaid />
     </BuilderCtx.Provider>
   );
 }
@@ -194,17 +204,21 @@ function Count({ node }: { node: DNode }) {
   );
 }
 
-/** The key of the block whose "Add condition" takes the focus after `key` is removed: the
- * nearest block above it that stays (a `not` or `exists` around it goes with it). */
-function survivor(ix: PathIndex, key: string): string | null {
+/** The block whose "Add condition" takes the focus after `key` is removed: the nearest block
+ * above it that stays (a `not` or `exists` around it goes with it), and its child that goes. */
+function survivor(ix: PathIndex, key: string): { block: DNode; child: string } | null {
   let up = ix.parent.get(key);
   let below = key;
   while (up && !isBlock(up)) {
     below = up.key;
     up = ix.parent.get(below);
   }
-  return up ? up.key : null;
+  return up ? { block: up, child: below } : null;
 }
+
+/** The tallest line a removed group of conditions leaves (px; its × is in its first line). A
+ * removed condition leaves its whole height. */
+const REMOVED_MAX_PX = 160;
 
 function RemoveButton({ node, label }: { node: DNode; label: string }) {
   const { draft, ix } = useB();
@@ -214,10 +228,33 @@ function RemoveButton({ node, label }: { node: DNode; label: string }) {
       className="cl-icon-btn"
       aria-label={label}
       title={label}
-      onClick={() => {
-        const block = survivor(ix, node.key);
+      onClick={(e) => {
+        const up = survivor(ix, node.key);
         const next = removeNode(draft, node.key);
-        edit(next, `add:${block ?? next.where.key}`);
+        // the removed row leaves a line of its height in its place: the row below stays where
+        // it was, so a second click here does not remove it (B2). The keyboard goes on to
+        // "Add condition", as before; a click leaves the focus on the line's Undo, under the
+        // pointer, so the page does not scroll to "Add condition" either.
+        const at =
+          up && isBlock(up.block) ? up.block.kids.findIndex((k) => k.key === up.child) : -1;
+        const row = e.currentTarget.closest('li');
+        const h = row ? row.getBoundingClientRect().height : 0;
+        const place: Removed | null =
+          up && at >= 0
+            ? {
+                block: up.block.key,
+                at,
+                height: node.t === 'leaf' || node.t === 'raw' ? h : Math.min(h, REMOVED_MAX_PX),
+                key: node.key,
+                before: draft,
+              }
+            : null;
+        const pointer = e.detail > 0 && place !== null;
+        removeFromDraft(
+          next,
+          pointer ? 'removed' : `add:${up?.block.key ?? next.where.key}`,
+          place,
+        );
       }}
       data-testid="x-remove"
     >
@@ -226,22 +263,59 @@ function RemoveButton({ node, label }: { node: DNode; label: string }) {
   );
 }
 
+/** A removal said once to screen readers (the line itself is not a live region: it stays). */
+function RemovedSaid() {
+  const t = useTranslations('explore.builder');
+  const removed = useExplore((s) => s.removed !== null);
+  return (
+    <p className="cl-sr-only" role="status" data-testid="x-removed-live">
+      {removed ? t('removedLine') : ''}
+    </p>
+  );
+}
+
+/** The line left where a condition was removed, until the next edit: what happened, and Undo. */
+function RemovedLine({ removed }: { removed: Removed }) {
+  const t = useTranslations('explore.builder');
+  const undo = useRef<HTMLButtonElement>(null);
+  useFocusOn('removed', undo);
+  return (
+    <li className="cl-xremoved" style={{ minHeight: removed.height }} data-testid="x-removed">
+      <p className="cl-xnote">
+        {t('removedLine')}{' '}
+        <button
+          ref={undo}
+          type="button"
+          className="cl-linkbtn"
+          aria-label={t('undoRemoveLabel')}
+          onClick={undoRemove}
+          data-testid="x-removed-undo"
+        >
+          {t('undoRemove')}
+        </button>
+      </p>
+    </li>
+  );
+}
+
 function WrapNotButton({ node }: { node: DNode }) {
   const t = useTranslations('explore.builder');
   const { draft, ix } = useB();
   if (canWrap(ix, node.key) !== null) return null;
   return (
-    <button
-      type="button"
-      className="cl-xact"
-      onClick={() => {
-        const next = wrapNot(draft, node.key);
-        edit(next, node.key);
-      }}
-      data-testid="x-wrap-not"
-    >
-      {t('wrapNot')}
-    </button>
+    <Tooltip label={t(ix.scope.get(node.key) ? 'notTipRecords' : 'notTip')}>
+      <button
+        type="button"
+        className="cl-xact"
+        onClick={() => {
+          const next = wrapNot(draft, node.key);
+          edit(next, node.key);
+        }}
+        data-testid="x-wrap-not"
+      >
+        {t('wrapNot')}
+      </button>
+    </Tooltip>
   );
 }
 
@@ -314,6 +388,18 @@ function BlockView({ node, root }: { node: Extract<DNode, { t: 'and' | 'or' }>; 
   useFocusOn(node.key, first);
   const up = ix.parent.get(node.key);
   const wrapped = !!up && !isBlock(up);
+  const removed = useExplore((s) => (s.removed?.block === node.key ? s.removed : null));
+  const items = node.kids.map((k) => (
+    <li key={k.key}>
+      <NodeView node={k} />
+    </li>
+  ));
+  if (removed)
+    items.splice(
+      Math.min(removed.at, items.length),
+      0,
+      <RemovedLine key="removed" removed={removed} />,
+    );
   return (
     <NodeFrame
       node={node}
@@ -344,19 +430,12 @@ function BlockView({ node, root }: { node: Extract<DNode, { t: 'and' | 'or' }>; 
       }
       foot={<AddBar parent={node} />}
     >
-      {node.kids.length === 0 && up?.t === 'exists' ? null : node.kids.length === 0 ? (
+      {items.length ? <ul className="cl-xlist">{items}</ul> : null}
+      {node.kids.length === 0 && up?.t !== 'exists' ? (
         <p className="cl-xnote" data-testid="x-empty">
           {node.t === 'and' ? t('emptyAll') : t('emptyAny')}
         </p>
-      ) : (
-        <ul className="cl-xlist">
-          {node.kids.map((k) => (
-            <li key={k.key}>
-              <NodeView node={k} />
-            </li>
-          ))}
-        </ul>
-      )}
+      ) : null}
     </NodeFrame>
   );
 }
@@ -509,24 +588,39 @@ function AddBar({ parent }: { parent: DNode }) {
     // focus: the new condition's field; a block's switch; an exclusion's condition; a record
     // condition's dataset
     const focus = n.t === 'not' ? n.kid.key : n.key;
-    edit(addNode(draft, parent.key, n), focus);
+    // a new condition says it is not finished only once the reader has filled it in or left it
+    const fresh = n.t === 'leaf' ? [n.key] : n.t === 'not' ? [n.kid.key] : [];
+    addToDraft(addNode(draft, parent.key, n), focus, fresh);
   };
   return (
     <div className="cl-xadd" data-testid="x-addbar">
-      {kinds.map((k, i) => (
-        <button
-          key={k}
-          ref={i === 0 ? firstRef : undefined}
-          type="button"
-          className="cl-tbtn"
-          disabled={blocked[i] !== null}
-          aria-describedby={blocked[i] !== null ? noteId : undefined}
-          onClick={() => add(k)}
-          data-testid={`x-add-${k}`}
-        >
-          + {label[k]}
-        </button>
-      ))}
+      {kinds.map((k, i) => {
+        const button = (
+          <button
+            key={k}
+            ref={i === 0 ? firstRef : undefined}
+            type="button"
+            className="cl-tbtn"
+            disabled={blocked[i] !== null}
+            // only when blocked: an explicit undefined would take the hint's description away
+            {...(blocked[i] !== null ? { 'aria-describedby': noteId } : {})}
+            onClick={() => add(k)}
+            data-testid={`x-add-${k}`}
+          >
+            + {label[k]}
+          </button>
+        );
+        // what an exclusion and a record condition do, in plain words, on hover and focus (U9)
+        const tip =
+          k === 'not' ? (scope ? 'notTipRecords' : 'notTip') : k === 'exists' ? 'existsTip' : null;
+        return tip ? (
+          <Tooltip key={k} label={t(tip)}>
+            {button}
+          </Tooltip>
+        ) : (
+          button
+        );
+      })}
       {reason ? (
         <p className="cl-xnote" id={noteId} data-testid="x-limit">
           {reason === 'depth' ? t('limitDepth') : t('limitNodes')}
@@ -548,12 +642,31 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
   useFocusOn(node.key, fieldRef);
   const f = leafField(node);
   const scope = ix.scope.get(node.key) ?? null;
-  const errs = placed.at.get(node.key);
+  // a condition just added keeps its errors (it is not finished yet) until the reader fills in a
+  // value or leaves the row (B3); the count card says the group is not complete meanwhile
+  const fresh = useExplore((s) => s.fresh.has(node.key));
+  const errs = fresh ? undefined : placed.at.get(node.key);
   const id = (slot: Slot) => `${uid}-${node.key}-${slot}`;
   const e = (slot: Slot) => (errOf(errs, slot) ? id(slot) : undefined);
   const lines: [Slot, InputError][] = errs ? [...errs.entries()] : [];
   const op = (node.op ?? '') as Op;
-  const set = (v: unknown) => edit(setValue(draft, node.key, v));
+  const set = (v: unknown) => {
+    touchNode(node.key);
+    edit(setValue(draft, node.key, v));
+  };
+  // the focus left the row (React's focus events come through the field list's portal too, so
+  // opening the list is not leaving): after the blur, no focus came back inside
+  const inside = useRef(false);
+  const onFocus = () => {
+    inside.current = true;
+  };
+  const onBlur = () => {
+    inside.current = false;
+    if (fresh)
+      window.setTimeout(() => {
+        if (!inside.current) touchNode(node.key);
+      }, 0);
+  };
   const range = (typeof node.value === 'object' && node.value !== null ? node.value : {}) as Record<
     string,
     unknown
@@ -647,6 +760,8 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
       data-kind="leaf"
       data-path={ix.pathOf.get(node.key)}
       data-field={node.field ?? ''}
+      onFocus={onFocus}
+      onBlur={onBlur}
     >
       <div className="cl-xleaf__main">
         <FieldPicker

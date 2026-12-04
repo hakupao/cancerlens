@@ -41,7 +41,8 @@
     "inspectorOpen": "打开检查器抽屉",
     "inspectorClose": "关闭检查器抽屉",
     "tools": "工具",
-    "loading": "正在加载数据"
+    "loading": "正在加载数据",
+    "inspectorAbout": "显示本页每张图是怎么来的：向数据发出的请求、得到的结果，以及每个数字的来源。"
   },
   "inspector": {
     "label": "检查器",
@@ -132,7 +133,8 @@
       "group": "当前组（只读）",
       "fields": "读取的变量：",
       "rows": "绘制了 {n} 例患者"
-    }
+    },
+    "intro": "给想核对数字的读者：这里显示本页每张图是怎么算出来的、数字从哪里来。只看图表不需要打开它。"
   },
   "data": {
     "loading": "正在你的浏览器内生成数据集",
@@ -428,7 +430,8 @@
       "shownCommon": "{all} 个事件术语中的 {n} 个：任一组中至少 10% 的患者报告过的事件（所有级别），从多到少排列。",
       "shownAll": "该组报告过的全部 {n} 个事件术语，从多到少排列。",
       "shownNone": "没有事件术语在任一组中被至少 10% 的患者报告；勾选「显示所有事件术语」可列出全部。",
-      "noEvents": "该组中没有患者出现这类不良事件。"
+      "noEvents": "该组中没有患者出现这类不良事件。",
+      "totalN": "合计（n = {n}）"
     },
     "responseCode": "{code}"
   },
@@ -501,7 +504,9 @@
         "dor": "在肿瘤缓解的患者中，缓解持续时间在不同特征的患者间是否相似（描述性比较）。1.00 线左侧的方块表示 KVR-3318 组更优。"
       },
       "method": "在 {n} 个亚组变量的每个水平内，用不分层的 Cox 模型（Efron 法）；探索性分析，未做多重性校正。",
-      "unstratified": "“全部患者”一行与其他各行一样使用不分层的模型，所以它的风险比与上方 {param} 的分层比较略有不同。"
+      "unstratified": "“全部患者”一行与其他各行一样使用不分层的模型，所以它的风险比与上方 {param} 的分层比较略有不同。",
+      "subgroupRows": "其他各行是该亚组内不分层的估计；把某个亚组设为当前组后，上方的分层比较就在该亚组内计算，所以两个风险比可能不同。",
+      "unstratifiedBoard": "“全部患者”一行与其他各行一样使用不分层的模型，所以它的风险比与分析页上 {param} 的分层比较略有不同。"
     },
     "response": {
       "title": "最佳总体疗效",
@@ -1033,9 +1038,9 @@
       "droppedSort": "已关闭 {name}，排序已恢复为数据集顺序。",
       "droppedGroup": "已关闭 {name}，分组已取消。"
     },
-    "countGroup": "当前组 {subjects, number} 名受试者，{rows, number} 行 · {table} 共 {total, number} 行",
-    "countAll": "全部记录：{subjects, number} 名受试者，{rows, number} 行 · {table} 共 {total, number} 行",
-    "countSubject": "受试者 {id} 的 {rows, number} 行 · {table} 共 {total, number} 行",
+    "countGroup": "当前组 {subjects, number} 名受试者，{rows, number} 行 · {table} 共 {total, number} 行{whose, select, screened {（全部筛选患者，含未随机化者）} outside {（全部记录，含当前组以外的患者）} none {（都是数据集层面的记录，不属于任何患者）} other {（全部记录）}}",
+    "countAll": "全部记录：{subjects, number} 名受试者，{rows, number} 行 · {table} 共 {total, number} 行{whose, select, screened {（全部筛选患者，含未随机化者）} outside {（全部记录，含当前组以外的患者）} none {（都是数据集层面的记录，不属于任何患者）} other {（全部记录）}}",
+    "countSubject": "受试者 {id}{out, select, yes {（不在当前组）} other {}} 的 {rows, number} 行 · {table} 共 {total, number} 行{whose, select, screened {（全部筛选患者，含未随机化者）} outside {（全部记录，含当前组以外的患者）} none {（都是数据集层面的记录，不属于任何患者）} other {（全部记录）}}",
     "emptyGroup": "{table} 的 {total, number} 行都不属于当前组的受试者：全部是组外受试者的记录。",
     "emptySubject": "受试者 {id} 在 {table} 里没有记录。",
     "emptyTable": "{table} 没有行。",
@@ -1111,7 +1116,12 @@
       "contactsNote": "尝试联系但没有联系上患者的生存随访不算访视（规则 M-SV），因此没有访视记录，也没有访视编号。这里按数据集里的顺序列出。",
       "noVisit": "没有访视的表单",
       "forms": "{count, number} 张表单",
-      "openForm": "在表格中显示 {form}"
+      "openForm": "在表格中显示 {form}",
+      "withCode": "{name}（{code}）",
+      "ageYears": "{age} 岁",
+      "siteOf": "{country} · 中心 {site}",
+      "statusOf": "治疗：{treatment} · 研究：{study}",
+      "because": "（{reason}）"
     },
     "tables": {
       "F01": "每名筛选患者一行：出生年月、性别、种族与民族。",
@@ -1218,7 +1228,7 @@
     "in": "{values}",
     "notIn": "不是 {values}",
     "span": "{min}–{max}",
-    "closed": "{min} 至 {max}",
+    "closed": "{min} 至 {max}（含两端）",
     "atLeast": "≥ {min}",
     "atMost": "≤ {max}",
     "lt": "< {v}",
@@ -1369,8 +1379,8 @@
       "values": "取值",
       "valuesOf": "{field} 的取值",
       "notInNote": "没有取值的患者不包括在内。",
-      "min": "下限",
-      "max": "上限",
+      "min": "下限（含）",
+      "max": "上限（含）",
       "noBound": "（不限）",
       "yes": "是（Y）",
       "no": "否（N）",
@@ -1388,7 +1398,13 @@
       "records": "{n, number} 条记录",
       "nodeCountHelp": "条件旁的数字是所选人群中单独满足这一条件的患者数，不是经过上面各条件筛选后剩下的人数。",
       "loading": "加载中",
-      "exists": "在 <dataset></dataset> 里至少有 <count></count> 条记录满足："
+      "exists": "在 <dataset></dataset> 里至少有 <count></count> 条记录满足：",
+      "removedLine": "已删除一个条件。",
+      "undoRemove": "撤销",
+      "notTip": "排除：满足其中条件的患者不进入这个组。",
+      "notTipRecords": "排除：满足其中条件的记录不计入。",
+      "existsTip": "有记录：在不良事件、疗效评估等数据集里，满足其中条件的记录不少于所设条数的患者。",
+      "undoRemoveLabel": "撤销删除条件"
     },
     "count": {
       "title": "这个组的患者数",
@@ -1720,7 +1736,10 @@
         "narrower": "已经不能再窄了。",
         "taller": "已经不能再高了。",
         "shorter": "已经不能再矮了。"
-      }
+      },
+      "tip": "移动或调整大小",
+      "close": "关闭",
+      "movedGap": "已移到第 {row} 行第 {col} 列。旁边空着 {n} 列，按「加宽」可以填满。"
     },
     "openInAnalysis": "在分析页打开"
   },
@@ -1943,7 +1962,7 @@
         "caption": "各组有多少患者在开始治疗后出现了不良事件，按器官系统分组和事件列出。每名患者在每一行只计一次，按其最严重的级别计；3 级及以上指重度或更重。",
         "method": "安全性分析人群中治疗期间出现的不良事件（在首次给药至末次给药后 30 天内开始），按实际接受的治疗分组。每名患者在每个事件术语、每个器官系统分组以及「任何不良事件」中各计一次，按最严重的级别（NCI CTCAE v5.0 分级）计；百分比的分母是该组全部患者。分组和术语按两组合计的患者数从多到少排列，均来自 CancerLens 演示字典，不是 MedDRA。"
       },
-      "event": "不良事件",
+      "event": "器官系统分组 / 事件术语",
       "n": "n = {n}",
       "anyGrade": "所有级别",
       "grade3": "3 级及以上",
@@ -2051,7 +2070,7 @@
             },
             "caption": "对每种健康问题，显示各治疗组中出现该问题的患者比例（左为 KVR-3318，右为对照组），以及两个治疗组的差和可能范围。"
           },
-          "event": "治疗期间的健康问题",
+          "event": "身体部位 / 健康问题的种类",
           "related": "仅计医生判断与治疗相关的",
           "relatedHint": "关：治疗开始后出现的所有健康问题（无论原因）。开：只计研究医生判断与研究治疗相关的。",
           "sortNote": "器官系统分组和健康问题的种类按两个治疗组中出现该问题的患者数从多到少排列；每个器官系统分组的按钮可显示或隐藏其种类"
@@ -2103,7 +2122,8 @@
             "pfs": "在不同类型的患者中，癌症增大或死亡的发生事件的频率之比是否相似。1.00 线左侧的方块表示 KVR-3318 组事件（增大或死亡）较少。",
             "os": "在不同类型的患者中，死亡的发生事件的频率之比是否相似。1.00 线左侧的方块表示 KVR-3318 组死亡较少。",
             "dor": "在肿瘤缩小的患者中，持续时间在不同类型患者中是否相似。1.00 线左侧的方块表示 KVR-3318 组持续更久。"
-          }
+          },
+          "subgroupRows": "其他各行只在该类患者中计算；把某类患者设为当前组后，曲线旁的比较算法略有不同，所以两个数字可能不一样。"
         },
         "response": {
           "title": "各治疗组的最好肿瘤结果",

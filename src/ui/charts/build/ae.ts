@@ -260,11 +260,16 @@ export interface BflyRow {
   /** The experimental arm, then the control arm (null: the arm has no patient in the group). */
   exp: AeCount | null;
   ctl: AeCount | null;
+  /** Both arms together (null unless both arms have patients): a patient is in one arm only,
+   * so the sum of the arms counts each patient once. */
+  total: AeCount | null;
   diff: AeDifference;
 }
 export interface BflyModel {
   exp: AeArm | null;
   ctl: AeArm | null;
+  /** The patients of both arms (null unless both arms have patients). */
+  total: number | null;
   groupCount: number;
   rows: BflyRow[];
 }
@@ -308,9 +313,11 @@ export function bflyModel(
     .sort((a, b) => b.n - a.n || a.i - b.i)
     .map((x) => x.k);
   const keys = terms ?? own;
+  const total = exp && ctl ? exp.n + ctl.n : null;
   return {
     exp,
     ctl,
+    total,
     groupCount: r.group.count,
     rows: keys.map((k) => {
       const e = at(k, exp);
@@ -320,6 +327,7 @@ export function bflyModel(
         label: ctx.labels.value(AE_TERM, k),
         exp: e,
         ctl: c,
+        total: e && c && total !== null ? { x: e.x + c.x, share: share(e.x + c.x, total) } : null,
         diff: aeDifference(e, exp?.n ?? 0, c, ctl?.n ?? 0),
       };
     }),
@@ -351,6 +359,9 @@ export function bflyTable(m: BflyModel, ctx: Ctx): TableModel {
     columns: [
       { label: '', numeric: false },
       ...arms.map((a) => ({ label: t('ae.armN', { arm: a.label, n: f.int(a.n) }), numeric: true })),
+      ...(m.total !== null
+        ? [{ label: t('ae.totalN', { n: f.int(m.total) }), numeric: true }]
+        : []),
       { label: t('ae.difference'), numeric: true },
       { label: t('ci95'), numeric: true },
     ],
@@ -359,6 +370,7 @@ export function bflyTable(m: BflyModel, ctx: Ctx): TableModel {
       cells: [
         ...(m.exp ? [c(r.exp)] : []),
         ...(m.ctl ? [c(r.ctl)] : []),
+        ...(m.total !== null ? [c(r.total)] : []),
         r.diff.status === 'ok'
           ? cell(f.points(r.diff.estimate), r.diff.estimate)
           : cell(diffText(r.diff, ctx)),

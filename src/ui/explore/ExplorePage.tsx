@@ -25,6 +25,7 @@ import { SavedPanel } from './SavedPanel';
 import {
   applyDraft,
   discardDraft,
+  leaveExplore,
   resetAll,
   shownDraft,
   startFromExample,
@@ -134,6 +135,7 @@ function Explore() {
   const suggest = useSuggest();
   const uid = useId();
   useOtherTabGroup();
+  useEffect(() => leaveExplore, []);
   const box = useRef<HTMLDivElement>(null);
   // below 1024 px the count card sticks under the header, whose height varies
   useEffect(() => {

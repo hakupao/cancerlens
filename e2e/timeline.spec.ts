@@ -1081,6 +1081,9 @@ for (const width of [1440, 375])
     expect(names).toHaveLength(68);
     const ticks = page.locator('[data-testid=panel-visits] g[role=button]');
     await expect(ticks).toHaveCount(68);
+    // the ticks in view (the panel's head names the populations in words since Step 21, so at
+    // 375 px it takes more lines)
+    await page.locator('[data-testid=panel-visits]').scrollIntoViewIfNeeded();
     const res = await page.locator('[data-testid=panel-visits]').evaluate((svg) => {
       const marks = [...svg.querySelectorAll<SVGGraphicsElement>('rect.cl-ptl__mark')];
       const xs = marks.map((m) => {

@@ -63,7 +63,8 @@ export const pickField = (id: string): PickField | null => BY_ID.get(id) ?? null
 /**
  * "Common" fields, first in the picker: the minimum of the explore page in docs/data-spec.md
  * (V17): the ADSL variables of Table 1 (V2) and of the subgroup forest plot (V5), the planned
- * arm, the population flags and death, and the five derived fields.
+ * arm, the population flags and death, and the five derived fields. The primary tumour's side
+ * and site come right after ECOG, side first, so both are in the list's first screen (U4).
  */
 export const COMMON_IDS: readonly string[] = [
   // V2
@@ -74,10 +75,10 @@ export const COMMON_IDS: readonly string[] = [
   'ETHNIC',
   'REGION1',
   'ECOGBL',
+  'PRIMSIDE',
+  'PRIMSITE',
   'RASSTAT',
   'BRAFSTAT',
-  'PRIMSITE',
-  'PRIMSIDE',
   'STAGEDX',
   'SYNMETFL',
   'LIVMETFL',

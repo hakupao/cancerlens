@@ -71,6 +71,7 @@ import {
   selectRows,
   sortRows,
   toCsv,
+  whoseRows,
   type Extent,
   type TableIndex,
 } from './model';
@@ -384,6 +385,24 @@ function Tables({
     [meta, joinedNames],
   );
   const ix = useMemo(() => joinColumns(table.index, adsl.index, joined), [table, adsl, joined]);
+  // the count line says whose rows the table's total is (U7, model.ts `whoseRows`), and whether a
+  // selected subject is outside the current group
+  const notRandomized = useMemo(
+    () =>
+      new Set(
+        [...adsl.index.bySubject].flatMap(([id, [r]]) =>
+          adsl.index.rows[r!]!['RANDFL'] === 'Y' ? [] : [id],
+        ),
+      ),
+    [adsl],
+  );
+  const groupSet = useMemo(() => (evaluated.ok ? new Set(evaluated.subjects) : null), [evaluated]);
+  const whose = useMemo(
+    () => whoseRows(table.index, notRandomized, groupSet),
+    [table, notRandomized, groupSet],
+  );
+  const subjectOut =
+    state.subject !== null && groupSet !== null && !groupSet.has(state.subject) ? 'yes' : 'no';
   const byName = useMemo(
     () => new Map([...meta.columns, ...joined].map((c) => [c.name, c])),
     [meta, joined],
@@ -1078,12 +1097,15 @@ function Tables({
                       id: shortId(state.subject),
                       total: counts.total,
                       table: meta.table,
+                      whose,
+                      out: subjectOut,
                     })
                   : t(state.scope === 'all' ? 'countAll' : 'countGroup', {
                       rows: counts.rows,
                       subjects: counts.subjects,
                       total: counts.total,
                       table: meta.table,
+                      whose,
                     })}
               </p>
               {empty ? (

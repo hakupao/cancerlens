@@ -55,9 +55,20 @@ import { FixedTile, useViewTitle } from '../dashboard/FixedTile';
 import { analysisHref } from '../dashboard/views';
 import { RESERVE } from '../analysis/reserve';
 import { KM_HEIGHT } from '../charts/layout';
-import { isMove, readingOrder, step, STEPS, where, type Step } from '../dashboard/arrange';
+import {
+  freeColumns,
+  isMove,
+  readingOrder,
+  step,
+  STEPS,
+  where,
+  type Step,
+} from '../dashboard/arrange';
 import type { Body } from '../views/registry';
 import { ViewTile } from '../views/ViewTile';
+import { CloseIcon } from '../components/icons';
+import { IconButton } from '../components/IconButton';
+import { Tooltip } from '../components/Tooltip';
 import { PageHead } from './PageHead';
 
 /** Four arrows: a tile's handle on the grid (move, resize). Kept here, not with the shared icons,
@@ -191,24 +202,36 @@ export function DashboardPage() {
     focusTo.current =
       undo.kind === 'removed' ? undo.tile.id : undo.kind === 'reset' ? 'reset' : 'presets';
   };
-  const placed = (layout: Entry[], id: string, s: Step | 'drag' | 'resize') => {
+  /** The tile's place once kept, or null (refused, or the tile is gone). */
+  const placed = (layout: Entry[], id: string, s: Step | 'drag' | 'resize'): Entry | null => {
     const r = placeOnDashboard(layout);
-    if (!r.ok) return failed(r.error);
+    if (!r.ok) {
+      failed(r.error);
+      return null;
+    }
     // a later change of the reader's own ends the offer to undo the one before (it would undo
     // this one too)
     if (r.after !== r.before) setUndo(null);
-    if (!r.dash.layout.some((e) => e.id === id)) return;
+    const e = r.dash.layout.find((x) => x.id === id);
+    if (!e) return null;
     const w = where(r.dash.layout, id);
+    // a move that leaves empty columns beside the tile says that "Wider" fills them (D53 ①; a
+    // move never changes a size)
+    const free = freeColumns(r.dash.layout, id);
     say(
       s === 'drag' || (s !== 'resize' && isMove(s))
-        ? t('arrange.moved', { row: w.row, col: w.col })
+        ? free > 0
+          ? t('arrange.movedGap', { row: w.row, col: w.col, n: free })
+          : t('arrange.moved', { row: w.row, col: w.col })
         : t('arrange.sized', { w: w.w, cols: GRID_COLS, h: w.h }),
     );
+    return e;
   };
   const arrange = (tile: Tile, s: Step) => {
     const next = step(dash.layout, tile, s);
     if (!next) return say(t(`arrange.no.${s}`));
-    placed(next, tile.id, s);
+    const e = placed(next, tile.id, s);
+    if (e) keepInView(e.y);
   };
 
   const readNote =
@@ -453,6 +476,30 @@ function chartHeight(tile: Tile, room: Room | null) {
   return Math.max(h, 1);
 }
 
+/** Room kept below a tile's top for its title bar and the handle's buttons when the buttons'
+ * height cannot be read, and the margin kept from the header and the window's edges (px). */
+const MENU_ROOM_PX = 320;
+/** After the handle's buttons close, the focus back on the handle does not bring its hint. */
+const TIP_QUIET_MS = 500;
+const EDGE_PX = 16;
+
+/**
+ * After a step from the handle's buttons, the tile's top (its title bar, the handle, and the
+ * buttons open under it) is brought back into view below the sticky header when the step took
+ * it out of view; the buttons follow the handle, so they stay with the tile. The tile glides to
+ * its place for 200 ms, so its place is computed from the layout (`y`), not read from the page.
+ */
+function keepInView(y: number) {
+  const grid = document.querySelector('[data-testid=dash-grid]');
+  if (!grid) return;
+  const top = grid.getBoundingClientRect().top + y * (ROW_PX + GAP_PX);
+  const header = document.querySelector('.cl-shell')?.getBoundingClientRect().bottom ?? 0;
+  const menu = document.querySelector<HTMLElement>('[data-testid=dash-arrange]');
+  const room = menu ? menu.offsetHeight + 72 : MENU_ROOM_PX;
+  if (top >= header + EDGE_PX && top + room <= window.innerHeight - EDGE_PX) return;
+  window.scrollBy({ top: top - header - EDGE_PX, behavior: 'instant' });
+}
+
 function DashTile({
   tile,
   rows,
@@ -497,24 +544,49 @@ function DashTile({
   }, [prepared, group, body]);
   const [box, room] = useRoom(problem === null);
   const viewTitle = useViewTitle();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tip, setTip] = useState(false);
+  const closedAt = useRef(0);
+  const firstStep = useRef<HTMLButtonElement>(null);
+  const onMenu = (open: boolean) => {
+    setMenuOpen(open);
+    setTip(false);
+    if (!open) closedAt.current = performance.now();
+  };
+  const onTip = (show: boolean) => {
+    if (show && (menuOpen || performance.now() - closedAt.current < TIP_QUIET_MS)) return;
+    setTip(show);
+  };
   const title = tile.kind === 'aggregate' ? labels.title(tile.body) : viewTitle(tile);
   const actions = (
     <span className="cl-dash__actions">
       {grid ? (
-        <Popover.Root>
-          <Popover.Trigger asChild>
-            <button
-              type="button"
-              className="cl-icon-btn cl-dash__grip"
-              aria-label={t('arrange.label', { title })}
-              title={t('arrange.hint')}
-              onClick={onGrip}
-              onMouseDown={onGripDown}
-              data-testid="dash-grip"
-            >
-              <MoveIcon />
-            </button>
-          </Popover.Trigger>
+        <Popover.Root open={menuOpen} onOpenChange={onMenu}>
+          {/* the hint above the handle: the buttons open below it; not while they are open, nor
+              when the focus comes back to the handle as they close */}
+          <Tooltip
+            open={tip}
+            onOpenChange={onTip}
+            side="top"
+            label={
+              <>
+                <strong>{t('arrange.tip')}</strong> {t('arrange.hint')}
+              </>
+            }
+          >
+            <Popover.Trigger asChild>
+              <button
+                type="button"
+                className="cl-icon-btn cl-dash__grip"
+                aria-label={t('arrange.label', { title })}
+                onClick={onGrip}
+                onMouseDown={onGripDown}
+                data-testid="dash-grip"
+              >
+                <MoveIcon />
+              </button>
+            </Popover.Trigger>
+          </Tooltip>
           <Popover.Portal>
             <Popover.Content
               className="cl-method cl-dash__menu"
@@ -524,12 +596,27 @@ function DashTile({
               collisionPadding={8}
               aria-label={t('arrange.label', { title })}
               data-testid="dash-arrange"
+              onOpenAutoFocus={(e) => {
+                // the first step takes the focus, not the close button before it
+                e.preventDefault();
+                firstStep.current?.focus();
+              }}
             >
-              <p>{t('arrange.help')}</p>
+              <div className="cl-dash__menuhead">
+                <p>{t('arrange.help')}</p>
+                {/* the buttons stay open across steps; this, Escape or a click outside closes
+                    them, and the focus goes back to the handle */}
+                <Popover.Close asChild>
+                  <IconButton label={t('arrange.close')} data-testid="dash-arrange-close">
+                    <CloseIcon />
+                  </IconButton>
+                </Popover.Close>
+              </div>
               <div className="cl-dash__steps">
-                {STEPS.map((s) => (
+                {STEPS.map((s, i) => (
                   <button
                     key={s}
+                    ref={i === 0 ? firstStep : undefined}
                     type="button"
                     className="cl-add__btn"
                     onClick={() => onStep(s)}

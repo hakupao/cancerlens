@@ -11,7 +11,7 @@ import {
 } from '../builder/dashboard.ts';
 import { PRESET_IDS } from '../builder/presets.ts';
 import { AGE_BINS } from '../pages/requests.ts';
-import { readingOrder, step, STEPS, where, type Step } from './arrange.ts';
+import { freeColumns, readingOrder, step, STEPS, where, type Step } from './arrange.ts';
 
 const tile = (id: string): Tile => ({
   id,
@@ -40,6 +40,24 @@ function valid(before: readonly Entry[], after: Entry[], tiles?: readonly Tile[]
   });
   expect(compact(after)).toEqual(after);
 }
+
+describe('free columns beside a tile (D53 ①)', () => {
+  it('a half-width tile moved above a full-width one leaves three columns', () => {
+    // w full width on top, c half width under it: c up takes the top row alone
+    const l = [at('w', 0, 0, 6, 14), at('c', 0, 14)];
+    const up = step(l, tile('c'), 'up')!;
+    expect(of(up, 'c')).toMatchObject({ x: 0, y: 0, w: 3 });
+    expect(of(up, 'w')).toMatchObject({ w: 6 });
+    expect(freeColumns(up, 'c')).toBe(3);
+    expect(freeColumns(up, 'w')).toBe(0);
+  });
+  it('none in a full row; a tile of another height beside it still fills its columns', () => {
+    expect(freeColumns(GRID, 'a')).toBe(0);
+    expect(freeColumns([at('a', 0, 0, 3, 11), at('b', 3, 0, 3, 20)], 'a')).toBe(0);
+    expect(freeColumns([at('a', 0, 0, 4, 11)], 'a')).toBe(2);
+    expect(freeColumns(GRID, 'x')).toBe(0);
+  });
+});
 
 describe('keyboard steps', () => {
   it('moves swap with the neighbour in that direction; null without one', () => {

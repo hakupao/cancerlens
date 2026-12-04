@@ -235,13 +235,16 @@ test('numbers: the AE table and the butterfly plot = the reference (six groups, 
           expect(counts, `${label} ${x.key}`).toEqual(
             arms.map((a) => (a === ARM_EXP ? x.exp : x.ctl)),
           );
-          const d = r.cells[arms.length];
+          // both arms: a Total column after them, the arms' sum (each patient in one arm, U5)
+          const both = arms.length === 2;
+          if (both) expect(r.cells[2], `${label} ${x.key} total`).toBe(x.exp! + x.ctl!);
+          const d = r.cells[arms.length + (both ? 1 : 0)];
           if (x.diff.status === 'ok') {
             expect(d).toBeCloseTo(x.diff.estimate!, 12);
             expect(r.lo).toBeCloseTo(x.diff.lower!, 12);
             expect(r.hi).toBeCloseTo(x.diff.upper!, 12);
           } else expect(d).toBeNull();
-          compared += arms.length + 3;
+          compared += arms.length + 3 + (both ? 1 : 0);
         });
       }
       await tile(page, 'analysis-aebutterfly')

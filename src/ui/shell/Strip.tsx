@@ -2,7 +2,7 @@
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
-import { Suspense, useState } from 'react';
+import { Suspense, useId, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { LOCALE_STORAGE_KEY } from '../../i18n/detect';
 import { Link, usePathname, useRouter } from '../../i18n/navigation';
@@ -172,30 +172,42 @@ function InspectorButton() {
     if (show && performance.now() - s.closedAt < HINT_QUIET_MS) return;
     setHintFor(show ? s.open : null);
   };
+  // what the inspector shows, in the hint and as the button's description (U6)
+  const aboutId = useId();
   return (
-    <Tooltip
-      open={hintFor === open}
-      onOpenChange={onHint}
-      label={
-        <>
-          {open ? t('inspectorClose') : t('inspectorOpen')} <kbd>I</kbd>
-        </>
-      }
-    >
-      <button
-        type="button"
-        className="cl-tool-btn"
-        aria-expanded={open}
-        aria-controls={open ? 'cl-inspector' : undefined}
-        aria-keyshortcuts="I"
-        onClick={(e) => toggle(e.currentTarget)}
-        data-testid="inspector-toggle"
+    <>
+      <Tooltip
+        open={hintFor === open}
+        onOpenChange={onHint}
+        label={
+          <>
+            {open ? t('inspectorClose') : t('inspectorOpen')} <kbd>I</kbd>
+            {/* the button's description already (aria-describedby): read once */}
+            <span className="cl-tooltip__more" aria-hidden="true">
+              {t('inspectorAbout')}
+            </span>
+          </>
+        }
       >
-        <InspectorIcon />
-        <span className="cl-inspector-name">{t('inspector')}</span>
-        <kbd aria-hidden="true">I</kbd>
-      </button>
-    </Tooltip>
+        <button
+          type="button"
+          className="cl-tool-btn"
+          aria-expanded={open}
+          aria-controls={open ? 'cl-inspector' : undefined}
+          aria-keyshortcuts="I"
+          aria-describedby={aboutId}
+          onClick={(e) => toggle(e.currentTarget)}
+          data-testid="inspector-toggle"
+        >
+          <InspectorIcon />
+          <span className="cl-inspector-name">{t('inspector')}</span>
+          <kbd aria-hidden="true">I</kbd>
+        </button>
+      </Tooltip>
+      <span id={aboutId} className="cl-sr-only">
+        {t('inspectorAbout')}
+      </span>
+    </>
   );
 }
 

@@ -7,7 +7,8 @@
  * - A variable is its label and name: `Age (AGE)`; a field without a label is its name.
  * - Conditions on one field read as one: `Baseline ECOG (ECOGBL): 0, 2`; adjacent values of an
  *   ordinal as a span `3–5`; the bins of a number (`between { min }` and `lt`) as `60 ≤ … < 70`;
- *   a closed range in words (`−40 to −20`, `2024-01-01 to 2024-06-30`). Negative numbers use the
+ *   a closed range in words, both ends included (`−40 to −20 (inclusive)`, `2024-01-01 to
+ *   2024-06-30 (inclusive)`, as `between` is closed: docs/request-protocol.md). Negative numbers use the
  *   minus sign (U+2212); text values and flags (`Y` / `N`) are kept as written.
  * - A record-level condition starts with a short prefix: `ADAE ≥ 1 record: …`.
  * - Values are joined with the list separator (`, `, `、`); when one of them holds that separator

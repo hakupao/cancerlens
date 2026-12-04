@@ -41,7 +41,8 @@
     "inspectorOpen": "Open the inspector drawer",
     "inspectorClose": "Close the inspector drawer",
     "tools": "Tools",
-    "loading": "Loading data"
+    "loading": "Loading data",
+    "inspectorAbout": "Shows how each chart on the page is made: the request sent to the data, the result that came back, and where each number comes from."
   },
   "inspector": {
     "label": "Inspector",
@@ -132,7 +133,8 @@
       "group": "Current group (read-only)",
       "fields": "Variables read:",
       "rows": "{n, plural, one {# patient drawn} other {# patients drawn}}"
-    }
+    },
+    "intro": "For readers who want to check the numbers: how each chart on this page is made and where its numbers come from. You do not need it to read the charts."
   },
   "data": {
     "loading": "Generating the dataset in your browser",
@@ -428,7 +430,8 @@
       "shownCommon": "{n} of {all} event terms: those reported in at least 10% of the patients of either arm (any grade), most frequent first.",
       "shownAll": "All {n} event terms reported in the group, most frequent first.",
       "shownNone": "No event term was reported in at least 10% of either arm's patients; \"Show every event term\" lists them all.",
-      "noEvents": "No patient of the group had an adverse event of this kind."
+      "noEvents": "No patient of the group had an adverse event of this kind.",
+      "totalN": "Total (n = {n})"
     },
     "responseCode": "{code}"
   },
@@ -501,7 +504,9 @@
         "dor": "Whether the duration of response looks similar in different kinds of patients, among the patients whose tumour responded (a descriptive comparison). Squares left of the 1.00 line favour KVR-3318."
       },
       "method": "Unstratified Cox model (Efron ties) within each level of {n} subgroup variables; exploratory, no adjustment for multiplicity.",
-      "unstratified": "The All patients row uses the same unstratified model as the other rows, so its hazard ratio differs slightly from the stratified {param} comparison of the arms."
+      "unstratified": "The All patients row uses the same unstratified model as the other rows, so its hazard ratio differs slightly from the stratified {param} comparison of the arms.",
+      "subgroupRows": "Each other row is an unstratified estimate within that subgroup; if you make a subgroup the current group, the stratified comparison is worked out within it, so the two hazard ratios can differ.",
+      "unstratifiedBoard": "The All patients row uses the same unstratified model as the other rows, so its hazard ratio differs slightly from the stratified {param} comparison of the arms on the Analysis page."
     },
     "response": {
       "title": "Best overall response",
@@ -1033,9 +1038,9 @@
       "droppedSort": "Removed {name}: the rows are in dataset order again.",
       "droppedGroup": "Removed {name}: the grouping is cancelled."
     },
-    "countGroup": "{rows, plural, one {# row} other {# rows}} of {subjects, plural, one {# subject} other {# subjects}} in the current group · {table} has {total, number} rows",
-    "countAll": "{rows, plural, one {# row} other {# rows}} of {subjects, plural, one {# subject} other {# subjects}}, all records · {table} has {total, number} rows",
-    "countSubject": "{rows, plural, one {# row} other {# rows}} of subject {id} · {table} has {total, number} rows",
+    "countGroup": "{rows, plural, one {# row} other {# rows}} of {subjects, plural, one {# subject} other {# subjects}} in the current group · {table} has {total, number} rows {whose, select, screened {from all screened patients, randomized or not} outside {in all, including patients outside the current group} none {in all, none of them a patient's record} other {in all}}",
+    "countAll": "{rows, plural, one {# row} other {# rows}} of {subjects, plural, one {# subject} other {# subjects}}, all records · {table} has {total, number} rows {whose, select, screened {from all screened patients, randomized or not} outside {in all, including patients outside the current group} none {in all, none of them a patient's record} other {in all}}",
+    "countSubject": "{rows, plural, one {# row} other {# rows}} of subject {id}{out, select, yes { (not in the current group)} other {}} · {table} has {total, number} rows {whose, select, screened {from all screened patients, randomized or not} outside {in all, including patients outside the current group} none {in all, none of them a patient's record} other {in all}}",
     "emptyGroup": "None of the {total, number} rows of {table} belongs to a subject of the current group: all its records are of subjects outside it.",
     "emptySubject": "Subject {id} has no record in {table}.",
     "emptyTable": "{table} has no rows.",
@@ -1111,7 +1116,12 @@
       "contactsNote": "A survival contact that was attempted but did not reach the patient is not a visit (rule M-SV), so it has no visit record and no visit number. These records are listed here in the order of the dataset.",
       "noVisit": "Forms without a visit",
       "forms": "{count, plural, one {# form} other {# forms}}",
-      "openForm": "Show {form} in the table"
+      "openForm": "Show {form} in the table",
+      "withCode": "{name} ({code})",
+      "ageYears": "{age} years",
+      "siteOf": "{country} · site {site}",
+      "statusOf": "Treatment: {treatment} · Study: {study}",
+      "because": " ({reason})"
     },
     "tables": {
       "F01": "One row per screened patient: birth year and month, sex, race and ethnicity.",
@@ -1218,7 +1228,7 @@
     "in": "{values}",
     "notIn": "none of: {values}",
     "span": "{min}–{max}",
-    "closed": "{min} to {max}",
+    "closed": "{min} to {max} (inclusive)",
     "atLeast": "≥ {min}",
     "atMost": "≤ {max}",
     "lt": "< {v}",
@@ -1369,8 +1379,8 @@
       "values": "Values",
       "valuesOf": "Values of {field}",
       "notInNote": "Patients without a value are not included.",
-      "min": "From",
-      "max": "To",
+      "min": "From (inclusive)",
+      "max": "To (inclusive)",
       "noBound": "(no limit)",
       "yes": "Yes (Y)",
       "no": "No (N)",
@@ -1388,7 +1398,13 @@
       "records": "{n, plural, one {# record} other {# records}}",
       "nodeCountHelp": "The number beside a condition counts the patients of the population who meet that condition on its own. It is not what is left after the conditions above it.",
       "loading": "Loading",
-      "exists": "Have at least <count></count> {n, plural, one {record} other {records}} in <dataset></dataset> that {n, plural, one {meets} other {meet}}:"
+      "exists": "Have at least <count></count> {n, plural, one {record} other {records}} in <dataset></dataset> that {n, plural, one {meets} other {meet}}:",
+      "removedLine": "Condition removed.",
+      "undoRemove": "Undo",
+      "notTip": "Exclude: the patients who meet the condition inside are left out of the group.",
+      "notTipRecords": "Exclude: the records that meet the condition inside are not counted.",
+      "existsTip": "Has records: the patients with at least the number of records you set, in a dataset such as adverse events or response assessments, that meet the conditions inside.",
+      "undoRemoveLabel": "Undo removing the condition"
     },
     "count": {
       "title": "Patients in this group",
@@ -1720,7 +1736,10 @@
         "narrower": "It is already as narrow as it can be.",
         "taller": "It is already as tall as it can be.",
         "shorter": "It is already as short as it can be."
-      }
+      },
+      "tip": "Move or resize",
+      "close": "Close",
+      "movedGap": "Moved to row {row}, column {col}. {n, plural, one {# column} other {# columns}} beside it {n, plural, one {is} other {are}} empty: “Wider” fills {n, plural, one {it} other {them}}."
     },
     "openInAnalysis": "Open in Analysis"
   },
@@ -1943,7 +1962,7 @@
         "caption": "How many patients of each arm had an adverse event after starting treatment, by organ-system group and event. Each patient counts once per row, at their worst grade; grade 3 or higher means severe or worse.",
         "method": "Treatment-emergent adverse events (starting between the first dose and 30 days after the last) in the safety population, by the treatment actually received. A patient is counted once per event term, once per organ-system group and once in \"any adverse event\", at their worst grade (NCI CTCAE v5.0 scale); the share is of all the arm's patients. Groups and terms are sorted by their patients in both arms, most first. They come from the CancerLens demo dictionary, not MedDRA."
       },
-      "event": "Adverse event",
+      "event": "Organ-system group / event term",
       "n": "n = {n}",
       "anyGrade": "Any grade",
       "grade3": "Grade ≥ 3",
@@ -2051,7 +2070,7 @@
             },
             "caption": "For each health problem, the share of each treatment arm's patients who had it (KVR-3318 to the left, control to the right), and the difference between the arms with its likely range."
           },
-          "event": "Health problem during treatment",
+          "event": "Part of the body / kind of health problem",
           "related": "Only those the doctor judged related to the treatment",
           "relatedHint": "Off: every health problem that began during treatment, whatever its cause. On: only those the study doctor judged related to the study treatment.",
           "sortNote": "Organ-system groups and kinds of health problem are sorted by the number of patients with the problem in both treatment arms; each organ-system group's button shows or hides its kinds"
@@ -2103,7 +2122,8 @@
             "pfs": "Whether the event ratio for the cancer growing or death looks similar in different kinds of patients. Squares left of the line at 1.00 mean fewer events (growth or death) with KVR-3318.",
             "os": "Whether the event ratio for death looks similar in different kinds of patients. Squares left of the line at 1.00 mean fewer deaths with KVR-3318.",
             "dor": "Among patients whose tumours shrank, whether how long that lasted looks similar in different kinds of patients. Squares left of the line at 1.00 mean it lasted longer with KVR-3318."
-          }
+          },
+          "subgroupRows": "Each other row is worked out within that kind of patient alone; if you make one kind the current group, the comparison beside the curves is worked out a little differently, so the two numbers can differ."
         },
         "response": {
           "title": "Best tumour result in each treatment arm",

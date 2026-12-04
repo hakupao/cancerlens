@@ -7,7 +7,8 @@
  * levels hidden), the best overall response bar (unconfirmed or confirmed), and the adverse event
  * butterfly plot (any grade or grade 3 or higher, every event, the common terms) in the safety
  * population of the current group (D41 ①). The same texts as the analysis page, in plain words
- * off. Left out on the dashboard: the KM crosshair and risk-table mark, the confidence band,
+ * off, but for the forest plot's note, which points to the Analysis page for the stratified
+ * comparison (there is no curve above it here, D53 ②). Left out on the dashboard: the KM crosshair and risk-table mark, the confidence band,
  * curves by another field, the forest rows that pick a subgroup, the "every level" and "every
  * term" switches, treatment-related events only; "Open in Analysis" goes to the view with all of
  * them. The Dashboard page only.
@@ -116,7 +117,7 @@ export function FixedTile({
           kind="forest"
           caption={tc('twoSentences', {
             a: t(`forest.caption.${ep === 'PFS' ? 'pfs' : 'os'}`),
-            b: t('forest.unstratified', { param: ta(`ep.${ep}`) }),
+            b: t('forest.unstratifiedBoard', { param: ta(`ep.${ep}`) }),
           })}
           method={(b) =>
             t('forest.method', {

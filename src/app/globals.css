@@ -894,6 +894,11 @@
   }
 
   /* Tooltip and popover (Radix content) */
+  .cl-tooltip__more {
+    display: block;
+    margin-top: var(--cl-space-1);
+    color: var(--cl-ink-2);
+  }
   .cl-tooltip {
     z-index: 80;
     max-width: 320px;
@@ -907,6 +912,12 @@
     font-size: var(--cl-text-sm);
     line-height: var(--cl-lh-body);
     animation: cl-fade var(--cl-motion-fast) var(--cl-ease);
+  }
+  /* a hint closed while it was still fading in (the focus tabbed on) goes at once: with its
+     animation running, Radix waits for an end that never comes, and the hint, left open as a
+     layer, takes the next Escape from a dialog */
+  .cl-tooltip[data-state='closed'] {
+    animation: none;
   }
   .cl-popover {
     z-index: 80;
@@ -981,6 +992,10 @@
     margin: 0;
     font-size: var(--cl-text-base);
     font-weight: var(--cl-weight-strong);
+  }
+  .cl-drawer__intro {
+    margin: 0 0 var(--cl-space-3);
+    font-size: var(--cl-text-sm);
   }
   .cl-drawer__body {
     flex: 1;
@@ -2850,6 +2865,16 @@
     list-style: none;
   }
   .cl-dash__menu > p {
+    margin: 0;
+  }
+  /* the help of the handle's buttons, and the button that closes them */
+  .cl-dash__menuhead {
+    display: flex;
+    gap: var(--cl-space-2);
+    align-items: flex-start;
+  }
+  .cl-dash__menuhead > p {
+    flex: 1 1 auto;
     margin: 0;
   }
   .cl-dash__choice {
@@ -4727,6 +4752,13 @@
     gap: var(--cl-space-1);
     padding: var(--cl-space-2) 0;
     border-bottom: 1px solid var(--cl-line-rule);
+  }
+  /* where a condition was removed: its height kept until the next edit, so nothing below moves
+     up under the pointer (B2) */
+  .cl-xremoved {
+    box-sizing: border-box;
+    padding: var(--cl-space-2) 0;
+    border-bottom: 1px dashed var(--cl-line-rule);
   }
   .cl-xleaf__main {
     display: flex;

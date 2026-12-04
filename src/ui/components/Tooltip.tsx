@@ -10,17 +10,19 @@ export function Tooltip({
   children,
   open,
   onOpenChange,
+  side = 'bottom',
 }: {
   label: ReactNode;
   children: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  side?: 'top' | 'bottom';
 }) {
   return (
     <T.Root open={open} onOpenChange={onOpenChange}>
       <T.Trigger asChild>{children}</T.Trigger>
       <T.Portal>
-        <T.Content className="cl-tooltip" side="bottom" align="start" sideOffset={6}>
+        <T.Content className="cl-tooltip" side={side} align="start" sideOffset={6}>
           {label}
         </T.Content>
       </T.Portal>

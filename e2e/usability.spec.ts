@@ -1,0 +1,535 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test, waitForData } from './fixtures';
+
+/**
+ * Step 21, the first reader test: the defects (B1 the dashboard's move buttons, B2 removing a
+ * condition, B3 errors of a condition just added) and the texts and hints that followed (U2–U9),
+ * through the visible page, the pointer and the keyboard.
+ */
+
+const setCurrent = (page: Page, g: unknown) =>
+  page.evaluate(
+    (x) =>
+      (
+        window as unknown as { cancerlens: { group: { set(g: unknown): boolean } } }
+      ).cancerlens.group.set(x),
+    g,
+  );
+const node = (page: Page, path: string) =>
+  page.locator(`[data-testid="x-node"][data-path="${path}"]`);
+const leaves = (page: Page) =>
+  page
+    .locator('[data-testid=x-node][data-kind=leaf]')
+    .evaluateAll((es) => es.map((e) => (e as HTMLElement).dataset['field']));
+
+async function openExplore(page: Page, group?: unknown) {
+  if (group) {
+    await page.goto('/en/');
+    await waitForData(page);
+    expect(await setCurrent(page, group)).toBe(true);
+  }
+  await page.goto('/en/explore/');
+  await expect(page.getByTestId('x-builder')).toBeVisible({ timeout: 30_000 });
+  // the counts are in (they change the rows' widths)
+  await expect
+    .poll(
+      async () =>
+        (await page.getByTestId('x-incomplete').count()) > 0 ||
+        /\d/.test((await page.getByTestId('x-group-count').textContent()) ?? ''),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+}
+
+/** The box is wholly inside the window and below the sticky header. */
+async function inView(page: Page, el: Locator) {
+  const b = (await el.boundingBox())!;
+  const head = (await page.locator('.cl-shell').boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(b.y, 'below the header').toBeGreaterThanOrEqual(head.y + head.height);
+  expect(b.y + b.height, 'above the bottom').toBeLessThanOrEqual(vp.height);
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.width).toBeLessThanOrEqual(vp.width);
+}
+
+/** A real click at the centre of an element. */
+async function clickAt(page: Page, el: Locator) {
+  const b = (await el.boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+}
+
+test.describe('B1: the move buttons of a dashboard tile stay with it', () => {
+  for (const width of [1440, 1024])
+    test(`three "Move up" from the bottom tile, ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/en/dashboard/');
+      await waitForData(page).catch(() => undefined);
+      await expect(page.getByTestId('dash-grid')).toHaveAttribute('data-mode', 'grid', {
+        timeout: 30_000,
+      });
+      const grips = page.getByTestId('dash-grip');
+      const last = grips.nth((await grips.count()) - 1);
+      await last.scrollIntoViewIfNeeded();
+      await clickAt(page, last);
+      const menu = page.getByTestId('dash-arrange');
+      const up = menu.getByTestId('dash-step-up');
+      // the first step has the focus as the buttons open, not the close button
+      await expect(menu.getByTestId('dash-step-left')).toBeFocused();
+      const said: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        // the buttons are wholly in view, never under the header, before every click
+        await expect(menu).toBeVisible();
+        await inView(page, menu);
+        await clickAt(page, up);
+        await expect(page.getByTestId('dash-status')).not.toHaveText('');
+        said.push((await page.getByTestId('dash-status').textContent())!);
+        // still open, the focus still on the button pressed
+        await expect(menu).toBeVisible();
+        await expect(up).toBeFocused();
+        // the buttons follow the tile once it has glided to its place
+        await page.waitForTimeout(300);
+        await inView(page, menu);
+      }
+      // above the full-width curves the tile leaves three columns empty: "Wider" fills them
+      // (D53 ①; the move keeps its size)
+      expect(said).toEqual([
+        'Moved to row 2, column 4.',
+        'Moved to row 1, column 1. 3 columns beside it are empty: “Wider” fills them.',
+        'There is no chart above it to swap with.',
+      ]);
+      // the close button closes them, the focus back on the handle
+      await clickAt(page, menu.getByTestId('dash-arrange-close'));
+      await expect(menu).toHaveCount(0);
+      const moved = page.getByRole('button', { name: (await last.getAttribute('aria-label'))! });
+      await expect(moved).toBeFocused();
+    });
+
+  test('U8: the handle says what it does on hover and on focus', async ({ page }) => {
+    await page.goto('/zh/dashboard/');
+    await waitForData(page);
+    const grip = page.getByTestId('dash-grip').first();
+    // focus (keyboard), then, on a fresh page, hover
+    await grip.focus();
+    await expect(page.getByRole('tooltip')).toContainText('移动或调整大小');
+    await page.reload();
+    await waitForData(page);
+    await page.getByTestId('dash-grip').first().hover();
+    await expect(page.getByRole('tooltip')).toContainText('移动或调整大小');
+    // no native title any more (one hint, not two)
+    await expect(grip).not.toHaveAttribute('title');
+    // the buttons opened and closed by keyboard: the focus back on the handle brings no hint
+    const g = page.getByTestId('dash-grip').first();
+    await page.mouse.move(0, 0);
+    await g.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('dash-arrange')).toBeVisible();
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(g).toBeFocused();
+    await page.waitForTimeout(700);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+  });
+
+  test('D53 ①: a wider tile is said for a gap a move leaves, in zh too', async ({ page }) => {
+    await page.goto('/zh/dashboard/');
+    await waitForData(page);
+    // the default preset: the full-width curves on top, two charts a row under them
+    const grips = page.getByTestId('dash-grip');
+    await grips.nth(1).focus();
+    await page.keyboard.press('Enter');
+    await page.getByTestId('dash-step-up').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('dash-status')).toHaveText(
+      '已移到第 1 行第 1 列。旁边空着 3 列，按「加宽」可以填满。',
+    );
+    // a move with no gap says the place only
+    await page.getByTestId('dash-step-down').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('dash-status')).toHaveText('已移到第 2 行第 1 列。');
+  });
+
+  test('375 px: one column, no handle, nothing wider than the page', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 });
+    await page.goto('/en/dashboard/');
+    await waitForData(page).catch(() => undefined);
+    await expect(page.getByTestId('dash-grid')).toHaveAttribute('data-mode', 'list', {
+      timeout: 30_000,
+    });
+    await expect(page.getByTestId('dash-grip')).toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  });
+});
+
+const FOUR = {
+  v: 1,
+  population: 'ITT',
+  where: {
+    and: [
+      { field: 'ADSL.SEX', op: 'in', value: ['F'] },
+      { field: 'ADSL.RASSTAT', op: 'in', value: ['WILD-TYPE'] },
+      { field: 'ADSL.PRIMSIDE', op: 'in', value: ['LEFT'] },
+      { field: 'ADSL.AGE', op: 'between', value: { min: 40 } },
+    ],
+  },
+};
+
+test.describe('B2: removing a condition never removes the next one by accident', () => {
+  for (const width of [1440, 375])
+    test(`three clicks where the first × was remove one condition, ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openExplore(page, FOUR);
+      expect(await leaves(page)).toEqual(['ADSL.SEX', 'ADSL.RASSTAT', 'ADSL.PRIMSIDE', 'ADSL.AGE']);
+      const x = node(page, 'where.and[0]').getByTestId('x-remove');
+      await x.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      const b = (await x.boundingBox())!;
+      const below = (await node(page, 'where.and[1]').boundingBox())!;
+      const cx = b.x + b.width / 2;
+      const cy = b.y + b.height / 2;
+      await page.mouse.click(cx, cy);
+      // a line where it was; the focus on its Undo, in the same row (the page does not scroll)
+      const line = page.getByTestId('x-removed');
+      await expect(line).toHaveText('Condition removed. Undo');
+      await expect(page.getByTestId('x-removed-undo')).toBeFocused();
+      // under the pointer now: the line, not the next row's ×
+      expect(
+        await page.evaluate(
+          ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('[data-testid=x-removed]'),
+          [cx, cy],
+        ),
+      ).toBe(true);
+      // the next row did not move
+      const next = (await node(page, 'where.and[0]').boundingBox())!;
+      expect(Math.abs(next.y - below.y)).toBeLessThanOrEqual(1);
+      for (let i = 0; i < 2; i++) {
+        await page.mouse.click(cx, cy);
+        await page.waitForTimeout(100);
+      }
+      expect(await leaves(page)).toEqual(['ADSL.RASSTAT', 'ADSL.PRIMSIDE', 'ADSL.AGE']);
+      // a deliberate click on the next row's × still removes it
+      await clickAt(page, node(page, 'where.and[0]').getByTestId('x-remove'));
+      expect(await leaves(page)).toEqual(['ADSL.PRIMSIDE', 'ADSL.AGE']);
+      // Undo puts it back where it was, and the line goes
+      await clickAt(page, page.getByTestId('x-removed-undo'));
+      expect(await leaves(page)).toEqual(['ADSL.RASSTAT', 'ADSL.PRIMSIDE', 'ADSL.AGE']);
+      await expect(page.getByTestId('x-removed')).toHaveCount(0);
+      await expect(node(page, 'where.and[0]').getByTestId('x-field')).toBeFocused();
+    });
+
+  test('the keyboard: Enter on × goes on to "Add condition"; the line stays until the next edit', async ({
+    page,
+  }) => {
+    await openExplore(page, FOUR);
+    await node(page, 'where.and[1]').getByTestId('x-remove').focus();
+    await page.keyboard.press('Enter');
+    expect(await leaves(page)).toEqual(['ADSL.SEX', 'ADSL.PRIMSIDE', 'ADSL.AGE']);
+    await expect(
+      node(page, 'where').locator(':scope > [data-testid=x-addbar]').getByTestId('x-add-leaf'),
+    ).toBeFocused();
+    await expect(page.getByTestId('x-removed')).toHaveCount(1);
+    await node(page, 'where.and[0]').locator('input[data-value="M"]').check();
+    await expect(page.getByTestId('x-removed')).toHaveCount(0);
+  });
+});
+
+test.describe('B2: the line of a removed condition (fix round 1)', () => {
+  test('said once to screen readers; its Undo names what it undoes; Apply ends it', async ({
+    page,
+  }) => {
+    await openExplore(page, FOUR);
+    await clickAt(page, node(page, 'where.and[0]').getByTestId('x-remove'));
+    await expect(page.getByTestId('x-removed-live')).toHaveText('Condition removed.');
+    await expect(page.getByTestId('x-removed-live')).toHaveAttribute('role', 'status');
+    await expect(page.getByTestId('x-removed-undo')).toHaveAccessibleName(
+      'Undo removing the condition',
+    );
+    await page.getByTestId('x-apply').click();
+    await expect(page.getByTestId('x-removed')).toHaveCount(0);
+    await expect(page.getByTestId('x-removed-undo')).toHaveCount(0);
+    await expect(page.getByTestId('x-removed-live')).toHaveText('');
+    expect(await leaves(page)).toEqual(['ADSL.RASSTAT', 'ADSL.PRIMSIDE', 'ADSL.AGE']);
+  });
+
+  test('leaving the page ends it; so does discarding', async ({ page }) => {
+    await openExplore(page, FOUR);
+    await clickAt(page, node(page, 'where.and[0]').getByTestId('x-remove'));
+    await expect(page.getByTestId('x-removed')).toHaveCount(1);
+    // to the data page and back by the module links (the page's code stays loaded)
+    await page.getByRole('link', { name: 'Data', exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/data\//);
+    await page.getByRole('link', { name: 'Explore', exact: true }).click();
+    await expect(page.getByTestId('x-builder')).toBeVisible();
+    await expect(page.getByTestId('x-removed')).toHaveCount(0);
+    // the draft is kept (it is in memory), its line is not; discarding the draft too
+    await clickAt(page, node(page, 'where.and[0]').getByTestId('x-remove'));
+    await expect(page.getByTestId('x-removed')).toHaveCount(1);
+    await page.getByTestId('x-discard').click();
+    await expect(page.getByTestId('x-removed')).toHaveCount(0);
+  });
+});
+
+test.describe('B3: a condition just added waits before it says what it lacks', () => {
+  test('added: no error; a field chosen: none; left: shown; Apply pressed: shown', async ({
+    page,
+  }) => {
+    await openExplore(page);
+    await page.getByTestId('x-add-leaf').first().click();
+    const row = node(page, 'where.and[0]');
+    await expect(row.getByTestId('x-error')).toHaveCount(0);
+    await expect(row.getByTestId('x-field')).not.toHaveAttribute('aria-invalid');
+    // the count card says it is not finished, Apply stays off, as before
+    await expect(page.getByTestId('x-incomplete')).toBeVisible();
+    await expect(page.getByTestId('x-apply')).toBeDisabled();
+    // leaving the row: the field's error
+    await page.locator('h1').click();
+    await expect(row.getByTestId('x-error')).toHaveText('⚠ Choose a field.');
+    // a second condition: its field chosen, still quiet; pressing the Apply that is off takes
+    // the focus out of the row, which shows it
+    await page.getByTestId('x-add-leaf').first().click();
+    const second = node(page, 'where.and[1]');
+    await second.getByTestId('x-field').click();
+    await page.getByTestId('x-field-search').fill('SEX');
+    await page.getByTestId('x-picker').locator('[data-field="ADSL.SEX"]').first().click();
+    await expect(second.getByTestId('x-error')).toHaveCount(0);
+    await page.getByTestId('x-apply').click({ force: true });
+    await expect(second.getByTestId('x-error')).toHaveText('⚠ Choose at least one value.');
+  });
+
+  test('a condition read from the current group is not new: its errors show at once', async ({
+    page,
+  }) => {
+    await openExplore(page, {
+      v: 1,
+      population: 'ITT',
+      where: { and: [{ field: 'ADSL.SEX', op: 'in', value: ['F'] }] },
+    });
+    const row = node(page, 'where.and[0]');
+    // another field: its range starts empty, and the row says so without being left
+    await row.getByTestId('x-field').click();
+    await page.getByTestId('x-field-search').fill('AGE');
+    await page.getByTestId('x-picker').locator('[data-field="ADSL.AGE"]').first().click();
+    await expect(row.getByTestId('x-field')).toBeFocused();
+    await expect(row.getByTestId('x-error')).toHaveText('⚠ Enter at least one end of the range.');
+  });
+
+  test('opening the field list and closing it with Escape is not leaving the row', async ({
+    page,
+  }) => {
+    await openExplore(page);
+    await page.getByTestId('x-add-leaf').first().click();
+    const row = node(page, 'where.and[0]');
+    await row.getByTestId('x-field').click();
+    await expect(page.getByTestId('x-field-search')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('x-picker')).toHaveCount(0);
+    await expect(row.getByTestId('x-field')).toBeFocused();
+    await page.waitForTimeout(100);
+    await expect(row.getByTestId('x-error')).toHaveCount(0);
+  });
+});
+
+test.describe('U3, U4, U9: the builder', () => {
+  test('U3: the ends of a range say they are included; so does the group sentence', async ({
+    page,
+  }) => {
+    await openExplore(page, {
+      v: 1,
+      population: 'ITT',
+      where: { field: 'ADSL.AGE', op: 'between', value: { min: 65, max: 80 } },
+    });
+    const row = node(page, 'where');
+    await expect(row.locator('.cl-xpair__end > span')).toHaveText([
+      'From (inclusive)',
+      'To (inclusive)',
+    ]);
+    await page.goto('/zh/data/');
+    await waitForData(page);
+    await expect(page.getByTestId('group-bar')).toContainText('65 至 80（含两端）');
+  });
+
+  for (const width of [1440, 375])
+    test(`U4: the tumour's side is in the field list's first screen, before its site, ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 375 ? 667 : 900 });
+      await openExplore(page);
+      await page.getByTestId('x-add-leaf').first().click();
+      await node(page, 'where.and[0]').getByTestId('x-field').click();
+      const list = page.getByTestId('x-picker').locator('[role=listbox]');
+      const lb = (await list.boundingBox())!;
+      const side = list.locator('[data-field="ADSL.PRIMSIDE"]').first();
+      const site = list.locator('[data-field="ADSL.PRIMSITE"]').first();
+      const sb = (await side.boundingBox())!;
+      expect(sb.y + sb.height).toBeLessThanOrEqual(lb.y + lb.height);
+      expect(sb.y).toBeLessThan((await site.boundingBox())!.y);
+      expect(await list.evaluate((e) => e.scrollTop)).toBe(0);
+    });
+
+  test('U9: "Exclude (not)" and "Has records (exists)" explain themselves on hover and focus', async ({
+    page,
+  }) => {
+    await openExplore(page);
+    await page.getByTestId('x-add-not').first().hover();
+    await expect(page.getByRole('tooltip')).toHaveText(
+      'Exclude: the patients who meet the condition inside are left out of the group.',
+    );
+    await page.mouse.move(0, 0);
+    await page.getByTestId('x-add-exists').first().focus();
+    await expect(page.getByRole('tooltip')).toContainText('Has records: the patients with');
+    await expect(page.getByTestId('x-add-exists').first()).toHaveAttribute(
+      'aria-describedby',
+      /.+/,
+    );
+  });
+});
+
+test.describe('U2, U5: the analysis page', () => {
+  test('U2: the subgroup plot says what its other rows are; U5: AE totals and group rows', async ({
+    page,
+  }) => {
+    await page.goto('/en/analysis/');
+    await waitForData(page);
+    await expect(page.getByTestId('view-analysis-forest')).toContainText(
+      'Each other row is an unstratified estimate within that subgroup',
+    );
+    // the organ-system table's first column names what its rows are
+    await expect(page.getByTestId('view-analysis-aetable').locator('thead th').first()).toHaveText(
+      'Organ-system group / event term',
+    );
+    // the butterfly's table: Total of both arms, each patient once
+    const b = page.getByTestId('view-analysis-aebutterfly');
+    await b.getByTestId('as-table').click();
+    const t = b.getByTestId('tile-table');
+    await expect(t.locator('thead th')).toHaveText([
+      '',
+      'KVR-3318 (n = 232)',
+      'Control (n = 228)',
+      'Total (n = 460)',
+      'Difference, percentage points',
+      '95% CI',
+    ]);
+    await expect(t.locator('tbody tr').first().locator('td').nth(2)).toHaveText('339 (73.7%)');
+    // plain language: the same sentence in everyday words
+    await page.goto('/zh/analysis/?plain=1');
+    await waitForData(page);
+    await expect(page.getByTestId('view-analysis-forest')).toContainText(
+      '其他各行只在该类患者中计算；把某类患者设为当前组后，曲线旁的比较算法略有不同，所以两个数字可能不一样。',
+    );
+  });
+
+  test('U2: the dashboard forest tile keeps its caption (no rows there pick a subgroup)', async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'cl-dashboard',
+        JSON.stringify({
+          version: 2,
+          tiles: [{ id: 'fo', kind: 'view', view: 'forest', params: { ep: 'PFS' } }],
+          layout: [{ id: 'fo', x: 0, y: 0, w: 6, h: 26 }],
+        }),
+      ),
+    );
+    await page.goto('/en/dashboard/');
+    await waitForData(page);
+    const tile = page.getByTestId('view-dash-fo');
+    // its own wording (D53 ②): the comparison is on the Analysis page, not "above"
+    await expect(tile).toContainText(
+      'differs slightly from the stratified PFS comparison of the arms on the Analysis page.',
+    );
+    await expect(tile).not.toContainText('Each other row');
+    await page.goto('/zh/dashboard/');
+    await waitForData(page);
+    await expect(page.getByTestId('view-dash-fo')).toContainText(
+      '与分析页上 PFS 的分层比较略有不同',
+    );
+    await expect(page.getByTestId('view-dash-fo')).not.toContainText('上方');
+  });
+});
+
+test.describe('U6, U7: the inspector and the data page', () => {
+  test('U6: the inspector button says what it shows; the drawer starts with a plain sentence', async ({
+    page,
+  }) => {
+    await page.goto('/zh/');
+    await waitForData(page);
+    const toggle = page.getByTestId('inspector-toggle');
+    await expect(toggle).toHaveAccessibleDescription(
+      '显示本页每张图是怎么来的：向数据发出的请求、得到的结果，以及每个数字的来源。',
+    );
+    await toggle.hover();
+    await expect(page.getByRole('tooltip')).toContainText('向数据发出的请求');
+    await toggle.click();
+    await expect(page.getByTestId('inspector-intro')).toHaveText(
+      '给想核对数字的读者：这里显示本页每张图是怎么算出来的、数字从哪里来。只看图表不需要打开它。',
+    );
+  });
+
+  test('U7: the case report names its codes; the row count says whose rows they are', async ({
+    page,
+  }) => {
+    for (const [locale, want] of [
+      [
+        'en',
+        [
+          '86 years · Male',
+          'France · site 123',
+          'Intention-to-treat population (ITTFL) · Safety population (SAFFL) · Response-evaluable population (RSEVALFL)',
+          'Treatment: Discontinued (Progressive disease) · Study: Ongoing',
+        ],
+      ],
+      [
+        'zh',
+        [
+          '86 岁 · 男',
+          '法国 · 中心 123',
+          '意向治疗人群（ITTFL） · 安全性人群（SAFFL） · 可评估缓解人群（RSEVALFL）',
+          '治疗：已停止（疾病进展） · 研究：进行中',
+        ],
+      ],
+    ] as const) {
+      await page.goto(`/${locale}/data/?layer=adam&table=ADSL&subject=ORVANTA-301-123-0018`);
+      await waitForData(page);
+      const panel = page.getByTestId('subject-panel');
+      await expect(panel.locator('.cl-crf__facts dd')).toHaveText([...want]);
+      await expect(panel.locator('.cl-subject__arm')).toHaveText(
+        locale === 'en' ? 'Control' : '对照组',
+      );
+      await expect(page.getByTestId('count-line')).toContainText(
+        locale === 'en'
+          ? 'ADSL has 591 rows from all screened patients, randomized or not'
+          : 'ADSL 共 591 行（全部筛选患者，含未随机化者）',
+      );
+    }
+    // a table of randomized patients only, under the default group (every randomized patient):
+    // nobody is outside it, and the line does not say so
+    await page.goto('/en/data/?layer=adam&table=ADTTE');
+    await waitForData(page);
+    const count = page.getByTestId('count-line');
+    await expect(count).toHaveText(
+      '1,203 rows of 467 subjects in the current group · ADTTE has 1,203 rows in all',
+    );
+    // RELREC's rows belong to no patient
+    await page.goto('/en/data/?layer=sdtm&table=RELREC');
+    await waitForData(page);
+    await expect(count).toContainText("RELREC has 4 rows in all, none of them a patient's record");
+    // a smaller group: now there are patients outside it
+    expect(
+      await setCurrent(page, {
+        v: 1,
+        population: 'ITT',
+        where: { field: 'ADSL.SEX', op: 'in', value: ['F'] },
+      }),
+    ).toBe(true);
+    await page.goto('/zh/data/?layer=adam&table=ADTTE');
+    await waitForData(page);
+    await expect(count).toContainText('ADTTE 共 1,203 行（全部记录，含当前组以外的患者）');
+    // a selected subject outside the group says so (the man of the case report, women's group)
+    await page.goto('/zh/data/?layer=adam&table=ADTTE&subject=ORVANTA-301-123-0018');
+    await waitForData(page);
+    await expect(count).toContainText('受试者 123-0018（不在当前组） 的');
+  });
+});

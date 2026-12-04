@@ -139,6 +139,30 @@ export function countRows(ix: TableIndex, rows: readonly number[]): Counts {
   return { rows: rows.length, subjects: seen.size, total: ix.rows.length };
 }
 
+/**
+ * Whose rows a table's total is, for the end of the count line (Step 21 U7):
+ * - `none`: no record of the table belongs to a patient (dataset-level records only);
+ * - `screened`: it has records of patients never randomized (`notRandomized`), so its total
+ *   counts more patients than the randomized ones (ADSL's 591 against the badge's 467);
+ * - `outside`: it has records of patients outside the current group (`group`, its subjects);
+ * - `all`: none of these (every record's patient is in the current group, or the group could not
+ *   be evaluated: `group` null), so the total is just every record.
+ */
+export type Whose = 'none' | 'screened' | 'outside' | 'all';
+export function whoseRows(
+  ix: TableIndex,
+  notRandomized: ReadonlySet<string>,
+  group: ReadonlySet<string> | null,
+): Whose {
+  if (ix.bySubject.size === 0) return 'none';
+  let outside = false;
+  for (const s of ix.bySubject.keys()) {
+    if (notRandomized.has(s)) return 'screened';
+    if (group && !group.has(s)) outside = true;
+  }
+  return outside ? 'outside' : 'all';
+}
+
 /** Rows shown for a tab label, without building the list. */
 export function countFor(ix: TableIndex, scope: Scope, subject: string | null): number {
   if (subject !== null) return ix.bySubject.get(subject)?.length ?? 0;

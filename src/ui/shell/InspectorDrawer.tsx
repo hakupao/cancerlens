@@ -87,6 +87,10 @@ export function InspectorDrawer({ height }: { height: number }) {
         </IconButton>
       </div>
       <div className="cl-drawer__body">
+        {/* one plain sentence first, for readers who do not need the rest (U6) */}
+        <p className="cl-drawer__intro" data-testid="inspector-intro">
+          {t('inspector.intro')}
+        </p>
         {hasViews ? (
           <Suspense fallback={null}>
             <InspectorContent page={page} />

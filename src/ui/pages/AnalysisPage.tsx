@@ -689,7 +689,13 @@ function Analysis({ query }: { query: string }) {
               tc('twoSentences', {
                 a: tc('twoSentences', {
                   a: t(`forest.caption.${epKey(b) === 'other' ? 'pfs' : epKey(b)}`),
-                  b: t('forest.unstratified', { param: epName(b) }),
+                  // what the other rows are, beside the stratified comparison of a subgroup made
+                  // the current group (U2; the page's own: the dashboard's forest tile has no
+                  // curves and no rows that pick a subgroup)
+                  b: tc('twoSentences', {
+                    a: t('forest.unstratified', { param: epName(b) }),
+                    b: t('forest.subgroupRows'),
+                  }),
                 }),
                 b: ta('forest.linkHint'),
               })

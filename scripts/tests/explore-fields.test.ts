@@ -30,6 +30,13 @@ describe('field names on the explore page equal those of the data page', () => {
     for (const id of COMMON_IDS) expect(ids.has(id), id).toBe(true);
   });
 
+  it('the primary tumour side comes right before its site, both early in the list (U4)', () => {
+    const side = COMMON_IDS.indexOf('ADSL.PRIMSIDE');
+    expect(COMMON_IDS.indexOf('ADSL.PRIMSITE')).toBe(side + 1);
+    // the picker's first screen holds about ten options at 1440 px and at 375 px (e2e checks it)
+    expect(side).toBeLessThan(8);
+  });
+
   it('outside exists: subject-level fields only; inside: that dataset only', () => {
     expect(
       fieldSections(null)

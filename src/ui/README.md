@@ -241,7 +241,15 @@ no writing, and the page scrolls by touch as any other.
   changes by one column or row within the minimum and the grid (a tile at the right edge grows to
   the left), the tiles it would cover moving down. The focus stays on the step; the status line
   says what happened ("Moved to row 2, column 4.", "Now 4 of 6 columns wide and 11 rows high.",
-  or why nothing moved). Escape closes the steps, the focus back on the handle.
+  or why nothing moved). The steps stay open across steps; after a step that takes the tile out
+  of view (or under the sticky header) the page scrolls so that its title bar is just below the
+  header, and the steps follow the handle (B1 of Step 21). Escape, a click outside or the steps'
+  own close button (×) closes them, the focus back on the handle. The handle has a hint on hover
+  and focus ("Move or resize" and how), not a native `title`; not while the steps are open, nor
+  for 500 ms after they close (the focus coming back). The steps open with the focus on the first
+  one ("Move left"). A move that leaves columns empty beside the tile, in the grid row at its top
+  (a half-width tile moved above a full-width one), says so with the place: "3 columns beside it
+  are empty: “Wider” fills them" (D53 ①; a move never changes a size).
 - "Start from a preset" lists the presets (the default "Trial overview": the KM curves of PFS across the top, D44, and
   four charts under them; "Patients at baseline",
   "Efficacy overview" with both KM curves, the response bar and the PFS forest plot, and "Safety
@@ -559,7 +567,10 @@ subgroup always shows the treatment arms.
   control in percentage points with its Wald 95% interval (`riskDifference` of the statistics
   engine; "not estimable" when both shares are 0% or 100%, as for the response rate). Rows: by
   default the terms reported in at least 10% of either arm's patients at any grade (`COMMON_AE`),
-  or every term (`aeall`); the same rows at grade ≥ 3 (`aeg3`), so the two grades compare.
+  or every term (`aeall`); the same rows at grade ≥ 3 (`aeg3`), so the two grades compare. Its
+  table view has a Total column after the arms when both have patients: their sum over both arms'
+  patients (an arm is the treatment received, so each patient counts once). The AE table's first
+  column is headed "Organ-system group / event term": its bold rows are groups, not events.
 - **Narrow safety layouts**: below 1024 px (and below 720 px of chart width) the butterfly plot
   has no label column: each term's name is on its own line above its two bars, so both arms and
   the difference fit without scrolling sideways (`BFLY_NARROW`, `ctx.tablet`). Each bar panel has
@@ -656,7 +667,19 @@ values (categories, ordinals); a typed list for the open identifiers (`USUBJID`,
 numbers with their unit and dates `YYYY-MM-DD`: text boxes); one number (less / greater than);
 yes / no. At 12 levels or 500 conditions the add buttons are disabled and say why. Under a
 `not`: "Includes the patients with no value for it" (a comparison on a missing value is false,
-`not` is the complement).
+`not` is the complement). The ends of a range say that they are included ("From (inclusive)",
+"To (inclusive)"; `between` is closed), as does the group sentence ("65 to 80 (inclusive)").
+"Exclude (not)", "Has records (exists)" and a row's "Exclude" have a hint in plain words on hover
+and focus. In "Common" the primary tumour's side comes right before its site, after ECOG, so both
+are in the list's first screen.
+
+**Removing** a condition (×) leaves a line in its place, as tall as the row was (a removed group
+of conditions: at most 160 px), "Condition removed. Undo", until the next edit: the rows below do
+not move up under the pointer, so a second click there does not remove the next one. After a
+click the focus is on that Undo (the page does not scroll); after Enter or Space it goes on to
+"Add condition", as before. The removal is said once in a status region; the Undo button's name
+is "Undo removing the condition". Apply, Discard, a change of the current group and leaving the
+page end the line (its Undo would no longer undo the last edit).
 
 What the buttons make: blocks, conditions, `not` around a condition or a block, `exists` (inside a
 block) over a block, and `not` around an `exists` ("Exclude" on a record condition). Shapes that
@@ -684,7 +707,10 @@ of the draft names the condition, the rest the input. Shown at the input (DESIGN
 line with ⚠ under it, `aria-invalid`, `aria-describedby`), the codes the builder can cause:
 `NODE_SHAPE` (no field chosen), `MISSING_KEY` (no number for less / greater than), `VALUE_TYPE`
 (a number or date box with other text), `EMPTY` (no value ticked; a range with neither end),
-`DATE_INVALID`, `RANGE_REVERSED`, `AT_LEAST`, `TOO_LARGE` (a list over 1,000). Shown once above
+`DATE_INVALID`, `RANGE_REVERSED`, `AT_LEAST`, `TOO_LARGE` (a list over 1,000). A condition just
+added with the add buttons keeps its errors to itself (the card still says the conditions are not
+complete) until the reader changes its value or the focus leaves the row (pressing the disabled
+Apply does that too); conditions read from a group show theirs at once. Shown once above
 the builder, the codes only a stored or hand-made group can carry: `UNREADABLE`, `VERSION`,
 `POPULATION`, `UNKNOWN_KEY`, `UNKNOWN_FIELD`, `UNKNOWN_OP`, `OP_KIND`, `VALUE_NOT_ALLOWED`,
 `EXISTS_DATASET`, `EXISTS_NESTED`, `FIELD_DATASET`, `RECORD_FIELD`, `TOO_DEEP`, and any of the
@@ -721,7 +747,18 @@ that hides content, and the focus scrolls what it reaches into view.
 ## Data table (`grid/`)
 
 The Data page shows the 40 tables of the three layers (19 CDASH forms, 16 SDTM domains, 5 ADaM
-datasets) in one grid, with a subject panel in the right column.
+datasets) in one grid, with a subject panel in the right column. The panel's head names its
+facts from the dictionary (arm, age, sex, country, the end-of-treatment and end-of-study status
+with their reasons, the screen-failure reason), and each population by name with its flag's code
+("Safety population (SAFFL)"); the forms below keep the values as stored. The count line ends
+with whose rows the table's total is (`model.ts` `whoseRows`, checked on all 40 tables under two
+groups in `scripts/tests/count-line.test.ts`): "from all screened patients, randomized or not"
+when the table has records of patients never randomized (ADSL's 591 against the current group's
+467); "in all, including patients outside the current group" when it has records of patients
+outside the group; "in all, none of them a patient's record" when no record is a patient's
+(RELREC); else just "in all" (under the default group, every randomized patient, a table of
+randomized patients only). A selected subject outside the current group is said in the same
+line ("subject 123-0018 (not in the current group)").
 
 - `columns.ts` builds the column metadata from the specifications (`spec/cdash-meta.json`,
   `spec/sdtmig-meta.json`, `spec/adam-meta.json`, the mapping rules and the field registry): name,

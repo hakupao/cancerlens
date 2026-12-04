@@ -1086,23 +1086,26 @@ test.describe('the builder', () => {
       const input = node(page, path).locator(`[aria-describedby="${id}"]`).first();
       await expect(input).toHaveAttribute('aria-invalid', 'true');
     };
+    // a condition just added says it is not finished only once the reader leaves it (B3):
+    // here the next "Add condition" takes the focus away
     await add();
-    await err('where.and[0]', 'field', 'Choose a field.');
+    await expect(node(page, 'where.and[0]').getByTestId('x-error')).toHaveCount(0);
     await pickField(page, 'where.and[0]', 'ADSL.SEX');
-    await err('where.and[0]', 'value', 'Choose at least one value.');
+    await expect(node(page, 'where.and[0]').getByTestId('x-error')).toHaveCount(0);
     await add();
+    await err('where.and[0]', 'value', 'Choose at least one value.');
     await pickField(page, 'where.and[1]', 'ADSL.AGE');
+    await add();
     await err('where.and[1]', 'value', 'Enter at least one end of the range.');
     await node(page, 'where.and[1]').getByTestId('x-min').fill('70');
     await node(page, 'where.and[1]').getByTestId('x-max').fill('60');
     await err('where.and[1]', 'value', 'The lower end is greater than the upper end: swap them.');
     await node(page, 'where.and[1]').getByTestId('x-max').fill('6o');
     await err('where.and[1]', 'max', 'Enter a number, for example 60 or -2.5.');
-    await add();
     await pickField(page, 'where.and[2]', 'ADSL.BSLD');
     await node(page, 'where.and[2]').getByTestId('x-op').selectOption('lt');
-    await err('where.and[2]', 'value', 'Enter a number.');
     await add();
+    await err('where.and[2]', 'value', 'Enter a number.');
     await pickField(page, 'where.and[3]', 'ADSL.RANDDT');
     await node(page, 'where.and[3]').getByTestId('x-min').fill('2023-02-29');
     await err(
@@ -1151,7 +1154,9 @@ test.describe('the builder', () => {
       'data-field',
       'ADSL.RASSTAT',
     );
-    await expect(addBar(page, 'where').getByTestId('x-add-leaf')).toBeFocused();
+    // a click leaves a line in its place, the focus on its Undo (B2; the keyboard path, which
+    // goes on to "Add condition", is in usability.spec.ts)
+    await expect(page.getByTestId('x-removed-undo')).toBeFocused();
     await expectCounts(page, { ...three, where: { and: [SEX_F.where, RAS_LEFT.where.and[0]] } });
   });
 
@@ -1768,6 +1773,10 @@ test.describe('gaps found by the review (mutations S6 T1 T3 T6 B5 A1 A2 A5 A6, M
     await openExplore(page);
     await addBar(page, 'where').getByTestId('x-add-leaf').click();
     await pickField(page, 'where.and[0]', 'ADSL.SEX');
+    // a value ticked and unticked: the condition is no longer new (B3)
+    const box = node(page, 'where.and[0]').locator('input[data-value="F"]');
+    await box.check();
+    await box.uncheck();
     const list = node(page, 'where.and[0]').getByTestId('x-values');
     const err = node(page, 'where.and[0]').locator('[data-testid=x-error][data-slot=value]');
     await expect(list).toHaveAttribute('aria-invalid', 'true');

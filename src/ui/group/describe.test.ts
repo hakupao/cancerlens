@@ -57,22 +57,22 @@ describe('a condition in words, in three languages', () => {
   it('every operator', () => {
     const f = 'ADSL.AGE';
     expect(say({ field: f, op: 'between', value: { min: 3, max: 5 } })).toEqual({
-      en: 'Age (AGE): 3 to 5',
-      ja: 'Age (AGE): 3 〜 5',
-      zh: 'Age (AGE): 3 至 5',
+      en: 'Age (AGE): 3 to 5 (inclusive)',
+      ja: 'Age (AGE): 3 〜 5（両端を含む）',
+      zh: 'Age (AGE): 3 至 5（含两端）',
     });
     // negative numbers with the minus sign (U+2212)
     expect(say({ field: f, op: 'between', value: { min: -40, max: -20 } }).en).toBe(
-      'Age (AGE): \u221240 to \u221220',
+      'Age (AGE): \u221240 to \u221220 (inclusive)',
     );
     expect(say({ field: f, op: 'lt', value: -30 }).en).toBe('Age (AGE): < \u221230');
     // dates: words between the two days, never a dash next to their hyphens
     expect(
       say({ field: 'ADSL.RANDDT', op: 'between', value: { min: '2024-01-01', max: '2024-06-30' } }),
     ).toEqual({
-      en: 'RANDDT: 2024-01-01 to 2024-06-30',
-      ja: 'RANDDT: 2024-01-01 〜 2024-06-30',
-      zh: 'RANDDT: 2024-01-01 至 2024-06-30',
+      en: 'RANDDT: 2024-01-01 to 2024-06-30 (inclusive)',
+      ja: 'RANDDT: 2024-01-01 〜 2024-06-30（両端を含む）',
+      zh: 'RANDDT: 2024-01-01 至 2024-06-30（含两端）',
     });
     expect(say({ field: f, op: 'between', value: { min: 3 } }).en).toBe('Age (AGE): ≥ 3');
     expect(say({ field: f, op: 'between', value: { max: 5 } }).en).toBe('Age (AGE): ≤ 5');
@@ -143,12 +143,12 @@ describe('a condition in words, in three languages', () => {
       where: { field: 'ADAE.ATOXGRN', op: 'between', value: { min: 3, max: 5 } },
     };
     expect(say({ and: [grade] })).toEqual({
-      en: 'ADAE ≥ 1 record: Analysis Toxicity Grade (ATOXGRN): 3 to 5',
-      ja: 'ADAE ≥ 1 件：Analysis Toxicity Grade (ATOXGRN): 3 〜 5',
-      zh: 'ADAE ≥ 1 条：Analysis Toxicity Grade (ATOXGRN): 3 至 5',
+      en: 'ADAE ≥ 1 record: Analysis Toxicity Grade (ATOXGRN): 3 to 5 (inclusive)',
+      ja: 'ADAE ≥ 1 件：Analysis Toxicity Grade (ATOXGRN): 3 〜 5（両端を含む）',
+      zh: 'ADAE ≥ 1 条：Analysis Toxicity Grade (ATOXGRN): 3 至 5（含两端）',
     });
     expect(say({ ...grade, atLeast: 2 }).en).toBe(
-      'ADAE ≥ 2 records: Analysis Toxicity Grade (ATOXGRN): 3 to 5',
+      'ADAE ≥ 2 records: Analysis Toxicity Grade (ATOXGRN): 3 to 5 (inclusive)',
     );
     expect(say({ exists: 'ADTR', where: { and: [] } }).zh).toBe('ADTR ≥ 1 条');
   });
@@ -325,7 +325,7 @@ describe('every shape the column filter writes reads as one flat sentence', () =
     [
       'periods',
       brushCondition(field('ADSL.RANDDT', 'date'), rand, ['2023-01-01', '2023-02-01']),
-      'RANDDT: 2023-01-01 to 2023-02-28',
+      'RANDDT: 2023-01-01 to 2023-02-28 (inclusive)',
     ],
     ['flag', brushCondition(field('ADSL.ITTFL', 'flag'), fl, ['Y']), 'ITTFL: Y'],
     [
