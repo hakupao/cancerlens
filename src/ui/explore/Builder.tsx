@@ -10,8 +10,10 @@
 import { useTranslations } from 'next-intl';
 import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react';
 import { POPULATIONS, type NodeCount, type Op, type Population } from '../../engine/query/index.ts';
+import type { Value } from '../../engine/fields.ts';
 import { CloseIcon } from '../components/icons';
 import { Tooltip } from '../components/Tooltip';
+import { useFieldNames, type FieldNames } from '../components/useFieldNames';
 import {
   addNode,
   canAdd,
@@ -38,7 +40,7 @@ import {
   type PathIndex,
 } from './draft.ts';
 import type { InputError, Placed, Slot } from './errors.ts';
-import { fieldSections, RECORD_DATASETS } from './fields.ts';
+import { fieldSections, pickField, RECORD_DATASETS } from './fields.ts';
 import {
   Checklist,
   ErrorLine,
@@ -72,6 +74,8 @@ interface Ctx {
   uid: string;
   /** The draft is valid but the data is not there yet: counts read "Loading". */
   pending: boolean;
+  /** Field and value names in the reader's language (U1). */
+  names: FieldNames;
 }
 const BuilderCtx = createContext<Ctx | null>(null);
 const useB = () => useContext(BuilderCtx)!;
@@ -118,7 +122,8 @@ export function Builder({
         }),
       )
     : null;
-  const ctx: Ctx = { draft, ix, placed, counts: byKey, suggest, uid, pending };
+  const names = useFieldNames();
+  const ctx: Ctx = { draft, ix, placed, counts: byKey, suggest, uid, pending, names };
   const popId = `${uid}-pop`;
   return (
     <BuilderCtx.Provider value={ctx}>
@@ -266,10 +271,11 @@ function RemoveButton({ node, label }: { node: DNode; label: string }) {
 /** A removal said once to screen readers (the line itself is not a live region: it stays). */
 function RemovedSaid() {
   const t = useTranslations('explore.builder');
-  const removed = useExplore((s) => s.removed !== null);
+  // keyed by the condition removed: a second removal in a row is said again
+  const removed = useExplore((s) => s.removed?.key ?? null);
   return (
     <p className="cl-sr-only" role="status" data-testid="x-removed-live">
-      {removed ? t('removedLine') : ''}
+      {removed !== null ? <span key={removed}>{t('removedLine')}</span> : null}
     </p>
   );
 }
@@ -637,7 +643,7 @@ function errOf(m: Map<Slot, InputError> | undefined, slot: Slot) {
 function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
   const t = useTranslations('explore');
   const tb = useTranslations('explore.builder');
-  const { draft, ix, placed, suggest, uid } = useB();
+  const { draft, ix, placed, suggest, uid, names } = useB();
   const fieldRef = useRef<HTMLButtonElement>(null);
   useFocusOn(node.key, fieldRef);
   const f = leafField(node);
@@ -677,7 +683,11 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
     else next[end] = v;
     set(next);
   };
-  const fieldName = f ? `${f.label} (${f.variable})` : '';
+  // the field and its values by their names in the reader's language (U1); the variable stays
+  // in the list's second line and in the inputs' names, the stored values in `data-value`
+  const nameOf = (id: string) => names.field(id) ?? pickField(id)?.label ?? id;
+  const valueName = (v: Value) => (f ? (names.value(f.id, v) ?? String(v)) : String(v));
+  const fieldName = f ? `${nameOf(f.id)} (${f.variable})` : '';
   let value: ReactNode = null;
   if (f) {
     const valuesLabel = tb('valuesOf', { field: fieldName });
@@ -697,6 +707,7 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
           onChange={set}
           label={valuesLabel}
           errId={e('value')}
+          nameOf={valueName}
         />
       );
     else if (op === 'between') {
@@ -709,6 +720,7 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
             label={`${fieldName} ${tb(k)}`}
             testId={`x-${k}`}
             errId={e(k) ?? e('value')}
+            nameOf={valueName}
           />
         ) : (
           <TextValue
@@ -771,6 +783,7 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
           buttonRef={fieldRef}
           label={tb('field')}
           errId={e('field')}
+          nameOf={nameOf}
         />
         {f ? (
           <select

@@ -51,6 +51,12 @@ describe('free columns beside a tile (D53 ①)', () => {
     expect(freeColumns(up, 'c')).toBe(3);
     expect(freeColumns(up, 'w')).toBe(0);
   });
+  it('a tall tile reaching down from the row above fills its columns there (N5)', () => {
+    // a is 22 rows tall: at row 11 it still covers columns 1-3 beside c
+    const l = [at('a', 0, 0, 3, 22), at('b', 3, 0), at('c', 3, 11)];
+    expect(freeColumns(l, 'c')).toBe(0);
+    expect(freeColumns([at('a', 0, 0, 3, 22), at('c', 3, 11, 2, 11)], 'c')).toBe(1);
+  });
   it('none in a full row; a tile of another height beside it still fills its columns', () => {
     expect(freeColumns(GRID, 'a')).toBe(0);
     expect(freeColumns([at('a', 0, 0, 3, 11), at('b', 3, 0, 3, 20)], 'a')).toBe(0);

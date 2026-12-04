@@ -253,6 +253,18 @@ test.describe('B2: the line of a removed condition (fix round 1)', () => {
     expect(await leaves(page)).toEqual(['ADSL.RASSTAT', 'ADSL.PRIMSIDE', 'ADSL.AGE']);
   });
 
+  test('a second removal in a row is said again (L1)', async ({ page }) => {
+    await openExplore(page, FOUR);
+    const live = page.getByTestId('x-removed-live');
+    await clickAt(page, node(page, 'where.and[0]').getByTestId('x-remove'));
+    await expect(live).toHaveText('Condition removed.');
+    // mark the text that was said; a new removal puts new text in the region
+    await live.locator('span').evaluate((e) => e.setAttribute('data-said', '1'));
+    await clickAt(page, node(page, 'where.and[0]').getByTestId('x-remove'));
+    await expect(live).toHaveText('Condition removed.');
+    await expect(live.locator('span[data-said]')).toHaveCount(0);
+  });
+
   test('leaving the page ends it; so does discarding', async ({ page }) => {
     await openExplore(page, FOUR);
     await clickAt(page, node(page, 'where.and[0]').getByTestId('x-remove'));
@@ -462,6 +474,9 @@ test.describe('U6, U7: the inspector and the data page', () => {
     );
     await toggle.hover();
     await expect(page.getByRole('tooltip')).toContainText('向数据发出的请求');
+    // with the hint open its text joins the description (Radix): the sentence is in it once
+    await expect(toggle).toHaveAccessibleDescription(/向数据发出的请求/);
+    await expect(toggle).not.toHaveAccessibleDescription(/向数据发出的请求[\s\S]*向数据发出的请求/);
     await toggle.click();
     await expect(page.getByTestId('inspector-intro')).toHaveText(
       '给想核对数字的读者：这里显示本页每张图是怎么算出来的、数字从哪里来。只看图表不需要打开它。',
@@ -531,5 +546,258 @@ test.describe('U6, U7: the inspector and the data page', () => {
     await page.goto('/zh/data/?layer=adam&table=ADTTE&subject=ORVANTA-301-123-0018');
     await waitForData(page);
     await expect(count).toContainText('受试者 123-0018（不在当前组） 的');
+  });
+});
+
+test.describe('U1: fields and values in the reader’s language', () => {
+  test('Explore, zh: the field list, its search in three ways, the values, the tag', async ({
+    page,
+  }) => {
+    await page.goto('/zh/explore/');
+    await expect(page.getByTestId('x-builder')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('x-add-leaf').first().click();
+    const row = node(page, 'where.and[0]');
+    await row.getByTestId('x-field').click();
+    const picker = page.getByTestId('x-picker');
+    const sex = picker.locator('[data-field="ADSL.SEX"]').first();
+    // the name first, the ADaM label and the variable as the second line
+    await expect(sex).toContainText('性别');
+    await expect(sex.locator('.cl-xpick__sub')).toHaveText('Sex SEX');
+    // the search matches the name, the English label and the variable
+    const search = page.getByTestId('x-field-search');
+    for (const q of ['性别', 'sex', 'SEX']) {
+      await search.fill(q);
+      await expect(picker.locator('[data-field="ADSL.SEX"]').first()).toBeVisible();
+    }
+    await search.fill('左右');
+    await expect(picker.locator('[data-field="ADSL.PRIMSIDE"]').first()).toBeVisible();
+    await search.fill('SEX');
+    await picker.locator('[data-field="ADSL.SEX"]').first().click();
+    await expect(row.getByTestId('x-field')).toHaveText(/^性别/);
+    await expect(row.getByTestId('x-field')).toHaveAttribute('aria-label', '字段: 性别');
+    // the values by name; the stored value stays the box's data-value
+    await expect(row.locator('.cl-xcheck__opt')).toHaveText(['女', '男']);
+    await row.locator('input[data-value="F"]').check();
+    await page.getByTestId('x-apply').click();
+    // the Inspector keeps the codes
+    await page.goto('/zh/data/');
+    await waitForData(page);
+    await expect(page.getByTestId('group-tag')).toHaveText(['性别 (SEX): 女']);
+    const stored = await page.evaluate(() => localStorage.getItem('cl-group'));
+    expect(stored).toContain('"field":"ADSL.SEX"');
+    expect(stored).toContain('"value":["F"]');
+  });
+
+  test('Explore, ja: an ordinal range lists its values by name', async ({ page }) => {
+    await page.goto('/ja/explore/');
+    await expect(page.getByTestId('x-builder')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('x-add-leaf').first().click();
+    const row = node(page, 'where.and[0]');
+    await row.getByTestId('x-field').click();
+    await page.getByTestId('x-field-search').fill('STAGEDX');
+    await page.getByTestId('x-picker').locator('[data-field="ADSL.STAGEDX"]').first().click();
+    await row.getByTestId('x-op').selectOption('between');
+    await expect(row.getByTestId('x-min').locator('option')).toHaveText([
+      '（制限なし）',
+      'I 期',
+      'II 期',
+      'III 期',
+      'IV 期',
+    ]);
+  });
+
+  test('Charts, zh: the builder names its fields; the summary list too', async ({ page }) => {
+    await page.goto('/zh/charts/?d1=ADSL.TRT01P&m=summary&mf=ADSL.AGE');
+    await waitForData(page);
+    const b = page.getByTestId('builder');
+    await expect(b.getByTestId('builder-d1').getByTestId('x-field')).toHaveText(/^治疗组/);
+    await expect(b.getByTestId('builder-summary').locator('option:checked')).toHaveText(
+      '年龄 (AGE)',
+    );
+    await b.getByTestId('builder-d1').getByTestId('x-field').click();
+    await page.getByTestId('x-field-search').fill('Planned');
+    await expect(page.getByTestId('x-picker').locator('[data-field="ADSL.TRT01P"]')).toHaveCount(2);
+  });
+
+  for (const locale of ['zh', 'ja', 'en'] as const)
+    test(`Data, ${locale}: names in "Labels", codes in "Variable names", the CSV as stored`, async ({
+      page,
+    }) => {
+      const want = {
+        zh: { head: '治疗组', ctl: '对照组', exp: 'KVR-3318 组', labels: '标签', names: '变量名' },
+        ja: {
+          head: '治療群',
+          ctl: '対照群',
+          exp: 'KVR-3318 群',
+          labels: 'ラベル',
+          names: '変数名',
+        },
+        en: {
+          head: 'Treatment arm',
+          ctl: 'Control',
+          exp: 'KVR-3318',
+          labels: 'Labels',
+          names: 'Variable names',
+        },
+      }[locale];
+      await page.goto(`/${locale}/data/`);
+      await waitForData(page);
+      const head = page.locator('[role=columnheader][data-col=TRT01P] .cl-grid__hlabel');
+      await expect(head).toHaveText(want.head);
+      const cells = page.locator('[role=gridcell][data-col=TRT01P]');
+      const first = cells.first();
+      const stored = (await first.getAttribute('data-v'))!;
+      expect(['KVR-3318 + Chemotherapy + Biologic', 'Chemotherapy + Biologic']).toContain(stored);
+      await expect(first).toHaveText(stored.startsWith('KVR') ? want.exp : want.ctl);
+      // a column outside the registry keeps its CDISC label
+      await expect(
+        page.locator('[role=columnheader][data-col=STUDYID] .cl-grid__hlabel'),
+      ).toHaveText('Study Identifier');
+      await page.getByTestId('header-switch').getByRole('button', { name: want.names }).click();
+      await expect(head).toHaveText('TRT01P');
+      await expect(first).toHaveText(stored);
+      // the CSV keeps its columns and the stored values, whatever the mode
+      await page.getByTestId('header-switch').getByRole('button', { name: want.labels }).click();
+      const [d] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByTestId('export-csv').click(),
+      ]);
+      const csv = (await import('node:fs')).readFileSync((await d.path())!, 'utf8');
+      const [header, line] = csv.slice(1).split('\r\n');
+      expect(header!.split(',')).toContain('TRT01P');
+      expect(line).toContain(stored);
+      expect(csv).not.toContain(want.ctl === 'Control' ? ',Control,' : want.ctl);
+    });
+
+  test('375 px, ja: the longer names wrap inside the builder and the table scrolls inside', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/ja/explore/');
+    await expect(page.getByTestId('x-builder')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('x-add-leaf').first().click();
+    const row = node(page, 'where.and[0]');
+    await row.getByTestId('x-field').click();
+    await page.getByTestId('x-field-search').fill('DCTREAS');
+    await page.getByTestId('x-picker').locator('[data-field="ADSL.DCTREAS"]').first().click();
+    await expect(row.locator('.cl-xcheck__opt').first()).toBeVisible();
+    const overflow = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    const box = (await page.getByTestId('x-builder').boundingBox())!;
+    for (const o of await row.locator('.cl-xcheck__opt').all()) {
+      const b = (await o.boundingBox())!;
+      expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 1);
+    }
+    await page.goto('/ja/data/');
+    await waitForData(page);
+    expect(await overflow()).toBeLessThanOrEqual(0);
+  });
+});
+
+test('U1, zh: a record table’s copy of the arm reads as in ADSL and in the case report', async ({
+  page,
+}) => {
+  await page.goto('/zh/data/?layer=adam&table=ADTR&subject=ORVANTA-301-101-0001');
+  await waitForData(page);
+  await expect(page.locator('[role=columnheader][data-col=TRTP] .cl-grid__hlabel')).toHaveText(
+    '治疗组',
+  );
+  const arm = page.locator('[role=gridcell][data-col=TRTP]').first();
+  await expect(arm).toHaveAttribute('data-v', 'KVR-3318 + Chemotherapy + Biologic');
+  await expect(arm).toHaveText('KVR-3318 组');
+  await expect(page.getByTestId('subject-panel').locator('.cl-subject__arm')).toHaveText(
+    'KVR-3318 组',
+  );
+});
+
+test.describe('U1 fix round: arms, parameters, flags, ordinal spans, running-text names', () => {
+  test('Data, zh: ARM by the arm name, the age heading with its unit, a flag in words', async ({
+    page,
+  }) => {
+    await page.goto('/zh/data/');
+    await waitForData(page);
+    const cell = (c: string) => page.locator(`[role=gridcell][data-col=${c}]`).first();
+    const stored = (await cell('ARM').getAttribute('data-v'))!;
+    await expect(cell('ARM')).toHaveText(stored.startsWith('KVR') ? 'KVR-3318 组' : '对照组');
+    await expect(cell('TRT01P')).toHaveText(await cell('ARM').innerText());
+    await expect(cell('ITTFL')).toHaveText(/是（Y）/);
+    await expect(cell('ITTFL')).toHaveAttribute('data-v', 'Y');
+    // P13: a heading keeps its unit
+    await expect(page.locator('[role=columnheader][data-col=AGE] .cl-grid__hlabel')).toHaveText(
+      '年龄（岁）',
+    );
+  });
+
+  test('Data, ja: ADTTE PARAM by its code’s name; AETERM as reported', async ({ page }) => {
+    await page.goto('/ja/data/?layer=adam&table=ADTTE');
+    await waitForData(page);
+    const param = page.locator('[role=gridcell][data-col=PARAM]').first();
+    const code = await page
+      .locator('[role=gridcell][data-col=PARAMCD]')
+      .first()
+      .getAttribute('data-v');
+    expect(['PFS', 'OS', 'DOR']).toContain(code);
+    await expect(param).toHaveText(
+      { PFS: '無増悪生存期間（PFS）', OS: '全生存期間（OS）', DOR: '奏効期間（DoR）' }[
+        code as 'PFS'
+      ],
+    );
+    await expect(param).not.toHaveAttribute('data-v', /期/);
+    await page.goto('/ja/data/?layer=adam&table=ADAE');
+    await waitForData(page);
+    const term = page.locator('[role=gridcell][data-col=AETERM]').first();
+    await expect(term).toHaveText((await term.getAttribute('data-v'))!);
+  });
+
+  test('tags, zh: a flag, an ECOG span (P12), the tumour side without stacked brackets', async ({
+    page,
+  }) => {
+    await page.goto('/zh/');
+    await waitForData(page);
+    expect(
+      await setCurrent(page, {
+        v: 1,
+        population: 'ITT',
+        where: {
+          and: [
+            { field: 'ADSL.DTHFL', op: 'is', value: 'Y' },
+            { field: 'ADSL.ECOGBL', op: 'in', value: [0, 1] },
+            { field: 'ADSL.PRIMSIDE', op: 'in', value: ['LEFT'] },
+          ],
+        },
+      }),
+    ).toBe(true);
+    await page.goto('/zh/data/');
+    await waitForData(page);
+    await expect(page.getByTestId('group-tag')).toHaveText([
+      '死亡 (DTHFL): 是（Y）',
+      'ECOG 体能状态 (ECOGBL): ECOG 0–ECOG 1',
+      '原发肿瘤左右侧 (PRIMSIDE): 左半',
+    ]);
+  });
+
+  test('CONSORT, ja: a flag in a box’s condition reads in words', async ({ page }) => {
+    await page.goto('/ja/analysis/');
+    await waitForData(page);
+    const box = page.getByTestId('view-analysis-consort').locator('[data-box^="saf|"]').first();
+    await box.focus();
+    await page.keyboard.press('Enter');
+    const pop = page.locator('[data-testid=consort-pop][data-state=open]');
+    await expect(pop.getByTestId('consort-pop-condition')).toContainText('(SAFFL): はい（Y）');
+  });
+
+  test('en field list: the second line drops a label that repeats the name', async ({ page }) => {
+    await page.goto('/en/explore/');
+    await expect(page.getByTestId('x-builder')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('x-add-leaf').first().click();
+    await node(page, 'where.and[0]').getByTestId('x-field').click();
+    const picker = page.getByTestId('x-picker');
+    await expect(picker.locator('[data-field="ADSL.SEX"] .cl-xpick__sub').first()).toHaveText(
+      'SEX',
+    );
+    await expect(picker.locator('[data-field="ADSL.ECOGBL"] .cl-xpick__sub').first()).toHaveText(
+      'Baseline ECOG Performance Status ECOGBL',
+    );
   });
 });

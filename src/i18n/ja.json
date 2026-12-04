@@ -535,6 +535,7 @@
     "ADSL_MSISTAT": "マイクロサテライト",
     "ADSL_PRIMSITE": "原発部位（腸の区域）",
     "ADSL_PRIMSIDE": "原発部位（左右）",
+    "ADSL_PRIMSIDE__text": "原発巣の左右",
     "ADSL_STAGEDX": "初診時病期",
     "ADSL_SYNMETFL": "診断時からの転移（同時性）",
     "ADSL_LIVMETFL": "肝転移",
@@ -1054,7 +1055,7 @@
       "noMean": "値なし"
     },
     "gridLabel": "{table}：{label}",
-    "keys": "矢印キーでセルを移動、Shift と矢印キーまたはクリックで範囲を選択、Enter で列を並べ替えるか被験者を開く、Shift+F10 で列メニュー、Ctrl+C または Cmd+C でコピー、Esc で選択を解除します。",
+    "keys": "矢印キーでセルを移動、Shift と矢印キーまたはクリックで範囲を選択、Enter で列を並べ替えるか被験者を開く、Shift+F10 で列メニュー、Ctrl+C または Cmd+C で保存された値（CSV と同じコード）をコピー、Esc で選択を解除します。",
     "cell": {
       "missing": "欠測",
       "event": "イベント",
@@ -1234,8 +1235,8 @@
     "lt": "< {v}",
     "gt": "> {v}",
     "range": "{min} ≤ … < {max}",
-    "is_Y": "Y",
-    "is_N": "N",
+    "is_Y": "はい（Y）",
+    "is_N": "いいえ（N）",
     "isMissing": "欠測",
     "notMissing": "欠測でない",
     "not": "「{x}」ではない",

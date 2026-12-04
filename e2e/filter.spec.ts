@@ -117,7 +117,7 @@ test.describe('a filter per kind, by mouse and by keys: badge = M = count line =
       naive((r) => r['SEX'] === 'F'),
       'mouse',
     );
-    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): F']);
+    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): Female']);
     // the focus is back on the grid, on the column's header
     await expect(page.getByTestId('grid')).toBeFocused();
     const i = (await page.locator('[role=columnheader]').allTextContents()).findIndex((t) =>
@@ -154,7 +154,7 @@ test.describe('a filter per kind, by mouse and by keys: badge = M = count line =
       'keys',
     );
     await expect(page.getByTestId('group-tag')).toHaveText([
-      'Baseline ECOG Performance Status (ECOGBL): 1–2',
+      'ECOG performance status (ECOGBL): ECOG 1–ECOG 2',
     ]);
   });
 
@@ -178,6 +178,8 @@ test.describe('a filter per kind, by mouse and by keys: badge = M = count line =
   test('ordinal by mouse: stage III and IV', async ({ page }) => {
     await open(page);
     await chart(page, 'STAGEDX').click();
+    // a click on the header chart may land on a bar, which comes selected: start from none
+    for (const k of await selectedKeys(page)) await option(page, k).click();
     await option(page, 'III').click();
     await option(page, 'IV').click({ modifiers: ['Shift'] });
     expect(await selectedKeys(page)).toEqual(['III', 'IV']);
@@ -322,7 +324,7 @@ test.describe('records, missing values, replace, remove, reset', () => {
       ),
     );
     await expect(page.getByTestId('group-tag')).toHaveText([
-      'ADAE ≥ 1 record: Analysis Toxicity Grade (ATOXGRN): 3–5',
+      'ADAE ≥ 1 record: Grade (ATOXGRN): 3–5',
     ]);
   });
 
@@ -338,7 +340,7 @@ test.describe('records, missing values, replace, remove, reset', () => {
       'mouse',
     );
     await expect(page.getByTestId('group-tag')).toHaveText([
-      'Reason for Discontinuation of Treatment (DCTREAS): PROGRESSIVE DISEASE or missing',
+      'Reason for stopping treatment (DCTREAS): Progressive disease or missing',
     ]);
   });
 
@@ -408,14 +410,14 @@ test.describe('records, missing values, replace, remove, reset', () => {
     );
     await expect(page.getByTestId('group-tag')).toHaveText([
       'Age (AGE): 40 ≤ … < 50',
-      'Sex (SEX): F',
+      'Sex (SEX): Female',
     ]);
     const g = (await stored(page)).group as { where: { and: unknown[] } };
     expect(g.where.and).toHaveLength(2);
     // remove the AGE tag: only SEX is left
     await page.getByTestId('group-tag-remove').first().click();
     await expect.poll(() => badge(page)).toBe(naive((r) => r['SEX'] === 'F'));
-    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): F']);
+    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): Female']);
     await expect(page.getByTestId('grid-live')).toContainText('Removed: Age (AGE)');
     // remove the last one: { and: [] }, the whole population
     await page.getByTestId('group-tag-remove').click();
@@ -555,9 +557,7 @@ test.describe('the page writes the current group in three ways only', () => {
     await page.reload();
     await waitForData(page);
     await expect.poll(() => badge(page)).toBe(want);
-    await expect(page.getByTestId('group-tag')).toHaveText([
-      'RAS Mutation Status (RASSTAT): WILD-TYPE',
-    ]);
+    await expect(page.getByTestId('group-tag')).toHaveText(['RAS status (RASSTAT): Wild-type']);
     await page
       .getByRole('navigation', { name: 'Modules' })
       .getByRole('link', { name: 'Charts' })
@@ -594,9 +594,9 @@ test.describe('the page writes the current group in three ways only', () => {
 
 test.describe('three languages', () => {
   for (const [locale, apply, tag, missing] of [
-    ['ja', '現在のグループに適用', 'Sex (SEX): F', '欠測なし'],
-    ['zh', '应用到当前组', 'Sex (SEX): F', '无缺失'],
-    ['en', 'Apply to the current group', 'Sex (SEX): F', 'No missing'],
+    ['ja', '現在のグループに適用', '性別 (SEX): 女性', '欠測なし'],
+    ['zh', '应用到当前组', '性别 (SEX): 女', '无缺失'],
+    ['en', 'Apply to the current group', 'Sex (SEX): Female', 'No missing'],
   ] as const)
     test(`${locale}: the filter, its tag and the missing line`, async ({ page }) => {
       await open(page, '', locale);
@@ -835,7 +835,7 @@ test.describe('fix round 1', () => {
     // by keys: focus the middle remove button and press Enter
     await page.getByTestId('group-tag-remove').nth(1).focus();
     await page.keyboard.press('Enter');
-    await expect(tags).toHaveText(['Sex (SEX): F', /\(PRIMSIDE\): LEFT$/]);
+    await expect(tags).toHaveText(['Sex (SEX): Female', /\(PRIMSIDE\): Left-sided$/]);
     await expect.poll(() => badge(page)).toBe(naive((r) => sex(r) && side(r)));
     const w = ((await stored(page)).group as { where: { and: unknown[] } }).where.and;
     expect(w).toHaveLength(2);
@@ -844,7 +844,7 @@ test.describe('fix round 1', () => {
     // the focus went to the next tag's button (now the second)
     await expect(page.getByTestId('group-tag-remove').nth(1)).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(tags).toHaveText(['Sex (SEX): F']);
+    await expect(tags).toHaveText(['Sex (SEX): Female']);
     await expect.poll(() => badge(page)).toBe(naive(sex));
     // no next one: the previous one
     await expect(page.getByTestId('group-tag-remove').nth(0)).toBeFocused();
@@ -970,14 +970,11 @@ test.describe('fix round 1', () => {
     await page.keyboard.press('Shift+ArrowDown');
     await page.keyboard.press('Enter');
     const tag = page.getByTestId('group-tag');
-    await expect(tag).toHaveText('ADAE ≥ 1 record: Analysis Toxicity Grade (ATOXGRN): 3–5');
+    await expect(tag).toHaveText('ADAE ≥ 1 record: Grade (ATOXGRN): 3–5');
     const tail = tag.locator('.cl-gbar__tail');
     await expect(tail).toHaveText('3–5');
     expect(await tail.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
-    await expect(tag).toHaveAttribute(
-      'title',
-      'ADAE ≥ 1 record: Analysis Toxicity Grade (ATOXGRN): 3–5',
-    );
+    await expect(tag).toHaveAttribute('title', 'ADAE ≥ 1 record: Grade (ATOXGRN): 3–5');
   });
 
   test('N4: no focus outline after a click, one after an arrow key', async ({ page }) => {
@@ -1050,7 +1047,7 @@ test.describe('long tags wrap their values and never widen the page (R1-H1)', ()
     // the first 3 and the number of the others, the title and screen readers get all six
     const sep = terms.some((x) => x.includes(',')) ? '; ' : ', ';
     await expect(tail).toHaveText(`${terms.slice(0, 3).join(sep)} and 3 more`);
-    const full = `ADAE ≥ 1 record: Dictionary-Derived Term (AEDECOD): ${terms.join(sep)}`;
+    const full = `ADAE ≥ 1 record: Adverse event term (AEDECOD): ${terms.join(sep)}`;
     await expect(page.getByTestId('group-tag')).toHaveAttribute('title', full);
     await expect(page.getByTestId('group-tag').locator('.cl-sr-only')).toHaveText(full);
     await tagsFit(page, '375 six terms');

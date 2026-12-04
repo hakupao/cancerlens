@@ -112,8 +112,11 @@ async function fillLeaf(page: Page, path: string, leaf: Json) {
       const x = (v as Json)[end];
       if (x === undefined) continue;
       const input = n.getByTestId(`x-${end}`);
+      // an ordinal's list shows the values' names (U1): choose by its place in the registry
       if ((await input.evaluate((e) => e.tagName)) === 'SELECT')
-        await input.selectOption({ label: String(x) });
+        await input.selectOption({
+          value: String(fieldOf(leaf['field'] as string)!.values!.indexOf(x as never)),
+        });
       else await input.fill(String(x));
     }
   } else if (op === 'lt' || op === 'gt') await n.getByTestId('x-num').fill(String(v));

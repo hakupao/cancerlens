@@ -1,15 +1,16 @@
 'use client';
 
 /**
- * The content of one data cell, by render kind. The text is always `cellText` (the same as the
- * copy and the CSV); colour chips, arm markers, bars and status glyphs are added beside it and
+ * The content of one data cell, by render kind. The text is `cellText` (the same as the copy and
+ * the CSV), or in "Labels" mode the value's name from the dictionary (./names.ts); colour chips, arm markers, bars and status glyphs are added beside it and
  * hidden from screen readers, so nothing is said by colour alone. A missing value is a grey dash,
  * read out as "missing".
  */
 import { ArmMarker } from '../components/ArmMarker';
 import type { ColumnMeta, Value } from './columns';
 import type { Colours } from './dataset';
-import { bar, cellText, type Scale } from './model';
+import { bar, type Scale } from './model';
+import { useGridNames } from './names';
 
 export interface CellText {
   missing: string;
@@ -42,6 +43,7 @@ export function CellContent({
   colours: Colours;
   t: CellText;
 }) {
+  const names = useGridNames();
   if (value === null || value === undefined)
     return (
       <span className="cl-cell__na">
@@ -49,7 +51,8 @@ export function CellContent({
         <span className="cl-sr-only">{t.missing}</span>
       </span>
     );
-  const text = cellText(col, value);
+  // as stored, or its name in "Labels" mode (./names.ts); numbers and dates are never named
+  const text = names.value(col, value);
   if (col.render === 'quantity' && typeof value === 'number' && scale) {
     const b = bar(value, scale);
     return (

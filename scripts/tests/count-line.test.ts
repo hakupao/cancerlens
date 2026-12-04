@@ -6,7 +6,7 @@ import ja from '../../src/i18n/ja.json';
 import zh from '../../src/i18n/zh.json';
 import { PUBLISHED_SEED, runPipeline } from '../../src/pipeline/index.ts';
 import { buildGridData, tableKey } from '../../src/ui/grid/dataset.ts';
-import { whoseRows } from '../../src/ui/grid/model.ts';
+import { indexTable, whoseRows } from '../../src/ui/grid/model.ts';
 import { COLUMN_SPECS } from '../../src/ui/grid/specs.ts';
 
 /**
@@ -90,6 +90,15 @@ describe('the count line of every table', () => {
             OUTSIDE[locale],
           );
     }
+  });
+
+  it('a table without subject ids is "none"; RELREC is such a table (N1)', () => {
+    const noOne = indexTable([{ RELID: 'A' }, { RELID: 'B' }], () => null);
+    expect(whoseRows(noOne, notRandomized, GROUPS.default)).toBe('none');
+    expect(whoseRows(noOne, notRandomized, null)).toBe('none');
+    const relrec = grid.byKey.get(tableKey('sdtm', 'RELREC'))!.index;
+    for (const g of [GROUPS.default, GROUPS.women, null])
+      expect(whoseRows(relrec, notRandomized, g)).toBe('none');
   });
 
   it('each ending reads as its own sentence', () => {

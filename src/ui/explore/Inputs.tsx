@@ -41,11 +41,14 @@ export function Checklist({
   onChange,
   label,
   errId,
+  nameOf = String,
 }: {
   field: PickField;
   value: unknown;
   onChange: (v: Value[]) => void;
   label: string;
+  /** A value's name as shown (the stored value stays the box's `data-value`). */
+  nameOf?: (v: Value) => string;
 } & Err) {
   const chosen = Array.isArray(value) ? (value as Value[]) : [];
   const set = new Set(chosen);
@@ -71,7 +74,7 @@ export function Checklist({
             data-value={String(v)}
             {...invalid({ errId })}
           />
-          <span>{String(v)}</span>
+          <span>{nameOf(v)}</span>
         </label>
       ))}
     </div>
@@ -226,12 +229,14 @@ export function OrdinalEnd({
   label,
   testId,
   errId,
+  nameOf = String,
 }: {
   field: PickField;
   value: unknown;
   onChange: (v: Value | undefined) => void;
   label: string;
   testId: string;
+  nameOf?: (v: Value) => string;
 } & Err) {
   const t = useTranslations('explore.builder');
   const values = field.values ?? [];
@@ -248,7 +253,7 @@ export function OrdinalEnd({
       <option value="">{t('noBound')}</option>
       {values.map((v, i) => (
         <option key={String(v)} value={String(i)}>
-          {String(v)}
+          {nameOf(v)}
         </option>
       ))}
     </select>

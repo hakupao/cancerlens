@@ -26,6 +26,7 @@ import { brushCondition, recordDataset } from './brush';
 import { valueFill } from './Cell';
 import { AnchorBox, below } from './ColumnMenu';
 import type { ColumnMeta } from './columns';
+import { useGridNames } from './names';
 import type { Colours } from './dataset';
 import { columnRequest, readDist, type DistBucket } from './distribution';
 import type { Extent } from './model';
@@ -74,6 +75,8 @@ export function FilterPopover({
 }) {
   const t = useTranslations('grid.filter');
   const format = useFormatter();
+  // the column and its values as the table shows them (./names.ts)
+  const names = useGridNames();
   const field = col.registered!;
   // the record-level dataset of the field (null: subject-level), from the registry
   const dataset = useMemo(() => recordDataset(field), [field]);
@@ -260,7 +263,7 @@ export function FilterPopover({
         : interval === 'year'
           ? b.from.slice(0, 4)
           : `${b.from.slice(0, 7)} – ${b.to.slice(0, 7)}`;
-    return String(b.key);
+    return names.value(col, b.key);
   };
   const own = at.mode === 'replace' ? topConditions(group)![at.index] : null;
   // one line per sentence: the condition's text ends without a full stop
@@ -306,7 +309,7 @@ export function FilterPopover({
           data-mode={mode}
         >
           <h3 className="cl-filter__title">
-            {t('title', { name: col.name })} <span>{col.label}</span>
+            {t('title', { name: col.name })} <span>{names.column(col)}</span>
           </h3>
           {note ? (
             <div className="cl-filter__note" data-testid="filter-note">

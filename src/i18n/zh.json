@@ -535,6 +535,7 @@
     "ADSL_MSISTAT": "微卫星状态",
     "ADSL_PRIMSITE": "原发部位（肠段）",
     "ADSL_PRIMSIDE": "原发部位（左右）",
+    "ADSL_PRIMSIDE__text": "原发肿瘤左右侧",
     "ADSL_STAGEDX": "初诊分期",
     "ADSL_SYNMETFL": "初诊时即有转移（同时性）",
     "ADSL_LIVMETFL": "肝转移",
@@ -1054,7 +1055,7 @@
       "noMean": "无值"
     },
     "gridLabel": "{table}：{label}",
-    "keys": "方向键在单元格间移动，Shift 加方向键或点击可选中一块区域，Enter 对列排序或打开受试者，Shift+F10 打开列菜单，Ctrl+C 或 Cmd+C 复制，Esc 取消选中。",
+    "keys": "方向键在单元格间移动，Shift 加方向键或点击可选中一块区域，Enter 对列排序或打开受试者，Shift+F10 打开列菜单，Ctrl+C 或 Cmd+C 复制存储的原值（与 CSV 相同的代码），Esc 取消选中。",
     "cell": {
       "missing": "缺失",
       "event": "事件",
@@ -1234,8 +1235,8 @@
     "lt": "< {v}",
     "gt": "> {v}",
     "range": "{min} ≤ … < {max}",
-    "is_Y": "Y",
-    "is_N": "N",
+    "is_Y": "是（Y）",
+    "is_N": "否（N）",
     "isMissing": "缺失",
     "notMissing": "非缺失",
     "not": "非（{x}）",

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { expect, int, RAS_WILD, test, waitForData } from './fixtures';
+import { shownAs } from './shown';
 import {
   allTables,
   columnsOf,
@@ -74,15 +75,25 @@ async function cellsMatch(page: Page, file: Buffer, cols: string[]) {
       cells: [...r.querySelectorAll('[role=gridcell]')].map((c) => {
         const copy = c.cloneNode(true) as HTMLElement;
         for (const x of copy.querySelectorAll('.cl-sr-only, [aria-hidden="true"]')) x.remove();
-        return [(c as HTMLElement).dataset['col'], copy.textContent];
+        return [
+          (c as HTMLElement).dataset['col'],
+          copy.textContent,
+          c.querySelector('.cl-cell__flag') !== null,
+        ] as const;
       }),
     })),
   );
   expect(rendered.length).toBeGreaterThan(5);
+  const name = await shownAs(page);
   for (const r of rendered) {
     const fields = parse(lines[r.line + 1]!);
-    for (const [col, v] of r.cells)
-      expect(v, `line ${r.line} ${col}`).toBe(fields[cols.indexOf(col!)]);
+    for (const [col, v, flag] of r.cells)
+      expect(v, `line ${r.line} ${col}`).toBe(
+        name(col!, fields[cols.indexOf(col!)]!, {
+          flag,
+          row: (n) => fields[cols.indexOf(n)],
+        }),
+      );
   }
 }
 async function menu(page: Page, col: string, action: string) {
@@ -959,9 +970,12 @@ test.describe('headers, address and languages', () => {
   test('header switch: labels, then variable names', async ({ page }) => {
     await open(page);
     const head = page.locator('[role=columnheader][data-col=TRT01P]');
-    await expect(head).toContainText('Planned Treatment for Period 01');
+    // "Labels": the field's name from the dictionary (U1), the variable in the title
+    await expect(head.locator('.cl-grid__hlabel')).toHaveText('Treatment arm');
+    await expect(head).toHaveAttribute('title', 'TRT01P');
     await page.getByTestId('header-switch').getByRole('button', { name: 'Variable names' }).click();
     await expect(head.locator('.cl-grid__hlabel')).toHaveText('TRT01P');
+    // "Variable names": the codes, and the CDISC label in the title
     await expect(head).toHaveAttribute('title', 'Planned Treatment for Period 01');
   });
 

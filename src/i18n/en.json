@@ -535,6 +535,7 @@
     "ADSL_MSISTAT": "Microsatellite status",
     "ADSL_PRIMSITE": "Primary tumour location (bowel segment)",
     "ADSL_PRIMSIDE": "Primary tumour side",
+    "ADSL_PRIMSIDE__text": "Primary tumour side",
     "ADSL_STAGEDX": "Stage at diagnosis",
     "ADSL_SYNMETFL": "Metastatic at diagnosis",
     "ADSL_LIVMETFL": "Liver metastases",
@@ -1054,7 +1055,7 @@
       "noMean": "no value"
     },
     "gridLabel": "{table}: {label}",
-    "keys": "Arrow keys move between cells, Shift with an arrow or a click selects a block, Enter sorts a column or opens a subject, Shift+F10 opens the column menu, Ctrl+C or Cmd+C copies, Escape clears the selection.",
+    "keys": "Arrow keys move between cells, Shift with an arrow or a click selects a block, Enter sorts a column or opens a subject, Shift+F10 opens the column menu, Ctrl+C or Cmd+C copies the stored values (the codes, as in the CSV), Escape clears the selection.",
     "cell": {
       "missing": "missing",
       "event": "event",
@@ -1234,8 +1235,8 @@
     "lt": "< {v}",
     "gt": "> {v}",
     "range": "{min} ≤ … < {max}",
-    "is_Y": "Y",
-    "is_N": "N",
+    "is_Y": "Yes (Y)",
+    "is_N": "No (N)",
     "isMissing": "missing",
     "notMissing": "not missing",
     "not": "not ({x})",

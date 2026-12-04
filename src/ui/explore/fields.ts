@@ -1,8 +1,11 @@
 /**
- * The fields of the condition builder, from the field registry (spec/fields.json). A field is
- * named as the data page names it: its ADaM label (a trailing " (N)", the mark of a numeric
- * version, left out) and its variable, `Age (AGE)`; a derived field by the registry's label.
- * Values are the codes as the data writes them; they are not translated.
+ * The fields of the condition builder, from the field registry (spec/fields.json). `label` is the
+ * field's ADaM label (a trailing " (N)", the mark of a numeric version, left out; a derived field
+ * the registry's label) and `variable` its name, `Age (AGE)`: the second line of the field list
+ * and the fallback when the dictionary has no name. The pages show a field and its categorical
+ * values by their names in the reader's language (`fields.*`, `values.*` of src/i18n/*.json,
+ * `components/useFieldNames.ts`, Step 21 U1); the values stored and sent to the engine stay the
+ * codes the data writes.
  */
 import { FIELDS, type Kind, type Value } from '../../engine/fields.ts';
 import { ADAM_META } from '../../pipeline/meta.ts';

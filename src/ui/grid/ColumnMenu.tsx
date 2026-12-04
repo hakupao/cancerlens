@@ -13,6 +13,7 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { LineageTree } from '../inspector/LineageView';
 import { lineage, type LineageSpecs } from '../inspector/lineage';
 import type { ColumnMeta } from './columns';
+import { useGridNames } from './names';
 
 export type MenuAction =
   | 'asc'
@@ -127,6 +128,7 @@ export function ColumnMenu({
   onClose: () => void;
 }) {
   const t = useTranslations('grid.menu');
+  const named = useGridNames().column(col);
   const item = (a: MenuAction, label: string, disabled = false) => (
     <DropdownMenu.Item
       className="cl-menu__item"
@@ -153,7 +155,7 @@ export function ColumnMenu({
           data-testid="column-menu"
         >
           <DropdownMenu.Label className="cl-menu__head">
-            <code>{col.name}</code> {col.label}
+            <code>{col.name}</code> {named}
           </DropdownMenu.Label>
           {item('asc', t('sortAsc'), sorted === 'asc')}
           {item('desc', t('sortDesc'), sorted === 'desc')}

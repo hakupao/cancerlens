@@ -40,6 +40,38 @@ const BIN = {
 };
 const SEX = { field: 'ADSL.SEX', op: 'in', value: ['F'] };
 
+describe('names of fields and values (Step 21 U1, P11)', () => {
+  // the pages pass the dictionary's names; here a small stand-in
+  const NAMES: Record<string, Record<string, string>> = {
+    'ADSL.SEX': { F: '女', M: '男' },
+    'ADSL.ECOGBL': { '0': 'ECOG 0', '1': 'ECOG 1', '2': 'ECOG 2' },
+    'DERIVED.BOR': { CR: '完全缓解', PR: '部分缓解', SD: '疾病稳定' },
+  };
+  const FIELD: Record<string, string> = {
+    'ADSL.SEX': '性别',
+    'ADSL.ECOGBL': 'ECOG 体能状态',
+    'DERIVED.BOR': '最佳总体疗效',
+  };
+  const name = (f: string, v: unknown) => NAMES[f]?.[String(v)] ?? null;
+  const zh = (node: unknown) => describeCondition(node, T.zh, (f) => FIELD[f] ?? null, order, name);
+  it('a field by its name, the variable in brackets; values by name', () => {
+    expect(zh(SEX)).toBe('性别 (SEX): 女');
+    expect(zh({ field: 'ADSL.SEX', op: 'notIn', value: ['F'] })).toBe('性别 (SEX): 不是 女');
+  });
+  it('a span of adjacent ordinal values: the names at both ends (P12)', () => {
+    expect(zh(ECOG)).toBe('ECOG 体能状态 (ECOGBL): ECOG 0–ECOG 1');
+    expect(zh({ field: 'ADSL.ECOGBL', op: 'in', value: [0, 1, 2] })).toBe(
+      'ECOG 体能状态 (ECOGBL): ECOG 0–ECOG 2',
+    );
+  });
+  it('a range of an ordinal by name; a value without a name as stored', () => {
+    expect(zh({ field: 'DERIVED.BOR', op: 'between', value: { min: 'CR', max: 'SD' } })).toBe(
+      '最佳总体疗效 (BOR): 完全缓解 至 疾病稳定（含两端）',
+    );
+    expect(zh({ field: 'DERIVED.BOR', op: 'in', value: ['NE'] })).toBe('最佳总体疗效 (BOR): NE');
+  });
+});
+
 describe('a condition in words, in three languages', () => {
   it('leaves: label (name): values; one bin as a ≤ … < b', () => {
     expect(say(ECOG)).toEqual({
@@ -93,8 +125,13 @@ describe('a condition in words, in three languages', () => {
       ja: 'Sex (SEX): F、M 以外',
       zh: 'Sex (SEX): 不是 F、M',
     });
-    expect(say({ field: 'ADSL.DTHFL', op: 'is', value: 'Y' }).en).toBe('DTHFL: Y');
-    expect(say({ field: 'ADSL.DTHFL', op: 'is', value: 'N' }).en).toBe('DTHFL: N');
+    // a flag in the Explore page's words (Step 21 Part B fix round)
+    expect(say({ field: 'ADSL.DTHFL', op: 'is', value: 'Y' })).toEqual({
+      en: 'DTHFL: Yes (Y)',
+      ja: 'DTHFL: はい（Y）',
+      zh: 'DTHFL: 是（Y）',
+    });
+    expect(say({ field: 'ADSL.DTHFL', op: 'is', value: 'N' }).en).toBe('DTHFL: No (N)');
   });
   it('values and missing on one field read as one', () => {
     expect(say({ or: [{ and: [ECOG] }, { field: 'ADSL.ECOGBL', op: 'isMissing' }] })).toEqual({
@@ -327,7 +364,7 @@ describe('every shape the column filter writes reads as one flat sentence', () =
       brushCondition(field('ADSL.RANDDT', 'date'), rand, ['2023-01-01', '2023-02-01']),
       'RANDDT: 2023-01-01 to 2023-02-28 (inclusive)',
     ],
-    ['flag', brushCondition(field('ADSL.ITTFL', 'flag'), fl, ['Y']), 'ITTFL: Y'],
+    ['flag', brushCondition(field('ADSL.ITTFL', 'flag'), fl, ['Y']), 'ITTFL: Yes (Y)'],
     [
       'flag both',
       brushCondition(field('ADSL.ITTFL', 'flag'), fl, ['Y', 'N']),

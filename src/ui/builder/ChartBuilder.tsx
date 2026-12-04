@@ -17,6 +17,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -121,6 +122,9 @@ function Builder({ query }: { query: string }) {
   const t = useTranslations('builder');
   const tc = useTranslations('chart');
   const names = useChartKit().labels.field;
+  // a field as the lists name it: in the reader's language, as the chart does (U1); the list's
+  // second line keeps the data page's label and the variable
+  const nameOf = useCallback((id: string) => names(id, undefined, 'text'), [names]);
   const prepared = useData((s) => s.prepared);
   const group = useGroup((s) => s.group);
   const edited = useViews((s) => s.edits[BUILDER_ID] !== undefined);
@@ -373,6 +377,7 @@ function Builder({ query }: { query: string }) {
           onPick={(id) => setDim(n, pick(id))}
           label={label}
           errId={errId(`d${n}`)}
+          nameOf={nameOf}
         />
         {errLine(`d${n}`)}
         {!d && n === 2 ? <p className="cl-xnote">{t('none')}</p> : null}
@@ -549,7 +554,7 @@ function Builder({ query }: { query: string }) {
                   const f = pickField(id);
                   return (
                     <option key={id} value={id}>
-                      {f ? `${f.label} (${f.variable})` : id}
+                      {f ? `${nameOf(id)} (${f.variable})` : id}
                     </option>
                   );
                 })}

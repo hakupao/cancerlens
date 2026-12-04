@@ -189,7 +189,12 @@ export function FieldPicker({
                         <>
                           <span>{nameOf(f.id)}</span>{' '}
                           <span className="cl-xpick__sub">
-                            {f.label} <span className="cl-mono">{f.variable}</span>
+                            {/* the label only where it says more than the name (en: often the
+                                same words) */}
+                            {nameOf(f.id).toLowerCase() === f.label.toLowerCase()
+                              ? null
+                              : `${f.label} `}
+                            <span className="cl-mono">{f.variable}</span>
                           </span>
                         </>
                       ) : (

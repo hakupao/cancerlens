@@ -25,6 +25,8 @@ import { FIELDS } from '../../engine/fields.ts';
 import { canonicalize, evaluate, type Group, type Prepared } from '../../engine/query/index.ts';
 import { DEFAULT_GROUP, useGroup } from '../data/group';
 import { describeCondition, describeParts, type Translate } from '../group/describe';
+import { useFieldNames } from '../components/useFieldNames';
+import { GridNamesProvider, readerNames, STORED, useGridNames, type GridNames } from './names';
 import { topConditions, withoutCondition } from '../group/edit';
 import { useData } from '../data/store';
 import { PageHead } from '../pages/PageHead';
@@ -53,7 +55,6 @@ import { tableKey, type GridData } from './dataset';
 import { Grid, type GridHandle, type GridTexts, type HeadInfo } from './Grid';
 import {
   binExtent,
-  cellText,
   copyText,
   countFor,
   countRows,
@@ -111,12 +112,26 @@ function useMedia(query: string) {
  * the mark and its padding in label characters; not measured per language). */
 const FROM_MARK = 10;
 
-/** A width that fits the header and the longest value (by character count, sampled). */
-function fitWidth(ix: TableIndex, c: ColumnMeta, headers: 'label' | 'name', rows: number): number {
-  const head = headers === 'label' ? c.label.length + (c.joined ? FROM_MARK : 0) : c.name.length;
+/** Characters of a text, a wide (CJK) one counting about two narrow ones. */
+const chars = (s: string) =>
+  s.length + (s.match(/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/g)?.length ?? 0) * 0.9;
+
+/** A width that fits the header and the longest value as shown (by character count, sampled). */
+function fitWidth(
+  ix: TableIndex,
+  c: ColumnMeta,
+  headers: 'label' | 'name',
+  rows: number,
+  shown: GridNames,
+): number {
+  const head =
+    headers === 'label' ? chars(shown.column(c)) + (c.joined ? FROM_MARK : 0) : c.name.length;
   let longest = 0;
   const n = Math.min(ix.rows.length, rows);
-  for (let i = 0; i < n; i++) longest = Math.max(longest, cellText(c, ix.rows[i]![c.name]).length);
+  for (let i = 0; i < n; i++) {
+    const v = ix.rows[i]![c.name];
+    longest = Math.max(longest, v === null || v === undefined ? 0 : chars(shown.value(c, v)));
+  }
   const chip = c.coloured || c.render === 'flag' ? 18 : 0;
   return clampWidth(24 + chip + 7.6 * Math.max(longest, Math.min(head, 26)) + 22);
 }
@@ -348,14 +363,18 @@ function Tables({
     for (const d of FIELDS.derived) m.set(d.id, d.label);
     return m;
   }, [grid]);
+  // fields and values by their names in the reader's language (U1), else the ADaM label and the
+  // value as stored
+  const names = useFieldNames();
   const words = useMemo(
     () =>
       [
         tg as unknown as Translate,
-        (f: string) => labels.get(f) ?? null,
+        (f: string) => names.field(f) ?? labels.get(f) ?? null,
         (f: string) => ORDINALS.get(f) ?? null,
+        names.value,
       ] as const,
-    [tg, labels],
+    [tg, labels, names],
   );
   const describe = useCallback((c: unknown) => describeCondition(c, ...words), [words]);
   const describeTag = useCallback((c: unknown) => describeParts(c, ...words), [words]);
@@ -369,6 +388,29 @@ function Tables({
   const filter =
     filterState?.at === menuAt && filterState.groupKey === groupKey ? filterState : null;
   const headers = useGridPrefs((s) => s.headers);
+  // "Labels" mode: a flag's Y / N in the Explore page's words, a parameter's text by its code
+  const tx = useTranslations('explore.builder');
+  const extras = useMemo(() => {
+    const codes = new Map<string, Map<string, string>>();
+    for (const x of grid.tables) {
+      if (x.meta.layer !== 'adam') continue;
+      const m = new Map<string, string>();
+      for (const r of x.index.rows)
+        if (typeof r['PARAM'] === 'string' && typeof r['PARAMCD'] === 'string')
+          m.set(r['PARAM'], r['PARAMCD']);
+      if (m.size) codes.set(x.meta.table, m);
+    }
+    return {
+      yes: tx('yes'),
+      no: tx('no'),
+      paramCode: (table: string, param: string) => codes.get(table)?.get(param) ?? null,
+    };
+  }, [grid, tx]);
+  // names and values in the reader's language in "Labels" mode, the codes otherwise (./names.ts)
+  const gridNames = useMemo(
+    () => (headers === 'label' ? readerNames(names, extras) : STORED),
+    [headers, names, extras],
+  );
   const prefs = prefsOf(
     useGridPrefs((s) => s.tables),
     key,
@@ -421,12 +463,14 @@ function Tables({
     [t],
   );
   const fit = useCallback(
-    (c: ColumnMeta, rows: number) => Math.max(fitWidth(ix, c, headers, rows), missingFit),
-    [ix, headers, missingFit],
+    (c: ColumnMeta, rows: number) =>
+      Math.max(fitWidth(ix, c, headers, rows, gridNames), missingFit),
+    [ix, headers, missingFit, gridNames],
   );
   const ownFit = useCallback(
-    (c: ColumnMeta, rows: number) => Math.max(fitWidth(table.index, c, headers, rows), missingFit),
-    [table, headers, missingFit],
+    (c: ColumnMeta, rows: number) =>
+      Math.max(fitWidth(table.index, c, headers, rows, gridNames), missingFit),
+    [table, headers, missingFit, gridNames],
   );
   const defaults = useMemo(
     () => new Map(meta.columns.map((c) => [c.name, ownFit(c, 300)])),
@@ -755,7 +799,8 @@ function Tables({
     );
   };
 
-  const valueText = (v: Value) => (v === null ? t('group.missing') : String(v));
+  const valueText = (v: Value) =>
+    v === null ? t('group.missing') : groupCol ? gridNames.value(groupCol, v) : String(v);
   const texts: GridTexts = {
     label: t('gridLabel', { table: meta.table, label: meta.label }),
     describe: t('keys'),
@@ -809,7 +854,8 @@ function Tables({
     requestAnimationFrame(() => document.getElementById(`cl-dt-tab-${next}`)?.focus());
   };
 
-  return (
+  // the names of the columns and values, for every part of the page (./names.ts)
+  const page = (
     <div
       className={`cl-datapage${showPanel ? ' has-panel' : ''}${showPanel && narrow ? ' is-narrow' : ''}`}
     >
@@ -996,8 +1042,8 @@ function Tables({
                       <option key={c.name} value={c.name}>
                         {headers === 'label'
                           ? c.joined
-                            ? `${c.label} (${c.name}, ${t('joined.mark')})`
-                            : `${c.label} (${c.name})`
+                            ? `${gridNames.column(c)} (${c.name}, ${t('joined.mark')})`
+                            : `${gridNames.column(c)} (${c.name})`
                           : c.name}
                       </option>
                     ))}
@@ -1253,6 +1299,7 @@ function Tables({
       ) : null}
     </div>
   );
+  return <GridNamesProvider value={gridNames}>{page}</GridNamesProvider>;
 }
 
 function ColumnsPopover({
@@ -1280,6 +1327,7 @@ function ColumnsPopover({
 }) {
   const t = useTranslations('grid.toolbar');
   const tj = useTranslations('grid.joined');
+  const shown = useGridNames();
   const item = (c: ColumnMeta, checked: boolean, disabled: boolean) => (
     <li key={c.name}>
       <label className="cl-check">
@@ -1291,7 +1339,7 @@ function ColumnsPopover({
           data-col={c.name}
         />
         <code>{c.joined ?? c.name}</code>
-        {headers === 'label' ? <span className="cl-colpop__label">{c.label}</span> : null}
+        {headers === 'label' ? <span className="cl-colpop__label">{shown.column(c)}</span> : null}
       </label>
     </li>
   );

@@ -37,6 +37,7 @@ import {
   type Sort,
   type TableIndex,
 } from './model';
+import { useGridNames } from './names';
 
 export const ROW_H = 32;
 /** Header: the label, the distribution and the missing share, one line each, in every table. */
@@ -463,8 +464,10 @@ const HeaderCell = memo(function HeaderCell({
   onReorder: (to: string) => void;
 }) {
   const self = useRef<HTMLDivElement>(null);
-  const shown = headers === 'label' ? col.label : col.name;
-  const other = headers === 'label' ? col.name : col.label;
+  // "Labels": the field's name in the reader's language where the dictionary has one (./names.ts)
+  const named = useGridNames().column(col);
+  const shown = headers === 'label' ? named : col.name;
+  const other = headers === 'label' ? col.name : named;
   // drag a header onto another to move the column there (the column menu does it by keyboard)
   const moved = useRef(false);
   const startMove = (e: MouseEvent) => {

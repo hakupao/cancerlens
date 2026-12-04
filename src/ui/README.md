@@ -687,9 +687,20 @@ other groups may have but the buttons do not make (a root that is a `not`, an `e
 condition; an `exists` whose `where` is a single condition) open, show and can be edited as they
 are; there is no button that makes them.
 
-**Names.** A field is named as on the data page: its ADaM label (without a trailing " (N)") and
-variable, a derived field by the registry's label (checked for all 107 fields); values are the
-codes of the data. The interface text (buttons, hints, errors, help) is in the three languages.
+**Names.** A field and its categorical values are shown by their names in the reader's language,
+from the dictionary (`fields.*`, `values.*`; `components/useFieldNames.ts`, Step 21 U1): the
+field button, the list (each field's name, and as a second line its ADaM label, without a
+trailing " (N)", and variable; the search matches all three), the checklists and the ordinal
+lists, the inputs' accessible names (`Sex (SEX)`). Where the dictionary has no name the ADaM label
+(a derived field: the registry's label; checked for all 107 fields) or the value as stored is
+shown. What is stored, saved and sent to the engine stays the codes (`data-value` of a box). The
+interface text (buttons, hints, errors, help) is in the three languages. The Charts page's
+builder names its fields the same way (field lists, summary field); the group's words
+(`group/describe.ts`: the Data page's tags, the filters' notes, the Analysis page's CONSORT
+boxes) use the same names for fields and values, the variable kept in brackets (`性别 (SEX)：女`;
+a field's running-text name where the dictionary has one, `原发肿瘤左右侧 (PRIMSIDE)`), a flag as
+"Yes (Y)" / "No (N)", and a span of adjacent ordinal values by the names at both ends (`ECOG
+0–ECOG 1`).
 
 **Counts.** On every change, on the main thread, with the engine's `evaluate`: "All N → This
 group M" (N: the population), and beside every condition the patients of the population who
@@ -814,6 +825,18 @@ line ("subject 123-0018 (not in the current group)").
     tab-separated text with the same cell text (tabs and line breaks inside a value become
     spaces). In a grouped view only the record lines of the block are copied (the tab-separated
     form of the same part of the CSV); a block of group lines only copies nothing and says so.
+- **Names** (`names.ts`): in "Labels" mode a registered column is headed by its field's name in
+  the reader's language, with its unit (`fields.*`; `年龄（岁）`), and its categorical cells,
+  group lines and filter options show the values' names (`values.*`; `女`, `对照组`). A flag's
+  `Y` / `N` reads as the Explore page writes it ("Yes (Y)", `是（Y）`); `ARM` / `ACTARM` take the
+  names of `TRT01P` / `TRT01A` (the same stored text); a BDS table's `PARAM` takes the name of its
+  row's `PARAMCD`; `AETERM` stays the text as reported. A column outside the registry (CDASH,
+  SDTM) keeps its CDISC label, a value without a name (numbers, dates, identifiers) is shown as
+  stored. "Variable names" mode shows the variables and the stored values. The copy (Ctrl / Cmd +
+  C) copies the stored values in either mode, the codes of the CSV, not the names on the screen;
+  the grid's keyboard help says so. The CSV, the cells' `data-v`, the filters' conditions, the
+  column menu's "About" (the CDISC label) and the Inspector keep the codes too. Widths are
+  estimated from the text shown, a wide (CJK) character counting as about two.
 - **Column headers** (`distribution.ts`, pure) have three lines in every table: the label, a
   distribution, the missing share. Only columns of the field registry (ADaM; not `USUBJID`) have
   a distribution, and it is an engine `aggregate` request over the rows shown: the current group,
@@ -857,7 +880,7 @@ line ("subject 123-0018 (not in the current group)").
   columns; "Restore default columns" removes every joined one.
   - A joined column is the ADSL column's metadata with its `name` set to the field id
     (`ADSL.SEX`, which no column of the table has) and `table` set to the table it is on. Its
-    header in label mode is the ADSL label and a small "from ADSL" mark; in name mode, and in the
+    header in label mode is the field's name (else the ADSL label) and a small "from ADSL" mark; in name mode, and in the
     CSV header, `ADSL.SEX`. Cells are drawn as in ADSL (colours, flags, dates; a quantity's bar
     on ADSL's scale).
   - Values: `model.ts` `joinColumns` adds the shown joined columns to each row once (the ADSL row

@@ -1,7 +1,9 @@
 /**
  * A condition of docs/request-protocol.md §1 in words, for the tags of the current group and
  * the explore page. Pure: the words come from the dictionaries (`groupText` in src/i18n/*.json)
- * through `t`, the variable labels through `label`, the order of ordinal values through `order`.
+ * through `t`, the variable names through `label`, the order of ordinal values through `order`,
+ * the names of categorical values through `name` (the pages pass the dictionary's, Step 21 U1;
+ * without it a value is written as stored).
  * Any valid condition can be written (leaf, and, or, not, exists).
  *
  * - A variable is its label and name: `Age (AGE)`; a field without a label is its name.
@@ -29,6 +31,8 @@ export type Translate = (key: string, values?: Record<string, string | number>) 
 export type Label = (field: string) => string | null;
 /** The values of an ordinal field in order (null: not an ordinal). */
 export type Order = (field: string) => readonly unknown[] | null;
+/** The name of a categorical value of a field in the reader's language, or null (as stored). */
+export type ValueName = (field: string, value: unknown) => string | null;
 
 const isObj = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -53,6 +57,7 @@ interface Ctx {
   t: Translate;
   label: Label;
   order: Order;
+  name: ValueName;
   /** Shorten lists of more than `LIST_SHOWN_MAX` values. */
   short: boolean;
 }
@@ -77,13 +82,17 @@ function test(leaf: Record<string, unknown>, c: Ctx): string {
   const op = leaf['op'];
   const v = leaf['value'];
   const r = isObj(v) ? v : {};
+  // a categorical value by its name (Step 21 U1), else as written
+  const field = String(leaf['field']);
+  const named = (x: unknown) => c.name(field, x) ?? valueText(x);
   switch (op) {
     case 'in':
     case 'notIn': {
       const vals = Array.isArray(v) ? v : [];
       const s = op === 'in' ? span(vals, String(leaf['field']), c.order) : null;
-      if (s) return t('span', { min: valueText(s[0]), max: valueText(s[1]) });
-      const texts = vals.map(valueText);
+      // adjacent values: their names at both ends, as `between` writes them
+      if (s) return t('span', { min: named(s[0]), max: named(s[1]) });
+      const texts = vals.map(named);
       // a value that holds the list separator: semicolons; one that holds a semicolon too: every
       // value quoted, then semicolons
       const sep = t('sep');
@@ -102,10 +111,10 @@ function test(leaf: Record<string, unknown>, c: Ctx): string {
     }
     case 'between':
       if ('min' in r && 'max' in r)
-        return t('closed', { min: valueText(r['min']), max: valueText(r['max']) });
+        return t('closed', { min: named(r['min']), max: named(r['max']) });
       return 'min' in r
-        ? t('atLeast', { min: valueText(r['min']) })
-        : t('atMost', { max: valueText(r['max']) });
+        ? t('atLeast', { min: named(r['min']) })
+        : t('atMost', { max: named(r['max']) });
     case 'lt':
     case 'gt':
       return t(op, { v: valueText(v) });
@@ -216,6 +225,7 @@ const whole = (node: unknown, c: Ctx) => {
 };
 
 const noOrder: Order = () => null;
+const asStored: ValueName = () => null;
 
 /** A condition in words, in two parts (see the file header). */
 export function describeParts(
@@ -223,8 +233,9 @@ export function describeParts(
   t: Translate,
   label: Label,
   order: Order = noOrder,
+  name: ValueName = asStored,
 ): Parts {
-  return parts(node, { t, label, order, short: true });
+  return parts(node, { t, label, order, name, short: true });
 }
 
 /** A condition in words. */
@@ -233,6 +244,7 @@ export function describeCondition(
   t: Translate,
   label: Label,
   order: Order = noOrder,
+  name: ValueName = asStored,
 ): string {
-  return whole(node, { t, label, order, short: false });
+  return whole(node, { t, label, order, name, short: false });
 }

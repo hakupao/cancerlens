@@ -155,10 +155,11 @@ export function startFromExample(): void {
 /** Apply the draft: it becomes the current group. False when the engine rejects it. */
 export function applyDraft(): boolean {
   const d = useExplore.getState().draft;
+  const ok = d ? useGroup.getState().setGroup(toGroup(d)) : false;
   // the line of a condition removed goes with the edit that is now applied (its Undo would
-  // change the group back into a draft)
-  useExplore.setState({ removed: null });
-  return d ? useGroup.getState().setGroup(toGroup(d)) : false;
+  // change the group back into a draft); an Apply refused keeps it
+  if (ok) useExplore.setState({ removed: null });
+  return ok;
 }
 
 /** Restore the default group, dropping the draft. */
