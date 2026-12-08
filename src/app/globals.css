@@ -703,6 +703,89 @@
     margin: 0;
     color: var(--cl-ink-2);
   }
+  /* the current group under the page title (Charts, Analysis, Dashboard; D58 ①) */
+  .cl-gnotice {
+    display: grid;
+    gap: var(--cl-space-1);
+    margin: 0 0 var(--cl-space-3);
+    padding: var(--cl-space-2) var(--cl-space-3);
+    border-left: 3px solid var(--cl-ink-1);
+    background: var(--cl-surface-inset);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .cl-gnotice p {
+    margin: 0;
+  }
+  .cl-gnotice__k {
+    font-weight: var(--cl-weight-strong);
+  }
+  .cl-gnotice__actions,
+  .cl-gnotice__done {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--cl-space-3);
+    row-gap: var(--cl-space-1);
+  }
+  .cl-gnotice__actions a {
+    color: var(--cl-ink-1);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .cl-gnotice__done {
+    margin: 0 0 var(--cl-space-3);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-gnotice__done:empty {
+    display: none;
+  }
+  /* the notice's room while a stored group the reader chose is not read yet (D59 ①): the head
+     script marks <html>, the notice replaces this box. Its height is the notice's measured with a
+     one- or two-condition group (62 px from 700 px wide; below, the lines wrap sooner in English
+     and Japanese than in Chinese); a longer condition still moves the page a little */
+  .cl-gnotice-room {
+    display: none;
+  }
+  html[data-group='custom'] .cl-gnotice-room {
+    display: block;
+    height: 3.875rem;
+    margin: 0 0 var(--cl-space-3);
+    border-left: 3px solid var(--cl-ink-1);
+    background: var(--cl-surface-inset);
+  }
+  @media (max-width: 699px) {
+    html[data-group='custom'] .cl-gnotice-room {
+      height: 5.4375rem;
+    }
+    html[data-group='custom'] .cl-gnotice-room:lang(zh) {
+      height: 3.875rem;
+    }
+  }
+  @media (max-width: 449px) {
+    html[data-group='custom'] .cl-gnotice-room {
+      height: 8.0625rem;
+    }
+    html[data-group='custom'] .cl-gnotice-room:lang(zh) {
+      height: 6.75rem;
+    }
+  }
+  /* a readout of a group the reader chose: one line under its tile (D56 ②) */
+  .cl-deck__col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cl-space-2);
+    min-width: 0;
+  }
+  .cl-deck__col > .cl-tile {
+    flex: 1 0 auto;
+  }
+  .cl-deck__exploratory {
+    margin: 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
   .cl-deck {
     display: grid;
     gap: var(--cl-space-3);
@@ -1545,11 +1628,30 @@
     width: 1em;
     color: var(--cl-ink-2);
   }
+  /* an organ-system group is a sum of terms, not one more event (D58 ③) */
+  .cl-ae__mark {
+    color: var(--cl-ink-3);
+    font-size: var(--cl-text-xs);
+    font-weight: 400;
+  }
+  /* below 1024 px the first column has no room beside the name: the mark is read out only (the
+     chevron and the indented terms already show a group) */
+  @media (max-width: 1023px) {
+    .cl-ae__mark {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
   @media (max-width: 599px) {
     .cl-ae__table th,
     .cl-ae__table td {
       padding-inline: var(--cl-space-1);
     }
+
     .cl-ae__table .cl-orr__pct {
       display: block;
     }
@@ -1557,9 +1659,10 @@
     .cl-ae__table thead th {
       white-space: normal;
     }
+    /* 4.5em, not 7em: two arms and their Total (D58 ③) fit 375 px in every language */
     .cl-ae__table thead th.cl-t1__stub,
     .cl-ae__table tbody th.cl-t1__stub {
-      min-width: 7em;
+      min-width: 4.5em;
     }
   }
   .cl-tile__plot {

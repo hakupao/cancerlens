@@ -109,7 +109,7 @@ test('seed demo, published seed: the committed fingerprints, every target met; t
     TARGETS.checks.length,
   );
   await expect(page.getByTestId('seed-live')).toHaveText(`Seed ${SCAN.seed}: every target met.`);
-  await expect(page.getByTestId('conformance')).toHaveText('0 errors · 0 warnings');
+  await expect(page.getByTestId('conformance')).toHaveText('91 checks passed');
   await expect(page.getByTestId('group-current')).toHaveText('467');
   expect(page.url()).toBe(url);
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toBe(before);
@@ -275,7 +275,7 @@ test('seed demo, seed 2003: its conformance warnings stay in the panel; the badg
   });
   await expect(page.getByTestId('seed-summary')).toContainText('3 warnings');
   await expect(page.getByTestId('seed-conformance')).toContainText('CL-C012, CL-S014, CL-A016');
-  await expect(page.getByTestId('conformance')).toHaveText('0 errors · 0 warnings');
+  await expect(page.getByTestId('conformance')).toHaveText('91 checks passed');
   await expect(page.getByTestId('flow-sdtm-conformance')).toHaveText(
     '28 rules · 0 errors · 0 warnings · 6 notes',
   );
@@ -285,7 +285,7 @@ test('seed demo, seed 2003: its conformance warnings stay in the panel; the badg
     .getByRole('link', { name: 'Overview' })
     .click();
   await page.waitForURL('**/en/');
-  await expect(page.getByTestId('conformance')).toHaveText('0 errors · 0 warnings');
+  await expect(page.getByTestId('conformance')).toHaveText('91 checks passed');
   for (const l of ['cdash', 'sdtm', 'adam'] as const)
     await expect(page.getByTestId(`hash-${l}`)).toHaveText(GOLDEN[l]);
 });

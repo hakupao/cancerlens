@@ -171,7 +171,14 @@ test('every table: no console error, total rows and columns equal the data', asy
       'data-total',
       String(rowsOf(layer, table).length),
     );
-    expect(await headerCols(page), `${layer} ${table}`).toEqual(columnsOf(layer, table));
+    // ADRS shows its results after the parameter (D58 ⑤); every other table, the dataset order
+    const order = columnsOf(layer, table);
+    if (layer === 'adam' && table === 'ADRS') {
+      const rest = order.filter((c) => c !== 'AVALC' && c !== 'AVAL');
+      rest.splice(rest.indexOf('PARAM') + 1, 0, 'AVALC', 'AVAL');
+      order.splice(0, order.length, ...rest);
+    }
+    expect(await headerCols(page), `${layer} ${table}`).toEqual(order);
     await expect(page.getByTestId('grid')).toHaveAttribute(
       'aria-colcount',
       String(columnsOf(layer, table).length),
@@ -248,6 +255,25 @@ test.describe('CSV equals the data, byte for byte', () => {
     await cellsMatch(page, file, cols);
   });
 
+  test('ADRS: the results after the parameter on screen, the CSV in the dataset order (D58 ⑤)', async ({
+    page,
+  }) => {
+    await open(page, 'layer=adam&table=ADRS');
+    const spec = columnsOf('adam', 'ADRS');
+    const shown = spec.filter((c) => c !== 'AVALC' && c !== 'AVAL');
+    shown.splice(shown.indexOf('PARAM') + 1, 0, 'AVALC', 'AVAL');
+    expect(await headerCols(page)).toEqual(shown);
+    const itt = ittSubjects();
+    const rows = rowsOf('adam', 'ADRS').filter((r) => itt.has(r['USUBJID'] as string));
+    const file = await download(page);
+    expect(file.equals(csv('adam', rows, spec))).toBe(true);
+    // once a column is moved, the CSV follows the screen (joined columns: columnState.test.ts)
+    await menu(page, 'ADT', 'left');
+    const moved = (await headerCols(page)) as string[];
+    expect(moved.indexOf('ADT')).toBe(shown.indexOf('ADT') - 1);
+    expect((await download(page)).equals(csv('adam', rows, moved))).toBe(true);
+  });
+
   test('F12 (CDASH) for one subject', async ({ page }) => {
     const subject = 'ORVANTA-301-102-0001';
     await open(page, `layer=cdash&table=F12&subject=${subject}`);
@@ -298,6 +324,33 @@ test.describe('CSV equals the data, byte for byte', () => {
       ),
     ).toBe(true);
   });
+});
+
+test('a header click: a measurement largest first, a code, a key or a text smallest first (D58 ⑦)', async ({
+  page,
+}) => {
+  await open(page, 'layer=adam&table=ADSL');
+  const head = (c: string) => page.locator(`[role=columnheader][data-col=${c}]`);
+  const click = (c: string) => head(c).locator('.cl-grid__hlabel').click();
+  const first = (c: string) =>
+    page.locator(`[role=row][aria-rowindex="2"] [role=gridcell][data-col=${c}]`).innerText();
+  const ages = rowsOf('adam', 'ADSL')
+    .filter((r) => ittSubjects().has(r['USUBJID'] as string))
+    .map((r) => r['AGE'] as number);
+  // AGE: largest, then smallest, then no sort
+  await click('AGE');
+  await expect(head('AGE')).toHaveAttribute('aria-sort', 'descending');
+  expect(Number(await first('AGE'))).toBe(Math.max(...ages));
+  await click('AGE');
+  await expect(head('AGE')).toHaveAttribute('aria-sort', 'ascending');
+  expect(Number(await first('AGE'))).toBe(Math.min(...ages));
+  await click('AGE');
+  await expect(head('AGE')).not.toHaveAttribute('aria-sort');
+  // the code of a text column, and a text column: smallest first
+  for (const c of ['AGEGR1N', 'SEX']) {
+    await click(c);
+    await expect(head(c)).toHaveAttribute('aria-sort', 'ascending');
+  }
 });
 
 test.describe('the keyboard alone', () => {

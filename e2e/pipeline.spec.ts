@@ -259,7 +259,7 @@ test('conformance: every rule count is the one the rules give here; INFO finding
   const msgs = result.issues.filter((i) => i.rule === 'CL-S028').map((i) => i.message);
   await expect(s028.getByTestId('finding')).toHaveCount(msgs.length);
   for (const m of msgs) await expect(s028.getByTestId('findings')).toContainText(m);
-  await expect(page.getByTestId('conformance')).toHaveText('0 errors · 0 warnings');
+  await expect(page.getByTestId('conformance')).toHaveText('91 checks passed');
 });
 
 test('inject dirty data: every kind found, in its own worker; the rest of the site unchanged', async ({
@@ -289,7 +289,7 @@ test('inject dirty data: every kind found, in its own worker; the rest of the si
   }
   await expect(page.getByTestId('demo-summary')).toContainText('24 errors · 0 warnings · 6 notes');
   // nothing else moved: the badge, the live checks, the group, the address, storage
-  await expect(page.getByTestId('conformance')).toHaveText('0 errors · 0 warnings');
+  await expect(page.getByTestId('conformance')).toHaveText('91 checks passed');
   await expect(page.getByTestId('flow-sdtm-conformance')).toHaveText(
     '28 rules · 0 errors · 0 warnings · 6 notes',
   );
@@ -313,7 +313,7 @@ test('inject dirty data: every kind found, in its own worker; the rest of the si
     await expect(page.getByTestId(`hash-${layer}`)).toHaveText(GOLDEN[layer]);
   await expect(page.getByTestId('group-all')).toHaveText('467');
   await expect(page.getByTestId('group-current')).toHaveText('467');
-  await expect(page.getByTestId('conformance')).toHaveText('0 errors · 0 warnings');
+  await expect(page.getByTestId('conformance')).toHaveText('91 checks passed');
   // coming back: the demonstration starts over (its result was never stored)
   await page.goBack();
   await expect(page.getByTestId('layer-panel')).toHaveAttribute('data-layer', 'sdtm');
@@ -345,5 +345,5 @@ test('inject dirty data when no worker can start: the reason, the focus kept, a 
   await inject.click();
   await expect(page.getByTestId('demo-result')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('demo-error')).toHaveCount(0);
-  await expect(page.getByTestId('conformance')).toHaveText('0 个错误 · 0 个警告');
+  await expect(page.getByTestId('conformance')).toHaveText('91 条规则全部通过');
 });

@@ -4,6 +4,8 @@ import {
   MAX_WIDTH,
   MIN_WIDTH,
   NONE,
+  csvColumns,
+  defaultOrder,
   joinedColumns,
   shownColumns,
   withAllShown,
@@ -153,5 +155,66 @@ describe('joined ADSL columns', () => {
     ]);
     // a table without joinable columns shows none, whatever is stored
     expect(shownColumns(form, { ...s0, joined: ['ADSL.SEX'] })).toEqual(shownColumns(form, s0));
+  });
+});
+
+describe('ADRS shows its results after the parameter; the CSV keeps the dataset order (D58 ⑤)', () => {
+  const adrs = {
+    layer: 'adam',
+    table: 'ADRS',
+    subjectKey: ['USUBJID'],
+    columns: [
+      'USUBJID',
+      'STUDYID',
+      'PARAMCD',
+      'PARAM',
+      'PARAMN',
+      'AVISITN',
+      'AVALC',
+      'AVAL',
+      'ADT',
+    ].map(col),
+    joinable: [{ name: 'ADSL.SEX', joined: 'SEX' } as ColumnMeta],
+  } as unknown as TableMeta;
+  const spec = adrs.columns.map((c) => c.name);
+  const shown = [
+    'USUBJID',
+    'STUDYID',
+    'PARAMCD',
+    'PARAM',
+    'AVALC',
+    'AVAL',
+    'PARAMN',
+    'AVISITN',
+    'ADT',
+  ];
+
+  it('the default display order', () => {
+    expect(defaultOrder(adrs)).toEqual(shown);
+    expect(shownColumns(adrs, s0)).toEqual(shown);
+    // other tables keep the dataset order
+    expect(defaultOrder({ ...adrs, table: 'ADTR' } as TableMeta)).toEqual(spec);
+    expect(defaultOrder({ ...adrs, layer: 'sdtm' } as TableMeta)).toEqual(spec);
+  });
+  it('the CSV: the dataset order, hidden and joined columns as shown, until a column is moved', () => {
+    expect(csvColumns(adrs, s0)).toEqual(spec);
+    const h = withHidden(adrs, s0, 'PARAMN', true);
+    expect(csvColumns(adrs, h)).toEqual(spec.filter((n) => n !== 'PARAMN'));
+    // a joined column: still the default order (shown last, written last)
+    const j = withJoined(adrs, s0, 'ADSL.SEX', true);
+    expect(j.order).toBeNull();
+    expect(shownColumns(adrs, j)).toEqual([...shown, 'ADSL.SEX']);
+    expect(csvColumns(adrs, j)).toEqual([...spec, 'ADSL.SEX']);
+    // a moved column: the CSV follows the screen
+    const m = withMove(adrs, s0, 'ADT', 1);
+    expect(csvColumns(adrs, m)).toEqual(shownColumns(adrs, m));
+    expect(shownColumns(adrs, m).slice(0, 6)).toEqual([
+      'USUBJID',
+      'ADT',
+      'STUDYID',
+      'PARAMCD',
+      'PARAM',
+      'AVALC',
+    ]);
   });
 });

@@ -19,7 +19,11 @@ export function TteReadout({ result, ctx }: { result: TteResult; ctx: Ctx }) {
     <div className="cl-readout" data-testid="tte-readout">
       <div className="cl-readout__hero">
         <span className="cl-readout__k">
-          {t('tte.hrOf', { param: m.param, other: m.compared, ref: m.reference })}
+          {t(m.stratified ? 'tte.hrOf' : 'tte.hrOfUnstratified', {
+            param: m.param,
+            other: m.compared,
+            ref: m.reference,
+          })}
         </span>
         {m.hr ? (
           <>

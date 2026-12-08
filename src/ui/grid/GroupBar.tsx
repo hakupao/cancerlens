@@ -1,7 +1,8 @@
 'use client';
 
 /**
- * The conditions of the current group, beside the rows switch: the population, then one tag per
+ * The conditions of the current group, beside the rows switch: the population (its short name,
+ * or its code in "Variable names" mode), then one tag per
  * top-level condition with a button that removes it, and "Restore the default group". A group
  * whose `where` is not an `and` is one tag as a whole (only the reset takes it away). Removing a
  * tag and the reset are two of the three ways this page writes the current group (the third is
@@ -18,6 +19,7 @@ export function GroupBar({
   isDefault,
   describe,
   describeTag,
+  codes,
   onRemove,
   onReset,
 }: {
@@ -28,11 +30,14 @@ export function GroupBar({
   /** The same text in two parts: the variable (shortened when space is short) and the values
    * (always whole). */
   describeTag: (condition: unknown) => Parts;
+  /** "Variable names" mode: the population by its code, else by its short name (D58 ⑧). */
+  codes: boolean;
   onRemove: (index: number) => void;
   onReset: () => void;
 }) {
   const t = useTranslations('grid.groupBar');
   const pops = useTranslations('chart.populations');
+  const short = useTranslations('chart.populationsShort');
   const top = topConditions(group);
   const whole = top === null ? describe(group.where) : null;
   return (
@@ -43,7 +48,7 @@ export function GroupBar({
         data-testid="group-population"
       >
         <span className="cl-sr-only">{t('population', { name: pops(group.population) })}</span>
-        <span aria-hidden="true">{group.population}</span>
+        <span aria-hidden="true">{codes ? group.population : short(group.population)}</span>
       </li>
       {whole !== null ? (
         <li className="cl-gbar__tag" title={whole} data-testid="group-tag">

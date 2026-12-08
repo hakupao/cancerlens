@@ -8,7 +8,7 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist, type PersistStorage, type StorageValue } from 'zustand/middleware';
-import { evaluate, validate, type Group } from '../../engine/query/index.ts';
+import { canonicalize, evaluate, validate, type Group } from '../../engine/query/index.ts';
 import { useData } from './store.ts';
 
 export const GROUP_STORAGE_KEY = 'cl-group';
@@ -31,6 +31,16 @@ export const DEFAULT_GROUP: Group = frozenCopy<Group>({
   population: 'ITT',
   where: { and: [] },
 });
+
+const canon = (g: unknown) => {
+  const r = canonicalize(g);
+  return r.ok ? r.key : null;
+};
+const DEFAULT_KEY = canon(DEFAULT_GROUP);
+/** True when a group is not the default one (written another way counts as the default). */
+export function isCustomGroup(group: Group): boolean {
+  return canon(group) !== DEFAULT_KEY;
+}
 
 interface Persisted {
   group: Group;
@@ -128,12 +138,26 @@ export const useGroup = create<GroupState>()(
   ),
 );
 
+/** `data-group="custom"` on <html> when the current group is not the default one. The head
+ * script (`group/boot.ts`) writes it before the first paint from the stored value, so the pages
+ * with the current-group notice keep its room until the notice is drawn (D59 ①). Written again
+ * at the store's first read (a stale or invalid stored value loses it) and at every change of
+ * the group. A language switch re-renders <html> and drops it until the next change: nothing
+ * shows, since the room is drawn only while the store holds the default group. */
+function markGroup(): void {
+  const html = document.documentElement;
+  if (isCustomGroup(useGroup.getState().group)) html.setAttribute('data-group', 'custom');
+  else html.removeAttribute('data-group');
+}
+
 let hydrated = false;
 /** Read the stored group once per page load. */
 export function startGroup(): void {
   if (hydrated) return;
   hydrated = true;
+  useGroup.subscribe(markGroup);
   void useGroup.persist.rehydrate();
+  markGroup();
 }
 
 /** Patients in the whole study (the default group) and in the current group, from the engine;

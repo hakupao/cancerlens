@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { preload } from 'react-dom';
 import { htmlLang, routing } from '@/i18n/routing';
-import { Shell, THEME_BOOT_SCRIPT } from '@/ui';
+import { GROUP_BOOT_SCRIPT, Shell, THEME_BOOT_SCRIPT } from '@/ui';
 import cdashGolden from '../../../spec/golden/cdash.json';
 import sdtmGolden from '../../../spec/golden/sdtm.json';
 import adamGolden from '../../../spec/golden/adam.json';
@@ -44,12 +44,13 @@ export default async function LocaleLayout({
   for (const href of PRELOAD)
     preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
 
-  // data-theme is written by the inline script before the first paint, so the server HTML and
-  // the hydrated <html> differ on purpose.
+  // data-theme (and data-group for a stored group the reader chose, D59 ①) are written by the
+  // inline script before the first paint, so the server HTML and the hydrated <html> differ on
+  // purpose.
   return (
     <html lang={htmlLang[locale]} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT + GROUP_BOOT_SCRIPT }} />
       </head>
       <body>
         <noscript>

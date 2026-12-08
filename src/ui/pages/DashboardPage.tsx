@@ -69,6 +69,7 @@ import { ViewTile } from '../views/ViewTile';
 import { CloseIcon } from '../components/icons';
 import { IconButton } from '../components/IconButton';
 import { Tooltip } from '../components/Tooltip';
+import { GroupNotice } from '../group/GroupNotice';
 import { PageHead } from './PageHead';
 
 /** Four arrows: a tile's handle on the grid (move, resize). Kept here, not with the shared icons,
@@ -280,6 +281,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHead pageKey="dashboard" />
+      <GroupNotice />
       <div className="cl-stack" aria-busy={!loaded || undefined}>
         {readNote || unavailable ? (
           <p className="cl-dash__notice" role="status" data-testid="dash-notice">

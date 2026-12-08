@@ -99,7 +99,7 @@ test('Analysis, zh: forest headings by the running-text name; plain words name t
   await waitForData(page);
   const ro = page.getByTestId('tte-readout');
   await expect(ro.locator('.cl-readout__k').first()).toHaveText(
-    '发生事件的频率之比（KVR-3318 组 ÷ 对照组，1 = 相同）',
+    '发生事件的频率之比（KVR-3318 组 ÷ 对照组，1 = 相同），考虑了分配时使用的特征',
   );
 });
 

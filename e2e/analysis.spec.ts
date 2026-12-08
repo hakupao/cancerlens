@@ -158,8 +158,10 @@ test.describe('CONSORT', () => {
     await page.keyboard.press('Enter');
     const pop = page.locator('[data-testid=consort-pop][data-state=open]');
     await expect(pop.getByTestId('consort-pop-condition')).toHaveText(/^All screened patients; /);
-    await expect(pop.getByTestId('consort-pop-condition')).toContainText('(TRT01A)');
-    await expect(pop.getByTestId('consort-pop-condition')).toContainText('(SAFFL)');
+    // the fields by name, without the variable names (D58 ⑧)
+    await expect(pop.getByTestId('consort-pop-condition')).toContainText('Actual treatment: ');
+    await expect(pop.getByTestId('consort-pop-condition')).toContainText('Safety population: ');
+    await expect(pop.getByTestId('consort-pop-condition')).not.toContainText(/TRT01A|SAFFL/);
     await page.keyboard.press('Tab');
     await expect(pop.getByTestId('consort-set')).toBeFocused();
     await page.keyboard.press('Enter');

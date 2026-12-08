@@ -15,6 +15,7 @@ import {
   joinColumns,
   extent,
   failedView,
+  firstSortDir,
   lines,
   missingRows,
   missingShare,
@@ -463,5 +464,47 @@ describe('columns joined from ADSL', () => {
     expect(copyText(ix, [1], [SITE, RAND])).toBe('COLON, SIGMOID\t2022-01-08');
     // without joined columns the CSV is the table's own, byte for byte
     expect(toCsv(joinColumns(ae, adsl, []), [0, 1], [own])).toBe(toCsv(ae, [0, 1], [own]));
+  });
+});
+
+describe('the first click on a header (D58 ⑦)', () => {
+  const c = (name: string, type: 'Num' | 'Char' | 'Date', render: string) =>
+    ({ name, type, render }) as ColumnMeta;
+  const names = ['USUBJID', 'AGE', 'AGEGR1', 'AGEGR1N', 'PARAM', 'PARAMN', 'AVISIT', 'AVISITN'];
+  const keys = ['USUBJID', 'PARAMCD', 'ADT', 'AVISITN', 'AESEQ'];
+  const dir = (name: string, type: 'Num' | 'Char' | 'Date', render: string) =>
+    firstSortDir(c(name, type, render), [...names, name], keys);
+  it('a measurement: largest first', () => {
+    expect(dir('AGE', 'Num', 'quantity')).toBe('desc');
+    expect(dir('AVAL', 'Num', 'quantity')).toBe('desc');
+    expect(dir('ECOGBL', 'Num', 'ordinal')).toBe('desc');
+    // a number on a form (no registry kind)
+    expect(dir('TRLDIAM', 'Num', 'code')).toBe('desc');
+  });
+  it('codes, keys, sequences, study days, dates, text: smallest first', () => {
+    expect(dir('PARAMN', 'Num', 'code')).toBe('asc');
+    expect(dir('AVISITN', 'Num', 'code')).toBe('asc');
+    expect(dir('AGEGR1N', 'Num', 'ordinal')).toBe('asc');
+    expect(dir('AESEQ', 'Num', 'code')).toBe('asc');
+    expect(dir('TRSEQ', 'Num', 'code')).toBe('asc');
+    expect(dir('ADY', 'Num', 'code')).toBe('asc');
+    expect(dir('ADT', 'Num', 'date')).toBe('asc');
+    expect(dir('TRTSDT', 'Num', 'date')).toBe('asc');
+    expect(dir('RANDFLN', 'Num', 'flag')).toBe('asc');
+    expect(dir('SITEID', 'Num', 'subject')).toBe('asc');
+    expect(dir('AGE', 'Char', 'text')).toBe('asc');
+    expect(dir('AESTDTC', 'Char', 'date')).toBe('asc');
+    expect(dir('BRTHDAT', 'Date', 'date')).toBe('asc');
+    // the real tables (D58 ⑦ review): visit numbers, dictionary codes, a number beside its text
+    expect(firstSortDir(c('VISITNUM', 'Num', 'code'), ['VISIT', 'VISITNUM'], [])).toBe('asc');
+    expect(firstSortDir(c('AEPTCD', 'Num', 'code'), ['AEDECOD', 'AEPTCD'], [])).toBe('asc');
+    expect(firstSortDir(c('AVAL', 'Num', 'code'), ['AVALC', 'AVAL'], [])).toBe('asc');
+    expect(firstSortDir(c('RSSTRESN', 'Num', 'code'), ['RSSTRESC', 'RSSTRESN'], [])).toBe('asc');
+    // a measured quantity beside its text stays largest first
+    expect(firstSortDir(c('TRSTRESN', 'Num', 'quantity'), ['TRSTRESC', 'TRSTRESN'], [])).toBe(
+      'desc',
+    );
+    // a number ending in N without a column of that name is not a code
+    expect(firstSortDir(c('CYCLEN', 'Num', 'code'), names, keys)).toBe('desc');
   });
 });

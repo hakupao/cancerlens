@@ -488,7 +488,10 @@ test.describe('Inspector: edit the request and run it again', () => {
     const drawer = await openRequest(page, 'analysis-km');
     await page.keyboard.press('ArrowRight');
     await expect(drawer.getByTestId('tab-result')).toHaveAttribute('data-state', 'active');
-    await expect(drawer.getByTestId('result-key')).toContainText('ITT: 467 of 467 subjects');
+    // one sentence by the type of the result (D58 ④): population, N, events, dataset
+    await expect(drawer.getByTestId('result-key')).toHaveText(
+      'Randomized patients (intention-to-treat, ITT): 467 subjects · 289 events (131 | 158) · dataset ADTTE (PFS)',
+    );
     await expect(drawer.getByTestId('result-json')).toContainText('curves');
     await drawer.getByTestId('tab-performance').click();
     const perf = drawer.getByTestId('perf-table');

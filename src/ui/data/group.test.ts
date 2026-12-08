@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GROUP, GROUP_STORAGE_VERSION, readStoredGroup, useGroup } from './group';
+import { GROUP_KEY, storedGroupIsCustom } from '../group/boot';
+import {
+  DEFAULT_GROUP,
+  GROUP_STORAGE_KEY,
+  GROUP_STORAGE_VERSION,
+  isCustomGroup,
+  readStoredGroup,
+  useGroup,
+} from './group';
 
 const wrap = (group: unknown, version: unknown = GROUP_STORAGE_VERSION) =>
   JSON.stringify({ state: { group }, version });
@@ -78,5 +86,48 @@ describe('the stored group is a frozen copy', () => {
       (g as { population: string }).population = 'SAF';
     }).toThrow();
     expect(Object.isFrozen(DEFAULT_GROUP.where)).toBe(true);
+  });
+});
+
+describe("the head script's test of a stored group agrees with the store (D59 ①)", () => {
+  it('reads the same key and envelope version', () => {
+    expect(GROUP_KEY).toBe(GROUP_STORAGE_KEY);
+    expect(GROUP_STORAGE_VERSION).toBe(1);
+  });
+  const SAF = { v: 1, population: 'SAF', where: { and: [] } };
+  const stored = [
+    wrap(DEFAULT_GROUP),
+    // the default written another way: key order
+    JSON.stringify({
+      version: 1,
+      state: { group: { where: { and: [] }, population: 'ITT', v: 1 } },
+    }),
+    wrap(RAS),
+    wrap(SAF),
+    wrap({ v: 1, population: 'ITT', where: { and: [RAS.where] } }),
+    wrap({ v: 1, population: 'ITT', where: { or: [] } }),
+    wrap({ v: 1, population: 'ITT', where: { and: [{ and: [] }] } }),
+  ];
+  it('every group the store reads back: chosen for one when chosen for the other', () => {
+    for (const raw of stored) {
+      const g = readStoredGroup(raw);
+      expect(g, raw).not.toBeNull();
+      expect(storedGroupIsCustom(raw), raw).toBe(isCustomGroup(g!));
+    }
+    expect(storedGroupIsCustom(wrap(DEFAULT_GROUP))).toBe(false);
+    expect(storedGroupIsCustom(wrap(RAS))).toBe(true);
+  });
+  it('nothing stored, not JSON, another version, no group: the default (no mark)', () => {
+    for (const raw of [
+      null,
+      '',
+      '{',
+      'null',
+      '[]',
+      '1',
+      wrap(RAS, 2),
+      '{"state":null,"version":1}',
+    ])
+      expect(storedGroupIsCustom(raw), String(raw)).toBe(false);
   });
 });

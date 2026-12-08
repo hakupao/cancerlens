@@ -1467,20 +1467,27 @@ test.describe('narrow widths: up to 3 levels everything is inside the builder', 
 
 test.describe('below 1024 px the count is a compact bar that sticks', () => {
   for (const locale of ['en', 'ja', 'zh'])
-    test(`375 wide, ${locale}: at most 88 px, in every state; the rest scrolls away`, async ({
+    // 93 px, not 88: the population's short name (D58 ⑧) can take a second line in English and
+    // Japanese; measured 92.17 px (D59 ③, the user agreed, 2026-12-08)
+    test(`375 wide, ${locale}: at most 93 px, in every state; the rest scrolls away`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 375, height: 900 });
       await openExplore(page, RAS_LEFT, locale);
       const bar = page.getByTestId('x-count-card');
       const h = async () => (await bar.boundingBox())!.height;
-      expect(await h()).toBeLessThanOrEqual(88);
+      // the population by its short name, not its code (D58 ⑧)
+      const short = { en: 'Randomized', ja: 'ランダム化全例', zh: '全部随机化' } as const;
+      await expect(bar.locator('.cl-xcount__k--all .cl-xnarrow')).toHaveText(
+        short[locale as keyof typeof short],
+      );
+      expect(await h()).toBeLessThanOrEqual(93);
       await node(page, 'where.and[1]').locator('input[data-value="RIGHT"]').check();
       await expect(page.getByTestId('x-unapplied')).toBeVisible();
-      expect(await h()).toBeLessThanOrEqual(88);
+      expect(await h()).toBeLessThanOrEqual(93);
       await addBar(page, 'where').getByTestId('x-add-leaf').click();
       await expect(page.getByTestId('x-state-incomplete')).toBeVisible();
-      expect(await h()).toBeLessThanOrEqual(88);
+      expect(await h()).toBeLessThanOrEqual(93);
       // scrolled down: the bar stays under the header, the other actions scroll away
       await page.evaluate(() => window.scrollTo(0, 1200));
       const header = (await page.locator('.cl-shell').boundingBox())!;

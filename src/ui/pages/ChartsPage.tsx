@@ -15,6 +15,7 @@ import { useDashboardSync } from '../builder/store';
 import { useData } from '../data/store';
 import { useViews, type Body } from '../views/registry';
 import { ViewTile } from '../views/ViewTile';
+import { GroupNotice } from '../group/GroupNotice';
 import { PageHead } from './PageHead';
 import { AGE_BINS, ENROLMENT } from './requests';
 
@@ -43,6 +44,7 @@ export function ChartsPage() {
   return (
     <>
       <PageHead pageKey="charts" />
+      <GroupNotice />
       <div className="cl-stack">
         <Suspense fallback={<BuilderPlaceholder />}>
           <ChartBuilder />

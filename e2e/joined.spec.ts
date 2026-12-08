@@ -4,7 +4,7 @@ import { evaluate, prepare } from '../src/engine/query/index.ts';
 import { PUBLISHED_SEED, runPipeline } from '../src/pipeline/index.ts';
 import { binWidth } from '../src/ui/grid/distribution.ts';
 import { engine } from './engine';
-import { expect, int, test, waitForData } from './fixtures';
+import { expect, int, test, waitForData, tagTexts } from './fixtures';
 import { shownAs } from './shown';
 import { columnsOf, csv, ittSubjects, rowsOf, text } from './grid-oracle';
 
@@ -244,7 +244,7 @@ test.describe('filters on a joined column: a subject-level condition on ADSL', (
       where: { and: [{ and: [{ field: 'ADSL.SEX', op: 'in', value: ['F'] }] }] },
     });
     expect(count(g)).toBe(want);
-    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): Female']);
+    await expect.poll(() => tagTexts(page)).toEqual(['Sex: Female']);
     await expect(page.getByTestId('count-line')).toHaveAttribute('data-rows', String(recs));
   });
 
@@ -282,7 +282,7 @@ test.describe('filters on a joined column: a subject-level condition on ADSL', (
     await menu(page, 'SEX', 'filter');
     await option(page, 'F').click();
     await page.getByTestId('filter-apply').click();
-    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): Female']);
+    await expect.poll(() => tagTexts(page)).toEqual(['Sex: Female']);
     await page.getByTestId('table-tabs').getByRole('tab', { name: /ADAE/ }).click();
     await joinCols(page, ['SEX']);
     await menu(page, 'ADSL.SEX', 'filter');
@@ -293,7 +293,7 @@ test.describe('filters on a joined column: a subject-level condition on ADSL', (
     // what the preview says is what the table then shows
     const said = await page.getByTestId('filter-records').getAttribute('data-records');
     await page.getByTestId('filter-apply').click();
-    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): Male']);
+    await expect.poll(() => tagTexts(page)).toEqual(['Sex: Male']);
     await expect(page.getByTestId('count-line')).toHaveAttribute('data-rows', said!);
     const m = ADSL.filter((r) => r['ITTFL'] === 'Y' && r['SEX'] === 'M').length;
     await expect.poll(() => badge(page)).toBe(m);
@@ -302,7 +302,7 @@ test.describe('filters on a joined column: a subject-level condition on ADSL', (
     await menu(page, 'SEX', 'filter');
     await option(page, 'F').click();
     await page.getByTestId('filter-apply').click();
-    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): Female']);
+    await expect.poll(() => tagTexts(page)).toEqual(['Sex: Female']);
     expect(((await groupNow(page)) as { where: { and: unknown[] } }).where.and).toHaveLength(1);
   });
 
@@ -569,7 +569,7 @@ test.describe('375 wide and by keys', () => {
     await expect(pop(page)).toHaveCount(0);
     const want = ADSL.filter((r) => r['ITTFL'] === 'Y' && r['SEX'] === 'F').length;
     await expect.poll(() => badge(page)).toBe(want);
-    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): Female']);
+    await expect.poll(() => tagTexts(page)).toEqual(['Sex: Female']);
   });
 });
 
@@ -599,7 +599,7 @@ test('set by the console: a group on a joined field reads as an ADSL one', async
       where: { and: [{ and: [{ field: 'ADSL.SEX', op: 'in', value: ['M'] }] }] },
     }),
   ).toBe(true);
-  await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): Male']);
+  await expect.poll(() => tagTexts(page)).toEqual(['Sex: Male']);
 });
 
 /** The Columns popover's box against its button and the window. */

@@ -199,6 +199,36 @@ export interface Sort {
   dir: SortDir;
 }
 
+/**
+ * The direction of a column header's first click (D58 ⑦): largest first for a measurement (a
+ * number that is not a code, a key, a sequence, a study day, a visit number or a date), smallest
+ * first for everything else. Codes: a number whose name ends in N beside a column of the same
+ * name without it (PARAMN, AVISITN, AGEGR1N); a number beside its text version (AVAL beside
+ * AVALC in ADRS, RSSTRESN beside RSSTRESC) unless it is a measured quantity; a dictionary code
+ * (*CD); a visit number (VISITNUM). `names`: every column the table can
+ * show; `keys`: its key variables.
+ */
+export function firstSortDir(
+  col: ColumnMeta,
+  names: readonly string[],
+  keys: readonly string[],
+): SortDir {
+  const n = col.name;
+  // a number beside its text (not a measured quantity): AVAL beside AVALC, RSSTRESN beside
+  // RSSTRESC; TRSTRESN, a diameter, is a quantity
+  const besideText =
+    col.render !== 'quantity' &&
+    (names.includes(`${n}C`) || (n.endsWith('N') && names.includes(`${n.slice(0, -1)}C`)));
+  const code =
+    col.type !== 'Num' ||
+    ['subject', 'date', 'category', 'flag'].includes(col.render) ||
+    /(SEQ|DY|CD|NUM)$/.test(n) ||
+    (n.endsWith('N') && names.includes(n.slice(0, -1))) ||
+    besideText ||
+    keys.includes(n);
+  return code ? 'asc' : 'desc';
+}
+
 /** Rows ordered by one column: stable, missing last in both directions. */
 export function sortRows(
   ix: TableIndex,

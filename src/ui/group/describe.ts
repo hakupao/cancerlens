@@ -6,7 +6,9 @@
  * without it a value is written as stored).
  * Any valid condition can be written (leaf, and, or, not, exists).
  *
- * - A variable is its label and name: `Age (AGE)`; a field without a label is its name.
+ * - A variable is its label and name: `Age (AGE)`; a field without a label is its name. With
+ *   `codes` false (the data page's "Labels" mode, and every page outside the data page: D58 ⑧),
+ *   a labelled variable is its label alone: `Age`.
  * - Conditions on one field read as one: `Baseline ECOG (ECOGBL): 0, 2`; adjacent values of an
  *   ordinal as a span `3–5`; the bins of a number (`between { min }` and `lt`) as `60 ≤ … < 70`;
  *   a closed range in words, both ends included (`−40 to −20 (inclusive)`, `2024-01-01 to
@@ -63,6 +65,8 @@ interface Ctx {
   name: ValueName;
   /** Shorten lists of more than `LIST_SHOWN_MAX` values. */
   short: boolean;
+  /** Write a labelled variable's name after its label. */
+  codes: boolean;
 }
 
 /** A tag lists at most this many values whole; a longer list shows `LIST_SHOWN_SHORT`. */
@@ -179,7 +183,8 @@ function joinParts(parts: string[], sep: string): string {
 function fieldText(field: string, c: Ctx): string {
   const name = field.slice(field.indexOf('.') + 1);
   const l = c.label(field);
-  return l ? c.t('field', { label: l, name }) : name;
+  if (!l) return name;
+  return c.codes ? c.t('field', { label: l, name }) : l;
 }
 
 /** The text of a condition in two parts: the variable (with its prefix) and the values. */
@@ -243,8 +248,9 @@ export function describeParts(
   label: Label,
   order: Order = noOrder,
   name: ValueName = asStored,
+  codes = true,
 ): Parts {
-  const p = parts(node, { t, label, order, name, short: true });
+  const p = parts(node, { t, label, order, name, short: true, codes });
   return { head: tight(p.head), tail: tight(p.tail) };
 }
 
@@ -255,6 +261,7 @@ export function describeCondition(
   label: Label,
   order: Order = noOrder,
   name: ValueName = asStored,
+  codes = true,
 ): string {
-  return tight(whole(node, { t, label, order, name, short: false }));
+  return tight(whole(node, { t, label, order, name, short: false, codes }));
 }

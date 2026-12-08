@@ -35,6 +35,24 @@ const change = (key: string, f: (s: StoredColumns) => StoredColumns) =>
     return { tables: { ...st.tables, [key]: f(cur) } };
   });
 
+/** Columns the table shows by default right after another column, before the dataset's own
+ * order puts them: ADRS's results after the parameter, so they are on the first screen (D58 ⑤).
+ * Only the screen: the CSV keeps the dataset's order until a column is moved (`csvColumns`). */
+const SHOWN_AFTER: Record<string, { after: string; move: string[] }> = {
+  'adam|ADRS': { after: 'PARAM', move: ['AVALC', 'AVAL'] },
+};
+
+/** The table's default display order of its own columns. */
+export function defaultOrder(meta: TableMeta): string[] {
+  const names = meta.columns.map((c) => c.name);
+  const rule = SHOWN_AFTER[`${meta.layer}|${meta.table}`];
+  if (!rule || !names.includes(rule.after)) return names;
+  const move = rule.move.filter((n) => names.includes(n));
+  const rest = names.filter((n) => !move.includes(n));
+  const at = rest.indexOf(rule.after) + 1;
+  return [...rest.slice(0, at), ...move, ...rest.slice(at)];
+}
+
 /*
  * The rules, as pure functions of the stored state: every caller goes through them, so the
  * subject key can never be hidden or moved, whoever asks.
@@ -48,7 +66,7 @@ export const joinedColumns = (meta: TableMeta, s: StoredColumns): string[] =>
  * columns where they were put. */
 export function shownColumns(meta: TableMeta, s: StoredColumns): string[] {
   const pinned = meta.subjectKey;
-  const order = s.order ?? meta.columns.map((c) => c.name);
+  const order = s.order ?? defaultOrder(meta);
   const joined = joinedColumns(meta, s);
   const known = new Set([...meta.columns.map((c) => c.name), ...joined]);
   return [
@@ -70,7 +88,7 @@ export function withJoined(
 ): StoredColumns {
   const cur = joinedColumns(meta, s);
   if (!meta.joinable.some((c) => c.name === name) || cur.includes(name) === show) return s;
-  const base = (s.order ?? meta.columns.map((c) => c.name)).filter((n) => n !== name);
+  const base = (s.order ?? defaultOrder(meta)).filter((n) => n !== name);
   if (!show) {
     const widths = { ...s.widths };
     delete widths[name];
@@ -86,7 +104,8 @@ export function withJoined(
   return {
     ...s,
     joined: [...cur, name],
-    order: [...base.slice(0, after + 1), name, ...base.slice(after + 1)],
+    // the default order shows a new joined column last too: it stays the default (`csvColumns`)
+    order: s.order ? [...base.slice(0, after + 1), name, ...base.slice(after + 1)] : null,
   };
 }
 
@@ -118,9 +137,14 @@ export function withMove(
   if (from < 0 || target < 0 || target >= names.length) return s;
   names.splice(from, 1);
   names.splice(target, 0, name);
-  const hidden = (s.order ?? meta.columns.map((x) => x.name)).filter((n) => s.hidden.includes(n));
+  const hidden = (s.order ?? defaultOrder(meta)).filter((n) => s.hidden.includes(n));
   return { ...s, order: [...pinned, ...names, ...hidden] };
 }
+
+/** The shown columns in the order the CSV writes them: the dataset's own order (the pinned key
+ * first, joined columns last) until a column has been moved, then the display order. */
+export const csvColumns = (meta: TableMeta, s: StoredColumns): string[] =>
+  shownColumns(meta, s.order ? s : { ...s, order: meta.columns.map((c) => c.name) });
 
 /** Show every column of the table itself; joined columns stay as they are. */
 export const withAllShown = (s: StoredColumns): StoredColumns => ({ ...s, hidden: [] });
@@ -134,6 +158,8 @@ export const withWidth = (s: StoredColumns, name: string, px: number): StoredCol
 export interface ColumnState {
   /** Shown columns in display order: the pinned subject key first. */
   columns: ColumnMeta[];
+  /** The same in the CSV's order (`csvColumns`). */
+  csv: ColumnMeta[];
   /** Width of each shown column, px. */
   widths: number[];
   /** How many of the first columns are pinned. */
@@ -185,8 +211,13 @@ export function useColumnState(
     const c = byName.get(name);
     return stored.widths[name] ?? (c ? defaultWidth(c) : MIN_WIDTH);
   };
+  const csv = useMemo(
+    () => csvColumns(meta, stored).map((n) => byName.get(n)!),
+    [meta, stored, byName],
+  );
   return {
     columns,
+    csv,
     widths: columns.map((c) => widthOf(c.name)),
     pinned: pinnedNames.length,
     pinnedNames,

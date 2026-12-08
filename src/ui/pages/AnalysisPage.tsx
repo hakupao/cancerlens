@@ -74,6 +74,7 @@ import { fieldSections, pickField } from '../explore/fields.ts';
 import { compose, useViews, type Body, type ViewDef } from '../views/registry';
 import { reserveStyle, ViewTile } from '../views/ViewTile';
 import { RESERVE } from '../analysis/reserve';
+import { GroupNotice, useCustomGroup } from '../group/GroupNotice';
 import { PageHead } from './PageHead';
 import {
   aeBody,
@@ -122,6 +123,7 @@ export function AnalysisPage() {
   return (
     <>
       <PageHead pageKey="analysis" />
+      <GroupNotice />
       <Suspense fallback={<AnalysisPlaceholder />}>
         <AnalysisFromAddress />
       </Suspense>
@@ -248,6 +250,14 @@ function Analysis({ query }: { query: string }) {
 
   // ---------- the subgroup ----------
   const current = useGroup((s) => s.group);
+  // a group the reader chose: the readouts say their results are exploratory (D56 ②)
+  const custom = useCustomGroup();
+  const tn = useTranslations('groupNotice');
+  const exploratory = custom ? (
+    <p className="cl-deck__exploratory" data-testid="tile-exploratory">
+      {tn('exploratory')}
+    </p>
+  ) : null;
   const subResult = useMemo(
     () => (state.sub ? subgroupGroup(current, state.sub) : null),
     [current, state.sub],
@@ -646,35 +656,38 @@ function Analysis({ query }: { query: string }) {
               </>
             }
           />
-          <ViewTile
-            id="analysis-tte"
-            howTo={howTo('tte')}
-            page="analysis"
-            kind="tte"
-            dest="analysis"
-            level={3}
-            title={(b) => t(`tte.${epKey(b)}.title`, { param: pname(b) })}
-            caption={(b) =>
-              sub && subText
-                ? ta('tte.subCaption', { sub: subText })
-                : state.km !== ARM
-                  ? tc('twoSentences', {
-                      a: t(`tte.${epKey(b)}.caption`, { param: pname(b) }),
-                      b: ta('tte.armsNote'),
-                    })
-                  : t(`tte.${epKey(b)}.caption`, { param: pname(b) })
-            }
-            method={(b) =>
-              tc('twoSentences', {
-                a: t(`tte.${epKey(b)}.method`, { param: pname(b) }),
-                b: strat(b),
-              })
-            }
-            original={tte}
-            scope={subScope}
-            height={300}
-            reserve={RESERVE.tte}
-          />
+          <div className="cl-deck__col">
+            <ViewTile
+              id="analysis-tte"
+              howTo={howTo('tte')}
+              page="analysis"
+              kind="tte"
+              dest="analysis"
+              level={3}
+              title={(b) => t(`tte.${epKey(b)}.title`, { param: pname(b) })}
+              caption={(b) =>
+                sub && subText
+                  ? ta('tte.subCaption', { sub: subText })
+                  : state.km !== ARM
+                    ? tc('twoSentences', {
+                        a: t(`tte.${epKey(b)}.caption`, { param: pname(b) }),
+                        b: ta('tte.armsNote'),
+                      })
+                    : t(`tte.${epKey(b)}.caption`, { param: pname(b) })
+              }
+              method={(b) =>
+                tc('twoSentences', {
+                  a: t(`tte.${epKey(b)}.method`, { param: pname(b) }),
+                  b: strat(b),
+                })
+              }
+              original={tte}
+              scope={subScope}
+              height={300}
+              reserve={RESERVE.tte}
+            />
+            {exploratory}
+          </div>
         </div>
         <div className="cl-deck">
           <ViewTile
@@ -769,29 +782,32 @@ function Analysis({ query }: { query: string }) {
           <span className="cl-section__hint">{ta('orr.confirmedHint')}</span>
         </div>
         <div className="cl-deck">
-          <ViewTile
-            id="analysis-orr"
-            howTo={howTo('orr')}
-            page="analysis"
-            kind="orr"
-            dest="analysis"
-            level={3}
-            title={(b) => ta(`orr.title.${respKey(b)}`)}
-            caption={ta('orr.caption')}
-            method={(b) => ta(`orr.method.${respKey(b)}`)}
-            original={resp}
-            viewAs={{ chart: ta('table1.viewTable'), table: ta('table1.viewData') }}
-            reserve={RESERVE.orr}
-            render={(r, ctx, body) =>
-              r.type === 'response' ? (
-                <OrrTable
-                  result={r as ResponseResult}
-                  ctx={ctx}
-                  caption={ta(`orr.title.${respKey(body)}`)}
-                />
-              ) : null
-            }
-          />
+          <div className="cl-deck__col">
+            <ViewTile
+              id="analysis-orr"
+              howTo={howTo('orr')}
+              page="analysis"
+              kind="orr"
+              dest="analysis"
+              level={3}
+              title={(b) => ta(`orr.title.${respKey(b)}`)}
+              caption={ta('orr.caption')}
+              method={(b) => ta(`orr.method.${respKey(b)}`)}
+              original={resp}
+              viewAs={{ chart: ta('table1.viewTable'), table: ta('table1.viewData') }}
+              reserve={RESERVE.orr}
+              render={(r, ctx, body) =>
+                r.type === 'response' ? (
+                  <OrrTable
+                    result={r as ResponseResult}
+                    ctx={ctx}
+                    caption={ta(`orr.title.${respKey(body)}`)}
+                  />
+                ) : null
+              }
+            />
+            {exploratory}
+          </div>
           <ViewTile
             id="analysis-borbar"
             howTo={howTo('borbar')}

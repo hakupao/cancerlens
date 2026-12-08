@@ -99,13 +99,20 @@ async function tableShown(page: Page) {
       key: r.getAttribute('data-key')!,
       group: r.getAttribute('data-group'),
       hidden: (r as HTMLElement).hidden,
-      all: [...r.querySelectorAll('td[data-grade=all]')].map((c) =>
+      all: [...r.querySelectorAll('td[data-grade=all]:not([data-total])')].map((c) =>
         Number(c.getAttribute('data-value')),
       ),
-      g3: [...r.querySelectorAll('td[data-grade=g3]')].map((c) =>
+      g3: [...r.querySelectorAll('td[data-grade=g3]:not([data-total])')].map((c) =>
         Number(c.getAttribute('data-value')),
       ),
-      shares: [...r.querySelectorAll('td')].map((c) => c.getAttribute('data-share')),
+      shares: [...r.querySelectorAll('td:not([data-total])')].map((c) =>
+        c.getAttribute('data-share'),
+      ),
+      // both arms together (D58 ③): any grade, grade ≥ 3, and their shares
+      total: [...r.querySelectorAll('td[data-total]')].map((c) => [
+        Number(c.getAttribute('data-value')),
+        Number(c.getAttribute('data-share')),
+      ]),
       text: (r.querySelector('th') as HTMLElement).innerText.trim(),
     }));
     return { arms, rows };
@@ -208,6 +215,27 @@ test('numbers: the AE table and the butterfly plot = the reference (six groups, 
           );
         expect(shown.rows.every((r) => !r.hidden)).toBe(true);
         compared += want.length * arms.length * 2;
+        // the Total columns: the arms' sum (each patient in one arm), over both arms' n; only
+        // when both arms have patients, as in the butterfly table (one arm: no Total)
+        const n = arms.reduce((a, x) => a + ex.arms[x]!, 0);
+        const aeTotal = tile(page, 'analysis-aetable').getByTestId('ae-total');
+        if (arms.length < 2) {
+          await expect(aeTotal, label).toHaveCount(0);
+          expect(
+            shown.rows.every((r) => r.total.length === 0),
+            `${label}: no total cells`,
+          ).toBe(true);
+          compared += 1;
+        } else await expect(aeTotal, label).toHaveCount(1);
+        for (const [i, r] of arms.length < 2 ? [] : shown.rows.entries()) {
+          const sum = [want[i]!.all, want[i]!.g3].map((v) => v.reduce((a, x) => a + x, 0));
+          expect(
+            r.total.map((c) => c[0]),
+            `${label} ${r.key} total`,
+          ).toEqual(sum);
+          r.total.forEach((c, k) => expect(c[1]).toBeCloseTo(sum[k]! / n, 12));
+        }
+        compared += want.length * 2;
       }
       // the butterfly plot, any grade and grade ≥ 3: the default rows (common terms)
       for (const g3 of [false, true]) {
@@ -256,6 +284,49 @@ test('numbers: the AE table and the butterfly plot = the reference (six groups, 
   }
   console.log('SAFETY RECONCILED', compared);
   expect(compared).toBeGreaterThan(1500);
+});
+
+test("the Total columns of the AE table = the butterfly table's Total, term by term; a group row says it is a group (D58 ③)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/en/analysis/');
+  await waitForData(page);
+  const t = tile(page, 'analysis-aetable');
+  await expect(t.getByTestId('ae-total')).toHaveText('Totaln = 460');
+  await t.getByTestId('ae-expand-all').click();
+  // the butterfly table's first row: 339 of 460 (U5)
+  const neutro = t.locator('tr[data-key="Low neutrophil count"] td[data-total]');
+  await expect(neutro.first()).toHaveText('339 (73.7%)');
+  await expect(t.locator('tr[data-kind=group]').first().locator('.cl-ae__mark')).toHaveText(
+    'group',
+  );
+  // every term of the table, against the butterfly plot's table view with every term shown
+  const totals = await t
+    .locator('tr[data-kind=term]')
+    .evaluateAll((rows) =>
+      rows.map((r) => [
+        (r.querySelector('th') as HTMLElement).innerText.trim(),
+        Number(r.querySelector('td[data-total][data-grade=all]')!.getAttribute('data-value')),
+      ]),
+    );
+  const b = tile(page, 'analysis-aebutterfly');
+  await b.getByTestId('ae-all-terms').check();
+  await b.getByTestId('as-table').click();
+  await expect.poll(async () => (await bflyShown(page)).length).toBe(totals.length);
+  const bfly = new Map((await bflyShown(page)).map((r) => [r.head, r.cells[2]]));
+  for (const [term, n] of totals) expect(bfly.get(term as string), term as string).toBe(n);
+  expect(totals.length).toBeGreaterThan(20);
+  // Chinese and Japanese headings
+  for (const [locale, head, mark] of [
+    ['zh', '合计n = 460', '分组'],
+    ['ja', '合計n = 460', 'グループ'],
+  ] as const) {
+    await page.goto(`/${locale}/analysis/`);
+    await waitForData(page);
+    await expect(t.getByTestId('ae-total')).toHaveText(head);
+    await expect(t.locator('tr[data-kind=group] .cl-ae__mark').first()).toHaveText(mark);
+  }
 });
 
 test('the anchors on the page, the population line, and the drawn bars: one length per share, both sides', async ({
@@ -393,7 +464,7 @@ test('keyboard: a group button opens its terms (aria-expanded); the switches are
   );
   // a semantic table: caption, column groups, row headers
   await expect(t.locator('caption')).toContainText('sorted by the number of patients');
-  await expect(t.locator('th[scope=colgroup]')).toHaveCount(2);
+  await expect(t.locator('th[scope=colgroup]')).toHaveCount(3);
   expect(await t.locator('tbody th[scope=row]').count()).toBeGreaterThan(10);
 });
 

@@ -5,9 +5,10 @@
  * randomized, with the site's arm colour and marker) and a few facts from ADSL; the body lists
  * a timeline (randomized subjects; ../timeline/PanelTimeline.tsx), then the CDASH forms by visit
  * (./caseReport.ts). The head's facts are named from the dictionary (`fields.*`, `values.*`), each
- * code beside its name where the name is not the value itself (the populations: "Safety
- * population (SAFFL)"); the visits by their names as the timeline gives them (`visitName`); the
- * forms' values are the data as stored, their headings from the dictionary.
+ * code beside its name where the name is not the value itself (the best overall response:
+ * "Partial response (PR)"; the populations by name alone, D58 ⑧); the visits by their names as
+ * the timeline gives them (`visitName`); the forms' values are the data as stored, their
+ * headings from the dictionary.
  */
 import { useMessages, useTranslations } from 'next-intl';
 import { requireNamespaces } from '../../i18n/scopes';
@@ -251,10 +252,24 @@ export const SubjectPanel = forwardRef<
       ),
     );
   const arm = s('TRT01P');
-  // a population by its name, with its flag's code (the data page's column)
+  // a population by its name (D58 ⑧: no flag codes)
   const pops = ['ITTFL', 'SAFFL', 'RSEVALFL']
     .filter((k) => facts?.[k] === 'Y')
-    .map((k) => t('withCode', { name: fieldName(k), code: k }));
+    .map((k) => fieldName(k));
+  // the best overall response and its confirmed version (ADRS BOR / CBOR), by name with the code
+  // (D58 ⑤); a patient outside the response-evaluable population has none to report
+  const bor = (() => {
+    if (facts?.['RANDFL'] !== 'Y') return null;
+    if (facts['RSEVALFL'] !== 'Y') return t('borOutside');
+    const rows = rowsOf('adam', 'ADRS');
+    const of = (cd: string) => {
+      const code = rows.find((r) => r['PARAMCD'] === cd)?.['AVALC'];
+      if (typeof code !== 'string' || code === '') return '—';
+      const name = fieldNames(messages).value('ADRS.AVALC', code);
+      return name ? t('borValue', { name, code }) : code;
+    };
+    return t('borOf', { bor: of('BOR'), cbor: of('CBOR') });
+  })();
   return (
     <aside
       ref={ref}
@@ -306,6 +321,7 @@ export const SubjectPanel = forwardRef<
           )}
           {fact('site', t('siteOf', { country: v('COUNTRY'), site: s('SITEID') }))}
           {fact('populations', pops.length ? pops.join(' · ') : '—')}
+          {bor === null ? null : fact('bor', <span data-testid="panel-bor">{bor}</span>)}
           {facts?.['RANDFL'] === 'Y'
             ? fact(
                 'status',

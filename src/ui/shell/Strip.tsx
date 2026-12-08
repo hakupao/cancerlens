@@ -56,34 +56,43 @@ function ConformanceBadge() {
   const router = useRouter();
   // the pipeline page's code is fetched on the reader's intent only, as in the module row
   const intent = () => router.prefetch('/pipeline');
+  // what the badge counts, on hover and focus (D58 ⑥); the rules' number once they have run
+  const about = c ? t('conformanceAbout', { n: c.rules.length }) : t('conformanceTitle');
   return (
-    <Link
-      href="/pipeline"
-      prefetch={false}
-      onPointerEnter={intent}
-      onFocus={intent}
-      onTouchStart={intent}
-      className="cl-badge cl-conformance"
-      title={t('conformanceTitle')}
-      data-testid="conformance"
-    >
-      {c ? (
-        <StatusMark
-          ok={ok}
-          className={ok ? 'cl-conformance__mark' : 'cl-conformance__mark cl-conformance__mark--bad'}
-        />
-      ) : null}
-      {c ? (
-        <span>{t('conformance', { errors: c.errors, warnings: c.warnings })}</span>
-      ) : failed ? (
-        <span>–</span>
-      ) : (
-        <>
-          <Pending width="9ch" />
-          <span className="cl-sr-only">{t('loading')}</span>
-        </>
-      )}
-    </Link>
+    <Tooltip label={about}>
+      <Link
+        href="/pipeline"
+        prefetch={false}
+        onPointerEnter={intent}
+        onFocus={intent}
+        onTouchStart={intent}
+        className="cl-badge cl-conformance"
+        data-testid="conformance"
+      >
+        {c ? (
+          <StatusMark
+            ok={ok}
+            className={
+              ok ? 'cl-conformance__mark' : 'cl-conformance__mark cl-conformance__mark--bad'
+            }
+          />
+        ) : null}
+        {c ? (
+          <span>
+            {ok
+              ? t('conformancePassed', { n: c.rules.length })
+              : t('conformance', { errors: c.errors, warnings: c.warnings })}
+          </span>
+        ) : failed ? (
+          <span>–</span>
+        ) : (
+          <>
+            <Pending width="9ch" />
+            <span className="cl-sr-only">{t('loading')}</span>
+          </>
+        )}
+      </Link>
+    </Tooltip>
   );
 }
 

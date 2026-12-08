@@ -1212,7 +1212,17 @@ describe('the hazard ratio in plain words', () => {
     const arms = tteModel(ask<TteResult>(tteRequest('PFS')), en);
     expect(
       en.labels.t('tte.hrOf', { param: 'PFS', other: arms.compared, ref: arms.reference }),
-    ).toBe('Event ratio, KVR-3318 ÷ Control (1 = the same)');
+    ).toBe(
+      'Event ratio, KVR-3318 ÷ Control (1 = the same), taking the assignment features into account',
+    );
+    // stratified or not, as the standard label says (D58 ②)
+    expect(
+      en.labels.t('tte.hrOfUnstratified', {
+        param: 'PFS',
+        other: arms.compared,
+        ref: arms.reference,
+      }),
+    ).toBe('Event ratio, KVR-3318 ÷ Control (1 = the same), without the assignment features');
     expect(tteTable(arms, en).rows.at(-2)!.head).toBe('Event ratio (KVR-3318 ÷ Control)');
     // the Inspector can compare other levels: the name follows them
     const bySex = { ...tteRequest('PFS'), by: 'ADSL.SEX', reference: 'M', stratified: false };

@@ -46,6 +46,33 @@ test.describe('page numbers = the reference', () => {
     await expect(ro.locator('td')).toHaveText(['236', '231', '131', '158', '11.2', '9.3']);
   });
 
+  test('the readout says whether its hazard ratio is stratified (D58 ②), plain wording too', async ({
+    page,
+  }) => {
+    const label = (p: Page) =>
+      tile(p, 'analysis-tte').getByTestId('tte-readout').locator('.cl-readout__k').first();
+    for (const [locale, strat, unstrat] of [
+      ['en', 'PFS hazard ratio (HR, stratified)', 'PFS hazard ratio (HR, unstratified)'],
+      ['zh', 'PFS 风险比（HR，分层）', 'PFS 风险比（HR，不分层）'],
+      ['ja', 'PFS のハザード比（HR、層別）', 'PFS のハザード比（HR、層別なし）'],
+    ] as const) {
+      await page.goto(`/${locale}/analysis/`);
+      await waitForData(page);
+      await expect(label(page)).toHaveText(strat);
+      // a subgroup picked on the forest plot: unstratified
+      await page.goto(`/${locale}/analysis/?sub=ADSL.SEX:M`);
+      await waitForData(page);
+      await expect(label(page)).toHaveText(unstrat);
+    }
+    // plain wording: the same rule, without the statistical terms
+    await page.goto('/en/analysis/?plain=1');
+    await waitForData(page);
+    await expect(label(page)).toHaveText(/taking the assignment features into account$/);
+    await page.goto('/en/analysis/?plain=1&sub=ADSL.SEX:M');
+    await waitForData(page);
+    await expect(label(page)).toHaveText(/without the assignment features$/);
+  });
+
   test('three endpoints: risk tables and the comparison (n, events, medians, HR, CI, p)', async ({
     page,
   }) => {

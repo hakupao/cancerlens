@@ -60,3 +60,16 @@ export const RAS_WILD = {
   population: 'ITT',
   where: { field: 'ADSL.RASSTAT', op: 'in', value: ['WILD-TYPE'] },
 };
+
+/** The current group's tags on the Data page as shown (the variable and the values; the full
+ * text with the variable names is the tag's title and screen-reader text, D58 ⑧). */
+export const tagTexts = (page: Page) =>
+  page
+    .getByTestId('group-tag')
+    .evaluateAll((els) =>
+      els.map((e) =>
+        [...e.querySelectorAll('.cl-gbar__head, .cl-gbar__tail')]
+          .map((x) => x.textContent)
+          .join(''),
+      ),
+    );

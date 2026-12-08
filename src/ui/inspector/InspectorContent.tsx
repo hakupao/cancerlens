@@ -11,7 +11,7 @@
  * Loaded on demand when the drawer opens.
  */
 import { Tabs } from 'radix-ui';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useGroup } from '../data/group';
 import { useData } from '../data/store';
@@ -22,6 +22,7 @@ import { useViews, viewsOf, type InspectorTab, type ViewDef } from '../views/reg
 import { checkText, isSlow, MAX_REQUEST_TEXT, SLOW_RUN_MS, totalMs, type Problem } from './check';
 import { JsonTree } from './JsonTree';
 import { LineageView } from './LineageView';
+import { resultSummary, type Translate } from './summary';
 
 const TABS: InspectorTab[] = ['request', 'result', 'performance', 'lineage'];
 
@@ -345,6 +346,9 @@ function RequestTab({ view }: { view: ViewDef }) {
 
 function ResultTab({ view }: { view: ViewDef }) {
   const t = useTranslations('inspector');
+  const ts = useTranslations('inspector.summary');
+  const pops = useTranslations('chart.populations');
+  const format = useFormatter();
   const run = useViews((s) => s.runs[view.id]);
   if (!run) return <p>{t('noRun')}</p>;
   const r = run.result;
@@ -352,11 +356,12 @@ function ResultTab({ view }: { view: ViewDef }) {
     <div className="cl-res">
       <p className="cl-res__key" data-testid="result-key">
         {r.ok
-          ? t('resultKey', {
-              population: r.group.population,
-              count: r.group.count,
-              base: r.group.base,
-            })
+          ? resultSummary(
+              r,
+              ts as unknown as Translate,
+              (p) => pops(p),
+              (n) => format.number(n),
+            )
           : t('resultErrors', { n: r.errors.length })}
         {r.ok && 'status' in r ? (
           <>

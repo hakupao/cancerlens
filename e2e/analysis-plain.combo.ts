@@ -137,7 +137,14 @@ for (const l of ['en', 'ja', 'zh'] as const)
                 .evaluateAll((els) => els.map((e) => e.getAttribute('data-grade'))),
             { message: `${l} ${w}`, timeout: 5000 },
           )
-          .toEqual(w < 600 ? (q ? ['g3', 'g3'] : ['all', 'all']) : ['all', 'g3', 'all', 'g3']);
+          // two arms, then their Total (D58 ③)
+          .toEqual(
+            w < 600
+              ? q
+                ? ['g3', 'g3', 'g3']
+                : ['all', 'all', 'all']
+              : ['all', 'g3', 'all', 'g3', 'all', 'g3'],
+          );
       }
       // the table's own grade switch below 600 px changes both tiles (one address key)
       await page.setViewportSize({ width: 375, height: 900 });

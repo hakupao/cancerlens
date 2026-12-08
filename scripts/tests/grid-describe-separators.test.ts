@@ -59,11 +59,12 @@ describe('fields with a separator in a value', () => {
       expect(en, en).toBe(
         `${f.variable}: ${semi ? values.map((v) => `“${v}”`).join('; ') : values.join('; ')}`,
       );
-      // no value holds 、: the Chinese and Japanese lists keep it, unless quoted
+      // no value holds 、: the Chinese and Japanese lists keep it, unless quoted; their colon is
+      // full-width (D59 ④)
       for (const l of ['zh', 'ja'] as const) {
         expect(values.some((v) => v.includes('、'))).toBe(false);
         expect(describeCondition(c, T[l], label)).toBe(
-          `${f.variable}: ${semi ? values.map((v) => (l === 'ja' ? `『${v}』` : `“${v}”`)).join('；') : values.join('、')}`,
+          `${f.variable}：${semi ? values.map((v) => (l === 'ja' ? `『${v}』` : `“${v}”`)).join('；') : values.join('、')}`,
         );
       }
       // the values without a separator alone keep the comma

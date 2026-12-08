@@ -235,6 +235,7 @@ function CountCard({
 }) {
   const t = useTranslations('explore.count');
   const pops = useTranslations('chart.populations');
+  const short = useTranslations('chart.populationsShort');
   const format = useFormatter();
   const saved = useExplore((s) => s.saved);
   const status = useData((s) => s.status);
@@ -296,8 +297,8 @@ function CountCard({
             {/* the population by name: its N is not the strip's "All" when it is not ITT */}
             <span className="cl-xcount__k cl-xcount__k--all" title={pops(ok!.population)}>
               <span className="cl-xwide">{t(`pop.${ok!.population}`)}</span>
-              {/* the narrow bar has room for the code only (its name is the title) */}
-              <span className="cl-xnarrow cl-mono">{ok!.population}</span>
+              {/* the narrow bar has room for the short name only (its full name is the title) */}
+              <span className="cl-xnarrow">{short(ok!.population)}</span>
             </span>
             <span className="cl-xcount__v cl-xcount__v--all" data-testid="x-total">
               {format.number(ok!.base)}

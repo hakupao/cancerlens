@@ -62,6 +62,7 @@ import {
   detailRows,
   extent,
   failedView,
+  firstSortDir,
   groupId,
   groupRows,
   joinColumns,
@@ -376,8 +377,19 @@ function Tables({
       ] as const,
     [tg, labels, names],
   );
+  const headers = useGridPrefs((s) => s.headers);
+  // a tag names a variable by its label alone in "Labels" mode, with its name in "Variable
+  // names" mode (D58 ⑧); the tag's title and screen-reader text keep the name
   const describe = useCallback((c: unknown) => describeCondition(c, ...words), [words]);
-  const describeTag = useCallback((c: unknown) => describeParts(c, ...words), [words]);
+  const describeTag = useCallback(
+    (c: unknown) => describeParts(c, ...words, headers === 'name'),
+    [words, headers],
+  );
+  // the status line under the toolbar is on screen: it names variables as the tags do
+  const describeShown = useCallback(
+    (c: unknown) => describeCondition(c, ...words, headers === 'name'),
+    [words, headers],
+  );
 
   const key = tableKey(state.layer, state.table);
   const table = grid.byKey.get(key)!;
@@ -387,7 +399,6 @@ function Tables({
   // a filter belongs to the table, subject and group it was opened on
   const filter =
     filterState?.at === menuAt && filterState.groupKey === groupKey ? filterState : null;
-  const headers = useGridPrefs((s) => s.headers);
   // "Labels" mode: a flag's Y / N in the Explore page's words, a parameter's text by its code
   const tx = useTranslations('explore.builder');
   const extras = useMemo(() => {
@@ -638,14 +649,19 @@ function Tables({
     focusView();
   };
 
+  // a header's clicks: the first direction (largest first for a measurement, D58 ⑦), the other
+  // one, then no sort
   const sortNext = (c: ColumnMeta) => {
     const cur = prefs.sort?.column === c.name ? prefs.sort.dir : null;
+    const names = [...meta.columns, ...meta.joinable].map((x) => x.name);
+    const first = firstSortDir(c, names, meta.keys);
+    const second = first === 'asc' ? 'desc' : 'asc';
     update(key, () => ({
       sort:
         cur === null
-          ? { column: c.name, dir: 'asc' }
-          : cur === 'asc'
-            ? { column: c.name, dir: 'desc' }
+          ? { column: c.name, dir: first }
+          : cur === first
+            ? { column: c.name, dir: second }
             : null,
     }));
   };
@@ -734,7 +750,7 @@ function Tables({
   };
   const applyFilter = (next: Group, condition: unknown, from: number, to: number) => {
     if (!write(next)) return false;
-    setLive(tf('applied', { condition: describe(condition), from, to }));
+    setLive(tf('applied', { condition: describeShown(condition), from, to }));
     closeFilter();
     return true;
   };
@@ -756,7 +772,7 @@ function Tables({
     const c = topConditions(group)?.[i];
     const next = withoutCondition(group, i);
     if (c === undefined || !write(next)) return;
-    setLive(tf('removed', { condition: describe(c), from: groupCount, to: countOf(next) }));
+    setLive(tf('removed', { condition: describeShown(c), from: groupCount, to: countOf(next) }));
     focusAfterTag(i);
   };
   const restoreDefault = () => {
@@ -779,7 +795,9 @@ function Tables({
   }, [groupKey, filterState, tf]);
 
   const exportCsv = () => {
-    const csv = toCsv(ix, detailRows(ordered, groups), columns);
+    // the dataset's own column order until a column is moved (D58 ⑤: ADRS shows its results
+    // earlier on screen only)
+    const csv = toCsv(ix, detailRows(ordered, groups), cols.csv);
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
@@ -968,6 +986,7 @@ function Tables({
               isDefault={isDefault}
               describe={describe}
               describeTag={describeTag}
+              codes={headers === 'name'}
               onRemove={removeCondition}
               onReset={restoreDefault}
             />

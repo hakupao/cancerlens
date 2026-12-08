@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test, waitForData } from './fixtures';
+import { expect, test, waitForData, tagTexts } from './fixtures';
 
 /**
  * Step 21, the first reader test: the defects (B1 the dashboard's move buttons, B2 removing a
@@ -405,7 +405,8 @@ test.describe('U2, U5: the analysis page', () => {
     await page.goto('/en/analysis/');
     await waitForData(page);
     await expect(page.getByTestId('view-analysis-forest')).toContainText(
-      'Each other row is an unstratified estimate within that subgroup',
+      // D58 ②: what every row is, and which number to quote
+      'Every row here is unstratified, so the All patients row differs slightly from the stratified PFS comparison above; quote the stratified one for the overall result.',
     );
     // the organ-system table's first column names what its rows are
     await expect(page.getByTestId('view-analysis-aetable').locator('thead th').first()).toHaveText(
@@ -450,13 +451,13 @@ test.describe('U2, U5: the analysis page', () => {
     const tile = page.getByTestId('view-dash-fo');
     // its own wording (D53 ②): the comparison is on the Analysis page, not "above"
     await expect(tile).toContainText(
-      'differs slightly from the stratified PFS comparison of the arms on the Analysis page.',
+      'differs slightly from the stratified PFS comparison on the Analysis page; quote the stratified one for the overall result.',
     );
-    await expect(tile).not.toContainText('Each other row');
+    await expect(tile).not.toContainText('If you make a subgroup');
     await page.goto('/zh/dashboard/');
     await waitForData(page);
     await expect(page.getByTestId('view-dash-fo')).toContainText(
-      '与分析页上 PFS 的分层比较略有不同',
+      '与分析页上 PFS 的分层结果略有不同；说整体结果时请引用分层的那个。',
     );
     await expect(page.getByTestId('view-dash-fo')).not.toContainText('上方');
   });
@@ -483,6 +484,25 @@ test.describe('U6, U7: the inspector and the data page', () => {
     );
   });
 
+  test('the case report gives the best overall response, unconfirmed and confirmed (D58 ⑤)', async ({
+    page,
+  }) => {
+    for (const [locale, subject, want] of [
+      ['en', 'ORVANTA-301-101-0002', 'Partial response (PR) · confirmed: Stable disease (SD)'],
+      ['ja', 'ORVANTA-301-101-0002', '部分奏効（PR） · 確定後：安定（SD）'],
+      ['zh', 'ORVANTA-301-101-0003', '无法评估（NE） · 确认后：无法评估（NE）'],
+    ] as const) {
+      await page.goto(`/${locale}/data/?layer=adam&table=ADSL&subject=${subject}`);
+      await waitForData(page);
+      await expect(page.getByTestId('panel-bor')).toHaveText(want);
+    }
+    // a screen failure has no response to report: no line
+    await page.goto('/en/data/?layer=adam&table=ADSL&subject=ORVANTA-301-101-0005');
+    await waitForData(page);
+    await expect(page.getByTestId('subject-panel')).toContainText('Screen-failure reason');
+    await expect(page.getByTestId('panel-bor')).toHaveCount(0);
+  });
+
   test('U7: the case report names its codes; the row count says whose rows they are', async ({
     page,
   }) => {
@@ -492,7 +512,9 @@ test.describe('U6, U7: the inspector and the data page', () => {
         [
           '86 years · Male',
           'France · site 123',
-          'Intention-to-treat population (ITTFL) · Safety population (SAFFL) · Response-evaluable population (RSEVALFL)',
+          // the populations by name (D58 ⑧), then the best overall response (D58 ⑤)
+          'Intention-to-treat population · Safety population · Response-evaluable population',
+          'Progressive disease (PD) · confirmed: Progressive disease (PD)',
           'Treatment: Discontinued (Progressive disease) · Study: Ongoing',
         ],
       ],
@@ -501,7 +523,8 @@ test.describe('U6, U7: the inspector and the data page', () => {
         [
           '86 岁 · 男',
           '法国 · 中心 123',
-          '意向性治疗人群（ITTFL） · 安全性人群（SAFFL） · 可评估缓解人群（RSEVALFL）',
+          '意向性治疗人群 · 安全性人群 · 可评估缓解人群',
+          '疾病进展（PD） · 确认后：疾病进展（PD）',
           '治疗：已停止（疾病进展） · 研究：进行中',
         ],
       ],
@@ -582,7 +605,7 @@ test.describe('U1: fields and values in the reader’s language', () => {
     // the Inspector keeps the codes
     await page.goto('/zh/data/');
     await waitForData(page);
-    await expect(page.getByTestId('group-tag')).toHaveText(['性别 (SEX): 女']);
+    await expect.poll(() => tagTexts(page)).toEqual(['性别：女']);
     const stored = await page.evaluate(() => localStorage.getItem('cl-group'));
     expect(stored).toContain('"field":"ADSL.SEX"');
     expect(stored).toContain('"value":["F"]');
@@ -770,11 +793,9 @@ test.describe('U1 fix round: arms, parameters, flags, ordinal spans, running-tex
     ).toBe(true);
     await page.goto('/zh/data/');
     await waitForData(page);
-    await expect(page.getByTestId('group-tag')).toHaveText([
-      '死亡 (DTHFL): 是（Y）',
-      'ECOG 体能状态 (ECOGBL): ECOG 0–ECOG 1',
-      '原发肿瘤左右侧 (PRIMSIDE): 左半',
-    ]);
+    await expect
+      .poll(() => tagTexts(page))
+      .toEqual(['死亡：是（Y）', 'ECOG 体能状态：ECOG 0–ECOG 1', '原发肿瘤左右侧：左半']);
   });
 
   test('CONSORT, ja: a flag in a box’s condition reads in words', async ({ page }) => {
@@ -784,7 +805,10 @@ test.describe('U1 fix round: arms, parameters, flags, ordinal spans, running-tex
     await box.focus();
     await page.keyboard.press('Enter');
     const pop = page.locator('[data-testid=consort-pop][data-state=open]');
-    await expect(pop.getByTestId('consort-pop-condition')).toContainText('(SAFFL): はい（Y）');
+    await expect(pop.getByTestId('consort-pop-condition')).toContainText(
+      '安全性解析対象集団：はい（Y）',
+    );
+    await expect(pop.getByTestId('consort-pop-condition')).not.toContainText('SAFFL');
   });
 
   test('en field list: the second line drops a label that repeats the name', async ({ page }) => {

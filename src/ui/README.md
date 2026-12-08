@@ -7,7 +7,11 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   generate → SDTM → ADaM → conformance, plus the SHA-256 fingerprints of `src/pipeline/hash.ts`)
   and keeps the result for every page (the conformance totals for the strip's badge, and every
   rule's result with its first 50 findings, `protocol.ts` `ISSUE_CAP`, for the pipeline page); `group.ts` is the one current group, kept in localStorage
-  and checked with the engine's `validate` when read back.
+  and checked with the engine's `validate` when read back. The store reads it after mount; before
+  the first paint the head script (`group/boot.ts`, after the theme's) marks `<html data-group>`
+  for a stored group the reader chose, so the Charts, Analysis and Dashboard pages keep the
+  current-group notice's room (D59 ①); the store's first read and every change of the group write
+  the mark again.
 - `theme/`: the theme choice. `decide.ts` is serialized into the inline script that sets
   `<html data-theme>` before the first paint.
 - `components/`: panel, segmented control, tooltip, icon button, skeleton, the arm marker, the
@@ -48,7 +52,9 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 - `pages/`: the Charts, Analysis and Dashboard pages and the default requests.
 - `builder/`: the chart builder of the Charts page and the dashboard (below).
 - `storage/`: a versioned list in one localStorage key (the saved groups, the dashboard).
-- `group/`: the current group as conditions, for the data page and the explore page. `edit.ts`
+- `group/`: the current group as conditions, for the data page and the explore page, and the
+  current-group notice of the Charts, Analysis and Dashboard pages (`GroupNotice.tsx`, D58 ①;
+  `boot.ts`: the head script's mark that keeps its room before the first paint, D59 ①). `edit.ts`
   adds, replaces and removes top-level conditions (pure; a new condition is appended to the
   top-level `and`, never nested one level deeper per filter); `describe.ts` writes any condition
   of `docs/request-protocol.md` §1 in words (`Age (AGE): 60 ≤ … < 70`, `ADAE ≥ 1 record:
@@ -571,8 +577,10 @@ subgroup always shows the treatment arms.
   default the terms reported in at least 10% of either arm's patients at any grade (`COMMON_AE`),
   or every term (`aeall`); the same rows at grade ≥ 3 (`aeg3`), so the two grades compare. Its
   table view has a Total column after the arms when both have patients: their sum over both arms'
-  patients (an arm is the treatment received, so each patient counts once). The AE table's first
-  column is headed "Organ-system group / event term": its bold rows are groups, not events.
+  patients (an arm is the treatment received, so each patient counts once). The AE table has one
+  too, under the same rule (both arms have patients), after the arms: "Total (n = 460)", all
+  grades and grade ≥ 3, the two arms added (D58 ③; below 600 px its one grade). The AE table's first column is headed "Organ-system group / event
+  term": its bold rows are groups, not events.
 - **Narrow safety layouts**: below 1024 px (and below 720 px of chart width) the butterfly plot
   has no label column: each term's name is on its own line above its two bars, so both arms and
   the difference fit without scrolling sideways (`BFLY_NARROW`, `ctx.tablet`). Each bar panel has
@@ -762,8 +770,10 @@ that hides content, and the focus scrolls what it reaches into view.
 The Data page shows the 40 tables of the three layers (19 CDASH forms, 16 SDTM domains, 5 ADaM
 datasets) in one grid, with a subject panel in the right column. The panel's head names its
 facts from the dictionary (arm, age, sex, country, the end-of-treatment and end-of-study status
-with their reasons, the screen-failure reason), and each population by name with its flag's code
-("Safety population (SAFFL)"); the forms below keep the values as stored. The count line ends
+with their reasons, the screen-failure reason), each population by name without its flag's code
+("Safety population", D58 ⑧) and, for a randomized patient, the best overall response from the
+loaded ADRS rows ("Best overall response: Partial response (PR) · confirmed: Stable disease
+(SD)", D58 ⑤); the forms below keep the values as stored. The count line ends
 with whose rows the table's total is (`model.ts` `whoseRows`, checked on all 40 tables under two
 groups in `scripts/tests/count-line.test.ts`): "from all screened patients, randomized or not"
 when the table has records of patients never randomized (ADSL's 591 against the current group's
@@ -801,7 +811,10 @@ line ("subject 123-0018 (not in the current group)").
   - **Subject key.** SDTM and ADaM: `USUBJID`. CDASH forms have no `USUBJID` and `SUBJID` repeats
     between sites, so a form record belongs to the DM record with the same `SITEID` and `SUBJID`;
     no `USUBJID` column is shown on a form.
-  - **Sort** (one column; a header click cycles ascending, descending, dataset order): numbers
+  - **Sort** (one column; a header click cycles first direction, the other one, dataset order;
+    the first direction is descending for a measurement number such as AGE or AVAL in ADTTE, and
+    ascending for everything else: text, dates, keys, flags, codes such as PARAMN or AGEGR1N,
+    sequences, study days and visit numbers; `model.ts` `firstSortDir`, D58 ⑦): numbers
     by value, then strings by Unicode code point (the engine's `compareValues`), missing values
     last in both directions, stable. No locale or time zone is involved. A CDASH date
     (`DD-MON-YYYY`, or `UN-MON-YYYY` when the day is unknown) sorts as the ISO text it stands for
@@ -922,10 +935,13 @@ line ("subject 123-0018 (not in the current group)").
   short. The grid's focus
   ring and the active cell's outline show after keyboard use, not after a click.
 - Column order: the subject key first (`USUBJID`; `SITEID`, `SUBJID` on forms), then the
-  dataset order. The key cannot be hidden or moved; it is pinned on the left, except on screens
-  narrower than 640px, where it scrolls with the table. `aria-colindex`, Home / End and the CSV
-  follow this display order. While a table is grouped, a quantity column is at least as wide as
-  its longest group mean and n.
+  dataset order, except that ADRS shows AVALC and AVAL right after PARAM, so the results are on
+  the first screen (`columnState.ts` `defaultOrder`, D58 ⑤). The key cannot be hidden or moved;
+  it is pinned on the left, except on screens narrower than 640px, where it scrolls with the
+  table. `aria-colindex` and Home / End follow the display order. The CSV writes the shown
+  columns in the dataset's order (the key first, joined columns last) until the reader moves a
+  column; from then on it follows the screen (`csvColumns`). While a table is grouped, a quantity
+  column is at least as wide as its longest group mean and n.
 - `Grid.tsx`: an ARIA grid with one tab stop (`aria-activedescendant`), rows virtualized with
   TanStack Virtual (the active row is always rendered), columns not virtualized (at most 83: the
   25 of ADAE and its 58 joined columns).

@@ -31,6 +31,8 @@
     "groupCurrent": "Current group",
     "groupTitle": "Patients in the whole study and in the current group",
     "conformance": "{errors, plural, one {# error} other {# errors}} · {warnings, plural, one {# warning} other {# warnings}}",
+    "conformancePassed": "{n, number} checks passed",
+    "conformanceAbout": "{n, number} rules across the three layers (CDASH, SDTM, ADaM), run in your browser on this synthetic data. Notes are not problems. Click to see each layer's results.",
     "conformanceTitle": "Conformance check: open the Pipeline page",
     "language": "Language",
     "theme": "Theme",
@@ -74,8 +76,20 @@
     "restore": "Restore the original request",
     "modified": "Modified",
     "noRun": "This view has not run yet.",
-    "resultKey": "{population}: {count, number} of {base, number} subjects in the group.",
     "resultErrors": "Not run: {n, plural, one {# error} other {# errors}}.",
+    "summary": {
+      "pop": "{population}: {count} {k, plural, one {subject} other {subjects}}",
+      "popOf": "{population}: {count} of {base} {k, plural, one {subject} other {subjects}}",
+      "events": "{n} {k, plural, one {event} other {events}} ({list})",
+      "eventsOne": "{n} {k, plural, one {event} other {events}}",
+      "reverse": "median follow-up: censoring counted as the event",
+      "stratified": "stratified",
+      "unstratified": "unstratified",
+      "dataset": "dataset {name}",
+      "datasetParam": "dataset {name} ({param})",
+      "totalSubjects": "total {value} {k, plural, one {subject} other {subjects}}",
+      "totalRecords": "total {value} {k, plural, one {record} other {records}}"
+    },
     "slow": "This run took longer than {ms} ms.",
     "stage": "Stage of this view",
     "dataStage": "Data generation on this page load",
@@ -217,7 +231,7 @@
       "notDrawn": "Not drawn, no patients in the group: {list}."
     },
     "forest": {
-      "overall": "All patients",
+      "overall": "All patients (unstratified)",
       "eventsOf": "Events / n, {arm}",
       "hr": "Hazard ratio",
       "axis": "Hazard ratio (log scale)",
@@ -249,7 +263,8 @@
     },
     "tte": {
       "hr": "Hazard ratio",
-      "hrOf": "{param} hazard ratio (HR)",
+      "hrOf": "{param} hazard ratio (HR, stratified)",
+      "hrOfUnstratified": "{param} hazard ratio (HR, unstratified)",
       "p": "p, log-rank test",
       "pStratified": "p, stratified log-rank test",
       "patients": "Patients",
@@ -301,6 +316,12 @@
       "SAF": "Safety population",
       "RSEVAL": "Response-evaluable patients",
       "SCREENED": "All screened patients"
+    },
+    "populationsShort": {
+      "ITT": "Randomized",
+      "SAF": "Safety",
+      "RSEVAL": "Evaluable",
+      "SCREENED": "Screened"
     },
     "sources": "Source variables:",
     "openInInspector": "Open in the inspector",
@@ -506,9 +527,9 @@
         "dor": "Whether the duration of response looks similar in different kinds of patients, among the patients whose tumour responded (a descriptive comparison). Squares left of the 1.00 line favour KVR-3318."
       },
       "method": "Unstratified Cox model (Efron ties) within each level of {n} subgroup variables; exploratory, no adjustment for multiplicity.",
-      "unstratified": "The All patients row uses the same unstratified model as the other rows, so its hazard ratio differs slightly from the stratified {param} comparison of the arms.",
-      "subgroupRows": "Each other row is an unstratified estimate within that subgroup; if you make a subgroup the current group, the stratified comparison is worked out within it, so the two hazard ratios can differ.",
-      "unstratifiedBoard": "The All patients row uses the same unstratified model as the other rows, so its hazard ratio differs slightly from the stratified {param} comparison of the arms on the Analysis page."
+      "unstratified": "Every row here is unstratified, so the All patients row differs slightly from the stratified {param} comparison above; quote the stratified one for the overall result.",
+      "subgroupRows": "If you make a subgroup the current group, the stratified comparison above is worked out within it, so it can differ from that row.",
+      "unstratifiedBoard": "Every row here is unstratified, so the All patients row differs slightly from the stratified {param} comparison on the Analysis page; quote the stratified one for the overall result."
     },
     "response": {
       "title": "Best overall response",
@@ -1201,6 +1222,7 @@
       "ageSex": "Age and sex",
       "site": "Country and site",
       "populations": "Populations",
+      "bor": "Best overall response",
       "status": "Treatment and study",
       "screenFail": "Screen-failure reason",
       "expandAll": "Expand all",
@@ -1211,9 +1233,11 @@
       "noVisit": "Forms without a visit",
       "forms": "{count, plural, one {# form} other {# forms}}",
       "openForm": "Show {form} in the table",
-      "withCode": "{name} ({code})",
       "ageYears": "{age} years",
       "siteOf": "{country} · site {site}",
+      "borOf": "{bor} · confirmed: {cbor}",
+      "borValue": "{name} ({code})",
+      "borOutside": "— (not in the response-evaluable population)",
       "statusOf": "Treatment: {treatment} · Study: {study}",
       "because": " ({reason})"
     },
@@ -1339,6 +1363,17 @@
     "everyone": "no condition",
     "nobody": "nobody",
     "more": "{values} and {n} more"
+  },
+  "groupNotice": {
+    "label": "Current group",
+    "lead": "Current group: ",
+    "count": " ({m} of {n} patients)",
+    "withPopulation": "{population}; {condition}",
+    "scope": "Every chart and number on this page uses only this group.",
+    "edit": "Edit on Explore",
+    "restored": "The default group is back.",
+    "undo": "Undo",
+    "exploratory": "A group you chose: results are exploratory only."
   },
   "timeline": {
     "view": {
@@ -2061,6 +2096,8 @@
       },
       "event": "Organ-system group / event term",
       "n": "n = {n}",
+      "total": "Total",
+      "groupMark": "group",
       "anyGrade": "Any grade",
       "grade3": "Grade ≥ 3",
       "grade": "Grade",
@@ -2170,7 +2207,8 @@
           "event": "Part of the body / kind of health problem",
           "related": "Only those the doctor judged related to the treatment",
           "relatedHint": "Off: every health problem that began during treatment, whatever its cause. On: only those the study doctor judged related to the study treatment.",
-          "sortNote": "Organ-system groups and kinds of health problem are sorted by the number of patients with the problem in both treatment arms; each organ-system group's button shows or hides its kinds"
+          "sortNote": "Organ-system groups and kinds of health problem are sorted by the number of patients with the problem in both treatment arms; each organ-system group's button shows or hides its kinds",
+          "groupMark": "organ-system group"
         },
         "borbar": {
           "title": {
@@ -2214,7 +2252,7 @@
           }
         },
         "forest": {
-          "unstratified": "The All patients row is worked out the same way as the other rows, so it differs slightly from the comparison beside the curves.",
+          "unstratified": "Every row here is worked out the same way, so the All patients row differs slightly from the comparison beside the curves; for the overall result, quote the one beside the curves.",
           "caption": {
             "pfs": "Whether the event ratio for the cancer growing or death looks similar in different kinds of patients. Squares left of the line at 1.00 mean fewer events (growth or death) with KVR-3318.",
             "os": "Whether the event ratio for death looks similar in different kinds of patients. Squares left of the line at 1.00 mean fewer deaths with KVR-3318.",
@@ -2254,7 +2292,8 @@
         },
         "tte": {
           "hr": "Event ratio ({other} ÷ {ref})",
-          "hrOf": "Event ratio, {other} ÷ {ref} (1 = the same)",
+          "hrOf": "Event ratio, {other} ÷ {ref} (1 = the same), taking the assignment features into account",
+          "hrOfUnstratified": "Event ratio, {other} ÷ {ref} (1 = the same), without the assignment features",
           "p": "Chance of a gap at least this big if the treatments were equal (smaller: harder to explain by chance)",
           "pStratified": "Chance of a gap at least this big if the treatments were equal (smaller: harder to explain by chance)",
           "osCaution": "It is still early for this comparison, so it is only a description, not a test.",
@@ -2271,7 +2310,8 @@
         "forest": {
           "hr": "Event ratio ({other} ÷ {ref})",
           "axis": "Event ratio, {other} ÷ {ref} (1 = the same)",
-          "hrCi": "Ratio (range)"
+          "hrCi": "Ratio (range)",
+          "overall": "All patients"
         },
         "status": {
           "no-events": "No events yet, so the two treatment arms cannot be compared",

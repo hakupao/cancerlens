@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, int, test, waitForData } from './fixtures';
+import { expect, int, test, waitForData, tagTexts } from './fixtures';
 import { columnsOf, rowsOf, text } from './grid-oracle';
 
 /**
@@ -117,7 +117,7 @@ test.describe('a filter per kind, by mouse and by keys: badge = M = count line =
       naive((r) => r['SEX'] === 'F'),
       'mouse',
     );
-    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): Female']);
+    await expect.poll(() => tagTexts(page)).toEqual(['Sex: Female']);
     // the focus is back on the grid, on the column's header
     await expect(page.getByTestId('grid')).toBeFocused();
     const i = (await page.locator('[role=columnheader]').allTextContents()).findIndex((t) =>
@@ -153,9 +153,7 @@ test.describe('a filter per kind, by mouse and by keys: badge = M = count line =
       naive((r) => r['ECOGBL'] === 1 || r['ECOGBL'] === 2),
       'keys',
     );
-    await expect(page.getByTestId('group-tag')).toHaveText([
-      'ECOG performance status (ECOGBL): ECOG 1–ECOG 2',
-    ]);
+    await expect.poll(() => tagTexts(page)).toEqual(['ECOG performance status: ECOG 1–ECOG 2']);
   });
 
   test('a value nobody in the group has: M is 0 and Apply stays off', async ({ page }) => {
@@ -229,7 +227,7 @@ test.describe('a filter per kind, by mouse and by keys: badge = M = count line =
       naive((r) => (r['AGE'] as number) >= 60 && (r['AGE'] as number) < 70),
       'keys',
     );
-    await expect(page.getByTestId('group-tag')).toHaveText(['Age (AGE): 60 ≤ … < 70']);
+    await expect.poll(() => tagTexts(page)).toEqual(['Age: 60 ≤ … < 70']);
   });
 
   test('number by mouse: a drag across header bars is the first selection', async ({ page }) => {
@@ -323,9 +321,7 @@ test.describe('records, missing values, replace, remove, reset', () => {
         ).length,
       ),
     );
-    await expect(page.getByTestId('group-tag')).toHaveText([
-      'ADAE ≥ 1 record: Grade (ATOXGRN): 3–5',
-    ]);
+    await expect.poll(() => tagTexts(page)).toEqual(['ADAE ≥ 1 record: Grade: 3–5']);
   });
 
   test('a value and the missing bucket together', async ({ page }) => {
@@ -339,9 +335,9 @@ test.describe('records, missing values, replace, remove, reset', () => {
       naive((r) => r['DCTREAS'] === 'PROGRESSIVE DISEASE' || r['DCTREAS'] === null),
       'mouse',
     );
-    await expect(page.getByTestId('group-tag')).toHaveText([
-      'Reason for stopping treatment (DCTREAS): Progressive disease or missing',
-    ]);
+    await expect
+      .poll(() => tagTexts(page))
+      .toEqual(['Reason for stopping treatment: Progressive disease or missing']);
   });
 
   test('AGE 60-69, then the filter again: other ages are there and replace it', async ({
@@ -371,7 +367,7 @@ test.describe('records, missing values, replace, remove, reset', () => {
     await option(page, 14).click();
     await option(page, 15).click({ modifiers: ['Shift'] });
     await applyAndCheck(page, naive(age(70, 80)), 'mouse');
-    await expect(page.getByTestId('group-tag')).toHaveText(['Age (AGE): 70 ≤ … < 80']);
+    await expect.poll(() => tagTexts(page)).toEqual(['Age: 70 ≤ … < 80']);
   });
 
   test('the same column again replaces its condition; a tag removed; the default restored', async ({
@@ -408,17 +404,15 @@ test.describe('records, missing values, replace, remove, reset', () => {
       naive((r) => age(40, 50)(r) && r['SEX'] === 'F'),
       'keys',
     );
-    await expect(page.getByTestId('group-tag')).toHaveText([
-      'Age (AGE): 40 ≤ … < 50',
-      'Sex (SEX): Female',
-    ]);
+    await expect.poll(() => tagTexts(page)).toEqual(['Age: 40 ≤ … < 50', 'Sex: Female']);
     const g = (await stored(page)).group as { where: { and: unknown[] } };
     expect(g.where.and).toHaveLength(2);
     // remove the AGE tag: only SEX is left
     await page.getByTestId('group-tag-remove').first().click();
     await expect.poll(() => badge(page)).toBe(naive((r) => r['SEX'] === 'F'));
-    await expect(page.getByTestId('group-tag')).toHaveText(['Sex (SEX): Female']);
-    await expect(page.getByTestId('grid-live')).toContainText('Removed: Age (AGE)');
+    await expect.poll(() => tagTexts(page)).toEqual(['Sex: Female']);
+    await expect(page.getByTestId('grid-live')).toContainText('Removed: Age');
+    await expect(page.getByTestId('grid-live')).not.toContainText('(AGE)');
     // remove the last one: { and: [] }, the whole population
     await page.getByTestId('group-tag-remove').click();
     await expect.poll(() => badge(page)).toBe(ITT.length);
@@ -557,7 +551,7 @@ test.describe('the page writes the current group in three ways only', () => {
     await page.reload();
     await waitForData(page);
     await expect.poll(() => badge(page)).toBe(want);
-    await expect(page.getByTestId('group-tag')).toHaveText(['RAS status (RASSTAT): Wild-type']);
+    await expect.poll(() => tagTexts(page)).toEqual(['RAS status: Wild-type']);
     await page
       .getByRole('navigation', { name: 'Modules' })
       .getByRole('link', { name: 'Charts' })
@@ -594,9 +588,9 @@ test.describe('the page writes the current group in three ways only', () => {
 
 test.describe('three languages', () => {
   for (const [locale, apply, tag, missing] of [
-    ['ja', '現在のグループに適用', '性別 (SEX): 女性', '欠測なし'],
-    ['zh', '应用到当前组', '性别 (SEX): 女', '无缺失'],
-    ['en', 'Apply to the current group', 'Sex (SEX): Female', 'No missing'],
+    ['ja', '現在のグループに適用', '性別：女性', '欠測なし'],
+    ['zh', '应用到当前组', '性别：女', '无缺失'],
+    ['en', 'Apply to the current group', 'Sex: Female', 'No missing'],
   ] as const)
     test(`${locale}: the filter, its tag and the missing line`, async ({ page }) => {
       await open(page, '', locale);
@@ -612,8 +606,37 @@ test.describe('three languages', () => {
         naive((r) => r['SEX'] === 'F'),
         'mouse',
       );
-      await expect(page.getByTestId('group-tag')).toHaveText([tag]);
+      await expect.poll(() => tagTexts(page)).toEqual([tag]);
     });
+});
+
+test('"Labels" mode: tags without variable names and the population by its short name; "Variable names" mode: the codes (D58 ⑧)', async ({
+  page,
+}) => {
+  for (const [locale, saf, sex] of [
+    ['en', 'Safety', 'Sex: Female'],
+    ['ja', '安全性', '性別：女性'],
+    ['zh', '安全性人群', '性别：女'],
+  ] as const) {
+    await page.addInitScript(
+      (g) => localStorage.setItem('cl-group', JSON.stringify({ state: { group: g }, version: 1 })),
+      {
+        v: 1,
+        population: 'SAF',
+        where: { and: [{ field: 'ADSL.SEX', op: 'in', value: ['F'] }] },
+      },
+    );
+    await page.goto(`/${locale}/data/`);
+    await waitForData(page);
+    await page.getByTestId('header-switch').getByRole('button').nth(0).click();
+    const pop = page.getByTestId('group-population').locator('[aria-hidden=true]');
+    await expect(pop).toHaveText(saf);
+    await expect.poll(() => tagTexts(page)).toEqual([sex]);
+    await expect(page.getByTestId('group-tag')).toHaveAttribute('title', /\(SEX\)/);
+    await page.getByTestId('header-switch').getByRole('button').nth(1).click();
+    await expect(pop).toHaveText('SAF');
+    await expect.poll(() => tagTexts(page)).toEqual([sex.replace(/[:：]/, ' (SEX)$&')]);
+  }
 });
 
 test.describe('header lines', () => {
@@ -835,7 +858,9 @@ test.describe('fix round 1', () => {
     // by keys: focus the middle remove button and press Enter
     await page.getByTestId('group-tag-remove').nth(1).focus();
     await page.keyboard.press('Enter');
-    await expect(tags).toHaveText(['Sex (SEX): Female', /\(PRIMSIDE\): Left-sided$/]);
+    await expect
+      .poll(() => tagTexts(page))
+      .toEqual(['Sex: Female', 'Primary tumour side: Left-sided']);
     await expect.poll(() => badge(page)).toBe(naive((r) => sex(r) && side(r)));
     const w = ((await stored(page)).group as { where: { and: unknown[] } }).where.and;
     expect(w).toHaveLength(2);
@@ -844,7 +869,7 @@ test.describe('fix round 1', () => {
     // the focus went to the next tag's button (now the second)
     await expect(page.getByTestId('group-tag-remove').nth(1)).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(tags).toHaveText(['Sex (SEX): Female']);
+    await expect.poll(() => tagTexts(page)).toEqual(['Sex: Female']);
     await expect.poll(() => badge(page)).toBe(naive(sex));
     // no next one: the previous one
     await expect(page.getByTestId('group-tag-remove').nth(0)).toBeFocused();
@@ -970,7 +995,9 @@ test.describe('fix round 1', () => {
     await page.keyboard.press('Shift+ArrowDown');
     await page.keyboard.press('Enter');
     const tag = page.getByTestId('group-tag');
-    await expect(tag).toHaveText('ADAE ≥ 1 record: Grade (ATOXGRN): 3–5');
+    // shown without the variable name, which the title and the screen-reader text keep (D58 ⑧)
+    await expect.poll(() => tagTexts(page)).toEqual(['ADAE ≥ 1 record: Grade: 3–5']);
+    await expect(tag.locator('.cl-sr-only')).toHaveText('ADAE ≥ 1 record: Grade (ATOXGRN): 3–5');
     const tail = tag.locator('.cl-gbar__tail');
     await expect(tail).toHaveText('3–5');
     expect(await tail.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);

@@ -145,7 +145,7 @@ export async function analysisNumbers(page: Page, locale = 'en') {
   await expect(aeTable.or(tile(page, 'analysis-aetable').locator('.cl-tile__note'))).toBeVisible();
   const ae = (await aeTable.count())
     ? await attr(
-        aeTable.locator('[data-testid=ae-row][data-kind=any] td[data-grade=g3]'),
+        aeTable.locator('[data-testid=ae-row][data-kind=any] td[data-grade=g3]:not([data-total])'),
         'data-share',
       )
     : null;
@@ -233,7 +233,7 @@ export const analysisAe = (page: Page, keys: string[]) =>
     const arms = [...t.querySelectorAll('[data-testid=ae-arm]')].map((a) => a.textContent ?? '');
     const cells = (row: Element | null, grade: string) =>
       row
-        ? [...row.querySelectorAll(`td[data-grade=${grade}]`)].map((c) =>
+        ? [...row.querySelectorAll(`td[data-grade=${grade}]:not([data-total])`)].map((c) =>
             c.getAttribute('data-share'),
           )
         : null;

@@ -75,10 +75,43 @@ test('the I shortcut does nothing while typing', async ({ page }) => {
 test('the conformance badge leads to the Pipeline page', async ({ page }) => {
   await page.goto('/ja/');
   await waitForData(page);
-  await expect(page.getByTestId('conformance')).toHaveText('エラー 0 · 警告 0');
+  await expect(page.getByTestId('conformance')).toHaveText('全 91 ルール通過');
   await page.getByTestId('conformance').click();
   await page.waitForURL('**/ja/pipeline/');
   await expect(page.locator('h1')).toHaveText('パイプライン');
+});
+
+test('the conformance badge says what it counts: rules passed, explained on hover and focus (D58 ⑥)', async ({
+  page,
+}) => {
+  for (const [locale, text, tip] of [
+    [
+      'en',
+      '91 checks passed',
+      /^91 rules across the three layers \(CDASH, SDTM, ADaM\).*Notes are not problems/,
+    ],
+    ['zh', '91 条规则全部通过', /^CDASH、SDTM、ADaM 三层共 91 条规则.*“提示”不算问题/],
+    [
+      'ja',
+      '全 91 ルール通過',
+      /^CDASH・SDTM・ADaM の 3 層で計 91 件のルール.*「情報」は問題に数えません/,
+    ],
+  ] as const) {
+    await page.goto(`/${locale}/`);
+    await waitForData(page);
+    const badge = page.getByTestId('conformance');
+    await expect(badge).toHaveText(text);
+    // the hint, not a title (a title is never seen on a touch screen)
+    await expect(badge).not.toHaveAttribute('title');
+    await badge.hover();
+    await expect(page.getByRole('tooltip')).toHaveText(tip);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await page.mouse.move(0, 400);
+    await badge.focus();
+    await expect(page.getByRole('tooltip')).toHaveText(tip);
+    await expect(badge).toHaveAccessibleDescription(tip);
+  }
 });
 
 test('every strip control has a readable name', async ({ page }) => {
