@@ -141,9 +141,8 @@ export const useGroup = create<GroupState>()(
 /** `data-group="custom"` on <html> when the current group is not the default one. The head
  * script (`group/boot.ts`) writes it before the first paint from the stored value, so the pages
  * with the current-group notice keep its room until the notice is drawn (D59 ①). Written again
- * at the store's first read (a stale or invalid stored value loses it) and at every change of
- * the group. A language switch re-renders <html> and drops it until the next change: nothing
- * shows, since the room is drawn only while the store holds the default group. */
+ * at the store's first read (a stale or invalid stored value loses it), at every change of the
+ * group and after a language switch, which re-renders <html> without it (`restoreGroupMark`). */
 function markGroup(): void {
   const html = document.documentElement;
   if (isCustomGroup(useGroup.getState().group)) html.setAttribute('data-group', 'custom');
@@ -158,6 +157,12 @@ export function startGroup(): void {
   useGroup.subscribe(markGroup);
   void useGroup.persist.rehydrate();
   markGroup();
+}
+
+/** The mark again after a language switch (the shell calls it); before the store's first read
+ * the head script's mark stands. */
+export function restoreGroupMark(): void {
+  if (hydrated) markGroup();
 }
 
 /** Patients in the whole study (the default group) and in the current group, from the engine;

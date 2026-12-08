@@ -825,3 +825,134 @@ test.describe('U1 fix round: arms, parameters, flags, ordinal spans, running-tex
     );
   });
 });
+
+// Step 22 T-1: names that contain what the control shows (WCAG 2.5.3), and scroll areas a
+// keyboard can reach when they scroll (WCAG 2.1.1)
+test.describe('accessible names and scroll areas (Step 22 T-1)', () => {
+  test('a column header that counts values: named by what it shows, the filter as its description', async ({
+    page,
+  }) => {
+    await page.goto('/en/data/');
+    await waitForData(page);
+    const b = page.locator('[role=columnheader][data-col=SUBJID] .cl-grid__hvalues');
+    await expect(b).toHaveText(/^\d+ values$/);
+    await expect(b).toHaveAccessibleName((await b.textContent())!);
+    await expect(b).toHaveAccessibleDescription('Distribution of SUBJID: open the filter');
+  });
+
+  for (const [locale, desc] of [
+    ['en', '591 patients'],
+    ['ja', '591 人'],
+    ['zh', '591 名患者'],
+  ] as const)
+    test(`${locale}: a CONSORT box is named by its label and n, as shown; "${desc}" describes it`, async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}/analysis/`);
+      await waitForData(page);
+      const box = page.locator('button[data-box="screened"]');
+      const label = (await box.locator('.cl-consort__label').textContent())!;
+      await expect(box).toHaveAccessibleName(`${label} n = 591`);
+      await expect(box).toHaveAccessibleDescription(desc);
+    });
+
+  test('the number of a lane is a mouse target only; a click on it still opens or selects the patient', async ({
+    page,
+  }) => {
+    // the data page's timeline: the case report
+    await page.goto('/en/data/?layer=adam&table=ADSL&view=timeline');
+    await waitForData(page);
+    const lane = page.locator('[data-testid=timeline-list] [role=option]').nth(2);
+    const u = (await lane.getAttribute('data-subject'))!;
+    const num = lane.getByTestId('lane-subject');
+    expect(await num.evaluate((e) => [e.tagName, e.getAttribute('tabindex')])).toEqual([
+      'SPAN',
+      null,
+    ]);
+    await num.click();
+    await expect(page.getByTestId('subject-panel')).toHaveAttribute('data-subject', u);
+    // the analysis page's swimmer plot: the reading
+    await page.goto('/en/analysis/');
+    await waitForData(page);
+    const swim = page.locator('[data-testid=view-analysis-swimmer] [role=option]').nth(2);
+    const v = (await swim.getAttribute('data-subject'))!;
+    await swim.getByTestId('lane-subject').click();
+    await expect(page.getByTestId('reading-swimmer')).toHaveAttribute('data-subject', v);
+  });
+
+  test('ja: the swap button of the chart builder says what it shows (入れ替え)', async ({
+    page,
+  }) => {
+    await page.goto('/ja/charts/');
+    await waitForData(page);
+    await expect(page.getByRole('button', { name: '軸 1 と軸 2 の入れ替え' })).toHaveText(
+      '入れ替え',
+    );
+  });
+
+  test('a tile that scrolls sideways is a named region with a tab stop; one that fits is not', async ({
+    page,
+  }) => {
+    // the forest plot keeps 720 px and scrolls at 375; the KM chart fits there (D61 ⑤)
+    const box = page.locator('[data-testid=view-analysis-forest] .cl-tile__scroll');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/en/analysis/');
+    await waitForData(page);
+    await box.scrollIntoViewIfNeeded();
+    await expect(
+      page.locator('[data-testid=view-analysis-forest] .cl-chart[data-rendered]'),
+    ).toBeAttached({ timeout: 30_000 });
+    await expect(box).toHaveAttribute('tabindex', '0');
+    await expect(box).toHaveAttribute('role', 'region');
+    await expect(box).toHaveAccessibleName(
+      (await page.locator('#analysis-forest-title').textContent())!,
+    );
+    // the arrow keys scroll it
+    await box.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => box.evaluate((e) => e.scrollLeft)).toBeGreaterThan(0);
+    const fits = page.locator('[data-testid=view-analysis-km] .cl-tile__scroll');
+    await fits.scrollIntoViewIfNeeded();
+    await expect(
+      page.locator('[data-testid=view-analysis-km] .cl-chart[data-rendered]'),
+    ).toBeAttached();
+    await expect(fits).not.toHaveAttribute('tabindex');
+    await expect(fits).not.toHaveAttribute('role');
+  });
+
+  test('a pipeline layer: the tab holds only its name (the card around it is clicked, not focused)', async ({
+    page,
+  }) => {
+    await page.goto('/en/pipeline/');
+    await waitForData(page);
+    const tab = page.getByRole('tab', { name: 'SDTM', exact: true });
+    await expect(tab).toHaveText('SDTM');
+    await expect(tab).toHaveAccessibleDescription(/^Tabulation: one domain per kind of record/);
+    // a click on the card's facts chooses the layer, one history entry
+    await page.locator('.cl-flow__layer[data-layer=adam] .cl-flow__role').click();
+    await expect(page.getByRole('tab', { name: 'ADaM', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.locator('.cl-flow__layer[data-layer=adam] :is(a, button)')).toHaveCount(1);
+  });
+
+  test('pipeline at 375 px: every table that scrolls sideways can take the focus and has a name', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/en/pipeline/');
+    await waitForData(page);
+    await expect(page.getByTestId('flow-adam-conformance')).toHaveText(/\d/, { timeout: 30_000 });
+    const boxes = await page.locator('.cl-pipe__scroll').evaluateAll((els) =>
+      els.map((e) => ({
+        wider: e.scrollWidth > e.clientWidth,
+        tab: e.getAttribute('tabindex'),
+        named: !!(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby')),
+      })),
+    );
+    expect(boxes.filter((b) => b.wider).length).toBeGreaterThan(0);
+    for (const b of boxes.filter((x) => x.wider))
+      expect(b).toEqual({ wider: true, tab: '0', named: true });
+  });
+});

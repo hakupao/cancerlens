@@ -7,9 +7,11 @@
  *   while one subject is selected. A selected subject overrides the scope.
  * - Sort: numbers first by value, then strings by code point (the engine's `compareValues`),
  *   missing last in both directions, stable (equal values keep the dataset order); CDASH dates
- *   by the ISO date they stand for (`sortKey`).
+ *   by the ISO date they stand for, visit names (VISIT, AVISIT) by their SDTM visit number, so
+ *   CYCLE 2 comes before CYCLE 10 (`sortKey`, `visitOrder`).
  * - Groups (one column at a time): registry values in registry order, then any other value in
- *   value order (CDASH dates in time order, as they sort), the missing group last. Each group
+ *   value order (CDASH dates in time order and visits in visit order, as they sort), the missing
+ *   group last. Each group
  *   has its records, its distinct subjects and, for each quantity column, the arithmetic mean
  *   of its non-missing values (summed in dataset order) with their number n; no mean when n = 0.
  * - Bar scales: the minimum and maximum of a quantity column over the whole table, whatever the
@@ -176,14 +178,32 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 
 export class SortKeyError extends Error {}
 
+/** The visit number of each visit name, from the SDTM SV records (the same name has the same
+ * number for every subject). */
+export type VisitOrder = ReadonlyMap<string, number>;
+export function visitOrder(sv: readonly Row[]): VisitOrder {
+  const order = new Map<string, number>();
+  for (const r of sv) {
+    const name = r['VISIT'];
+    const num = r['VISITNUM'];
+    if (typeof name === 'string' && typeof num === 'number' && !order.has(name))
+      order.set(name, num);
+  }
+  return order;
+}
+const VISIT_COLUMNS = new Set(['VISIT', 'AVISIT']);
+
 /**
  * The key a value sorts by. A CDASH date (`DD-MON-YYYY`, or `UN-MON-YYYY` when the day is not
  * known) sorts as its ISO text (`YYYY-MM-DD`, `YYYY-MM`), so dates sort in time order and an
  * unknown day comes before the known days of its month, as in the SDTM `--DTC` columns. Any other
- * spelling of a CDASH date is an error. Every other value sorts as stored. Only the order uses
- * this key: the cell text, the copy, the CSV and the groups keep the value as written.
+ * spelling of a CDASH date is an error. A visit name (a VISIT or AVISIT column) sorts as its
+ * visit number in `visits`; a name not there, as stored. Every other value sorts as stored. Only
+ * the order uses this key: the cell text, the copy, the CSV and the groups keep the value as
+ * written.
  */
-export function sortKey(col: ColumnMeta, v: Value): Value {
+export function sortKey(col: ColumnMeta, v: Value, visits?: VisitOrder): Value {
+  if (visits && typeof v === 'string' && VISIT_COLUMNS.has(col.name)) return visits.get(v) ?? v;
   if (v === null || col.dateStorage !== 'crf') return v;
   const m = typeof v === 'string' ? /^(\d\d|UN)-([A-Z]{3})-(\d{4})$/.exec(v) : null;
   const month = m ? MONTHS.indexOf(m[2]!) + 1 : 0;
@@ -235,11 +255,12 @@ export function sortRows(
   rows: readonly number[],
   col: ColumnMeta,
   dir: SortDir,
+  visits?: VisitOrder,
 ): number[] {
   const present: { i: number; k: Value }[] = [];
   const absent: number[] = [];
   for (const i of rows) {
-    const k = sortKey(col, ix.rows[i]![col.name] ?? null);
+    const k = sortKey(col, ix.rows[i]![col.name] ?? null, visits);
     if (k === null) absent.push(i);
     else present.push({ i, k });
   }
@@ -264,14 +285,14 @@ export interface Group {
 }
 
 /** The order of group keys of a column: listed values first, then value order. */
-function keyOrder(col: ColumnMeta, keys: Value[]): Value[] {
+function keyOrder(col: ColumnMeta, keys: Value[], visits?: VisitOrder): Value[] {
   const listed = col.values ?? [];
   const present = new Set(keys.map((k) => JSON.stringify(k)));
   const first = listed.filter((v) => present.has(JSON.stringify(v)));
   const inList = new Set(first.map((v) => JSON.stringify(v)));
   const rest = keys
     .filter((k) => k !== null && !inList.has(JSON.stringify(k)))
-    .sort((a, b) => compareValues(sortKey(col, a), sortKey(col, b)));
+    .sort((a, b) => compareValues(sortKey(col, a, visits), sortKey(col, b, visits)));
   return [...first, ...rest, ...(present.has('null') ? [null] : [])];
 }
 
@@ -286,6 +307,7 @@ export function groupRows(
   ordered: readonly number[],
   col: ColumnMeta,
   quantities: readonly ColumnMeta[],
+  visits?: VisitOrder,
 ): Group[] {
   const by = new Map<string, { key: Value; members: number[] }>();
   for (const i of rows) {
@@ -300,6 +322,7 @@ export function groupRows(
   return keyOrder(
     col,
     [...by.values()].map((g) => g.key),
+    visits,
   ).map((key) => {
     const g = by.get(JSON.stringify(key))!;
     const means: Record<string, Mean> = {};

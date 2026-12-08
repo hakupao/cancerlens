@@ -46,7 +46,10 @@ export interface LineageSpecs {
   };
   sdtm: {
     rules: SdtmRule[];
-    domains: { domain: string; records?: { form?: string; forms?: { form: string }[] } }[];
+    domains: {
+      domain: string;
+      records?: { kind?: string; form?: string; forms?: { form: string }[] };
+    }[];
   };
   /** CDASH forms (spec/cdash-meta.json): lets a CDASH field be the start of a lineage. */
   cdash?: { forms: { form: string; fields: { name: string; label: string }[] }[] };
@@ -94,10 +97,16 @@ const fieldsIn = (node: unknown, out: string[], depth = 0): string[] => {
 export function lineage(fieldId: string, specs: LineageSpecs, param?: string): LineageNode {
   const adamRule = new Map(specs.adam.rules.map((r) => [`${r.dataset}.${r.variable}`, r]));
   const sdtmRule = new Map(specs.sdtm.rules.map((r) => [`${r.domain}.${r.variable}`, r]));
+  // a domain of visits (SV) is read from every form: one record per visit over all of them
+  const allForms = specs.cdash?.forms.map((f) => f.form) ?? [];
   const domainForms = new Map(
     specs.sdtm.domains.map((d) => [
       d.domain,
-      d.records?.form ? [d.records.form] : (d.records?.forms ?? []).map((f) => f.form),
+      d.records?.kind === 'visits'
+        ? allForms
+        : d.records?.form
+          ? [d.records.form]
+          : (d.records?.forms ?? []).map((f) => f.form),
     ]),
   );
   const seen = new Set<string>();

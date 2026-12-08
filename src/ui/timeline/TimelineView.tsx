@@ -73,9 +73,8 @@ export interface TimelineViewProps {
   countText?: string;
   /** no hover text (the page has its own reading under the list); */
   noTip?: boolean;
-  /** the keys and the lane button described for this page (the lane selects, Enter too). */
+  /** the keys described for this page (the lane selects, Enter too). */
   keysText?: string;
-  subjectLabel?: (usubjid: string) => string;
   /** an arm's name in the legend (the dictionary's, in the page's language) instead of its value. */
   armLabel?: (arm: string) => string;
 }
@@ -333,7 +332,7 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
         role="listbox"
         tabIndex={0}
         aria-label={t('listLabel')}
-        aria-describedby={`${id}-keys`}
+        aria-describedby={`${id}-keys ${id}-axis`}
         aria-activedescendant={a >= 0 && lanes.length ? rowId(a) : undefined}
         onKeyDown={onKeyDown}
         onFocus={(e) => e.target === scroller.current && setFocused(true)}
@@ -354,10 +353,14 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
         <span id={`${id}-keys`} className="cl-sr-only">
           {p.keysText ?? t('keys')}
         </span>
+        {/* the axis is drawn for the eye (a list holds options only); its title is described */}
+        <span id={`${id}-axis`} className="cl-sr-only">
+          {t('axis')}
+        </span>
         <div className="cl-tl__canvas" style={{ height: virtual.getTotalSize(), width: total }}>
           <div className="cl-tl__axisrow" style={{ width: total, height: AXIS_H }}>
             <div className="cl-tl__head cl-tl__head--axis" style={{ width: headW }} />
-            <TimeAxis scale={scale} width={laneW} title={t('axis')} format={month} />
+            <TimeAxis scale={scale} width={laneW} title={t('axis')} format={month} hidden />
           </div>
           {items.map((v) => {
             const lane = lanes[v.index]!;
@@ -380,19 +383,16 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
               >
                 <div className="cl-tl__head" style={{ width: headW }}>
                   <ArmMarker style={lane.arm ? p.armStyle[lane.arm] : undefined} />
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    className="cl-grid__subject"
-                    aria-label={
-                      p.subjectLabel?.(lane.usubjid) ?? t('openSubject', { id: lane.usubjid })
-                    }
+                  {/* a mouse target only: an option holds no control of its own (the keyboard
+                      path is the list's Enter, the option's label names the patient) */}
+                  <span
+                    className="cl-grid__subject cl-tl__subject"
                     onClick={() => p.onSubject(lane.usubjid)}
                     title={narrow ? lane.usubjid : undefined}
                     data-testid="lane-subject"
                   >
                     {narrow ? shortId(lane.usubjid) : lane.usubjid}
-                  </button>
+                  </span>
                 </div>
                 <LaneSvg
                   lane={lane}

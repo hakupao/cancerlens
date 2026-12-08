@@ -25,6 +25,7 @@ import {
   sortKey,
   SortKeyError,
   sortRows,
+  visitOrder,
   toCsv,
   usubjidOf,
 } from './model.ts';
@@ -131,6 +132,54 @@ describe('sort', () => {
   it('strings by code point (not by locale), missing last in both directions, stable', () => {
     expect(sortRows(ix, all, col('K'), 'asc')).toEqual([2, 3, 6, 0, 5, 4, 1]);
     expect(sortRows(ix, all, col('K'), 'desc')).toEqual([4, 0, 5, 3, 6, 2, 1]);
+  });
+});
+
+describe('visit names sort by their visit number (T-11)', () => {
+  const sv: Row[] = [
+    { VISIT: 'SCREENING', VISITNUM: 10 },
+    { VISIT: 'CYCLE 2 DAY 1', VISITNUM: 102 },
+    { VISIT: 'CYCLE 10 DAY 1', VISITNUM: 110 },
+    { VISIT: 'CYCLE 2 DAY 1', VISITNUM: 102 },
+    { VISIT: 'WEEK 8 TUMOR ASSESSMENT', VISITNUM: 1008 },
+    { VISIT: 'WEEK 16 TUMOR ASSESSMENT', VISITNUM: 1016 },
+  ];
+  const visits = visitOrder(sv);
+  const rows: Row[] = [
+    { VISIT: 'CYCLE 10 DAY 1', AVISIT: 'WEEK 16 TUMOR ASSESSMENT', K: 'CYCLE 10 DAY 1' },
+    { VISIT: 'CYCLE 2 DAY 1', AVISIT: null, K: 'CYCLE 2 DAY 1' },
+    { VISIT: null, AVISIT: 'WEEK 8 TUMOR ASSESSMENT', K: null },
+    { VISIT: 'SCREENING', AVISIT: 'WEEK 16 TUMOR ASSESSMENT', K: 'SCREENING' },
+    { VISIT: 'UNPLANNED', AVISIT: 'WEEK 8 TUMOR ASSESSMENT', K: 'UNPLANNED' },
+  ];
+  const ix = indexTable(rows, () => null);
+  const all = rows.map((_, i) => i);
+  it('the map: one number per name, from SV', () => {
+    expect([...visits]).toEqual([
+      ['SCREENING', 10],
+      ['CYCLE 2 DAY 1', 102],
+      ['CYCLE 10 DAY 1', 110],
+      ['WEEK 8 TUMOR ASSESSMENT', 1008],
+      ['WEEK 16 TUMOR ASSESSMENT', 1016],
+    ]);
+  });
+  it('CYCLE 2 before CYCLE 10, WEEK 8 before WEEK 16; a name not in SV after; missing last', () => {
+    expect(sortRows(ix, all, col('VISIT'), 'asc', visits)).toEqual([3, 1, 0, 4, 2]);
+    expect(sortRows(ix, all, col('VISIT'), 'desc', visits)).toEqual([4, 0, 1, 3, 2]);
+    expect(sortRows(ix, all, col('AVISIT'), 'asc', visits)).toEqual([2, 4, 0, 3, 1]);
+    // other columns, and without the map: by code point, as before
+    expect(sortRows(ix, all, col('K'), 'asc', visits)).toEqual([0, 1, 3, 4, 2]);
+    expect(sortRows(ix, all, col('VISIT'), 'asc')).toEqual([0, 1, 3, 4, 2]);
+  });
+  it('groups in visit order; the cell values stay as written', () => {
+    const g = groupRows(ix, all, all, col('VISIT'), [], visits);
+    expect(g.map((x) => x.key)).toEqual([
+      'SCREENING',
+      'CYCLE 2 DAY 1',
+      'CYCLE 10 DAY 1',
+      'UNPLANNED',
+      null,
+    ]);
   });
 });
 

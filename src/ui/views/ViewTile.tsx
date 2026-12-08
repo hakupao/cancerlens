@@ -17,11 +17,12 @@ import { Legend } from '../charts/Legend';
 import { textWidth } from '../charts/measure';
 import { RiskTable } from '../charts/RiskTable';
 import { useChartKit } from '../charts/useChartKit';
-import { useNarrow, useTablet } from '../charts/useNarrow';
+import { useNarrow, useStack, useTablet } from '../charts/useNarrow';
 import { IconButton } from '../components/IconButton';
 import { Termed, useTermEntries } from '../components/Term';
 import { DestLink } from '../components/DestLink';
 import { InfoIcon, InspectorIcon } from '../components/icons';
+import { ScrollBox } from '../components/ScrollBox';
 import { Pending } from '../components/Skeleton';
 import { useData } from '../data/store';
 import { PAGES, type PageKey } from '../shell/pages';
@@ -123,14 +124,26 @@ const MIN_WIDTH: Partial<Record<ViewKind, number>> = {
 
 /** A KM chart by another field than the arm keeps a plot of at least 340 px between its label
  * column on the left and the column of names on the right (as wide): with long names it is wider
- * than 560 px and scrolls sideways sooner. The arms' chart keeps its 560 px. */
-/** On a narrow page a flow has its narrow layout (build/flow.ts), which fits a phone. */
-const minWidth = (kind: ViewKind, widest: number, result: RunResult | null, narrow: boolean) => {
-  if (kind === 'flow' && narrow) return undefined;
+ * than 560 px and scrolls sideways sooner. The arms' chart keeps its 560 px. On a phone every KM
+ * chart, the arms' too, has neither column (build/km.ts `KM_AXIS_LEFT`) and fits the tile from
+ * 300 px (375 px wide screens: 311 px); narrower, it scrolls rather than squeeze the risk table's
+ * three-digit numbers into each other (D61 ① ⑤). */
+const KM_STACKED_MIN = 300;
+/** Below 768 px a flow has its stacked layout (build/flow.ts), which fits the width. */
+const minWidth = (
+  kind: ViewKind,
+  widest: number,
+  result: RunResult | null,
+  narrow: boolean,
+  stack: boolean,
+) => {
+  if (kind === 'flow' && stack) return undefined;
+  if (kind === 'km' && narrow) return KM_STACKED_MIN;
   if (kind !== 'km' || !result?.ok || result.type !== 'km') return MIN_WIDTH[kind];
   const r = result as KmResult;
   const byArm = r.by === null || r.curves.every((c) => armStyleOf(r.by, c.key) !== null);
-  return byArm ? MIN_WIDTH.km : Math.max(MIN_WIDTH.km!, 2 * labelColumn('km', widest, 'v') + 340);
+  const label = labelColumn('km', widest, 'v');
+  return byArm ? MIN_WIDTH.km : Math.max(MIN_WIDTH.km!, label + 340 + label);
 };
 
 const labelColumn = (kind: ViewKind, widest: number, orientation: 'v' | 'h') => {
@@ -160,6 +173,7 @@ export function ViewTile(props: TileProps) {
   const [bodyRef, width] = useWidth<HTMLDivElement>();
   const narrow = useNarrow();
   const tablet = useTablet();
+  const stack = useStack();
   const [chart, setChart] = useState<ECharts | null>(null);
   const [drawGen, setDrawGen] = useState(0);
 
@@ -179,6 +193,7 @@ export function ViewTile(props: TileProps) {
       width,
       labelWidth: labelColumn(kind, widest, draw.orientation),
       narrow,
+      stack,
       tablet,
       // a rate by two subject-level dimensions: the patients of each combination
       joint: prepared && view.run ? jointCounts(prepared, view.run.request) : null,
@@ -196,6 +211,7 @@ export function ViewTile(props: TileProps) {
     kit,
     width,
     narrow,
+    stack,
     tablet,
     widest,
     kind,
@@ -382,6 +398,7 @@ export function ViewTile(props: TileProps) {
       className="cl-panel cl-tile"
       aria-labelledby={headingId}
       data-view={id}
+      data-kind={kind}
       data-testid={`view-${id}`}
       aria-busy={!view.run || undefined}
     >
@@ -452,11 +469,11 @@ export function ViewTile(props: TileProps) {
       >
         {shown?.state === 'chart' && !asTable ? <Legend items={shown.legend} /> : null}
         <div className="cl-tile__body">
-          <div className="cl-tile__scroll">
-            <div ref={bodyRef} style={{ minWidth: minWidth(kind, widest, result, narrow) }}>
+          <ScrollBox className="cl-tile__scroll" labelledBy={headingId}>
+            <div ref={bodyRef} style={{ minWidth: minWidth(kind, widest, result, narrow, stack) }}>
               {body}
             </div>
-          </div>
+          </ScrollBox>
         </div>
         {shown?.state === 'chart' && !asTable ? props.after : null}
         {notes?.length ? (

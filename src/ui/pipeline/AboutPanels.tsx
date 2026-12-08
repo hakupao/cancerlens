@@ -74,6 +74,9 @@ export function StackPanel({ facts }: { facts: RepoFacts }) {
         <li data-testid="tests-e2e">
           {t('tests.e2e', { specs: n.e2e, combos: n.combo, baselines: n.baselines })}
         </li>
+        {/* a check made once by hand in the golden test's time zones (Step 22, D56 ①), not part
+            of pnpm e2e */}
+        <li data-testid="tests-browsers">{t('tests.browsers', { zones: n.goldenZones })}</li>
         <li data-testid="tests-reference">{t('tests.reference', { files: n.reference })}</li>
       </ul>
       <h3 className="cl-pipe__stitle">{t('verifyTitle')}</h3>

@@ -525,7 +525,6 @@ export function ResponseCharts({ param, subj, onSelect, announce, howTo }: Respo
                   armLabel={(a) => kit.labels.value('ADSL.TRT01P', a)}
                   noTip
                   keysText={t('swimmer.keys')}
-                  subjectLabel={(u) => t('swimmer.selectLane', { id: u })}
                   height={SWIM_H}
                   countText={t(swimAll ? 'swimmer.countAll' : 'swimmer.countResponders', {
                     n: shownLanes.length,

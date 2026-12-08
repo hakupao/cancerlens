@@ -8,6 +8,8 @@ export interface Reserve {
   mid: number;
   narrow: number;
   tablet?: number;
+  /** 600–767 px, where it differs from `tablet` / `mid` (the stacked Sankey). */
+  stack?: number;
 }
 
 /** The CSS variables of reserved heights (a tile's main part, the analysis page's placeholder). */
@@ -17,4 +19,5 @@ export const reserveStyle = (r: Reserve): CSSProperties =>
     '--reserve-mid': `${r.mid}px`,
     '--reserve-narrow': `${r.narrow}px`,
     ...(r.tablet === undefined ? {} : { '--reserve-tablet': `${r.tablet}px` }),
+    ...(r.stack === undefined ? {} : { '--reserve-stack': `${r.stack}px` }),
   }) as CSSProperties;

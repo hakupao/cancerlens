@@ -9,6 +9,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { SEED_TARGETS } from '../../engine/targets/spec.ts';
 import type { SeedCheck, SeedResult } from './demo';
 import type { ScanRecord } from './repo';
+import { ScrollBox } from '../components/ScrollBox';
 
 export function ScanPanel({ scan }: { scan: ScanRecord }) {
   const t = useTranslations('pipeline.scan');
@@ -47,7 +48,7 @@ export function ScanPanel({ scan }: { scan: ScanRecord }) {
           ),
         )}
       </dl>
-      <div className="cl-pipe__scroll">
+      <ScrollBox className="cl-pipe__scroll" labelledBy="pipe-scan-title">
         <table className="cl-table cl-pipe__rules" data-testid="scan-seeds">
           <thead>
             <tr>
@@ -63,7 +64,11 @@ export function ScanPanel({ scan }: { scan: ScanRecord }) {
                 <th scope="row">
                   <code>{s.seed}</code>
                 </th>
-                <td className={s.decision === 'pass' ? undefined : 'cl-pipe__muted'}>
+                <td
+                  className={
+                    s.decision === 'pass' ? 'cl-pipe__decision' : 'cl-pipe__decision cl-pipe__muted'
+                  }
+                >
                   {t(
                     `decision.${s.decision === 'pass' ? 'pass' : s.decision === 'ambiguous' ? 'ambiguous' : 'fail'}`,
                   )}
@@ -81,7 +86,7 @@ export function ScanPanel({ scan }: { scan: ScanRecord }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollBox>
       <h3 className="cl-section__title" id="pipe-targets-title">
         {t('targetsTitle')}
       </h3>
@@ -128,7 +133,10 @@ export function TargetsTable({
           ))}
         </ul>
       ) : null}
-      <div className="cl-pipe__scroll">
+      <ScrollBox
+        className="cl-pipe__scroll"
+        labelledBy={checks ? 'pipe-seed-title' : 'pipe-targets-title'}
+      >
         <table
           className="cl-table cl-pipe__table cl-pipe__targets"
           data-testid={checks ? 'seed-targets' : 'targets'}
@@ -188,7 +196,7 @@ export function TargetsTable({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollBox>
     </>
   );
 }

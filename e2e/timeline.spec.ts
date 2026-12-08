@@ -1018,7 +1018,10 @@ test('L12: below 640 px the row head shows the short id, the title the full one'
   const full = (await b.locator('xpath=ancestor::*[@role="option"]').getAttribute('data-subject'))!;
   await expect(b).toHaveText(full.split('-').slice(-2).join('-'));
   await expect(b).toHaveAttribute('title', full);
-  await expect(b).toHaveAttribute('aria-label', `Open the case report of ${full}`);
+  // a mouse target, not a control of its own inside the option (Step 22 T-1): the option names
+  // the patient and Enter opens the case report
+  expect(await b.evaluate((e) => e.tagName)).toBe('SPAN');
+  await expect(b).not.toHaveAttribute('tabindex');
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(b).toHaveText(full);
 });
@@ -1548,6 +1551,45 @@ for (const locale of ['en', 'zh', 'ja'] as const)
         expect(Math.abs(after - before), `${u}: ${before} → ${after}`).toBeLessThanOrEqual(40);
       }
     });
+
+// the block's height is measured with the page's fonts: when they arrive after the panel opened,
+// it is measured again (Step 22 T-4; before, en 320 px: the visits moved 21–42 px when the
+// timeline came)
+for (const u of ['ORVANTA-301-146-0013', 'ORVANTA-301-102-0002'])
+  test(`fonts that arrive after the panel opened: measured again, ${u}'s visits do not move`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto('/en/data/?layer=adam&table=ADSL');
+    await expect(page.getByTestId('grid')).toBeVisible({ timeout: 30_000 });
+    await page.waitForLoadState('networkidle');
+    await delayNewScripts(page, 4000);
+    // routing turns the browser's cache off: the next load asks for the fonts again, and they
+    // come only once the panel's block is there
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    await page.route('**/fonts/**', async (route) => {
+      await held;
+      return route.continue();
+    });
+    await page.goto(`/en/data/?layer=adam&table=ADSL&subject=${u}`, { waitUntil: 'commit' });
+    const wait = page.getByTestId('panel-timeline-loading');
+    await expect(wait).toBeVisible({ timeout: 30_000 });
+    expect(await page.evaluate(() => document.fonts.status)).toBe('loading');
+    release();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    await expect(wait).toBeVisible();
+    const visit = page.locator('.cl-crf__visit').first();
+    const before = (await visit.boundingBox())!.y;
+    await expect(page.locator('[data-testid=panel-timeline] [data-testid=lane-svg]')).toBeVisible({
+      timeout: 10_000,
+    });
+    expect((await visit.boundingBox())!.y).toBe(before);
+  });
 
 test.describe('a chunk served empty never settles: after the time-out, reload', () => {
   test.use({ allowConsoleErrors: true });

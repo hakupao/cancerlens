@@ -85,6 +85,12 @@ export function bandOffsets(band: number, k: number, max = 28): number[] {
   return Array.from({ length: k }, (_, i) => (i - (k - 1) / 2) * step);
 }
 
+/** The number of intervals (ECharts `splitNumber`) a value axis `px` wide has room for: one per
+ * 56 px (a tick label of up to four digits and a gap), from 1 to 5. */
+export function tickCount(px: number): number {
+  return Math.max(1, Math.min(5, Math.floor(px / 56)));
+}
+
 /** The Kaplan-Meier chart of the analysis page: its height (px) and its grid's top and bottom. */
 export const KM_HEIGHT = 360;
 export const KM_GRID = { top: 30, bottom: 44 } as const;
@@ -95,4 +101,17 @@ export const KM_NAME_FONT = 14;
  * plot's height. Names in the column right of the plot are at least this far apart. */
 export function kmNameGap(fontPx = KM_NAME_FONT, chartPx = KM_HEIGHT): number {
   return (fontPx + 5) / (chartPx - KM_GRID.top - KM_GRID.bottom);
+}
+
+/** Whether two guide lines of a KM chart cross, each from a curve's end (x, y) to its name at
+ * (`at`, h): at the later of the two ends, the guide of the curve ending first passes on the
+ * other side of that end than its name is of the other name. */
+export function guidesCross(
+  a: [x: number, y: number, h: number],
+  b: [x: number, y: number, h: number],
+  at: number,
+): boolean {
+  if (a[0] > b[0]) return guidesCross(b, a, at);
+  const y = a[1] + ((a[2] - a[1]) * (b[0] - a[0])) / Math.max(1e-9, at - a[0]);
+  return (y - b[1]) * (a[2] - b[2]) < 0;
 }

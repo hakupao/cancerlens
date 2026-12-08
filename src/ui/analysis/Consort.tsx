@@ -12,7 +12,7 @@
  */
 import { useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   run,
   type AggregateResult,
@@ -238,12 +238,17 @@ function BoxView({
   const toUndo = useRef(false);
   const w = words(box.group);
   const n = ctx.labels.fmt.int(box.n);
+  const about = useId();
   return (
     <div
       className={`cl-consort__box cl-consort__box--${box.kind}`}
       data-testid="consort-box"
       data-id={box.id}
     >
+      {/* "591 patients": the description of a name that is the box's own text */}
+      <span id={about} className="cl-sr-only">
+        {t('patients', { n })}
+      </span>
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
           <button
@@ -251,9 +256,10 @@ function BoxView({
             className="cl-consort__btn"
             data-box={box.id}
             data-n={box.n}
-            aria-label={t('boxLabel', { label, n })}
+            aria-describedby={about}
           >
-            <span className="cl-consort__label">{label}</span>
+            {/* the name is what the box shows (WCAG 2.5.3): "Screened n = 591" */}
+            <span className="cl-consort__label">{label}</span>{' '}
             <span className="cl-consort__n">{t('n', { n })}</span>
           </button>
         </Popover.Trigger>

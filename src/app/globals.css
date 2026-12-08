@@ -340,6 +340,9 @@
   html {
     -webkit-text-size-adjust: 100%;
     background: var(--cl-surface-page);
+    /* the sticky shell (strip + module row, 96 px at every width) never covers what the page
+       scrolls to: a focused element, a #fragment (WCAG 2.4.11) */
+    scroll-padding-top: 104px;
   }
   body {
     margin: 0;
@@ -797,6 +800,12 @@
     display: grid;
     gap: var(--cl-space-3);
   }
+  /* the dashboard is at least a screen high from the first paint: the footer starts below the
+     fold, so the tiles arriving do not move it (T-3) */
+  .cl-dash-page {
+    align-content: start;
+    min-height: 100vh;
+  }
 
   /* Panel */
   .cl-panel {
@@ -1203,6 +1212,29 @@
   .cl-tile__scroll {
     overflow-x: auto;
   }
+  /* A box whose content scrolls sideways fades out at its right edge while more is hidden there:
+     the fade follows the scroll position and is gone at the end. A box that fits has no scroll
+     range, so its scroll timeline is inactive and nothing is masked (nor in a browser without
+     scroll timelines, where the zero-length animation ends unmasked); the mask lives in the
+     animation only, because a mask, even a clear one, changes how the content is drawn. Not
+     while focused, so the focus ring is whole. */
+  @supports (animation-timeline: scroll()) {
+    :is(.cl-tile__scroll, .cl-pipe__scroll, .cl-table-wrap, .cl-t1__scroll):not(:focus-visible) {
+      animation: cl-edge-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+  @keyframes cl-edge-fade {
+    0%,
+    96% {
+      /* a mask reads only the alpha: any opaque colour */
+      mask-image: linear-gradient(to left, transparent, var(--cl-surface-panel) 32px);
+    }
+    100% {
+      mask-image: none;
+    }
+  }
+
   .cl-chart {
     width: 100%;
     min-height: 200px;
@@ -1223,6 +1255,11 @@
   @media (max-width: 1023px) {
     .cl-tile__main--reserve {
       --reserve: var(--reserve-tablet, var(--reserve-mid));
+    }
+  }
+  @media (max-width: 767px) {
+    .cl-tile__main--reserve {
+      --reserve: var(--reserve-stack, var(--reserve-tablet, var(--reserve-mid)));
     }
   }
   @media (max-width: 599px) {
@@ -1256,6 +1293,21 @@
   .cl-tile__table {
     max-height: 560px;
     overflow: auto;
+  }
+  /* the butterfly plot's table below 1024 px: the term column keeps room for a short term on one
+     line (six characters of Japanese or Chinese) and stays at the left edge while the arms'
+     columns scroll */
+  @media (max-width: 1023px) {
+    [data-kind='aebutterfly'] .cl-table th:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      min-width: 8em;
+      background: var(--cl-surface-panel);
+    }
+    [data-kind='aebutterfly'] .cl-table :is(thead th, tbody tr:hover th):first-child {
+      background: var(--cl-surface-inset);
+    }
   }
   .cl-num-cell {
     text-align: right !important;
@@ -1343,14 +1395,14 @@
     stroke-linecap: round;
   }
 
-  /* Kaplan-Meier risk table: its label column is the chart's left margin */
+  /* Kaplan-Meier risk table: its label column is the chart's left margin. The table scrolls
+     sideways with the chart (the tile's scroll box), its label column held at the left edge */
   .cl-risk {
     margin-top: var(--cl-space-2);
     padding-top: var(--cl-space-2);
     box-shadow: inset 0 1px 0 var(--cl-line-rule);
     font-size: var(--cl-text-sm);
     font-variant-numeric: tabular-nums;
-    overflow-x: auto;
   }
   .cl-risk__title {
     color: var(--cl-ink-2);
@@ -1366,9 +1418,11 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    width: var(--risk-label);
+    z-index: 1;
+    max-width: var(--risk-label);
     height: 22px;
-    background: inherit;
+    padding-right: 4px;
+    background: var(--cl-surface-panel);
     color: var(--cl-ink-2);
     white-space: nowrap;
   }
@@ -1378,6 +1432,24 @@
     line-height: 22px;
     transform: translateX(-50%);
     color: var(--cl-ink-1);
+  }
+  /* curves by another field on a phone: each name on a line of its own (it may wrap), its numbers
+     on the line under it; nothing scrolls sideways */
+  .cl-risk--stacked .cl-risk__row {
+    height: auto;
+    padding-bottom: 22px;
+  }
+  .cl-risk--stacked .cl-risk__label {
+    position: static;
+    display: flex;
+    max-width: none;
+    height: auto;
+    min-height: 22px;
+    white-space: normal;
+  }
+  .cl-risk--stacked .cl-risk__n {
+    top: auto;
+    bottom: 0;
   }
 
   /* ---------- Analysis page (src/ui/analysis/) ---------- */
@@ -2073,21 +2145,13 @@
   }
 
   /* Most common adverse events: per term a bar per arm (share of the arm's patients, the track
-     is 0–100%), two columns of terms on a wide tile */
+     is 0–100%, its scale under the last row), one column of terms */
   .cl-aec__list {
     list-style: none;
     margin: var(--cl-space-3) 0 0;
     padding: 0;
     display: grid;
-    gap: var(--cl-space-2) var(--cl-space-6);
-    grid-template-columns: minmax(0, 1fr);
-  }
-  @media (min-width: 1280px) {
-    .cl-aec__list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: repeat(var(--aec-rows), auto);
-      grid-auto-flow: column;
-    }
+    gap: var(--cl-space-2);
   }
   .cl-aec__row {
     display: grid;
@@ -2101,11 +2165,6 @@
     margin-top: var(--cl-space-3);
     padding-top: var(--cl-space-3);
     border-top: 1px solid var(--cl-line-rule);
-  }
-  @media (min-width: 1280px) {
-    .cl-aec__row--g3 {
-      width: calc(50% - var(--cl-space-6) / 2);
-    }
   }
   .cl-aec__bars {
     display: grid;
@@ -2128,6 +2187,27 @@
     left: 0;
     top: 0;
     bottom: 0;
+  }
+  .cl-aec__scale {
+    position: relative;
+    height: 16px;
+    margin-top: var(--cl-space-1);
+    font-size: var(--cl-text-xs);
+    line-height: 16px;
+    color: var(--cl-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-aec__scale > span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  /* a phone's track is too short for five marks: 0, 50 and 100% */
+  @media (max-width: 599px) {
+    .cl-aec__scale > span:nth-child(even) {
+      display: none;
+    }
   }
   .cl-aec__v {
     display: flex;
@@ -2717,6 +2797,14 @@
     .cl-panel__head {
       flex-wrap: wrap;
     }
+    /* a tile whose title bar holds only the Inspector icon (shown on hover and focus): the icon
+       stays on the title's line, so a long title leaves no empty line under it */
+    .cl-tile > .cl-panel__head:not(:has(.cl-dest, .cl-add, .cl-dash__actions)) {
+      flex-wrap: nowrap;
+    }
+    .cl-tile > .cl-panel__head:not(:has(.cl-dest, .cl-add, .cl-dash__actions)) > .cl-tile__tools {
+      flex: none;
+    }
     .cl-tile__bar {
       justify-content: flex-start;
     }
@@ -3287,6 +3375,8 @@
   }
   .cl-gbar__tag--pop {
     padding-right: var(--cl-space-2);
+  }
+  .cl-gbar__tag--code {
     font-family: var(--cl-font-mono);
     font-weight: var(--cl-weight-medium);
   }
@@ -3742,6 +3832,11 @@
   }
   .cl-grid__subject:hover {
     text-decoration-color: currentColor;
+  }
+  /* a lane's number: a mouse target in a list option, not a button, drawn as the button was */
+  .cl-tl__subject {
+    display: inline-block;
+    line-height: normal;
   }
   .cl-cell__na {
     color: var(--cl-ink-3);
@@ -4438,13 +4533,9 @@
     justify-self: start;
     font-size: var(--cl-text-sm);
   }
+  /* below the shell: html's scroll-padding-top; in the panel's own scroll area, 8 px */
   .cl-crf__visit {
     scroll-margin-top: var(--cl-space-2);
-  }
-  @media (max-width: 1023px) {
-    .cl-crf__visit {
-      scroll-margin-top: 112px;
-    }
   }
 
   /* Subject panel: the right column, not an overlay. Its body (and every other scroll area of
@@ -5294,6 +5385,7 @@
     .cl-explore {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: none;
+      align-content: start;
     }
     .cl-explore__builder,
     .cl-explore__count,
@@ -5361,6 +5453,10 @@
       min-height: 0;
       font-size: var(--cl-text-sm);
     }
+    /* the state line keeps its room while the data loads (it is empty then) */
+    .cl-explore__count .cl-xstate:empty {
+      min-height: 1.5em;
+    }
     .cl-explore__count .cl-xapply {
       grid-column: 2;
       grid-row: 1 / span 3;
@@ -5373,6 +5469,32 @@
     }
     .cl-xblock .cl-xblock {
       padding-left: var(--cl-space-2);
+    }
+  }
+  /* phones: at least a screen high from the first paint, so the footer starts below the fold
+     and the page growing as the data arrives does not move it (T-3). Only here: the loaded page
+     is taller than that (834–977 px measured), so no blank is left; on wider screens it is
+     shorter (about 660–760 px) and a min-height would leave a blank above the footer */
+  @media (max-width: 599px) {
+    .cl-explore {
+      min-height: calc(100vh - 160px);
+    }
+  }
+  /* while loading, the bar's count line keeps the room of the counts, which take two lines
+     below these widths (measured with the default group: en < 379 px, ja < 405 px, zh < 337 px) */
+  @media (max-width: 378px) {
+    :lang(en) .cl-explore__count .cl-xcount--wait {
+      min-height: 45px;
+    }
+  }
+  @media (max-width: 404px) {
+    :lang(ja) .cl-explore__count .cl-xcount--wait {
+      min-height: 45px;
+    }
+  }
+  @media (max-width: 336px) {
+    :lang(zh) .cl-explore__count .cl-xcount--wait {
+      min-height: 45px;
     }
   }
 
@@ -5466,9 +5588,29 @@
   .cl-flow__layer:hover {
     box-shadow: inset 0 0 0 1px var(--cl-line-axis);
   }
-  .cl-flow__layer[aria-selected='true'] {
+  .cl-flow__layer.is-on {
     background: var(--cl-surface-raised);
     box-shadow: inset 0 0 0 2px var(--cl-ink-1);
+  }
+  /* the tab is the card's name: no look of its own; its focus ring is drawn on the card */
+  .cl-flow__tab {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  /* a browser without :has() (Firefox before 121) keeps the tab's own focus ring */
+  @supports selector(:has(*)) {
+    .cl-flow__tab:focus-visible {
+      outline: none;
+    }
+    .cl-flow__layer:has(> .cl-flow__tab:focus-visible) {
+      outline: 2px solid var(--cl-line-focus);
+      outline-offset: 2px;
+    }
   }
   .cl-flow__name {
     font-size: var(--cl-text-lg);
@@ -5702,6 +5844,10 @@
     width: 7em;
     white-space: nowrap;
   }
+  /* the seed scan's decision: one word, never broken (the failed checks' column takes the rest) */
+  .cl-pipe__decision {
+    white-space: nowrap;
+  }
   .cl-pipe__rules tbody th,
   .cl-pipe__rules tbody td {
     box-shadow: inset 0 -1px 0 var(--cl-line-table);
@@ -5829,7 +5975,8 @@
   }
   .cl-pipe__reftable .cl-pipe__stitle,
   .cl-pipe__reftable tr {
-    scroll-margin-top: 128px;
+    /* with html's scroll-padding-top (104 px): 128 px below the top */
+    scroll-margin-top: 24px;
   }
   .cl-pipe__reftable .cl-pipe__stitle:focus,
   .cl-pipe__reftable tr:focus {

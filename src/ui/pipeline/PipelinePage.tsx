@@ -46,6 +46,7 @@ import { RealPanel, StackPanel } from './AboutPanels';
 import type { RepoFacts } from './repo';
 import { ScanPanel } from './ScanPanel';
 import { SeedPanel } from './SeedPanel';
+import { ScrollBox } from '../components/ScrollBox';
 
 const DATASETS: Record<LayerId, ReturnType<typeof specDatasets>> = {
   cdash: specDatasets('cdash'),
@@ -225,31 +226,38 @@ function Flow({
                   <span className="cl-flow__rules">{rules}</span>
                 </div>
               ) : null}
-              <button
-                type="button"
-                role="tab"
-                id={`cl-pipe-tab-${l}`}
-                aria-selected={on}
-                aria-controls={panelId}
-                tabIndex={on || (layer === null && i === 0) ? 0 : -1}
-                className="cl-flow__layer"
+              {/* the card: a click anywhere on it chooses the layer (the tab's own click comes
+                  here too); only the tab, the layer's name, is a control and a tab stop, so its
+                  name is all its text (WCAG 2.5.3) and its role, rules, records and checks are
+                  its description. The focus ring and the chosen state are drawn on the card. */}
+              <div
+                className={`cl-flow__layer${on ? ' is-on' : ''}`}
                 onClick={() => onLayer(l)}
-                onKeyDown={(e) => onKey(e, i)}
-                data-testid={`flow-${l}`}
-                // named by the layer; its role, rules, records and checks are its description
-                aria-labelledby={`cl-pipe-tab-${l}-name`}
-                aria-describedby={[
-                  `cl-pipe-tab-${l}-role`,
-                  rules ? `cl-pipe-tab-${l}-rules` : '',
-                  `cl-pipe-tab-${l}-records`,
-                  `cl-pipe-tab-${l}-conf`,
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
+                data-layer={l}
               >
-                <span className="cl-flow__name" id={`cl-pipe-tab-${l}-name`}>
-                  {t(`layers.${l}.name`)}
-                </span>
+                <button
+                  type="button"
+                  role="tab"
+                  id={`cl-pipe-tab-${l}`}
+                  aria-selected={on}
+                  aria-controls={panelId}
+                  tabIndex={on || (layer === null && i === 0) ? 0 : -1}
+                  className="cl-flow__tab"
+                  onKeyDown={(e) => onKey(e, i)}
+                  data-testid={`flow-${l}`}
+                  aria-describedby={[
+                    `cl-pipe-tab-${l}-role`,
+                    rules ? `cl-pipe-tab-${l}-rules` : '',
+                    `cl-pipe-tab-${l}-records`,
+                    `cl-pipe-tab-${l}-conf`,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  <span className="cl-flow__name" id={`cl-pipe-tab-${l}-name`}>
+                    {t(`layers.${l}.name`)}
+                  </span>
+                </button>
                 <span className="cl-flow__role" id={`cl-pipe-tab-${l}-role`}>
                   {t(`layers.${l}.role`)}
                 </span>
@@ -283,7 +291,13 @@ function Flow({
                           <code>{k}</code> {format.number(rows.length)}
                         </span>
                       ))
-                    : null}
+                    : // the names come from the specification: the row keeps its room while the
+                      // counts load (the layers below do not move, T-3)
+                      DATASETS[l].map((d) => (
+                        <span key={d.id} className="cl-flow__set">
+                          <code>{d.id}</code> <Pending width="4ch" failed={failed} />
+                        </span>
+                      ))}
                 </span>
                 <span
                   className="cl-flow__conf"
@@ -292,7 +306,7 @@ function Flow({
                 >
                   {sum ? <SummaryText sum={sum} /> : <Pending width="18ch" failed={failed} />}
                 </span>
-              </button>
+              </div>
             </Fragment>
           );
         })}
@@ -633,6 +647,7 @@ export function RuleGroup({
   testid: string;
 }) {
   const t = useTranslations('pipeline');
+  const uid = useId();
   return (
     <div className="cl-pipe__group" data-testid={testid}>
       <h4 className="cl-pipe__gtitle">
@@ -640,11 +655,11 @@ export function RuleGroup({
       </h4>
       {bySeverity(rules).map((g) => (
         <div key={g.severity} className="cl-pipe__sev" data-severity={g.severity}>
-          <h5 className="cl-pipe__stitle">
+          <h5 className="cl-pipe__stitle" id={`${uid}-${g.severity}`}>
             {t(`conf.severity.${g.severity}`)}{' '}
             <span className="cl-pipe__n">{t('conf.ruleCount', { count: g.rules.length })}</span>
           </h5>
-          <div className="cl-pipe__scroll">
+          <ScrollBox className="cl-pipe__scroll" labelledBy={`${uid}-${g.severity}`}>
             <table className="cl-table cl-pipe__rules">
               <thead>
                 <tr>
@@ -657,7 +672,7 @@ export function RuleGroup({
                 <RuleRows key={r.id} rule={r} issues={issues} />
               ))}
             </table>
-          </div>
+          </ScrollBox>
         </div>
       ))}
     </div>
@@ -852,7 +867,7 @@ export function DemoResultView({
           {t('demo.liveNote', live)}
         </p>
       ) : null}
-      <div className="cl-pipe__scroll">
+      <ScrollBox className="cl-pipe__scroll" labelledBy="pipe-demo-title">
         <table className="cl-table cl-pipe__demo-table" data-testid="demo-table">
           <thead>
             <tr>
@@ -904,7 +919,7 @@ export function DemoResultView({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollBox>
       <p className="cl-panel__cap">{t('demo.seedNote', { seed: result.seed })}</p>
     </div>
   );

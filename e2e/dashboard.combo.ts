@@ -130,10 +130,9 @@ const problems = (page: Page, grid: boolean) =>
       // the y-axis name sits 2 px over the chart's top edge on every page (inside the tile)
       for (const x of chart.querySelectorAll('text')) {
         const r = x.getBoundingClientRect();
-        // (on a narrow page the charts are drawn as on the Charts page, where a horizontal bar
-        // chart's axis name runs past the chart at 375 px: a finding of Step 18, not changed here)
-        if (grid && r.width && outside(r, cr, 3))
-          out.push(`${id} "${x.textContent}" outside the chart`);
+        // (also on a narrow page: a horizontal bar chart's axis name is on a line of its own under
+        // the ticks there since Step 22, D60 ④)
+        if (r.width && outside(r, cr, 3)) out.push(`${id} "${x.textContent}" outside the chart`);
         if (parseFloat(getComputedStyle(x).fontSize) < 12) out.push(`${id} chart text < 12 px`);
       }
       // the response bar and the butterfly and forest plots have their own heights

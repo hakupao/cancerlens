@@ -640,6 +640,23 @@ function errOf(m: Map<Slot, InputError> | undefined, slot: Slot) {
   return m?.get(slot) ?? null;
 }
 
+/** Whether a mouse button or a finger is down: the press may be what takes the focus. A release
+ * the window never sees (a native list's popup) ends at the next key. */
+let pressed = false;
+const RELEASE = ['pointerup', 'pointercancel', 'keydown'] as const;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', () => void (pressed = true), true);
+  for (const e of RELEASE) window.addEventListener(e, () => void (pressed = false), true);
+}
+/** Run `f` once the current press ends (after its pointerup; the click comes in the same task). */
+function afterRelease(f: () => void) {
+  const once = () => {
+    for (const e of RELEASE) window.removeEventListener(e, once, true);
+    f();
+  };
+  for (const e of RELEASE) window.addEventListener(e, once, true);
+}
+
 function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
   const t = useTranslations('explore');
   const tb = useTranslations('explore.builder');
@@ -669,10 +686,16 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
   };
   const onBlur = () => {
     inside.current = false;
-    if (fresh)
+    if (!fresh) return;
+    const later = () =>
       window.setTimeout(() => {
         if (!inside.current) touchNode(node.key);
       }, 0);
+    // a press elsewhere took the focus: the error line moves everything below it down, so it
+    // waits for the release, else the button pressed (e.g. "Add condition") slides away from
+    // under the pointer and its click is lost
+    if (pressed) afterRelease(later);
+    else later();
   };
   const range = (typeof node.value === 'object' && node.value !== null ? node.value : {}) as Record<
     string,

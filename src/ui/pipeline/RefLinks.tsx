@@ -9,6 +9,7 @@
  */
 import { useTranslations } from 'next-intl';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ScrollBox } from '../components/ScrollBox';
 import {
   cellRefs,
   refRowId,
@@ -200,7 +201,7 @@ function RefTableView({ table }: { table: RefTable }) {
           {table.description}
         </p>
       ) : null}
-      <div className="cl-pipe__scroll">
+      <ScrollBox className="cl-pipe__scroll" labelledBy={`${table.id}-title`}>
         <table className="cl-table cl-pipe__table" id={table.id}>
           <thead>
             <tr>
@@ -224,7 +225,7 @@ function RefTableView({ table }: { table: RefTable }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollBox>
     </div>
   );
 }

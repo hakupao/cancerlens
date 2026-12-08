@@ -203,6 +203,16 @@ describe('lineage from any layer', () => {
     expect(n).toMatchObject({ level: 'sdtm', id: 'DM.ARM' });
     expect(flat(n).some((x) => x.level === 'cdash' && x.id === 'F08.ARMCD')).toBe(true);
   });
+  it('SV, made from the visits of every form: its CRF fields, not "unrecorded" (T-13)', () => {
+    const visit = flat(lineage('SV.VISIT', specs));
+    const forms = visit.filter((x) => x.level === 'cdash').map((x) => x.id);
+    expect(forms.length).toBeGreaterThan(5);
+    expect(forms.every((id) => id.endsWith('.VISIT'))).toBe(true);
+    expect(forms).toContain('F12.VISIT');
+    expect(visit.some((x) => x.level === 'note')).toBe(false);
+    const date = flat(lineage('SV.SVSTDTC', specs)).filter((x) => x.level === 'cdash');
+    expect(date.map((x) => x.id)).toContain('F12.VISDAT');
+  });
   it('a CDASH field is the start of the chain: the field and its label, nothing upstream', () => {
     expect(lineage('F08.ARMCD', specs)).toEqual({
       level: 'cdash',

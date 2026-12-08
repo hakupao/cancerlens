@@ -48,6 +48,13 @@ describe('site icon', () => {
         ).toBe(true);
     });
   });
+  it('icon.svg swaps the two colours on a dark browser scheme (a dark tab bar, T-15)', () => {
+    const { fill, ink } = iconColours();
+    expect(iconSvg()).toContain(
+      `<style>@media (prefers-color-scheme:dark){rect{fill:${ink}}path{stroke:${fill}}}</style>`,
+    );
+    expect(iconSvg()).toContain(`<rect width="32" height="32" rx="3" fill="${fill}"/>`);
+  });
   it('draws the strip colours: transparent corners, the dark square, the light stripes', () => {
     const { fill, ink } = iconColours();
     const hex = (px: Uint8Array, x: number, y: number, size: number) => {

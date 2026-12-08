@@ -196,3 +196,77 @@ test.describe('reduced motion', () => {
     expect(fast).toMatch(/^0m?s$/);
   });
 });
+
+// WCAG 2.4.11: a focused element the browser scrolls to does not start under the sticky shell
+// (Step 22 T-2: html scroll-padding-top). Every Tab stop of the page, from the top. (A region
+// taller than the screen that the browser centres, as the wide tables of the pipeline page at
+// 375 px, starts above the screen's top and is left out.)
+for (const [path, width] of [
+  ['analysis/', 1440],
+  ['analysis/', 375],
+  ['', 375],
+  ['explore/', 375],
+] as const)
+  test(`${width} wide, /en/${path}: no Tab stop is hidden under the shell`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/en/${path}`);
+    await waitForData(page);
+    await page.waitForLoadState('networkidle');
+    const hidden: string[] = [];
+    for (let i = 0; i < 400; i++) {
+      await page.keyboard.press('Tab');
+      const r = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el || el === document.body) return null;
+        const shell = document.querySelector('.cl-shell')!;
+        // the skip link shows over the shell by design
+        if (shell.contains(el) || el.closest('[role=dialog], .cl-drawer, .cl-skip'))
+          return { skip: true };
+        const b = el.getBoundingClientRect();
+        const bottom = shell.getBoundingClientRect().bottom;
+        return {
+          skip: false,
+          // a stop that fits below the shell: any part under it; a taller one the browser aligned
+          // by its top (as the baseline table): that top under it
+          under:
+            b.height > 0 &&
+            b.top < bottom - 1 &&
+            (b.height <= innerHeight - bottom ? b.bottom > 0 : b.top > -1),
+          what: `${el.tagName.toLowerCase()}.${el.className} ${el.textContent?.slice(0, 30) ?? ''}`,
+          top: Math.round(b.top),
+        };
+      });
+      if (r === null) break;
+      if (!r.skip && r.under) hidden.push(`${r.what} @${r.top}`);
+    }
+    expect(hidden).toEqual([]);
+  });
+
+// Step 22 T-3: the first load of the pages whose layout used to jump (the footer pushed out of
+// view, the count bar, the explore count line, the dataset lists of the pipeline): CLS < 0.05,
+// as the browser counts it, until the data is there and 3 s more.
+for (const path of ['explore/', 'dashboard/', 'pipeline/'])
+  for (const width of [375, 1440])
+    for (const locale of LOCALES)
+      test(`first load of /${locale}/${path} at ${width} px: layout shift < 0.05`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.addInitScript(() => {
+          const w = window as unknown as { __cls: number };
+          w.__cls = 0;
+          new PerformanceObserver((list) => {
+            for (const e of list.getEntries() as unknown as {
+              value: number;
+              hadRecentInput: boolean;
+            }[])
+              if (!e.hadRecentInput) w.__cls += e.value;
+          }).observe({ type: 'layout-shift', buffered: true });
+        });
+        await page.goto(`/${locale}/${path}`);
+        await waitForData(page);
+        await page.waitForTimeout(3000);
+        const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+        expect(cls).toBeLessThan(0.05);
+      });

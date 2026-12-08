@@ -13,6 +13,7 @@ import { LAYERS, type Hashes } from '../data/protocol';
 import { runSeed, type SeedResult } from './demo';
 import { parseSeed, SEED_MAX, SEED_MIN } from './seed';
 import { TargetsTable } from './ScanPanel';
+import { ScrollBox } from '../components/ScrollBox';
 
 type State =
   | { s: 'idle' }
@@ -198,7 +199,7 @@ export function SeedResultView({
           {t('other', { seed: published })}
         </p>
       ) : null}
-      <div className="cl-pipe__scroll">
+      <ScrollBox className="cl-pipe__scroll" labelledBy="pipe-seed-title">
         <table className="cl-table cl-pipe__rules" data-testid="seed-hashes">
           <thead>
             <tr>
@@ -228,7 +229,7 @@ export function SeedResultView({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollBox>
       <p className="cl-panel__cap" data-testid="seed-conformance">
         {j.conformance.pass
           ? t('conformanceClean')

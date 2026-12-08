@@ -7,7 +7,7 @@
  */
 import type { KmCurve, KmResult } from '../../../engine/analysis/index.ts';
 import { toMonths } from '../format.ts';
-import { KM_GRID, KM_HEIGHT, KM_NAME_FONT, kmNameGap } from '../layout.ts';
+import { guidesCross, KM_GRID, KM_HEIGHT, KM_NAME_FONT, kmNameGap } from '../layout.ts';
 import { armStyleOf, KM_LEVEL_STYLE, type Token } from '../tokens.ts';
 import { joinList, tokenOf } from './common.ts';
 import {
@@ -52,6 +52,17 @@ export interface KmModel {
 
 /** The plot's right margin, where the arms' names are. */
 const KM_RIGHT = 96;
+/** The right margin without names (on a phone): room for the last tick. */
+export const KM_RIGHT_BARE = 24;
+/** The left margin on a phone: the y axis' labels only. Below 600 px every KM chart, the arms'
+ * too, has no names beside the plot (the legend above names the curves) and each risk-table name
+ * on a line of its own above its numbers (RiskTable), so the chart fits the tile whatever the
+ * names' length (D61 ① ⑤). */
+export const KM_AXIS_LEFT = 48;
+
+/** Curves by another field than the arm: some curve drawn (with patients) is not an arm. */
+export const kmByField = (r: KmResult): boolean =>
+  r.by !== null && r.curves.some((c) => c.n > 0 && !armStyleOf(r.by, c.key));
 
 /** Line types of curves by another field than the arm, by the level's place: no two curves of a
  * chart (up to five) differ by colour alone. Their colours (`KM_LEVEL_STYLE`) repeat after four,
@@ -74,9 +85,14 @@ export const GUIDE_FROM = 0.01;
 
 /** The heights of the curves' names (survival scale), from their ends: in the same order, each at
  * least NAME_GAP from the next, as close to its curve's end as that allows (the names of curves
- * ending at the same height are spread around it). */
-export function nameHeights(ends: number[]): number[] {
-  const order = ends.map((y, i) => ({ y, i })).sort((a, b) => b.y - a.y || a.i - b.i);
+ * ending at the same height are spread around it). Given the ends' times (`xs`) and the names'
+ * place (`at`, months), the order also keeps the guide lines from the ends to the names apart:
+ * of curves ending at the same height the one ending sooner is named higher, and two names
+ * whose guide lines would cross trade places. */
+export function nameHeights(ends: number[], xs?: number[], at = 0): number[] {
+  const order = ends
+    .map((y, i) => ({ y, i }))
+    .sort((a, b) => b.y - a.y || (xs ? xs[a.i]! - xs[b.i]! : 0) || a.i - b.i);
   const ys = order.map((o) => o.y);
   // down from the top, then back up from the bottom where the column ran below the axis
   for (let k = 1; k < ys.length; k++) ys[k] = Math.min(ys[k]!, ys[k - 1]! - NAME_GAP);
@@ -84,6 +100,19 @@ export function nameHeights(ends: number[]): number[] {
   if (ys.length && ys[ys.length - 1]! < low) {
     ys[ys.length - 1] = low;
     for (let k = ys.length - 2; k >= 0; k--) ys[k] = Math.max(ys[k]!, ys[k + 1]! + NAME_GAP);
+  }
+  if (xs) {
+    const crosses = (a: number, b: number, ha: number, hb: number) =>
+      guidesCross([xs[a]!, ends[a]!, ha], [xs[b]!, ends[b]!, hb], at);
+    for (let pass = 0, changed = true; changed && pass < order.length; pass++) {
+      changed = false;
+      for (let k = 1; k < order.length; k++)
+        for (let j = 0; j < k; j++)
+          if (crosses(order[j]!.i, order[k]!.i, ys[j]!, ys[k]!)) {
+            [order[j], order[k]] = [order[k]!, order[j]!];
+            changed = true;
+          }
+    }
   }
   const out = new Array<number>(ends.length);
   order.forEach((o, k) => (out[o.i] = ys[k]!));
@@ -198,8 +227,11 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
   // Curves by another field than the arm: the names in one column right of the plot, each at the
   // height of its curve's end, moved apart where they would overlap (one series, so they can be),
   // so every curve is named and none is told apart by colour alone. The arms keep their names at
-  // the curves' ends.
-  const column = r.by !== null && m.curves.some((c) => !armStyleOf(r.by, r.curves[c.index]!.key));
+  // the curves' ends. On a phone (`ctx.narrow`) neither: the curves are named by the legend above
+  // the chart only (each with its line type, not by colour alone), and the risk table's names go
+  // on lines of their own, so the plot starts after the axis' labels (KM_AXIS_LEFT).
+  const byField = kmByField(r);
+  const column = byField && !ctx.narrow;
   m.curves.forEach((c, i) => {
     const color = p[c.token];
     if (opts.band && c.band.length) {
@@ -237,7 +269,7 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
       itemStyle: { color },
       emphasis: { disabled: true },
       endLabel: {
-        show: !column,
+        show: !byField && !ctx.narrow,
         formatter: c.label,
         color: p['ink-1'],
         fontSize: 14,
@@ -259,7 +291,14 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
       data: c.censors,
     });
   });
-  const names = column ? nameHeights(m.curves.map((c) => c.line[c.line.length - 1]![1])) : [];
+  const ends = m.curves.map((c) => c.line[c.line.length - 1]!);
+  const names = column
+    ? nameHeights(
+        ends.map((e) => e[1]),
+        ends.map((e) => e[0]),
+        m.xMax,
+      )
+    : [];
   // a name moved away from its curve's end, or a curve ending early: a thin neutral guide line
   // from the end of the curve to its name
   if (column)
@@ -308,6 +347,10 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
     .map((c) => ({ x: toMonths(c.median.t!), color: p[c.token], text: f.months(c.median.t) }))
     .sort((a, b) => a.x - b.x);
   const reached = meds.length > 0;
+  // more than two curves: their medians' numbers would overlap on the axis; the lines stay, in
+  // their curves' colours, and the numbers are in the table view (a note under the chart says
+  // so: over the plot it would cross the curves)
+  const many = m.curves.length > 2;
   series.push({
     type: 'line',
     data: [],
@@ -350,7 +393,7 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
           fontFamily: p.font,
         },
       },
-      ...meds.map((d, i) => ({
+      ...(many ? [] : meds).map((d, i) => ({
         value: [d.x, 0.06],
         label: {
           show: true,
@@ -371,8 +414,12 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
     // left is measured on the same names (its width less its swatch and gaps, ViewTile), here
     // with room for the heavier weight of the names and their distance from the plot
     grid: {
-      left: ctx.labelWidth,
-      right: column ? Math.max(KM_RIGHT, Math.ceil((ctx.labelWidth - 50) * 1.08) + 16) : KM_RIGHT,
+      left: ctx.narrow ? KM_AXIS_LEFT : ctx.labelWidth,
+      right: column
+        ? Math.max(KM_RIGHT, Math.ceil((ctx.labelWidth - 50) * 1.08) + 16)
+        : byField || ctx.narrow
+          ? KM_RIGHT_BARE
+          : KM_RIGHT,
       top: KM_GRID.top,
       bottom: KM_GRID.bottom,
     },
@@ -406,6 +453,9 @@ export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
   }));
   // the levels left out, said in words (the table view lists them with n = 0)
   const empty = m.allCurves.filter((c) => c.n === 0).map((c) => c.label);
-  const notes = empty.length ? [t('km.notDrawn', { list: joinList(empty, ctx) })] : [];
+  const notes = [
+    ...(many && reached ? [t('km.medianInTable')] : []),
+    ...(empty.length ? [t('km.notDrawn', { list: joinList(empty, ctx) })] : []),
+  ];
   return { state: 'chart', option, table, summary, legend, height: 0, notes };
 }

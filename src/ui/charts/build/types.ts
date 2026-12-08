@@ -14,8 +14,10 @@ export interface Ctx {
   width: number;
   /** Width of the label column on the left (KM risk table, forest), measured by the caller. */
   labelWidth: number;
-  /** The page is narrower than 600 px (a phone): layouts that change there (the Sankey). */
+  /** The page is narrower than 600 px (a phone): layouts that change there. */
   narrow?: boolean;
+  /** The page is narrower than 768 px: the Sankey's stacked layout. */
+  stack?: boolean;
   /** The page is narrower than 1024 px (a phone or a tablet): the butterfly plot's narrow layout. */
   tablet?: boolean;
   /** A record-level source counted in patients by two subject-level dimensions: the patients of

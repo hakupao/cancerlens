@@ -154,3 +154,22 @@ describe('the token file', () => {
     }
   });
 });
+
+describe('focus rings without :has()', () => {
+  it('a rule that drops a focus ring for one drawn with :has() is inside @supports selector(:has(*))', () => {
+    // a browser without :has() (Firefox before 121, inside the supported range) would otherwise
+    // show no focus ring at all (WCAG 2.4.7)
+    const css = readFileSync(join(ROOT, GLOBALS), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const supports = css.indexOf('@supports selector(:has(*))');
+    expect(supports).toBeGreaterThan(-1);
+    const end = css.indexOf('\n  }\n', css.indexOf('}', css.indexOf(':has(', supports)));
+    const inside = css.slice(supports, end);
+    for (const m of css.matchAll(/([^{}]*:has\([^{}]*:focus-visible[^{}]*)\{/g)) {
+      expect(m.index! > supports && m.index! < end, m[1]!.trim()).toBe(true);
+      expect(inside).toMatch(/\.cl-flow__tab:focus-visible \{\s*outline: none;/);
+    }
+    // and nowhere outside it
+    const outside = css.slice(0, supports) + css.slice(end);
+    expect(outside).not.toMatch(/\.cl-flow__tab:focus-visible \{\s*outline: none;/);
+  });
+});

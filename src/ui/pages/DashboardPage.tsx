@@ -282,7 +282,7 @@ export function DashboardPage() {
     <>
       <PageHead pageKey="dashboard" />
       <GroupNotice />
-      <div className="cl-stack" aria-busy={!loaded || undefined}>
+      <div className="cl-stack cl-dash-page" aria-busy={!loaded || undefined}>
         {readNote || unavailable ? (
           <p className="cl-dash__notice" role="status" data-testid="dash-notice">
             {unavailable ? t('unavailable') : readNote}

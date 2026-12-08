@@ -7,7 +7,8 @@ import { deflateSync } from 'node:zlib';
  * top strip (`--cl-surface-strip`, `--cl-strip-ink-1`, light theme). One drawing, written twice:
  * src/app/icon.svg (the `<link rel="icon">` of every page) and src/app/favicon.ico (16, 32 and
  * 48 px; at 16 px a simpler two-stripe drawing), the file browsers ask for at /favicon.ico on
- * their own. Both are generated here by scripts/build-favicon.ts; scripts/tests/favicon.test.ts
+ * their own. On a dark tab bar the dark square disappears: there the SVG swaps the two colours
+ * (`prefers-color-scheme: dark`, the browser's scheme); the .ico has one look. Both are generated here by scripts/build-favicon.ts; scripts/tests/favicon.test.ts
  * fails while a committed file is out of date.
  */
 export const SVG_OUT = fileURLToPath(new URL('../../src/app/icon.svg', import.meta.url));
@@ -48,6 +49,7 @@ export function iconSvg(): string {
   const d = STRIPES.map((s) => `M${s.join(' ')}`).join('');
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW} ${VIEW}">` +
+    `<style>@media (prefers-color-scheme:dark){rect{fill:${ink}}path{stroke:${fill}}}</style>` +
     `<rect width="${VIEW}" height="${VIEW}" rx="${RADIUS}" fill="${fill}"/>` +
     `<path d="${d}" stroke="${ink}" stroke-width="${STROKE}" stroke-linecap="square"/></svg>\n`
   );

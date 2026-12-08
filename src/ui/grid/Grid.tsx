@@ -15,6 +15,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useId,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -628,18 +629,26 @@ const HeadChart = memo(function HeadChart({
   const bars = dist.buckets.filter((b) => b.key !== null);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
   const label = texts.chart(col.name, readOnly);
+  const about = useId();
   if (dist.chart === 'values')
+    // named by what it shows ("26 values", WCAG 2.5.3 label in name); what it opens is its
+    // description
     return (
-      <button
-        type="button"
-        tabIndex={-1}
-        className="cl-grid__hvalues"
-        aria-label={label}
-        onMouseDown={(e) => e.stopPropagation()}
-        onClick={() => onOpen(null)}
-      >
-        {texts.values(dist.values)}
-      </button>
+      <>
+        <button
+          type="button"
+          tabIndex={-1}
+          className="cl-grid__hvalues"
+          aria-describedby={about}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={() => onOpen(null)}
+        >
+          {texts.values(dist.values)}
+        </button>
+        <span id={about} className="cl-sr-only">
+          {label}
+        </span>
+      </>
     );
   const w = Math.max(8, width);
   const h = 18;

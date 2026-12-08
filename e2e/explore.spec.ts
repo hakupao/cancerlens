@@ -1079,6 +1079,81 @@ test.describe('the builder', () => {
     ]);
   });
 
+  test('a click held down for a moment still adds: the error line waits for the release', async ({
+    page,
+  }) => {
+    await openExplore(page);
+    const btn = addBar(page, 'where').getByTestId('x-add-leaf');
+    await btn.click();
+    await pickField(page, 'where.and[0]', 'ADSL.SEX');
+    // the press takes the focus from the unfinished condition; its error line would push the
+    // button 29 px down before the release (the click was lost, Step 22 T-5)
+    const b = (await btn.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    expect((await btn.boundingBox())!.y).toBe(b.y);
+    await page.mouse.up();
+    await expect(node(page, 'where.and[1]')).toHaveCount(1);
+    await expect(node(page, 'where.and[0]').getByTestId('x-error')).toHaveText(
+      '⚠ Choose at least one value.',
+    );
+  });
+
+  // the release decides, wherever it lands: the error line still comes when the press ends on
+  // another element (no click), when the browser cancels the press, and after a touch
+  test('a press that ends elsewhere adds nothing, and the error line comes at the release', async ({
+    page,
+  }) => {
+    await openExplore(page);
+    const btn = addBar(page, 'where').getByTestId('x-add-leaf');
+    await btn.click();
+    await pickField(page, 'where.and[0]', 'ADSL.SEX');
+    const b = (await btn.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    await expect(node(page, 'where.and[0]').getByTestId('x-error')).toHaveCount(0);
+    const h1 = (await page.locator('h1').boundingBox())!;
+    await page.mouse.move(h1.x + 5, h1.y + 5, { steps: 5 });
+    await page.mouse.up();
+    await expect(node(page, 'where.and[0]').getByTestId('x-error')).toHaveText(
+      '⚠ Choose at least one value.',
+    );
+    await expect(node(page, 'where.and[1]')).toHaveCount(0);
+  });
+
+  test('a press the browser cancels (pointercancel): the error line comes', async ({ page }) => {
+    await openExplore(page);
+    const btn = addBar(page, 'where').getByTestId('x-add-leaf');
+    await btn.click();
+    await pickField(page, 'where.and[0]', 'ADSL.SEX');
+    const b = (await btn.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel')));
+    await expect(node(page, 'where.and[0]').getByTestId('x-error')).toHaveText(
+      '⚠ Choose at least one value.',
+    );
+    await page.mouse.up();
+  });
+
+  test.describe('touch', () => {
+    test.use({ hasTouch: true });
+    test('a tap on Add condition adds it; the unfinished one shows its error', async ({ page }) => {
+      await openExplore(page);
+      const btn = addBar(page, 'where').getByTestId('x-add-leaf');
+      await btn.tap();
+      await pickField(page, 'where.and[0]', 'ADSL.SEX');
+      await btn.tap();
+      await expect(node(page, 'where.and[1]')).toHaveCount(1);
+      await expect(node(page, 'where.and[0]').getByTestId('x-error')).toHaveText(
+        '⚠ Choose at least one value.',
+      );
+    });
+  });
+
   test('every error the builder can cause is shown at its input (DESIGN §6D)', async ({ page }) => {
     await openExplore(page);
     const add = () => addBar(page, 'where').getByTestId('x-add-leaf').click();

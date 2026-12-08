@@ -42,11 +42,20 @@ import {
 } from '../tokens.ts';
 import { aggregateBuild, aggregateModel, MAX_DRAWN_CELLS } from './aggregate.ts';
 import { fillStyle, TEXTURES } from './common.ts';
-import { HATCH_ROTATION } from '../layout.ts';
+import { guidesCross, HATCH_ROTATION, tickCount } from '../layout.ts';
 import { flowBuild, flowModel } from './flow.ts';
 import { forestBuild, forestModel, forestTable } from './forest.ts';
 import { columnLabels, DEFAULT_DRAW, show } from './index.ts';
-import { GUIDE_FROM, kmBuild, kmModel, LEVEL_DASH, NAME_GAP, nameHeights } from './km.ts';
+import {
+  GUIDE_FROM,
+  KM_AXIS_LEFT,
+  KM_RIGHT_BARE,
+  kmBuild,
+  kmModel,
+  LEVEL_DASH,
+  NAME_GAP,
+  nameHeights,
+} from './km.ts';
 import { responseBuild } from './response.ts';
 import { hrPlain, TIMES_FROM, tteModel, tteTable } from './tte.ts';
 import type { Built, Ctx, TableModel } from './types.ts';
@@ -192,6 +201,31 @@ describe('aggregate: arm × best overall response (published seed)', () => {
     for (const s of o.series)
       for (const d of s['data'] as { itemStyle: { borderRadius: unknown } }[])
         expect(d.itemStyle.borderRadius).toBe(0);
+  });
+  it('horizontal bars on a phone: ticks for the width, none over another, the axis name under them (D60 ④)', () => {
+    const wide = chart(aggregateBuild(r, ARM_BY_BOR, 'grouped', 'h', { ...EN, width: 311 }));
+    expect((wide['xAxis'] as Opt)['splitNumber']).toBeUndefined();
+    expect((wide['xAxis'] as Opt)['nameLocation']).toBe('end');
+    expect((wide['grid'] as Opt)['bottom']).toBe(24);
+    for (const [width, labelWidth, n] of [
+      [311, 120, 2],
+      [311, 230, 1],
+      [560, 120, 5],
+    ] as const) {
+      const ctx = { ...EN, width, labelWidth, narrow: true };
+      const o = chart(aggregateBuild(r, ARM_BY_BOR, 'grouped', 'h', ctx));
+      const x = o['xAxis'] as Opt;
+      expect(x['splitNumber'], `${width} ${labelWidth}`).toBe(n);
+      expect(tickCount(width - Math.max(80, labelWidth) - 24)).toBe(n);
+      expect((x['axisLabel'] as Opt)['hideOverlap']).toBe(true);
+      expect(x['nameLocation']).toBe('middle');
+      expect((o['grid'] as Opt)['bottom']).toBe(48);
+      // the same numbers on the bars
+      expect(o.series.map((s) => dataValues(s))).toEqual(wide.series.map((s) => dataValues(s)));
+    }
+    // vertical bars keep their layout on a phone
+    const v = chart(aggregateBuild(r, ARM_BY_BOR, 'grouped', 'v', { ...EN, narrow: true }));
+    expect((v['yAxis'] as Opt)['splitNumber']).toBeUndefined();
   });
   it('pie, two dimensions: one pie per arm, slices = the cells of that arm', () => {
     const o = chart(aggregateBuild(r, ARM_BY_BOR, 'pie', 'v', EN));
@@ -491,9 +525,10 @@ describe('Kaplan-Meier', () => {
         LEVEL_DASH.slice(0, withPatients).map((d) => d ?? 'solid'),
       );
       expect(b.table.rows.length).toBe(k.curves.length);
-      // and said in words under the chart
-      expect(b.notes).toHaveLength(1);
-      expect(b.notes![0]).toMatch(/^Not drawn, no patients in the group: /);
+      // and said in words under the chart (after the note on the medians, with more than two)
+      const notDrawn = b.notes!.filter((n) => /^Not drawn, no patients in the group: /.test(n));
+      expect(notDrawn).toHaveLength(1);
+      expect(b.notes!.at(-1)).toBe(notDrawn[0]);
       // the crosshair and the risk table read the drawn curves only, each at its own place
       const m = kmModel(k, EN);
       expect(m.curves.every((c) => k.curves[c.index]!.n > 0)).toBe(true);
@@ -544,6 +579,149 @@ describe('Kaplan-Meier', () => {
         expect((s['endLabel'] as Opt)['show']).toBe(false);
       });
     }
+  });
+  // the label series over the plot: "Median" (or "not reached") at (0, 0.5), then the medians
+  const medianLabels = (o: Opt) =>
+    (
+      o.series.find(
+        (s) =>
+          s['type'] === 'scatter' &&
+          JSON.stringify((s['data'] as { value?: unknown }[])[0]?.value) === '[0,0.5]',
+      )!['data'] as { value: number[]; label: { formatter: string } }[]
+    ).slice(1);
+  it('more than two curves: no median numbers on the plot, their lines kept, a note points to the table (D60 ②)', () => {
+    for (const by of ['ADSL.COUNTRY', 'ADSL.PRIMSITE', 'ADSL.RACE', 'ADSL.REGION1']) {
+      const k = ask<KmResult>({ v: 1, type: 'km', param: 'PFS', by });
+      const b = kmBuild(k, EN, { band: false });
+      if (b.state !== 'chart') throw new Error(by);
+      const drawn = k.curves.filter((c) => c.n > 0);
+      expect(drawn.length, by).toBeGreaterThan(2);
+      const reached = drawn.filter((c) => c.median.t !== null);
+      expect(reached.length, by).toBeGreaterThan(0);
+      expect(medianLabels(chart(b)), by).toEqual([]);
+      // one vertical line per median reached, in its curve's colour
+      const ml = chart(b).series.find((s) => s['markLine'])!['markLine'] as {
+        data: [{ coord: number[] }, { coord: number[] }][];
+      };
+      expect(ml.data.length, by).toBe(reached.length + 1);
+      expect(b.notes?.[0], by).toBe('Medians in the Table view');
+      // the numbers are in the table view
+      expect(b.table.rows.map((row) => row.cells[2]!.value)).toEqual(
+        k.curves.map((c) => c.median.t),
+      );
+    }
+  });
+  it('one or two curves keep their median numbers and have no such note', () => {
+    for (const by of [null, 'ADSL.SEX', 'ADSL.AGEGR1']) {
+      const k = by === null ? r : ask<KmResult>({ v: 1, type: 'km', param: 'PFS', by });
+      const b = kmBuild(k, EN, { band: false });
+      if (b.state !== 'chart') throw new Error(String(by));
+      const reached = k.curves.filter((c) => c.n > 0 && c.median.t !== null);
+      expect(
+        medianLabels(chart(b)).map((d) => d.label.formatter),
+        String(by),
+      ).toEqual(
+        reached
+          .map((c) => c.median.t!)
+          .sort((a, b) => a - b)
+          .map((t) => EN.labels.fmt.months(t)),
+      );
+      expect(reached.length, String(by)).toBeGreaterThan(0);
+      expect(b.notes ?? [], String(by)).not.toContain('Medians in the Table view');
+    }
+  });
+  it('the guide lines from the curves to their names never cross (D60 ②)', () => {
+    for (const by of ['ADSL.COUNTRY', 'ADSL.PRIMSITE', 'ADSL.RACE', 'ADSL.REGION1'])
+      for (const param of ['PFS', 'OS', 'DOR']) {
+        const k = ask<KmResult>({ v: 1, type: 'km', param, by });
+        const o = chart(kmBuild(k, EN, { band: false }));
+        const xMax = (o['xAxis'] as Opt)['max'] as number;
+        const guides = o.series
+          .filter(
+            (s) =>
+              s['type'] === 'line' &&
+              !s['endLabel'] &&
+              !s['markLine'] &&
+              !s['stack'] &&
+              (s['data'] as unknown[]).length === 2,
+          )
+          .map((s) => {
+            const [[x, y], [, h]] = s['data'] as [[number, number], [number, number]];
+            return [x, y, h] as [number, number, number];
+          });
+        for (let i = 0; i < guides.length; i++)
+          for (let j = i + 1; j < guides.length; j++)
+            expect(guidesCross(guides[i]!, guides[j]!, xMax), `${by} ${param} ${i} ${j}`).toBe(
+              false,
+            );
+      }
+    // two curves ending at 0 at different times: the one ending sooner is named higher
+    const ys = nameHeights([0, 0], [20, 10], 25);
+    expect(ys[1]!).toBeGreaterThan(ys[0]!);
+    // a curve ending low just before the end, one ending at 0 long before: names trade places
+    const [a, b] = nameHeights([0.08, 0], [24.8, 19.4], 25.4);
+    expect(guidesCross([24.8, 0.08, a!], [19.4, 0, b!], 25.4)).toBe(false);
+  });
+  it('the crossing test: two guides from the same height to swapped names cross, parallel ones not', () => {
+    expect(guidesCross([10, 0, 0.5], [20, 0, 0.2], 25)).toBe(false);
+    expect(guidesCross([10, 0, 0.2], [20, 0.3, 0.5], 25)).toBe(false);
+    expect(guidesCross([10, 0, 0.5], [20, 0.4, 0.2], 25)).toBe(true);
+  });
+  it('on a phone, curves by another field have no column of names: the legend names them (D60 ④)', () => {
+    const phone = { ...EN, narrow: true };
+    for (const by of ['ADSL.COUNTRY', 'ADSL.SEX']) {
+      const k = ask<KmResult>({ v: 1, type: 'km', param: 'PFS', by });
+      const b = kmBuild(k, phone, { band: false });
+      if (b.state !== 'chart') throw new Error(by);
+      const o = chart(b);
+      // no names: neither at the ends nor in a column, no guide lines
+      for (const s of lines(o)) expect((s['endLabel'] as Opt)['show']).toBe(false);
+      expect(
+        o.series.filter((s) =>
+          (s['data'] as { name?: string }[] | undefined)?.some?.(
+            (d) => typeof d?.name === 'string',
+          ),
+        ),
+      ).toEqual([]);
+      expect(
+        o.series.filter(
+          (s) => s['type'] === 'line' && !s['endLabel'] && !s['markLine'] && !s['stack'],
+        ),
+      ).toEqual([]);
+      expect((o['grid'] as Opt)['right']).toBe(KM_RIGHT_BARE);
+      expect(b.legend.map((l) => l.label)).toEqual(lines(o).map((s) => s['name']));
+    }
+    // the arms too (D61 ⑤): no names at the curves' ends, the narrow margin; from 600 px they
+    // keep their names and margin
+    const o = chart(kmBuild(r, phone, { band: false }));
+    for (const s of lines(o)) expect((s['endLabel'] as Opt)['show']).toBe(false);
+    expect((o['grid'] as Opt)['right']).toBe(KM_RIGHT_BARE);
+    const w = chart(kmBuild(r, EN, { band: false }));
+    for (const s of lines(w)) expect((s['endLabel'] as Opt)['show']).toBe(true);
+    expect((w['grid'] as Opt)['right']).toBe(96);
+  });
+  it('on a phone, every KM chart starts after the y axis labels (D61 ① ⑤)', () => {
+    const phone = { ...EN, narrow: true, labelWidth: 300 };
+    for (const by of ['ADSL.RACE', 'ADSL.COUNTRY', 'ADSL.SEX']) {
+      const k = ask<KmResult>({ v: 1, type: 'km', param: 'PFS', by });
+      // the long names' label column does not set the left margin on a phone ...
+      expect((chart(kmBuild(k, phone, { band: false }))['grid'] as Opt)['left']).toBe(KM_AXIS_LEFT);
+      // ... from 600 px it still does
+      const wide = { ...EN, labelWidth: 300 };
+      expect((chart(kmBuild(k, wide, { band: false }))['grid'] as Opt)['left']).toBe(300);
+    }
+    // the arms too; from 600 px their label column
+    expect((chart(kmBuild(r, phone, { band: false }))['grid'] as Opt)['left']).toBe(KM_AXIS_LEFT);
+    expect(
+      (chart(kmBuild(r, { ...EN, labelWidth: 300 }, { band: false }))['grid'] as Opt)['left'],
+    ).toBe(300);
+    // two curves on a phone: the median numbers are still written
+    const meds = chart(kmBuild(r, phone, { band: false })).series.flatMap((s) =>
+      ((s['data'] as { label?: { formatter?: unknown } }[] | undefined) ?? []).map(
+        (d) => d?.label?.formatter,
+      ),
+    );
+    expect(meds.filter((x) => typeof x === 'string' && /^\d+\.\d$/.test(x)).length).toBe(2);
   });
   it('curves by another field: a colour of their own by place, repeating after four, never an arm colour', () => {
     const arms = new Set(Object.values(ARM_STYLE).flatMap((s) => [s.token, s.wash]));
@@ -754,6 +932,13 @@ describe('Sankey (flow)', () => {
       expect(l.lineStyle.color).toBe(
         l.source.startsWith('0:') ? (l.source.includes('KVR') ? 'arm-exp' : 'arm-ctl') : 'data-3',
       );
+  });
+  it('below 768 px (`stack`) the steps are stacked in pairs, whatever the phone flag (T-8)', () => {
+    const pairs = (o: Opt) => o.series.length;
+    expect(pairs(chart(flowBuild(r, { ...EN, width: 640, stack: true })))).toBe(2);
+    expect(pairs(chart(flowBuild(r, { ...EN, width: 340, stack: true, narrow: true })))).toBe(2);
+    expect(pairs(chart(flowBuild(r, { ...EN, width: 900, narrow: true })))).toBe(1);
+    expect(pairs(chart(flowBuild(r, EN)))).toBe(1);
   });
   it('the table lists every node and link count', () => {
     const b = flowBuild(r, EN);

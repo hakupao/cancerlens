@@ -43,7 +43,7 @@ import {
   scalePos,
   SCALE,
 } from './results';
-import { HOME_RESERVE } from './reserve';
+import { HOME_RESERVE, READOUT_NARROW } from './reserve';
 
 const { pfs: PFS, os: OS, response: RESPONSE, followUp: FOLLOW_UP, aeG3: AE_G3 } = READOUT_REQUESTS;
 
@@ -162,7 +162,7 @@ export function Readout() {
       <p className="cl-panel__cap">{t('caption')}</p>
       <div
         className="cl-tile__main cl-tile__main--reserve"
-        style={reserveStyle(HOME_RESERVE.readout)}
+        style={reserveStyle({ ...HOME_RESERVE.readout, narrow: READOUT_NARROW[locale] })}
         data-testid="tile-main"
       >
         <div className="cl-readout__hero cl-ro__hero">

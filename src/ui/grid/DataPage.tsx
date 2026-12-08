@@ -73,6 +73,7 @@ import {
   selectRows,
   sortRows,
   toCsv,
+  visitOrder,
   whoseRows,
   type Extent,
   type TableIndex,
@@ -513,14 +514,17 @@ function Tables({
   }, [table, meta, adsl, joined]);
   const rows = useMemo(() => selectRows(ix, scope, state.subject), [ix, scope, state.subject]);
   const sortCol = prefs.sort ? (byName.get(prefs.sort.column) ?? null) : null;
+  // visit names sort by their visit number (CYCLE 2 before CYCLE 10), in every layer
+  const sv = grid.byKey.get(tableKey('sdtm', 'SV'))!;
+  const visits = useMemo(() => visitOrder(sv.index.rows), [sv]);
   const ordered = useMemo(
-    () => (sortCol ? sortRows(ix, rows, sortCol, prefs.sort!.dir) : rows),
-    [ix, rows, sortCol, prefs.sort],
+    () => (sortCol ? sortRows(ix, rows, sortCol, prefs.sort!.dir, visits) : rows),
+    [ix, rows, sortCol, prefs.sort, visits],
   );
   const groupCol = prefs.groupBy ? (byName.get(prefs.groupBy) ?? null) : null;
   const groups = useMemo(
-    () => (groupCol ? groupRows(ix, rows, ordered, groupCol, quantities) : null),
-    [ix, rows, ordered, groupCol, quantities],
+    () => (groupCol ? groupRows(ix, rows, ordered, groupCol, quantities, visits) : null),
+    [ix, rows, ordered, groupCol, quantities, visits],
   );
   // while grouped, a quantity column is at least as wide as its longest mean and n
   const meanText = useCallback(

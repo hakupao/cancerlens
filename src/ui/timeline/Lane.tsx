@@ -228,11 +228,14 @@ export function TimeAxis({
   width,
   title,
   format,
+  hidden = false,
 }: {
   scale: TimeScale;
   width: number;
   title: string;
   format: (month: number) => string;
+  /** Hidden from assistive technology (inside a list, whose description gives the title). */
+  hidden?: boolean;
 }) {
   const { ticks, step } = monthTicks(scale);
   return (
@@ -240,8 +243,7 @@ export function TimeAxis({
       className="cl-tl__axis"
       width={width}
       height={AXIS_H}
-      role="img"
-      aria-label={title}
+      {...(hidden ? { 'aria-hidden': true } : { role: 'img', 'aria-label': title })}
       data-testid="time-axis"
       data-step={step ?? ''}
       {...scaleData(scale)}

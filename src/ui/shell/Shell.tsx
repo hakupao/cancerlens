@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { PUBLISHED_SEED } from '../../pipeline/published.ts';
 import { TooltipProvider } from '../components/Tooltip';
-import { startGroup, useGroup } from '../data/group';
+import { restoreGroupMark, startGroup, useGroup } from '../data/group';
 import type { Hashes } from '../data/protocol';
 import { startData } from '../data/store';
 import { restoreTheme } from '../theme/useTheme';
@@ -76,6 +76,7 @@ export function Shell({ expected, children }: { expected: Hashes; children: Reac
   }, [expected]);
   const locale = useLocale();
   useLayoutEffect(restoreTheme, [locale]);
+  useLayoutEffect(restoreGroupMark, [locale]);
   useInspectorKeys();
   const open = useInspector((s) => s.open);
   const stored = useInspector((s) => s.height);

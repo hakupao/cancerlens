@@ -20,7 +20,7 @@
  */
 import type { AggregateResult, Bucket, Key } from '../../../engine/aggregate/index.ts';
 import { share } from '../format.ts';
-import { histTicks, pieCenters, pieRadius } from '../layout.ts';
+import { histTicks, pieCenters, pieRadius, tickCount } from '../layout.ts';
 import { armStyleOf, type Token } from '../tokens.ts';
 import { esc, fillStyle, joinList, styleOf, tipRow } from './common.ts';
 import { cell, type Built, type Ctx, type LegendItem, type TableModel } from './types.ts';
@@ -357,6 +357,18 @@ function barOption(m: AggModel, form: AggForm, o: Orientation, ctx: Ctx): Record
     catAxis.name = '';
     (catAxis as Record<string, unknown>).axisLine = { show: false };
   }
+  const left = o === 'h' ? Math.max(80, ctx.labelWidth) : 56;
+  // horizontal bars on a phone: as many ticks as the plot's width has room for, none drawn over
+  // another, and the axis name on a line of its own under them
+  const bare = o === 'h' && ctx.narrow;
+  if (bare)
+    Object.assign(valAxis, {
+      splitNumber: tickCount(ctx.width - left - 24),
+      nameLocation: 'middle',
+      nameGap: 32,
+      nameTextStyle: { align: 'center' },
+      axisLabel: { ...valAxis.axisLabel, hideOverlap: true },
+    });
   const radius = stacked || o === 'h' ? 0 : o === 'v' ? [3, 3, 0, 0] : 0;
   // few categories get wider bars (a stacked bar about 112 px, a grouped bar 40 px)
   const barMax = hist
@@ -415,10 +427,9 @@ function barOption(m: AggModel, form: AggForm, o: Orientation, ctx: Ctx): Record
       )}`;
     },
   };
-  const left = o === 'h' ? Math.max(80, ctx.labelWidth) : 56;
   return {
     animation: false,
-    grid: { left, right: 24, top: 28, bottom: o === 'v' ? 48 : 24, containLabel: false },
+    grid: { left, right: 24, top: 28, bottom: o === 'v' || bare ? 48 : 24, containLabel: false },
     xAxis: o === 'v' ? catAxis : valAxis,
     yAxis: o === 'v' ? valAxis : catAxis,
     tooltip,

@@ -231,6 +231,9 @@ test('the stack and the tests are read from the repository', async ({ page }) =>
   await expect(page.getByTestId('tests-e2e')).toContainText(
     `${count('e2e', /\.spec\.ts$/)} test files, ${count('e2e', /\.combo\.ts$/)} long combination runs and ${count('e2e/baselines', /\.png$/)} screenshot baselines`,
   );
+  await expect(page.getByTestId('tests-browsers')).toHaveText(
+    'Every layer’s fingerprint was also checked once in Firefox and WebKit (the engine of Safari), through Playwright, in 3 time zones in December 2026: the same values as in Chrome.',
+  );
   await expect(page.getByTestId('tests-unit')).toContainText(
     `${count('scripts/tests', /\.test\.ts$/)} files under scripts/tests/`,
   );

@@ -300,6 +300,31 @@ test.describe('CSV equals the data, byte for byte', () => {
     }
   });
 
+  test('visit names by their visit number: CYCLE 2 before CYCLE 10 (SDTM SV, CDASH F12, T-11)', async ({
+    page,
+  }) => {
+    // the visit number of each name, from SV: one number per name
+    const num = new Map(rowsOf('sdtm', 'SV').map((r) => [r['VISIT'], r['VISITNUM']]));
+    const byVisit = (rows: ReturnType<typeof rowsOf>) =>
+      sorted(
+        rows.map((r) => ({ ...r, K: num.get(r['VISIT']) ?? null })),
+        'K',
+        'asc',
+      );
+    for (const [layer, table] of [
+      ['sdtm', 'SV'],
+      ['cdash', 'F12'],
+    ] as const) {
+      await open(page, `layer=${layer}&table=${table}&scope=all`);
+      await menu(page, 'VISIT', 'asc');
+      const rows = byVisit(rowsOf(layer, table));
+      const order = [...new Set(rows.map((r) => r['VISIT']))];
+      expect(order.indexOf('CYCLE 2 DAY 1')).toBeLessThan(order.indexOf('CYCLE 10 DAY 1'));
+      const cols = columnsOf(layer, table);
+      expect((await download(page)).equals(csv(layer, rows, cols)), table).toBe(true);
+    }
+  });
+
   test('ADTR grouped (collapsed groups are exported, without group lines)', async ({ page }) => {
     await open(page, 'layer=adam&table=ADTR');
     await page.getByTestId('group-by').selectOption('AVISIT');

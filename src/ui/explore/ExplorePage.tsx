@@ -283,17 +283,28 @@ function CountCard({
           {t('title')}
         </h2>
         {!valid ? (
-          <p className="cl-xcount cl-xcount--off" data-testid="x-incomplete">
+          <p key="incomplete" className="cl-xcount cl-xcount--off" data-testid="x-incomplete">
             <span className="cl-xwide">{t('incomplete')}</span>
           </p>
         ) : waiting ? (
-          <p className="cl-xcount cl-xcount--off" aria-busy={status === 'loading' || undefined}>
+          <p
+            key="wait"
+            className="cl-xcount cl-xcount--off cl-xcount--wait"
+            aria-busy={status === 'loading' || undefined}
+          >
             <span data-testid="x-count-loading">
               {status === 'error' ? t('failed') : t('loading')}
             </span>
+            {/* the counts' arrow, unseen: its font face (a subset of its own) loads now, not when
+                the counts come, when a wider fallback arrow wrapped the line for a frame (T-3) */}
+            <span className="cl-sr-only" aria-hidden="true">
+              →
+            </span>
           </p>
         ) : (
-          <p className="cl-xcount">
+          // its own key: the counts are new nodes, not the loading line's moved across the bar
+          // (a layout shift, T-3)
+          <p key="counts" className="cl-xcount">
             {/* the population by name: its N is not the strip's "All" when it is not ITT */}
             <span className="cl-xcount__k cl-xcount__k--all" title={pops(ok!.population)}>
               <span className="cl-xwide">{t(`pop.${ok!.population}`)}</span>

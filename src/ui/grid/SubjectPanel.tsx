@@ -15,6 +15,7 @@ import { requireNamespaces } from '../../i18n/scopes';
 import {
   forwardRef,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -178,6 +179,23 @@ export const SubjectPanel = forwardRef<
     return () => ro.disconnect();
   }, []);
   useFocusAfterRetry(code, focusHead);
+  // the canvas measures with a fallback face until the page's fonts are there: when they arrive
+  // after the panel opened, render again so that the block's height is measured with them
+  const [, setFontsDone] = useState(0);
+  useEffect(() => {
+    const fonts = document.fonts;
+    if (!fonts) return;
+    let live = true;
+    const again = () => {
+      if (live) setFontsDone((n) => n + 1);
+    };
+    void fonts.ready.then(again);
+    fonts.addEventListener('loadingdone', again);
+    return () => {
+      live = false;
+      fonts.removeEventListener('loadingdone', again);
+    };
+  }, []);
   const rowsOf = (layer: 'adam' | 'sdtm', table: string) => {
     const x = grid.byKey.get(tableKey(layer, table))!;
     return (x.index.bySubject.get(usubjid) ?? []).map((i) => x.index.rows[i]!);

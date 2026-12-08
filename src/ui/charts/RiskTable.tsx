@@ -3,7 +3,9 @@
 /**
  * The number-at-risk table under a Kaplan-Meier chart: the result's `atRisk` per curve, each
  * number placed under its time on the chart's x axis (the chart converts the time to pixels).
- * The label column has the chart's left margin, so the two line up whatever the names' length.
+ * The label column has the chart's left margin, so the two line up whatever the names' length;
+ * on a phone (below 600 px) each name is on a line of its own above its numbers instead, and the
+ * chart's left margin is the axis' labels only (build/km.ts `KM_AXIS_LEFT`).
  */
 import { useTranslations } from 'next-intl';
 import type { KmResult } from '../../engine/analysis/index.ts';
@@ -38,7 +40,7 @@ export function RiskTable({
   };
   return (
     <div
-      className="cl-risk"
+      className={ctx.narrow ? 'cl-risk cl-risk--stacked' : 'cl-risk'}
       style={{ ['--risk-label' as string]: `${ctx.labelWidth}px` }}
       data-testid="risk-table"
     >

@@ -89,8 +89,8 @@ export function flowTable(m: FlowModel, ctx: Ctx): TableModel {
   };
 }
 
-/* On a narrow page (< 600 px, `ctx.narrow`) the flow is drawn as one two-column Sankey per pair of
- * adjacent steps, stacked, with wrapped labels: three columns and their labels do not fit. */
+/* On a page narrower than 768 px (`ctx.stack`) the flow is drawn as one two-column Sankey per pair
+ * of adjacent steps, stacked, with wrapped labels: three columns and their labels do not fit. */
 /** Narrow layout: the second column's place (share of the width) and the gap between nodes (two
  * lines of a wrapped label). */
 const NARROW_SPLIT = 0.55;
@@ -211,7 +211,7 @@ export function flowBuild(r: FlowResult, ctx: Ctx): Built {
     n: f.int(m.groupCount),
   });
   if (m.groupCount === 0) return { state: 'empty', reason: 'group', table, summary };
-  if (ctx.narrow && ctx.width > 0) return flowNarrow(m, ctx, table, summary);
+  if (ctx.stack && ctx.width > 0) return flowNarrow(m, ctx, table, summary);
   const p = ctx.palette;
   const dark = ctx.mode === 'dark';
   const nodes = m.nodes

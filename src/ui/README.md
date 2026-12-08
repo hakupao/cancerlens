@@ -10,8 +10,8 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   and checked with the engine's `validate` when read back. The store reads it after mount; before
   the first paint the head script (`group/boot.ts`, after the theme's) marks `<html data-group>`
   for a stored group the reader chose, so the Charts, Analysis and Dashboard pages keep the
-  current-group notice's room (D59 ①); the store's first read and every change of the group write
-  the mark again.
+  current-group notice's room (D59 ①); the store's first read, every change of the group and a
+  language switch (which re-renders `<html>`) write the mark again.
 - `theme/`: the theme choice. `decide.ts` is serialized into the inline script that sets
   `<html data-theme>` before the first paint.
 - `components/`: panel, segmented control, tooltip, icon button, skeleton, the arm marker, the
@@ -45,7 +45,11 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 - `views/`: a chart tile (`ViewTile.tsx`: title, caption, method popover, Inspector icon,
   destination link, legend, chart or table) and the view registry (`registry.ts`). A view keeps
   its request without `group`; the site's current group is added when it runs, so every view
-  counts the same patients and an edited request cannot carry a group of its own.
+  counts the same patients and an edited request cannot carry a group of its own. A chart wider
+  than its tile scrolls sideways in it (`components/ScrollBox.tsx`); such a box, a data table's
+  and the pipeline page's tables fade out at their right edge while more is hidden there, the
+  fade following the scroll position (a CSS scroll timeline; none where the content fits, or in a
+  browser without scroll timelines; T-8).
 - `inspector/`: the drawer's content, loaded when it first opens: the request (editable; Run
   validates with the engine first), the result, the timing of each stage, and the lineage of
   every field, generated from `spec/fields.json`, `spec/adam.json` and `spec/sdtm.json`.
@@ -99,6 +103,29 @@ Simplified Chinese use the system font stacks set per language in `src/app/globa
 end-to-end tests and review scripts use it to set a starting group, and it writes the current
 group exactly as Apply does (the explore page's draft follows it like any other change).
 
+## Browsers and the mobile performance scores
+
+Supported browsers are Next.js 16's defaults (Chrome and Edge 111+, Firefox 111+, Safari 16.4+;
+no `browserslist` of our own). Next.js adds a small polyfill module to every page
+(`next/dist/build/polyfills/polyfill-module`: `Array.prototype.at` and `flat`, `Object.hasOwn`,
+`Object.fromEntries`, `String.prototype.trimStart` / `trimEnd`, `URL.canParse` …). It is required
+unconditionally by the framework's client entry, whatever the `browserslist`, and Next.js has
+no option to leave it out; only an alias of that internal file in `next.config.ts` would, which
+an upgrade could silently undo. It is about 400 bytes compressed (Lighthouse's "legacy
+JavaScript" audit estimates 13 KiB from its own table of polyfill sizes), so it stays.
+
+Lighthouse (Step 22: mobile and desktop, three runs each, the median) was run on nine routes: the
+seven English pages (`/en/`, `/en/data/`, `/en/explore/`, `/en/charts/`, `/en/analysis/`,
+`/en/dashboard/`, `/en/pipeline/`) and the Japanese and Chinese overviews (`/ja/`, `/zh/`). Each of
+them scores at least 90 for performance on desktop and for accessibility on both. On its mobile
+preset the analysis, data and pipeline pages score 86 to 89. That preset simulates a slow 4G
+connection and a CPU four times slower, and counts every script the first paint's HTML asks for: the
+page shell, the data layer and the key results, about 230 KB compressed before the charts
+(`e2e/weight.spec.ts`). In a real browser on the development machine the largest paint comes 0.05 to
+1 s after the start (the data page's intro, which appears once its script has run, is the slowest).
+Scoring 90 there too would take loading most of that code later than the first paint, a change of
+how the pages load that this step does not make (D60 ①).
+
 ## Chart builder and dashboard (`builder/`)
 
 Code that only the Charts and Dashboard pages import. The navigation does not prefetch the
@@ -135,6 +162,9 @@ source or the first one again is dropped, a count without a usable `d1` takes th
 dimensions, a width that is not a number above 0 is the default width, a form that cannot draw
 the request is the first one that can. Other parameters (`?theme=`) are kept.
 
+- Horizontal bars below 600 px: the value axis has as many ticks as the plot's width has room
+  for (`layout.ts` `tickCount`, one per 56 px), none drawn over another, and its name on a line
+  of its own under them (D60 ④).
 - Dimensions: with `ADSL`, the subject-level fields (ADSL and derived); with a record-level
   source, its own fields and the subject-level ones (`docs/request-protocol.md` §2.1). The field
   picker names them as the data page does. Numbers take a bin width (default: of 1, 2, 2.5 and 5 ×
@@ -294,7 +324,8 @@ The study at a glance for the current group (`HomePage.tsx`):
 - The tiles (`HomeCharts.tsx`): the KM curves (PFS by default, a PFS / OS switch), best overall
   response, subsequent therapy, the most common adverse events (the Analysis page's AE table
   request in the safety population, drawn as HTML bars: each arm's share for the 8 terms with the
-  most patients, `aeTop.ts`, and one row of grade ≥ 3, any event; D46) and the baseline
+  most patients, `aeTop.ts`, one under another, and one row of grade ≥ 3, any event; D46; a 0–100%
+  scale under the bars, D60 ③) and the baseline
   characteristics (the Analysis page's Table 1
   request drawn as four blocks of its total column, and the age histogram of the Charts page's
   request). The same requests as the Analysis page (`pages/requests.ts`), so the same numbers.
@@ -474,7 +505,19 @@ subgroup always shows the treatment arms.
   end, kept one name apart (`nameHeights`; the gap from the name size and the chart height),
   with a thin guide line from the curve's end where a name had to move or the curve ends early,
   so they differ by more than colour even past five curves. The column is as wide as the longest
-  name, measured. A level no patient of the group has is not drawn (it would be a flat line at 100%) nor
+  name, measured. The names are in the order of the curves' ends, except that two names whose
+  guide lines would cross trade places (and of curves ending at the same height, the one ending
+  sooner is named higher), so no two guide lines cross (D60 ②). Below 600 px there is no column
+  (nor names at the ends): the legend above names the curves and the plot takes the room (D60
+  ④), the arms' chart too (D61 ⑤). With more than two curves the medians'
+  numbers are not written on the plot (they would overlap on the axis): their guides stay, in the
+  curves' colours, and a note under the chart says the medians are in the table view (D60 ②).
+  From 600 px the risk table scrolls sideways with the chart, its names held at the left edge.
+  Below 600 px every KM chart (the arms' too) has each risk-table name (with its line sample) on a
+  line of its own above its numbers, and the plot's left margin is the y axis' labels only
+  (`KM_AXIS_LEFT`, D61 ① ⑤): the chart fits the tile from 300 px (no sideways scroll at 375 px
+  for any field), the numbers still under the x ticks; narrower (a 320 px screen) it scrolls
+  rather than squeeze the numbers. A level no patient of the group has is not drawn (it would be a flat line at 100%) nor
   read; a note under the chart names it and the table view keeps it with n = 0. **Crosshair**
   (`Crosshair.tsx`, `crosshairReading.ts`): a layer over the plot, transparent until used; the
   chart has no tooltip. The reading at t (days, a pointer rounded to a whole day): S(t) and its
@@ -550,8 +593,9 @@ subgroup always shows the treatment arms.
   patients are not drawn, node names are the dictionary's ("None after progression", "No
   progression recorded": a missing line-2 or line-3 class means no progression by the cut-off;
   its tooltip says that a few of these patients began a further line before any progression).
-  Below 600 px (`useNarrow`) it is drawn as one two-column Sankey per pair of steps, stacked, the
-  labels wrapped and never clipped.
+  Below 768 px (`useStack`, `ctx.stack`; its reserved height has a `stack` width for 600–767 px)
+  it is drawn as one two-column Sankey per pair of steps, stacked, the labels wrapped and never
+  clipped: from 600 to 767 px the three columns and their names would scroll sideways (T-8).
 - **Safety section** (`charts/build/ae.ts`, `analysis/AeTable.tsx`): adverse events by the
   CancerLens demo dictionary's organ-system groups and event terms (data-spec §6, not MedDRA;
   names through `values.ADAE_AEDECOD` / `values.ADAE_AEBODSYS`, never a code). One switch over the
@@ -581,7 +625,9 @@ subgroup always shows the treatment arms.
   too, under the same rule (both arms have patients), after the arms: "Total (n = 460)", all
   grades and grade ≥ 3, the two arms added (D58 ③; below 600 px its one grade). The AE table's first column is headed "Organ-system group / event
   term": its bold rows are groups, not events.
-- **Narrow safety layouts**: below 1024 px (and below 720 px of chart width) the butterfly plot
+- **Narrow safety layouts**: below 1024 px the butterfly plot's table view keeps its term column
+  at least 8em wide (a short Japanese or Chinese term on one line) and held at the left edge while
+  the arms' columns scroll (T-8). Below 1024 px (and below 720 px of chart width) the butterfly plot
   has no label column: each term's name is on its own line above its two bars, so both arms and
   the difference fit without scrolling sideways (`BFLY_NARROW`, `ctx.tablet`). Each bar panel has
   44 px of its own beyond 100% for the share labels, so a label never reaches a term name or the
@@ -819,11 +865,13 @@ line ("subject 123-0018 (not in the current group)").
     last in both directions, stable. No locale or time zone is involved. A CDASH date
     (`DD-MON-YYYY`, or `UN-MON-YYYY` when the day is unknown) sorts as the ISO text it stands for
     (`YYYY-MM-DD`, `YYYY-MM`), so dates sort in time order and an unknown day comes before the
-    known days of its month; any other spelling is an error. The cell, the copy and the CSV keep
-    the date as written.
+    known days of its month; any other spelling is an error. A visit name (a VISIT or AVISIT
+    column, in every layer) sorts by its SDTM visit number (`model.ts` `visitOrder`, from SV), so
+    CYCLE 2 comes before CYCLE 10. The cell, the copy and the CSV keep the date and the name as
+    written.
   - **Groups** (one column): the registry's values in its order (flags `Y`, `N`), then other
-    values in value order (CDASH dates in time order, as they sort; the group shows the date as
-    written), missing last. Each group has its rows, its distinct subjects and, for
+    values in value order (CDASH dates in time order and visits in visit order, as they sort; the
+    group shows the value as written), missing last. Each group has its rows, its distinct subjects and, for
     each quantity column, the mean: the arithmetic mean of the group's non-missing values,
     summed in dataset row order, with their number `n`; no mean when `n` is 0. Groups start
     collapsed.

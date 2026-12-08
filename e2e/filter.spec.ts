@@ -57,12 +57,16 @@ const selectedKeys = (page: Page) =>
 /** The grid's active cell to a column header, by keys only. */
 async function toHeader(page: Page, col: string) {
   const grid = page.getByTestId('grid');
+  // the grid must hold the focus before the keys: a menu or list closing just before may hand the
+  // focus back a moment later, and Ctrl+Home would go to that element instead (Step 22 T-5)
   await grid.focus();
+  await expect(grid).toBeFocused();
   const cols = await page
     .locator('[role=columnheader]')
     .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset['col']));
   const i = cols.indexOf(col);
   await page.keyboard.press('ControlOrMeta+Home');
+  await expect(grid).toHaveAttribute('aria-activedescendant', /-r0c0$/);
   await page.keyboard.press('ArrowUp');
   for (let k = 0; k < i; k++) await page.keyboard.press('ArrowRight');
   await expect(grid).toHaveAttribute('aria-activedescendant', new RegExp(`-h${i}$`));
@@ -630,11 +634,22 @@ test('"Labels" mode: tags without variable names and the population by its short
     await waitForData(page);
     await page.getByTestId('header-switch').getByRole('button').nth(0).click();
     const pop = page.getByTestId('group-population').locator('[aria-hidden=true]');
+    // the population's face: that of the other tags for a name, the code face for a code (T-6)
+    const face = (testId: string) =>
+      page
+        .getByTestId(testId)
+        .first()
+        .evaluate((e) => {
+          const s = getComputedStyle(e);
+          return `${s.fontFamily} ${s.fontWeight}`;
+        });
     await expect(pop).toHaveText(saf);
     await expect.poll(() => tagTexts(page)).toEqual([sex]);
     await expect(page.getByTestId('group-tag')).toHaveAttribute('title', /\(SEX\)/);
+    expect(await face('group-population')).toBe(await face('group-tag'));
     await page.getByTestId('header-switch').getByRole('button').nth(1).click();
     await expect(pop).toHaveText('SAF');
+    expect(await face('group-population')).toMatch(/^"IBM Plex Mono".* 500$/);
     await expect.poll(() => tagTexts(page)).toEqual([sex.replace(/[:：]/, ' (SEX)$&')]);
   }
 });

@@ -43,7 +43,8 @@ export function GroupBar({
   return (
     <ul className="cl-gbar" aria-label={t('label')} data-testid="group-bar">
       <li
-        className="cl-gbar__tag cl-gbar__tag--pop"
+        // the code face only for the code ("Variable names" mode); a short name looks like a tag
+        className={`cl-gbar__tag cl-gbar__tag--pop${codes ? ' cl-gbar__tag--code' : ''}`}
         title={pops(group.population)}
         data-testid="group-population"
       >

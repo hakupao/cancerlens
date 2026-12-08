@@ -178,7 +178,7 @@ export function HomeAe({
   );
 }
 
-/** The top terms as pairs of per-arm share bars (two columns on a wide tile), then grade ≥ 3. */
+/** The top terms as pairs of per-arm share bars, then grade ≥ 3, then the bars' 0–100% scale. */
 function CommonAe({ result, extra, ctx }: { result: AggregateResult; extra: AeExtra; ctx: Ctx }) {
   const t = useTranslations('home.ae');
   const f = ctx.labels.fmt;
@@ -187,7 +187,6 @@ function CommonAe({ result, extra, ctx }: { result: AggregateResult; extra: AeEx
   const rows = topTerms(result)
     .map((k) => byKey.get(k))
     .filter((r): r is AeRow => !!r);
-  const half = Math.ceil(rows.length / 2);
   const bars = (row: AeRow, g3: boolean) =>
     m.arms.map((a, i) => {
       const c = (g3 ? row.g3 : row.all)[i]!;
@@ -232,11 +231,7 @@ function CommonAe({ result, extra, ctx }: { result: AggregateResult; extra: AeEx
           </li>
         ))}
       </ul>
-      <ul
-        className="cl-aec__list"
-        style={{ ['--aec-rows' as string]: String(half) }}
-        data-testid="aec-list"
-      >
+      <ul className="cl-aec__list" data-testid="aec-list">
         {rows.map((row) => (
           <li key={row.key} className="cl-aec__row" data-testid="aec-row" data-key={row.key}>
             <span className="cl-aec__name">{row.label}</span>
@@ -247,6 +242,19 @@ function CommonAe({ result, extra, ctx }: { result: AggregateResult; extra: AeEx
       <div className="cl-aec__row cl-aec__row--g3" data-testid="aec-g3">
         <span className="cl-aec__name">{t('g3')}</span>
         <span className="cl-aec__bars">{bars(m.any, true)}</span>
+      </div>
+      {/* the bars' scale, under the tracks: 0 to 100% of each arm's patients */}
+      <div className="cl-aec__row" aria-hidden="true" data-testid="aec-scale">
+        <span />
+        <span className="cl-aec__bar">
+          <span className="cl-aec__scale">
+            {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+              <span key={v} style={{ left: `${v * 100}%` }}>
+                {f.pct0(v)}
+              </span>
+            ))}
+          </span>
+        </span>
       </div>
     </div>
   );

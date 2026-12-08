@@ -953,7 +953,7 @@ test('the reading takes each curve by its level, an empty level between (DCSREAS
   }
 });
 
-test('the names right of the plot stay inside the chart, long ones too (N2-L2)', async ({
+test('the names right of the plot stay inside the chart, long ones too (N2-L2); below 600 px the legend names the curves (D60 ④)', async ({
   browser,
 }) => {
   for (const [width, loc] of [
@@ -983,10 +983,22 @@ test('the names right of the plot stay inside the chart, long ones too (N2-L2)',
             }).length,
           };
         }, names);
-      expect(out, `${width} ${loc} ${by}`).toEqual({ missing: 0, outside: 0 });
-      // the plot between the two columns of names keeps at least 340 px
+      // below 600 px no column of names: the plot takes its room (the legend above names them)
+      expect(out, `${width} ${loc} ${by}`).toEqual({
+        missing: width < 600 ? names.length : 0,
+        outside: 0,
+      });
+      // the plot between the two columns of names keeps at least 340 px; on a phone (D61 ①) the
+      // chart fits its tile instead, the plot from the y axis' labels to the edge (239 px at 375)
       const plot = (await tile(page, 'analysis-km').getByTestId('crosshair').boundingBox())!;
-      expect(plot.width, `${width} ${by} plot`).toBeGreaterThanOrEqual(339);
+      expect(plot.width, `${width} ${by} plot`).toBeGreaterThanOrEqual(width < 600 ? 238 : 339);
+      if (width < 600)
+        expect(
+          await tile(page, 'analysis-km')
+            .locator('.cl-tile__scroll')
+            .evaluate((e) => e.scrollWidth - e.clientWidth),
+          `${width} ${by} scroll`,
+        ).toBe(0);
     }
     await page.close();
   }

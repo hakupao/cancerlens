@@ -61,6 +61,8 @@ const ONE = () => where({ field: 'ADSL.USUBJID', op: 'in', value: [firstItt()] }
 async function waterfallTable(page: Page) {
   const t = tile(page, 'analysis-waterfall');
   await t.getByTestId('as-table').click();
+  // the table replaces the chart on the next render: read its rows once they are there
+  await expect(t.getByTestId('tile-table').locator('tbody tr').first()).toBeVisible();
   const rows = await t
     .getByTestId('tile-table')
     .locator('tbody tr')
@@ -443,6 +445,7 @@ test('spider and swimmer tables against the Python reference (BOR and CBOR)', as
   const rowsOf = async (id: string) => {
     const t = tile(page, id);
     await t.getByTestId('as-table').click();
+    await expect(t.getByTestId('tile-table').locator('tbody tr').first()).toBeVisible();
     const rows = await t
       .getByTestId('tile-table')
       .locator('tbody tr')
