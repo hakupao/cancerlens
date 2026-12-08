@@ -105,3 +105,9 @@ export function makeFormat(locale: Locale, nr = 'NR'): Format {
 export function riskChange(hr: number): number {
   return Math.round((1 - hr) * 100);
 }
+
+/** A hazard ratio at the two decimals it is shown with (2.004 -> 2, 1.996 -> 2): for a choice
+ * of words that must agree with the number on screen, not a new estimate. */
+export function hrAsShown(hr: number): number {
+  return Math.round(hr * 100) / 100;
+}

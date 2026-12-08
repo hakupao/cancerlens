@@ -157,17 +157,4 @@ export function chartAnnounce(
   return tidy(t('announce', { title: chartTitle(body, t, name), form: formName(form), n }));
 }
 
-/** The message key of each unit of the field registry (spec/fields.json). */
-const UNIT_KEYS: Record<string, string> = {
-  years: 'years',
-  days: 'days',
-  'organ sites': 'organSites',
-  mm: 'mm',
-  '%': 'percent',
-};
-/** A unit of the registry in the language shown (`builder.unitNames`); a unit without a name
- * there is shown as written. */
-export function unitName(unit: string, t: T): string {
-  const k = UNIT_KEYS[unit];
-  return k ? t(`unitNames.${k}`) : unit;
-}
+export { unitName } from '../components/useFieldNames.ts';

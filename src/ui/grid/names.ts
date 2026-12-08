@@ -4,7 +4,8 @@
  * What the Data page shows for a column's name and a cell's value (Step 21 U1). In "Labels" mode
  * a registered field is named from the dictionary (`fields.*`, with its unit) and its categorical
  * values too (`values.*`: "Female", "Control"; a flag's Y / N as the Explore page writes them, a
- * parameter's text by its code, the arm's description by the arm); a column outside the registry keeps its CDISC
+ * parameter's text by its code, the arm's description by the arm); an ADaM column outside the
+ * registry is named from `grid.adamColumns` (Step 22); an SDTM or CDASH column keeps its CDISC
  * label, a value without a name is shown as stored. In "Variable names" mode the codes: the
  * variable and the value as stored. The copy (Ctrl / Cmd + C), the CSV, the cells' `data-v`, the
  * filters and the Inspector always keep the stored values.
@@ -49,6 +50,9 @@ export interface ReaderExtras {
   /** A parameter's text (`PARAM`) to its code (`PARAMCD`) in a table, read from its rows: PARAM
    * is named by its row's PARAMCD (ADTTE, ADRS, ADTR). */
   paramCode: (table: string, param: string) => string | null;
+  /** The name of an ADaM variable that the dictionary's fields do not name (STUDYID, AGEU, the
+   * numeric codes, SRCSEQ, ...: `grid.adamColumns`), or null: such a column keeps its label. */
+  adamColumn: (name: string) => string | null;
 }
 
 /** A flag column (registered or drawn as one) whose values are Y / N. */
@@ -59,7 +63,11 @@ export function readerNames(names: FieldNames, extras: ReaderExtras): GridNames 
   return {
     column: (c) => {
       const f = fieldOf(c);
-      return (f ? names.heading(f) : null) ?? c.label;
+      return (
+        (f ? names.heading(f) : null) ??
+        (c.layer === 'adam' ? extras.adamColumn(c.name) : null) ??
+        c.label
+      );
     },
     value: (c, v) => {
       if (isFlag(c) && (v === 'Y' || v === 'N')) return v === 'Y' ? extras.yes : extras.no;

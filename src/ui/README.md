@@ -57,9 +57,11 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   variable and always shows the values whole. Values are joined with the language's list
   separator (`, ` or `、`); when one of them holds that separator itself (`COLON, ASCENDING`), the
   list uses semicolons (`; ` or `；`); when one of them holds a semicolon (`;`, or `；` in
-  Chinese and Japanese), every value is quoted (`“…”`; `「…」` in Chinese, `『…』` in
+  Chinese and Japanese), every value is quoted (`“…”` in English and Chinese, `『…』` in
   Japanese, whose `not` already uses `「…」`) and joined with semicolons. A connective has no
-  space next to a full-width bracket or quote (`または（…）`, `かつ『…』`). A tag lists at most 5 values of one
+  space next to a full-width bracket or quote (`または（…）`, `かつ『…』`). In Chinese no space
+  stands between a curly quote and a Chinese character either (`“…”或 …`, `不是“…”`); next to
+  a Latin letter, a digit or the colon after the variable it stays. A tag lists at most 5 values of one
   condition; a longer list shows its first 3 and the number of the others (`USA, CAN, DEU and 3
 more`), with the full text in the tag's title and for screen readers.
 - `explore/`: the Explore page (below).
@@ -830,8 +832,9 @@ line ("subject 123-0018 (not in the current group)").
   group lines and filter options show the values' names (`values.*`; `女`, `对照组`). A flag's
   `Y` / `N` reads as the Explore page writes it ("Yes (Y)", `是（Y）`); `ARM` / `ACTARM` take the
   names of `TRT01P` / `TRT01A` (the same stored text); a BDS table's `PARAM` takes the name of its
-  row's `PARAMCD`; `AETERM` stays the text as reported. A column outside the registry (CDASH,
-  SDTM) keeps its CDISC label, a value without a name (numbers, dates, identifiers) is shown as
+  row's `PARAMCD`; `AETERM` stays the text as reported. An ADaM column outside the registry
+  (`STUDYID`, `AGEU`, the numeric codes, `SRCSEQ` …) is named from `grid.adamColumns`; a CDASH or
+  SDTM column keeps its CDISC label. A value without a name (numbers, dates, identifiers) is shown as
   stored. "Variable names" mode shows the variables and the stored values. The copy (Ctrl / Cmd +
   C) copies the stored values in either mode, the codes of the CSV, not the names on the screen;
   the grid's keyboard help says so. The CSV, the cells' `data-v`, the filters' conditions, the
@@ -1074,7 +1077,16 @@ subject. A switch "Table | Timeline" comes first in the tool bar of that tab onl
   it is open, the marks, the visit tick), so the table is also the panel's legend. A response's
   sample is its boxed value, read out as the value; its details give only the visit. A visit's
   name is a button that opens the visit as its tick does: the way in for ticks too close
-  together to point at. The first 12 rows are shown; a button shows them all.
+  together to point at. Every visit is named from the dictionary (`timeline/describe.ts` `visitName`: the
+  scans by `values.ADRS_AVISIT`, `第 8 周肿瘤评估`, the other visits of the schedule by
+  `values.SV_VISIT`, `第 3 周期第 1 天`), in the table, the ticks' labels and titles and the
+  headings of the visit blocks below; a visit with no name there would be shown as stored.
+  A visit name never breaks inside a word (from 300 px of panel down it may break between its
+  words; the dictionaries keep a number with its word: `Survival follow-up 1`, `1 日目`); the
+  date and the day columns are as narrow as the panel needs (`timeline/estimate.ts`
+  `tableLayout`: a range of days on one line from 310 px, of dates on two from 330 and one from
+  440). The block shown while the panel's code loads is as tall as the table will be: the same
+  rows and words, laid out and measured the same way (`panelHeight`). The first 12 rows are shown; a button shows them all.
 - **Not drawn**: adverse events and tumour measurements (ADAE, ADTR) in the panel; every
   response assessment in the list; the PFS event or censoring date (PFS is derived: the
   analysis page).

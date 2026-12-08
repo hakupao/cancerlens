@@ -15,9 +15,12 @@
  * - A record-level condition starts with a short prefix: `ADAE ≥ 1 record: …`.
  * - Values are joined with the list separator (`, `, `、`); when one of them holds that separator
  *   itself (`COLON, ASCENDING`), with semicolons (`; `, `；`) instead; when one of them holds a
- *   semicolon (`;`, or `；` in Chinese and Japanese), every value is quoted (`“…”`; `「…」` in
- *   Chinese, `『…』` in Japanese, whose `not` is `「…」ではない`) and they are joined with
- *   semicolons.
+ *   semicolon (`;`, or `；` in Chinese and Japanese), every value is quoted (`“…”` in English and
+ *   in Chinese (D56 ④), `『…』` in Japanese, whose `not` is `「…」ではない`) and they are joined
+ *   with semicolons. Beside a curly quote, a space whose other side is a Chinese or Japanese
+ *   character (or full-width punctuation) is dropped (`“…”或 …`, `不是“…”`, D57 ④); a space whose
+ *   other side is a Latin letter, a digit or half-width punctuation stays (`SEX: “…”`,
+ *   `“…” or …`), as the dictionaries space Chinese and Japanese from Latin letters and digits.
  * - and / or join their parts; a part that is itself a list of several is put in brackets (no
  *   space between a connective and a full-width bracket or quote).
  * - `describeParts` splits the text in two: the head (the variable, with its prefix) and the
@@ -219,6 +222,12 @@ function parts(node: unknown, c: Ctx): Parts {
   return { head: '', tail: JSON.stringify(node) };
 }
 
+/** A Chinese or Japanese character or full-width punctuation. */
+const CJK = '\u3000-\u30ff\u3400-\u9fff\uff00-\uffef';
+const QUOTE_SPACE = new RegExp(`(?<=[${CJK}]) (?=“)|(?<=”) (?=[${CJK}])`, 'g');
+/** No space between a curly quote and a CJK character (see the file header). */
+const tight = (s: string) => s.replace(QUOTE_SPACE, '');
+
 const whole = (node: unknown, c: Ctx) => {
   const p = parts(node, c);
   return p.head + p.tail;
@@ -235,7 +244,8 @@ export function describeParts(
   order: Order = noOrder,
   name: ValueName = asStored,
 ): Parts {
-  return parts(node, { t, label, order, name, short: true });
+  const p = parts(node, { t, label, order, name, short: true });
+  return { head: tight(p.head), tail: tight(p.tail) };
 }
 
 /** A condition in words. */
@@ -246,5 +256,5 @@ export function describeCondition(
   order: Order = noOrder,
   name: ValueName = asStored,
 ): string {
-  return whole(node, { t, label, order, name, short: false });
+  return tight(whole(node, { t, label, order, name, short: false }));
 }

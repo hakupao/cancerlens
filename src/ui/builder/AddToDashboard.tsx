@@ -63,10 +63,18 @@ export function AddToDashboard({
     return (
       <span className="cl-add" data-testid="add-dashboard-done">
         <span className="cl-add__done">{t('added')}</span>
-        <span aria-hidden="true">·</span>
-        <Link ref={linkRef} href="/dashboard" className="cl-add__link" data-testid="open-dashboard">
-          {t('openDashboard')}
-        </Link>
+        {/* the separator wraps with the link, never alone at the end of a line */}
+        <span className="cl-add__then">
+          <span aria-hidden="true">·</span>
+          <Link
+            ref={linkRef}
+            href="/dashboard"
+            className="cl-add__link"
+            data-testid="open-dashboard"
+          >
+            {t('openDashboard')}
+          </Link>
+        </span>
         <span className="cl-sr-only" role="status">
           {message}
         </span>

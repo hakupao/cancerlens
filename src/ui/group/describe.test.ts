@@ -261,7 +261,7 @@ describe('a value that holds a semicolon: every value quoted, then semicolons', 
     expect(say(c(V2))).toEqual({
       en: `SCRFREAS: “${V2}”; “Other”`,
       ja: `SCRFREAS: 『${V2}』；『Other』`,
-      zh: `SCRFREAS: 「${V2}」；「Other」`,
+      zh: `SCRFREAS: “${V2}”；“Other”`,
     });
     expect(say({ ...c(V2), op: 'notIn' }).en).toBe(`SCRFREAS: none of: “${V2}”; “Other”`);
     // all three: quoted too
@@ -271,16 +271,17 @@ describe('a value that holds a semicolon: every value quoted, then semicolons', 
   });
   it('Japanese: inside a negation the quotes are 『』, and no space next to a quote', () => {
     expect(say({ not: c(V2) }).ja).toBe(`「SCRFREAS: 『${V2}』；『Other』」ではない`);
-    expect(say({ not: c(V2) }).zh).toBe(`非（SCRFREAS: 「${V2}」；「Other」）`);
+    expect(say({ not: c(V2) }).zh).toBe(`非（SCRFREAS: “${V2}”；“Other”）`);
     const both = { or: [SEX, c(V2)] };
     expect(say(both)).toEqual({
       en: `Sex (SEX): F or SCRFREAS: “${V2}”; “Other”`,
       ja: `Sex (SEX): F または SCRFREAS: 『${V2}』；『Other』`,
-      zh: `Sex (SEX): F 或 SCRFREAS: 「${V2}」；「Other」`,
+      zh: `Sex (SEX): F 或 SCRFREAS: “${V2}”；“Other”`,
     });
     const last = { or: [c(V2), SEX] };
     expect(say(last).ja).toBe(`SCRFREAS: 『${V2}』；『Other』または Sex (SEX): F`);
-    expect(say(last).zh).toBe(`SCRFREAS: 「${V2}」；「Other」或 Sex (SEX): F`);
+    // Chinese: no space between a curly quote and 或; before the Latin letter the space stays (D57 ④)
+    expect(say(last).zh).toBe(`SCRFREAS: “${V2}”；“Other”或 Sex (SEX): F`);
     expect(say(last).en).toBe(`SCRFREAS: “${V2}”; “Other” or Sex (SEX): F`);
   });
   it('Japanese: no space between かつ / または and a negation that opens with 「', () => {
@@ -296,12 +297,35 @@ describe('a value that holds a semicolon: every value quoted, then semicolons', 
       '「Sex (SEX): M」ではない または ECOG at Baseline (ECOGBL): 0、1',
     );
   });
+  it('Chinese quotes a value with “” (D56 ④), Japanese with 『』; no 「」 in Chinese', () => {
+    const q = { field: 'ADSL.SEX', op: 'in', value: ['A;B', 'C'] };
+    expect(say(q).zh).toBe('Sex (SEX): “A;B”；“C”');
+    expect(say(q).ja).toBe('Sex (SEX): 『A;B』；『C』');
+    for (const node of [q, { not: q }, { and: [ECOG, q] }, { or: [q, SEX] }])
+      expect(say(node).zh).not.toMatch(/[「」『』]/);
+    // no space between a quote and a Chinese character (D57 ④); a Latin letter or digit, or
+    // the colon after the variable, keeps its space
+    expect(say({ and: [q, ECOG] }).zh).toBe(
+      'Sex (SEX): “A;B”；“C”且 ECOG at Baseline (ECOGBL): 0、1',
+    );
+    expect(say({ ...q, op: 'notIn' }).zh).toBe('Sex (SEX): 不是“A;B”；“C”');
+    const two = { or: [q, { field: 'ADSL.SEX', op: 'in', value: ['D;E'] }] };
+    expect(say(two).zh).toBe('Sex (SEX): “A;B”；“C”或“D;E”');
+    expect(say(two).en).toBe('Sex (SEX): “A;B”; “C” or “D;E”');
+    const many = { field: 'ADSL.SEX', op: 'in', value: ['A;B', 'C', 'D', 'E', 'F', 'G'] };
+    expect(describeParts(many, T.zh, label).tail).toBe('“A;B”；“C”；“D”及另外 3 个');
+    expect(describeParts(many, T.en, label).tail).toBe('“A;B”; “C”; “D” and 3 more');
+    for (const node of [q, { not: q }, { and: [ECOG, q] }, { or: [q, SEX] }, two])
+      expect(say(node).zh, JSON.stringify(node)).not.toMatch(
+        /[\u3000-\u9fff\uff00-\uffef] “|” [\u3000-\u9fff\uff00-\uffef]/,
+      );
+  });
   it('a full-width semicolon counts in Chinese and Japanese only', () => {
     const w = { field: 'ADSL.SEX', op: 'in', value: ['A；B', 'C'] };
     expect(say(w)).toEqual({
       en: 'Sex (SEX): A；B, C',
       ja: 'Sex (SEX): 『A；B』；『C』',
-      zh: 'Sex (SEX): 「A；B」；「C」',
+      zh: 'Sex (SEX): “A；B”；“C”',
     });
   });
 });

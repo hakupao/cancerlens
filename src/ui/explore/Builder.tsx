@@ -13,7 +13,7 @@ import { POPULATIONS, type NodeCount, type Op, type Population } from '../../eng
 import type { Value } from '../../engine/fields.ts';
 import { CloseIcon } from '../components/icons';
 import { Tooltip } from '../components/Tooltip';
-import { useFieldNames, type FieldNames } from '../components/useFieldNames';
+import { unitName, useFieldNames, type FieldNames } from '../components/useFieldNames';
 import {
   addNode,
   canAdd,
@@ -643,6 +643,7 @@ function errOf(m: Map<Slot, InputError> | undefined, slot: Slot) {
 function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
   const t = useTranslations('explore');
   const tb = useTranslations('explore.builder');
+  const tu = useTranslations('builder');
   const { draft, ix, placed, suggest, uid, names } = useB();
   const fieldRef = useRef<HTMLButtonElement>(null);
   useFocusOn(node.key, fieldRef);
@@ -744,7 +745,9 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
             <span>{tb('max')}</span>
             {end('max')}
           </label>
-          {f.unit ? <span className="cl-xnote">{tb('unit', { unit: f.unit })}</span> : null}
+          {f.unit ? (
+            <span className="cl-xnote">{tb('unit', { unit: unitName(f.unit, tu) })}</span>
+          ) : null}
         </Pair>
       );
     } else if (op === 'lt' || op === 'gt')
@@ -759,7 +762,9 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
             testId="x-num"
             errId={e('value')}
           />
-          {f.unit ? <span className="cl-xnote">{tb('unit', { unit: f.unit })}</span> : null}
+          {f.unit ? (
+            <span className="cl-xnote">{tb('unit', { unit: unitName(f.unit, tu) })}</span>
+          ) : null}
         </span>
       );
     else if (op === 'is')

@@ -41,7 +41,13 @@ export function forestModel(r: ForestResult, ctx: Ctx, hideEmpty: boolean): Fore
     }
     if (row.field !== field) {
       field = row.field;
-      lines.push({ kind: 'head', label: ctx.labels.field(field ?? ''), field, row: null });
+      // the field's name as the analysis page's rows and sentences say it (`__text`)
+      lines.push({
+        kind: 'head',
+        label: ctx.labels.field(field ?? '', undefined, 'text'),
+        field,
+        row: null,
+      });
     }
     lines.push({
       kind: 'row',
@@ -54,7 +60,10 @@ export function forestModel(r: ForestResult, ctx: Ctx, hideEmpty: boolean): Fore
   return {
     lines,
     reference: r.reference,
-    other: keys.find((k) => k !== r.reference) ?? null,
+    // a group without patients in the compared arm still names it (the table's two event
+    // columns, the axis' two sides): the field's other level
+    other:
+      keys.find((k) => k !== r.reference) ?? ctx.labels.otherLevel?.(r.by, r.reference) ?? null,
     by: r.by,
     hidden,
     groupCount: r.group.count,
@@ -62,6 +71,12 @@ export function forestModel(r: ForestResult, ctx: Ctx, hideEmpty: boolean): Fore
 }
 
 const statusText = (row: ForestRow, ctx: Ctx) => ctx.labels.t(`status.${row.status}`);
+
+/** The two levels the ratio divides, for its name in plain language ("KVR-3318 ÷ Control"). */
+const ratioOf = (m: ForestModel, ctx: Ctx) => ({
+  other: m.other === null ? '–' : ctx.labels.value(m.by, m.other),
+  ref: ctx.labels.value(m.by, m.reference),
+});
 
 export function forestTable(m: ForestModel, ctx: Ctx): TableModel {
   const f = ctx.labels.fmt;
@@ -78,7 +93,7 @@ export function forestTable(m: ForestModel, ctx: Ctx): TableModel {
             : t('forest.eventsOf', { arm: ctx.labels.value(m.by, a) }),
         numeric: true,
       })),
-      { label: t('forest.hr'), numeric: true },
+      { label: t('forest.hr', ratioOf(m, ctx)), numeric: true },
       { label: t('ci95'), numeric: true },
     ],
     rows: m.lines
@@ -88,7 +103,10 @@ export function forestTable(m: ForestModel, ctx: Ctx): TableModel {
         const ev = (k: Value | null) => row.arms.find((a) => a.key === k);
         return {
           head: l.field
-            ? ctx.labels.t('fieldValue', { field: ctx.labels.field(l.field), value: l.label })
+            ? ctx.labels.t('fieldValue', {
+                field: ctx.labels.field(l.field, undefined, 'text'),
+                value: l.label,
+              })
             : l.label,
           cells: [
             cell(f.int(row.n), row.n),
@@ -132,7 +150,7 @@ export function forestBuild(r: ForestResult, ctx: Ctx, opts: { hideEmpty: boolea
       logBase: 2,
       min: range.min,
       max: range.max,
-      name: t('forest.axis'),
+      name: t('forest.axis', ratioOf(m, ctx)),
       nameLocation: 'middle',
       nameGap: 26,
       axisLabel: { formatter: (v: number) => f.num(v, v >= 1 ? 0 : v >= 0.25 ? 2 : 3) },
@@ -166,10 +184,10 @@ export function forestBuild(r: ForestResult, ctx: Ctx, opts: { hideEmpty: boolea
         return `<div style="margin-bottom:4px">${esc(l.label)}</div>${tipRow('n', f.int(row.n))}${
           row.status === 'ok'
             ? tipRow(
-                t('forest.hr'),
+                t('forest.hr', ratioOf(m, ctx)),
                 t('valueCi', { v: f.hr(row.hr), ci: f.range(row.lower, row.upper, f.hr) }),
               )
-            : tipRow(t('forest.hr'), statusText(row, ctx))
+            : tipRow(t('forest.hr', ratioOf(m, ctx)), statusText(row, ctx))
         }`;
       },
     },

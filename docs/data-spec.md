@@ -69,7 +69,7 @@ General conventions:
 | V11 | AE summary table (demo group / term; any grade, grade ≥ 3; all vs treatment-related) | ADAE: `AEBODSYS` `AEDECOD` `ATOXGRN` `TRTEMFL` `AESER` `AEREL` `AOCCPIFL` `AOCCSIFL`; ADSL `SAFFL` `TRT01A` | AE | F13 |
 | V12 | AE butterfly plot (risk difference) | as V11 | AE | F13 |
 | V13 | Sankey of subsequent therapy | ADSL `TRT01P` `SUBL2C` `SUBL3C` | CM | F15 |
-| V14 | Overview KPI cards (N, median follow-up, ORR, median OS) | ADSL; ADTTE OS (reverse KM); ADRS BOR; ADAE `TRTEMFL` `ATOXGRN` (grade ≥ 3, safety population: ADSL `SAFFL` `TRT01A`) | — | — |
+| V14 | Overview KPI cards (N, median follow-up, PFS hazard ratio, median PFS, ORR, median OS, grade ≥ 3 AE) | ADSL; ADTTE PFS; ADTTE OS (reverse KM); ADRS BOR; ADAE `TRTEMFL` `ATOXGRN` (grade ≥ 3, safety population: ADSL `SAFFL` `TRT01A`) | — | — |
 | V15 | Overview distributions (stage, primary site, biomarkers) | ADSL `STAGEDX` `PRIMSITE` `PRIMSIDE` `RASSTAT` `BRAFSTAT` | RS, MH, GF | F04 F05 F07 |
 | V16 | Data table (three layers; ADSL main tab; ADTTE / ADRS / ADTR / ADAE tabs) | all ADaM | all SDTM | all CDASH |
 | V17 | Explore (condition builder dimensions) | ADSL variables of V2 + V5 + `TRT01P` `ITTFL` `SAFFL` `DTHFL`; joined: BOR (ADRS), worst AE grade (ADAE). This is the minimum: the full list of searchable fields is `spec/fields.json`, and the joined values are its derived fields `DERIVED.BOR`, `DERIVED.CBOR`, `DERIVED.AEWORST`, `DERIVED.PFSEVFL`, `DERIVED.OSEVFL` (`request-protocol.md` §1.2). The explore page's "Common" fields are exactly this minimum | — | — |
@@ -602,7 +602,7 @@ Confirmation is not required, because this is a randomized trial with PFS as the
 
 - **TEAE flag**: TRTEMFL = "Y" if SAFFL = Y and TRTSDT ≤ ASTDT ≤ TRTEDT + 30. The generator never produces pre-treatment AEs, so the "worsening" branch is not needed. ASTDT = AESTDTC; no imputation is needed because the generator produces full AE dates.
 - **ATOXGRN** = numeric(AETOXGR).
-- **AE table counts.** A subject is counted once per term (and once per group) at the worst grade, via AOCCPIFL / AOCCSIFL. Denominator = SAFFL by TRTA.
+- **AE table counts.** A subject is counted once per term (and once per group) at the worst grade. The table always counts distinct subjects among the selected events. Without the treatment-related filter this equals the subjects AOCCPIFL / AOCCSIFL mark; with it, it does not, because the flags mark the worst event of any relatedness. Denominator = SAFFL by TRTA.
 - **Table 1 variables**: AGE (median, range), AGEGR1, SEX, RACE, ETHNIC, REGION1, ECOGBL, RASSTAT, BRAFSTAT, PRIMSIDE, PRIMSITE, STAGEDX, SYNMETFL, LIVMETFL, METORGGR, PRADJFL, CHEMOBB, BIOLOGIC, BSLD (median, range). All are from ADSL, on the ITT population, by TRT01P. Categorical rows show n (%); continuous rows show median (min–max).
 - **Subsequent-therapy class** (for SUBL2C / SUBL3C):
 
@@ -748,7 +748,7 @@ How the table meets the safety targets in `study-design.md` §6 (control arm, we
 
 - **Any grade ≥ 3 TEAE:** simulated median 74% in the control arm and 81% on KVR-3318. T17 pass rate: 96% (4,000 replicates).
 
-Base rates and grade shares are design choices. The three-language names above are the source for the i18n keys `ae.term.ORV-AE-nnn` and `ae.group.<id>`.
+Base rates and grade shares are design choices. The three-language names above are the source for the i18n keys `values.ADAE_AEDECOD.<term>` and `values.ADAE_AEBODSYS.<group>` (keyed by the English name).
 
 ---
 

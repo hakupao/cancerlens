@@ -31,6 +31,7 @@ import {
 import { compose, type Body } from '../../views/registry.ts';
 import { makeFormat, share, toMonths, type Locale } from '../format.ts';
 import { makeLabels } from '../labels.ts';
+import { plainMessages } from '../../analysis/plain.ts';
 import {
   ARM_CTL,
   ARM_EXP,
@@ -43,11 +44,11 @@ import { aggregateBuild, aggregateModel, MAX_DRAWN_CELLS } from './aggregate.ts'
 import { fillStyle, TEXTURES } from './common.ts';
 import { HATCH_ROTATION } from '../layout.ts';
 import { flowBuild, flowModel } from './flow.ts';
-import { forestBuild } from './forest.ts';
+import { forestBuild, forestModel, forestTable } from './forest.ts';
 import { columnLabels, DEFAULT_DRAW, show } from './index.ts';
 import { GUIDE_FROM, kmBuild, kmModel, LEVEL_DASH, NAME_GAP, nameHeights } from './km.ts';
 import { responseBuild } from './response.ts';
-import { hrPlain, tteModel } from './tte.ts';
+import { hrPlain, TIMES_FROM, tteModel, tteTable } from './tte.ts';
 import type { Built, Ctx, TableModel } from './types.ts';
 
 const MESSAGES = { en, ja, zh } as const;
@@ -65,6 +66,14 @@ function ctxFor(locale: Locale = 'en', mode: 'light' | 'dark' = 'light'): Ctx {
   };
 }
 const EN = ctxFor('en');
+/** The analysis page's plain language: the dictionary with `plain.overlay` laid over it. */
+function ctxPlain(locale: Locale): Ctx {
+  const messages = plainMessages(MESSAGES[locale] as unknown as Record<string, unknown>);
+  const t = createTranslator({ locale, messages: messages as never, namespace: 'chart' as never });
+  const tt = (k: string, v?: Record<string, string | number>) =>
+    (t as (a: string, b?: unknown) => string)(k, v);
+  return { ...ctxFor(locale), labels: makeLabels(messages, tt, makeFormat(locale, tt('nr'))) };
+}
 
 const GROUP = { v: 1, population: 'ITT', where: { and: [] } };
 let P: Prepared;
@@ -1140,6 +1149,88 @@ describe('the hazard ratio in plain words', () => {
       hrPlain(tteModel(ask<TteResult>(tteRequest('OS')), ctxFor('ja')), ctxFor('ja')),
     ).toContain('早期の（中間）解析のため、この比較は記述的なものです（正式な検定ではありません）');
   });
+  it('from an upper end of 2 the sentence says the ratio as a multiple (Step 22)', () => {
+    expect(TIMES_FROM).toBe(2);
+    // just below: percents, as before
+    expect(hrPlain(model({ hr: { estimate: 1.5, lower: 1.1, upper: 1.99 } }), EN)).toBe(
+      'Estimated: about 50% higher risk of progression or death with KVR-3318 than with Control (95% CI: 10% to 99% higher).',
+    );
+    // at 2: the estimate and both ends as multiples, one unit in the sentence
+    expect(hrPlain(model({ hr: { estimate: 1.5, lower: 1.1, upper: 2 } }), EN)).toBe(
+      'Estimated: about 1.50 times the risk of progression or death with KVR-3318 as with Control (95% CI: 1.10 to 2.00 times the risk).',
+    );
+    // an end shown as 2.00 is a multiple too (1.996 rounds to 2.00); 1.994 shows 1.99
+    expect(hrPlain(model({ hr: { estimate: 1.5, lower: 1.1, upper: 1.996 } }), EN)).toContain(
+      '(95% CI: 1.10 to 2.00 times the risk)',
+    );
+    expect(hrPlain(model({ hr: { estimate: 1.5, lower: 1.1, upper: 1.994 } }), EN)).toContain(
+      '(95% CI: 10% to 99% higher)',
+    );
+    // the case that read "524% higher"
+    const big = hrPlain(model({ hr: { estimate: 3.1, lower: 1.4, upper: 6.24 } }), EN)!;
+    expect(big).toBe(
+      'Estimated: about 3.10 times the risk of progression or death with KVR-3318 as with Control (95% CI: 1.40 to 6.24 times the risk).',
+    );
+    expect(big).not.toMatch(/\d{3}%/);
+    // across 1: multiples too, and the sentence on the interval
+    expect(hrPlain(model({ hr: { estimate: 1.1, lower: 0.6, upper: 2.5 } }), EN)).toBe(
+      'Estimated: about 1.10 times the risk of progression or death with KVR-3318 as with Control (95% CI: 0.60 to 2.50 times the risk). The interval includes both a lower and a higher risk, so this estimate alone does not show that the arms differ.',
+    );
+    // below 1 at both ends: unchanged
+    expect(hrPlain(model({}), EN)).toContain('27% lower');
+  });
+  const NOT_PLAIN = {
+    en: [/\bHR\b/, /\bCI\b/, /hazard/i, /confidence/i],
+    ja: [/HR|ハザード/, /CI|信頼/],
+    zh: [/HR|风险比/, /CI|置信/],
+  };
+  it('the multiple in Japanese and Chinese, and in plain language', () => {
+    const hr = { estimate: 3.1, lower: 1.4, upper: 6.24 };
+    const ja = ctxFor('ja');
+    const zh = ctxFor('zh');
+    const of = (c: Ctx) => ({ ...tteModel(ask<TteResult>(tteRequest('PFS')), c), hr });
+    expect(hrPlain(of(ja), ja)).toBe(
+      'KVR-3318 群の増悪または死亡のリスクは、対照群の約 3.10 倍と推定されます（95% CI：1.40〜6.24 倍）。',
+    );
+    expect(hrPlain(of(zh), zh)).toBe(
+      '估计与对照组相比，KVR-3318 组发生疾病进展或死亡的风险约为 3.10 倍（95% CI：1.40 至 6.24 倍）。',
+    );
+    for (const l of ['en', 'ja', 'zh'] as const) {
+      const c = ctxPlain(l);
+      const s = hrPlain(of(c), c)!;
+      expect(s, l).toMatch(/6\.24/);
+      // the technical words of e2e/plain-words.ts that such a sentence could carry
+      for (const re of NOT_PLAIN[l]) expect(s, `${l} ${re}`).not.toMatch(re);
+    }
+    expect(hrPlain(of(ctxPlain('en')), ctxPlain('en'))).toContain(
+      '(likely range: 1.40 to 6.24 times the risk)',
+    );
+  });
+  it('plain language names the ratio by the two levels it divides (Step 22)', () => {
+    const en = ctxPlain('en');
+    const zh = ctxPlain('zh');
+    const arms = tteModel(ask<TteResult>(tteRequest('PFS')), en);
+    expect(
+      en.labels.t('tte.hrOf', { param: 'PFS', other: arms.compared, ref: arms.reference }),
+    ).toBe('Event ratio, KVR-3318 ÷ Control (1 = the same)');
+    expect(tteTable(arms, en).rows.at(-2)!.head).toBe('Event ratio (KVR-3318 ÷ Control)');
+    // the Inspector can compare other levels: the name follows them
+    const bySex = { ...tteRequest('PFS'), by: 'ADSL.SEX', reference: 'M', stratified: false };
+    const sex = tteModel(ask<TteResult>(bySex), zh);
+    expect(tteTable(sex, zh).rows.at(-2)!.head).toBe('发生事件的频率之比（女 ÷ 男）');
+    expect(tteTable(sex, zh).rows.at(-2)!.head).not.toContain('KVR-3318');
+    // a group with one arm only still names the other one
+    const control = {
+      v: 1,
+      population: 'ITT',
+      where: { field: 'ADSL.TRT01P', op: 'in', value: ['Chemotherapy + Biologic'] },
+    };
+    const one = tteModel(ask<TteResult>(tteRequest('PFS'), control), en);
+    expect(one.other).toBeNull();
+    expect(one.compared).toBe('KVR-3318');
+    // the technical wording does not change
+    expect(EN.labels.t('tte.hr', { other: 'A', ref: 'B' })).toBe('Hazard ratio');
+  });
   it('no sentence without an estimate', () => {
     expect(hrPlain(model({ hr: null }), EN)).toBeNull();
     expect(hrPlain(model({ status: 'monotone-likelihood' }), EN)).toBeNull();
@@ -1319,11 +1410,44 @@ describe('textures and dictionary wording', () => {
     expect(s).not.toMatch(/低くなりました/);
     expect(ctxFor('zh').labels.value('ADSL.AGEGR1', '<65')).toBe('不满 65 岁');
   });
-  it('forest table header with no patients names no missing arm', () => {
+  it('forest table header with no patients names no missing arm, and both arms alike', () => {
     const r = ask<ForestResult>(FOREST, { v: 1, population: 'ITT', where: { or: [] } });
     const b = forestBuild(r, EN, { hideEmpty: true });
     const t = (b as { table: TableModel }).table;
     for (const c of t.columns) expect(c.label).not.toContain('–');
-    expect(t.columns.map((c) => c.label)).toContain('Events / n');
+    // the two event columns are named the same way (Step 22): not "Events / n" beside
+    // "Events / n, Control"
+    expect(t.columns.map((c) => c.label).slice(2, 4)).toEqual([
+      'Events / n, KVR-3318',
+      'Events / n, Control',
+    ]);
+  });
+  it('forest: a group with one arm only still names the other one (header, sides)', () => {
+    const control = {
+      v: 1,
+      population: 'ITT',
+      where: { field: 'ADSL.TRT01P', op: 'in', value: ['Chemotherapy + Biologic'] },
+    };
+    for (const [l, want] of [
+      ['en', ['Events / n, KVR-3318', 'Events / n, Control']],
+      ['zh', ['事件 / n（KVR-3318 组）', '事件 / n（对照组）']],
+    ] as const) {
+      const b = forestBuild(ask<ForestResult>(FOREST, control), ctxFor(l), { hideEmpty: false });
+      expect((b as { table: TableModel }).table.columns.map((c) => c.label).slice(2, 4)).toEqual(
+        want,
+      );
+    }
+  });
+  it('forest: a field heading in its running-text name (`__text`), as the rows say it', () => {
+    const r = ask<ForestResult>(FOREST);
+    const zh = ctxFor('zh');
+    const m = forestModel(r, zh, false);
+    const heads = m.lines.filter((l) => l.kind === 'head');
+    const side = heads.find((l) => l.field === 'ADSL.PRIMSIDE')!;
+    expect(side.label).toBe('原发肿瘤左右侧');
+    expect(side.label).toBe(zh.labels.field('ADSL.PRIMSIDE', undefined, 'text'));
+    const rows = forestTable(m, zh).rows.map((x) => x.head);
+    expect(rows.some((h) => h.startsWith('原发肿瘤左右侧：'))).toBe(true);
+    expect(rows.some((h) => h.includes('原发部位（左右）'))).toBe(false);
   });
 });

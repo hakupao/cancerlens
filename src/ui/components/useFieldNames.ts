@@ -49,6 +49,22 @@ export function fieldNames(messages: Tree): FieldNames {
   };
 }
 
+/** The message key of each unit of the field registry (spec/fields.json). */
+const UNIT_KEYS: Record<string, string> = {
+  years: 'years',
+  days: 'days',
+  'organ sites': 'organSites',
+  mm: 'mm',
+  '%': 'percent',
+};
+/** A unit of the registry in the language shown (`builder.unitNames`, read through the
+ * `builder` namespace's `t`); a unit without a name there is shown as written. Used by the
+ * Charts page's builder and the Explore page's range inputs. */
+export function unitName(unit: string, t: (key: string) => string): string {
+  const k = UNIT_KEYS[unit];
+  return k ? t(`unitNames.${k}`) : unit;
+}
+
 export function useFieldNames(): FieldNames {
   const messages = useMessages() as Tree;
   return useMemo(() => {

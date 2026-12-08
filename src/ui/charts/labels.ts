@@ -29,6 +29,10 @@ export interface Labels {
   field: (id: string, interval?: string, use?: 'axis' | 'text') => string;
   /** The display name of a bucket or level. `bucket` gives bin and period bounds. */
   value: (field: string, key: Key, bucket?: Bucket, interval?: string) => string;
+  /** A two-sided comparison's other level when the group has none of its patients: the field's
+   * first listed level other than `key` (absent where the labels carry no field registry, as on
+   * the overview's first paint). */
+  otherLevel?: (field: string, key: Key) => Key | undefined;
 }
 
 type Tree = { [k: string]: string | Tree };
@@ -88,5 +92,6 @@ export function makeLabels(messages: Record<string, unknown>, t: T, fmt: Format)
     if (key === 'N') return t('no');
     return String(key);
   };
-  return { t, fmt, field, value };
+  const otherLevel = (f: string, key: Key) => pickField(f)?.values?.find((v) => v !== key);
+  return { t, fmt, field, value, otherLevel };
 }

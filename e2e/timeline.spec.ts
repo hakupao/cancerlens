@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test, waitForData } from './fixtures';
 import { rowsOf } from './grid-oracle';
@@ -680,6 +681,14 @@ const RANK: Record<string, number> = {
   death: 6,
   alive: 6,
 };
+/** A stored value by its English name in the dictionary (Step 22: the timeline names values). */
+const EN_VALUES = (
+  JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8')) as {
+    values: Record<string, Record<string, string>>;
+  }
+).values;
+const nm = (field: string, v: unknown) => EN_VALUES[field]?.[String(v)] ?? String(v);
+
 /** The panel's event table in English, written here: every item by date; the details. */
 function tableRows(u: string) {
   const { responses, visits, names } = panelExpected(u);
@@ -689,13 +698,18 @@ function tableRows(u: string) {
   const detail = (p: Part, i: number): string => {
     if (p.kind === 'trt') return p.open === 'true' ? 'still on treatment at the data cut-off' : '';
     if (p.kind === 'line2' || p.kind === 'line3')
-      return [p.value, ...(p.open === 'true' ? ['still going on at the data cut-off'] : [])]
+      return [
+        p.value ? nm(p.kind === 'line2' ? 'ADSL_SUBL2C' : 'ADSL_SUBL3C', p.value) : '',
+        ...(p.open === 'true' ? ['still going on at the data cut-off'] : []),
+      ]
         .filter(Boolean)
         .join(' · ');
-    if (p.kind === 'pd') return p.value ? `at ${p.value}` : '';
-    if (p.kind === 'death') return p.value ? `cause: ${p.value}` : '';
-    if (p.kind === 'response') return `at ${visitOf.get(p.start)}`;
-    if (p.kind === 'visit') return names[i]!;
+    if (p.kind === 'pd') return p.value ? `at ${nm('ADRS_AVISIT', p.value)}` : '';
+    if (p.kind === 'death') return p.value ? `cause: ${nm('ADSL_DTHCAUS', p.value)}` : '';
+    if (p.kind === 'response') return `at ${nm('ADRS_AVISIT', visitOf.get(p.start))}`;
+    // a visit by its name: a scan's, else the schedule's (Step 22 fix rounds 1 and 1b)
+    if (p.kind === 'visit')
+      return EN_VALUES['ADRS_AVISIT']?.[names[i]!] ?? nm('SV_VISIT', names[i]);
     return '';
   };
   const items = [
@@ -941,7 +955,8 @@ test('the legend: one study-treatment item per arm, marker, bar and name; the ex
   expect(arms[0]).toBe('KVR-3318 + Chemotherapy + Biologic');
   for (const a of arms) {
     const li = page.locator(`[data-testid=timeline-legend] li[data-arm="${a}"]`);
-    await expect(li).toHaveText(`Study treatment: ${a}`);
+    // the arm by its name in the dictionary (Step 22), as the Analysis page's legend
+    await expect(li).toHaveText(`Study treatment: ${nm('ADSL_TRT01P', a)}`);
     await expect(li.locator('svg.cl-cell__mark')).toHaveCount(1);
     await expect(li.locator('svg[data-sample=trt] path')).toHaveCount(1);
   }
@@ -953,7 +968,7 @@ test('all records, in the three languages: the lanes and the 124 subjects withou
   const want = {
     en: '467 lanes: every randomized subject · 124 more subjects are not randomized and have no lane',
     zh: '467 条泳道：全部随机化的受试者 · 另有 124 名受试者未随机化，没有泳道',
-    ja: '467 レーン：無作為化されたすべての被験者 · ほかに無作為化されていない被験者が 124 人いて、レーンはありません',
+    ja: '467 レーン：ランダム化されたすべての被験者 · ほかにランダム化されていない被験者が 124 人いて、レーンはありません',
   };
   for (const [locale, text] of Object.entries(want)) {
     await openTimeline(page, 'scope=all', locale);
@@ -1141,7 +1156,7 @@ test('R-M1: the visit rows of the event table open their visit', async ({ page }
   expect(n).toBe(68);
   for (const i of [0, Math.floor(n / 2), n - 1]) {
     const b = buttons.nth(i);
-    const name = (await b.textContent())!;
+    const name = (await b.getAttribute('data-for-visit'))!;
     await b.click();
     const block = page.locator(`.cl-crf__visit[data-visit="${name}"]`);
     await expect(block.locator('.cl-crf__toggle')).toHaveAttribute('aria-expanded', 'true');
@@ -1493,29 +1508,46 @@ const FOUR = [
   RAND.filter((r) => r['TRTSDT'] === null).map((r) => r['USUBJID'] as string)[1]!,
   RAND.find((r) => typeof r['DTHDT'] === 'number')!['USUBJID'] as string,
 ];
-for (const width of [1440, 375])
-  test(`${width} px: the panel's block is about as tall as its timeline (visits move ≤ 40 px)`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await openTable(page);
-    await delayNewScripts(page, 1500);
-    for (const u of FOUR) {
-      await page.goto(`/en/data/?layer=adam&table=ADSL&subject=${u}`);
-      const wait = page.getByTestId('panel-timeline-loading');
-      await expect(wait).toBeVisible({ timeout: 30_000 });
-      await expect(wait).toHaveAttribute('aria-busy', 'true');
-      const visit = page.locator('.cl-crf__visit').first();
-      const before = (await visit.boundingBox())!.y;
-      await expect(page.locator('[data-testid=panel-timeline] [data-testid=lane-svg]')).toBeVisible(
-        {
+/** Subjects whose table holds long words for a narrow panel (Step 22 re-review 2): survival
+ * follow-ups, long causes of death, later lines. */
+const WORDY = [
+  'ORVANTA-301-146-0013',
+  'ORVANTA-301-148-0008',
+  'ORVANTA-301-148-0009',
+  'ORVANTA-301-147-0015',
+  'ORVANTA-301-148-0001',
+  'ORVANTA-301-142-0009',
+  'ORVANTA-301-146-0004',
+  'ORVANTA-301-138-0027',
+];
+// in every language (Step 22 fix round 2: the Chinese and Japanese visit names and row heights)
+for (const locale of ['en', 'zh', 'ja'] as const)
+  for (const width of [1440, 1024, 375, 320])
+    test(`${locale}, ${width} px: the panel's block is about as tall as its timeline (visits move ≤ 40 px)`, async ({
+      page,
+    }) => {
+      test.setTimeout(240_000);
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${locale}/data/?layer=adam&table=ADSL`);
+      await expect(page.getByTestId('grid')).toBeVisible({ timeout: 30_000 });
+      await page.waitForLoadState('networkidle');
+      await delayNewScripts(page, 1500);
+      for (const u of [...FOUR, ...WORDY]) {
+        await page.goto(`/${locale}/data/?layer=adam&table=ADSL&subject=${u}`);
+        const wait = page.getByTestId('panel-timeline-loading');
+        await expect(wait).toBeVisible({ timeout: 30_000 });
+        await expect(wait).toHaveAttribute('aria-busy', 'true');
+        const visit = page.locator('.cl-crf__visit').first();
+        const before = (await visit.boundingBox())!.y;
+        await expect(
+          page.locator('[data-testid=panel-timeline] [data-testid=lane-svg]'),
+        ).toBeVisible({
           timeout: 10_000,
-        },
-      );
-      const after = (await visit.boundingBox())!.y;
-      expect(Math.abs(after - before), `${u}: ${before} → ${after}`).toBeLessThanOrEqual(40);
-    }
-  });
+        });
+        const after = (await visit.boundingBox())!.y;
+        expect(Math.abs(after - before), `${u}: ${before} → ${after}`).toBeLessThanOrEqual(40);
+      }
+    });
 
 test.describe('a chunk served empty never settles: after the time-out, reload', () => {
   test.use({ allowConsoleErrors: true });

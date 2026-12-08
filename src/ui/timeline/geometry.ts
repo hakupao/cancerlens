@@ -33,6 +33,9 @@ export const STROKE_OUT = 1.25;
 /** A response label of the panel: 14 px mono, two letters, 4 px padding each side. */
 export const LABEL_W = 26;
 export const LABEL_H = 18;
+/** The panel's response labels: the least room between two on one row, and a row's height. */
+export const LABEL_GAP = 2;
+export const LABEL_ROW = LABEL_H + 4;
 /** Room kept right of the domain's last day: the widest part that can start there is an open
  * bar (OPEN_MIN), then the strokes; an end mark (END_W) or a label half fits in it too. */
 export const PAD_RIGHT = OPEN_MIN + 2;

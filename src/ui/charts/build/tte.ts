@@ -4,7 +4,7 @@
  * cannot be estimated, the engine's status is said in words and no number is shown.
  */
 import type { TteResult } from '../../../engine/analysis/index.ts';
-import { riskChange } from '../format.ts';
+import { hrAsShown, riskChange } from '../format.ts';
 import { armStyleOf, type Token } from '../tokens.ts';
 import { cell, rangeCell, type Ctx, type TableModel } from './types.ts';
 
@@ -30,6 +30,9 @@ export interface TteModel {
   groupCount: number;
   /** The compared level and the reference (HR = other ÷ reference), as display names. */
   other: string | null;
+  /** The compared level's name even when the group has none of its patients (the field's other
+   * level; '–' if there is none): the ratio's name in plain language says what it divides. */
+  compared: string;
   reference: string;
   /** OS is an interim look: its comparison is descriptive (study design). */
   descriptive: boolean;
@@ -46,6 +49,9 @@ export function tteModel(r: TteResult, ctx: Ctx): TteModel {
     r.status !== 'ok' ? r.status : r.cox && r.cox.status !== 'ok' ? r.cox.status : null;
   return {
     other: otherArm ? ctx.labels.value(r.by, otherArm.key) : null,
+    compared: ((k) => (k === undefined ? '–' : ctx.labels.value(r.by, k)))(
+      otherArm?.key ?? ctx.labels.otherLevel?.(r.by, r.reference),
+    ),
     reference: ctx.labels.value(r.by, r.reference),
     descriptive: r.param === 'OS',
     param: r.param,
@@ -93,7 +99,7 @@ export function tteTable(m: TteModel, ctx: Ctx): TableModel {
         ],
       })),
       {
-        head: t('tte.hr'),
+        head: t('tte.hr', { other: m.compared, ref: m.reference }),
         cells: m.hr
           ? [
               cell(f.hr(m.hr.estimate), m.hr.estimate),
@@ -112,31 +118,48 @@ export function tteTable(m: TteModel, ctx: Ctx): TableModel {
 }
 
 /**
+ * From this hazard ratio up, a sentence says the ratio as a multiple: "524% higher" is hard to
+ * read, "6.24 times the risk" is not (Step 22). It applies to the whole sentence, estimate and
+ * interval alike, whenever the interval's upper end as shown (two decimals) reaches it, so one
+ * sentence uses one unit.
+ */
+export const TIMES_FROM = 2;
+
+/**
  * The hazard ratio in plain words, with "estimated" and its interval: "about 27% lower risk of
  * progression or death with KVR-3318 than with Control (95% CI: 8% to 43% lower)". The percent
- * is (1 − HR) × 100 rounded (riskChange), the interval the same of its two ends. No sentence
- * without an estimate. For a descriptive comparison (OS) a second sentence says the arms cannot
- * yet be said to differ.
+ * is (1 − HR) × 100 rounded (riskChange), the interval the same of its two ends; when the
+ * interval reaches TIMES_FROM, the ratio itself as a multiple ("about 2.50 times the risk ...
+ * (95% CI: 1.30 to 6.24 times the risk)"). No sentence without an estimate. For a descriptive
+ * comparison (OS) a second sentence says the arms cannot yet be said to differ.
  */
 export function hrPlain(m: TteModel, ctx: Pick<Ctx, 'labels'>): string | null {
   if (!m.hr || m.status !== null || m.other === null) return null;
   const t = ctx.labels.t;
+  const f = ctx.labels.fmt;
   const { estimate, lower, upper } = m.hr;
   const event = t(`tte.event.${m.param === 'PFS' || m.param === 'OS' ? m.param : 'other'}`);
-  const ci =
-    upper < 1
-      ? t('tte.ciLower', { a: riskChange(upper), b: riskChange(lower) })
-      : lower > 1
-        ? t('tte.ciHigher', { a: -riskChange(lower), b: -riskChange(upper) })
-        : t('tte.ciCross', { a: riskChange(lower), b: -riskChange(upper) });
-  const pct = riskChange(estimate);
-  const vars = { event, other: m.other, ref: m.reference, ci };
-  const first =
-    pct > 0
-      ? t('tte.plainLower', { ...vars, pct })
-      : pct < 0
-        ? t('tte.plainHigher', { ...vars, pct: -pct })
-        : t('tte.plainSame', vars);
+  const vars = { event, other: m.other, ref: m.reference };
+  let first: string;
+  // compared as shown (two decimals): an end that reads "2.00" is a multiple, never "100% higher"
+  if (hrAsShown(upper) >= TIMES_FROM) {
+    const ci = t('tte.ciTimes', { a: f.hr(lower), b: f.hr(upper) });
+    first = t('tte.plainTimes', { ...vars, x: f.hr(estimate), ci });
+  } else {
+    const ci =
+      upper < 1
+        ? t('tte.ciLower', { a: riskChange(upper), b: riskChange(lower) })
+        : lower > 1
+          ? t('tte.ciHigher', { a: -riskChange(lower), b: -riskChange(upper) })
+          : t('tte.ciCross', { a: riskChange(lower), b: -riskChange(upper) });
+    const pct = riskChange(estimate);
+    first =
+      pct > 0
+        ? t('tte.plainLower', { ...vars, pct, ci })
+        : pct < 0
+          ? t('tte.plainHigher', { ...vars, pct: -pct, ci })
+          : t('tte.plainSame', { ...vars, ci });
+  }
   // an interval across 1 is said in words; a descriptive comparison (OS) says so as well (a fixed
   // sentence that does not depend on the data)
   const crosses = lower <= 1 && upper >= 1;

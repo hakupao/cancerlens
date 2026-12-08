@@ -14,31 +14,49 @@
  * drawn, so the table is also the legend.
  */
 import { useFormatter, useTranslations } from 'next-intl';
-import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  Fragment,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import type { ArmStyle } from '../charts/tokens';
-import { itemWords, type Item, type Translate } from './describe';
-import { LABEL_H, LABEL_W, PAD_RIGHT, PANEL_PAD_LEFT, tickHits } from './geometry';
+import { useFieldNames } from '../components/useFieldNames';
+import { tableLayout } from './estimate';
+import { tableRows, visitName, type Named, type Translate } from './describe';
+import {
+  LABEL_GAP,
+  LABEL_H,
+  LABEL_ROW,
+  LABEL_W,
+  PAD_RIGHT,
+  PANEL_PAD_LEFT,
+  tickHits,
+} from './geometry';
 import { LaneSvg, Sample, scaleData, TimeAxis } from './Lane';
 import { panelDomain, responseMarks, staggerRows, swimLane, visitTicks, type Row } from './model';
 import { timeScale } from './scale';
 
-export const LABEL_GAP = 2;
-const LABEL_ROW = LABEL_H + 4;
 const TICK_H = 14;
 const VISITS_H = 24;
 /** Rows of the event table shown before "Show all". */
 export const EVENTS_SHOWN = 12;
 
-const ORDER: Record<Item['kind'], number> = {
-  trt: 0,
-  line2: 1,
-  line3: 2,
-  pd: 3,
-  response: 4,
-  visit: 5,
-  death: 6,
-  alive: 6,
-};
+/** A visit name whose words never break inside (`follow-up` not at its hyphen): each word with a
+ * hyphen kept whole; the name may still break between its words in a tight panel. */
+const keepWords = (name: string) =>
+  name.split(/( +)/).map((p, k) =>
+    p.includes('-') ? (
+      <span key={k} className="cl-nowrap">
+        {p}
+      </span>
+    ) : (
+      p
+    ),
+  );
 
 export interface PanelTimelineProps {
   adsl: Row;
@@ -52,6 +70,9 @@ export interface PanelTimelineProps {
 export default function PanelTimeline({ adsl, ovr, sv, armStyle, onVisit }: PanelTimelineProps) {
   const t = useTranslations('timeline');
   const tr = t as unknown as Translate;
+  // stored values (the arm, a line's class, a visit, a cause of death) in the reader's language
+  const names = useFieldNames();
+  const named: Named = (field, v) => names.value(field, v) ?? v;
   const format = useFormatter();
   const lane = useMemo(() => swimLane(adsl, ovr), [adsl, ovr]);
   const responses = useMemo(() => (lane ? responseMarks(ovr, lane.randdt) : []), [lane, ovr]);
@@ -105,18 +126,18 @@ export default function PanelTimeline({ adsl, ovr, sv, armStyle, onVisit }: Pane
     }
   };
 
-  const items: Item[] = [...lane.bars, ...lane.marks, ...responses, ...visits];
-  const events = items
-    .map((x, i) => ({ x, i, w: itemWords(x, tr) }))
-    .sort(
-      (a, b) =>
-        (a.w.start < b.w.start ? -1 : a.w.start > b.w.start ? 1 : 0) ||
-        ORDER[a.x.kind] - ORDER[b.x.kind] ||
-        a.i - b.i,
-    );
+  const events = tableRows(lane, responses, visits, tr, named);
   const shown = all ? events : events.slice(0, EVENTS_SHOWN);
   // "start to end" with markers in place of the dates
   const spanTpl = t('dateSpan', { start: '\u0001', end: '\u0002' });
+  // "at <visit>" with a marker in place of the visit, so the visit's name is kept on one line
+  const atTpl = t('atVisit', { visit: '\u0001' });
+  // how the table is laid out at this width (estimate.ts measures the same): too narrow for the
+  // longest visit name on one line, the names break between their words (never inside one:
+  // `word-break: keep-all`); a range of days on one line or two; of dates on one, two or three
+  const layout = tableLayout(width);
+  const tight = width > 0 && layout.tight;
+  const [, between = ''] = spanTpl.split(/\u0001|\u0002/);
   const r = (v: number) => Math.round(v * 100) / 100;
 
   return (
@@ -206,7 +227,11 @@ export default function PanelTimeline({ adsl, ovr, sv, armStyle, onVisit }: Pane
                   className="cl-ptl__tick"
                   role="button"
                   tabIndex={i === f ? 0 : -1}
-                  aria-label={t('panel.visitButton', { visit: v.visit, date: v.iso, day: v.day })}
+                  aria-label={t('panel.visitButton', {
+                    visit: visitName(named, v.visit),
+                    date: v.iso,
+                    day: v.day,
+                  })}
                   onClick={() => {
                     setFocus(i);
                     onVisit(v.visit);
@@ -239,7 +264,7 @@ export default function PanelTimeline({ adsl, ovr, sv, armStyle, onVisit }: Pane
                     data-day-start={v.day}
                     data-day-end={v.day}
                   >
-                    <title>{`${v.visit} · ${v.iso}`}</title>
+                    <title>{`${visitName(named, v.visit)} · ${v.iso}`}</title>
                   </rect>
                 </g>
               );
@@ -252,7 +277,7 @@ export default function PanelTimeline({ adsl, ovr, sv, armStyle, onVisit }: Pane
       ) : null}
       <div className="cl-crf__scroll">
         <table
-          className="cl-table cl-ptl__table"
+          className={`cl-table cl-ptl__table${tight ? ' cl-ptl__table--tight' : ''}`}
           data-testid="panel-events"
           data-rows={events.length}
         >
@@ -295,28 +320,60 @@ export default function PanelTimeline({ adsl, ovr, sv, armStyle, onVisit }: Pane
                       className="cl-linkbtn cl-ptl__detail"
                       onClick={() => onVisit(x.visit)}
                       data-testid="panel-event-visit"
+                      data-for-visit={x.visit}
                     >
-                      {x.visit}
+                      <span className="cl-ptl__vname">{keepWords(w.details[0] ?? '')}</span>
                     </button>
-                  ) : w.details.length ? (
-                    <span className="cl-ptl__detail">{w.details.join(' · ')}</span>
-                  ) : null}
-                </td>
-                <td className="cl-mono">
-                  {w.start === w.end
-                    ? w.date
-                    : // a date is never broken at its hyphens: only around the words between
-                      spanTpl.split(/(\u0001|\u0002)/).map((part, k) =>
-                        part === '\u0001' || part === '\u0002' ? (
-                          <span key={k} className="cl-nowrap">
-                            {part === '\u0001' ? w.start : w.end}
+                  ) : (x.kind === 'response' && x.visit) || (x.kind === 'pd' && x.value) ? (
+                    <span className="cl-ptl__detail">
+                      {atTpl.split(/(\u0001)/).map((part, k) =>
+                        part === '\u0001' ? (
+                          <span key={k} className="cl-ptl__vname">
+                            {keepWords(
+                              visitName(named, (x.kind === 'response' ? x.visit : x.value)!),
+                            )}
                           </span>
                         ) : (
                           part
                         ),
                       )}
+                    </span>
+                  ) : w.details.length ? (
+                    <span className="cl-ptl__detail">{w.details.join(' · ')}</span>
+                  ) : null}
                 </td>
-                <td className="is-num">{w.dayNumber}</td>
+                <td className="cl-mono">
+                  {w.start === w.end || layout.dateLines === 1 ? (
+                    <span className="cl-nowrap">{w.date}</span>
+                  ) : layout.dateLines === 2 ? (
+                    // the first date with the word between, then the last
+                    <>
+                      <span className="cl-nowrap">{`${w.start}${between}`}</span>
+                      <wbr />
+                      <span className="cl-nowrap">{w.end}</span>
+                    </>
+                  ) : (
+                    // a date is never broken at its hyphens: only around the words between,
+                    // on either side of them (<wbr>: also beside 〜, which forbids a break before
+                    // it), so the column is as narrow as one date in every language
+                    spanTpl.split(/(\u0001|\u0002)/).map((part, k) =>
+                      part === '\u0001' || part === '\u0002' ? (
+                        <span key={k} className="cl-nowrap">
+                          {part === '\u0001' ? w.start : w.end}
+                        </span>
+                      ) : part ? (
+                        <Fragment key={k}>
+                          <wbr />
+                          {part}
+                          <wbr />
+                        </Fragment>
+                      ) : null,
+                    )
+                  )}
+                </td>
+                <td className="is-num">
+                  {layout.dayLine ? <span className="cl-nowrap">{w.dayNumber}</span> : w.dayNumber}
+                </td>
               </tr>
             ))}
           </tbody>

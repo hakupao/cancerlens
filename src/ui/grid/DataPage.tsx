@@ -404,8 +404,10 @@ function Tables({
       yes: tx('yes'),
       no: tx('no'),
       paramCode: (table: string, param: string) => codes.get(table)?.get(param) ?? null,
+      adamColumn: (name: string) =>
+        t.has(`adamColumns.${name}`) ? t(`adamColumns.${name}`) : null,
     };
-  }, [grid, tx]);
+  }, [grid, tx, t]);
   // names and values in the reader's language in "Labels" mode, the codes otherwise (./names.ts)
   const gridNames = useMemo(
     () => (headers === 'label' ? readerNames(names, extras) : STORED),

@@ -26,7 +26,9 @@ const names = readerNames(fieldNames(zh as never), {
   yes: zh.explore.builder.yes,
   no: zh.explore.builder.no,
   paramCode: (table, param) => [...(codes.get(table)?.get(param) ?? [])][0] ?? null,
+  adamColumn: (name) => (zh.grid.adamColumns as Record<string, string>)[name] ?? null,
 });
+const noExtras = { yes: 'Y', no: 'N', paramCode: () => null, adamColumn: () => null };
 const col = (table: string, name: string) =>
   grid.byKey.get(tableKey('adam', table))!.meta.columns.find((c) => c.name === name)!;
 
@@ -38,7 +40,7 @@ describe('the Data page in "Labels" mode, zh', () => {
   it('ARM and ACTARM take the arm names; TRT01P keeps its heading', () => {
     for (const n of ['ARM', 'ACTARM', 'TRT01P', 'TRT01A'])
       expect(names.value(col('ADSL', n), 'Chemotherapy + Biologic')).toBe('对照组');
-    expect(names.column(col('ADSL', 'ARM'))).toBe(col('ADSL', 'ARM').label);
+    expect(names.column(col('ADSL', 'ARM'))).toBe('治疗组（描述）');
     expect(names.column(col('ADSL', 'TRT01P'))).toBe('治疗组');
     // P13: a heading with its unit
     expect(names.column(col('ADSL', 'AGE'))).toBe('年龄（岁）');
@@ -59,5 +61,41 @@ describe('the Data page in "Labels" mode, zh', () => {
     expect(names.value(col('ADAE', 'TRTEMFL'), 'Y')).toBe('是（Y）');
     const term = col('ADAE', 'AETERM');
     expect(names.value(term, 'Diarrhoea')).toBe('Diarrhoea');
+  });
+});
+
+describe('"Labels" mode names every ADaM column (Step 22): none keeps its CDISC label', () => {
+  const adam = grid.tables.filter((t) => t.meta.layer === 'adam');
+  it('zh: every column of every ADaM table has a name from the dictionary', () => {
+    const left = adam.flatMap((t) =>
+      t.meta.columns
+        .filter((c) => names.column(c) === c.label)
+        .map((c) => `${t.meta.table}.${c.name}`),
+    );
+    expect(left).toEqual([]);
+    expect(names.column(col('ADSL', 'STUDYID'))).toBe('研究编号');
+    expect(names.column(col('ADTTE', 'SRCSEQ'))).toBe('来源记录序号');
+    expect(names.column(col('ADAE', 'AESEQ'))).toBe('记录序号');
+  });
+  it('the names are for ADaM only: SDTM keeps its labels (the same variable names)', () => {
+    const dm = grid.byKey
+      .get(tableKey('sdtm', 'DM'))!
+      .meta.columns.find((c) => c.name === 'STUDYID')!;
+    expect(names.column(dm)).toBe(dm.label);
+  });
+  it('every name the ADaM tables need is in en, ja and zh, and no other', async () => {
+    const need = new Set(
+      adam.flatMap((t) =>
+        t.meta.columns
+          .filter(
+            (c) => readerNames(fieldNames(zh as never), { ...noExtras }).column(c) === c.label,
+          )
+          .map((c) => c.name),
+      ),
+    );
+    for (const l of ['en', 'ja', 'zh'] as const) {
+      const d = (await import(`../../src/i18n/${l}.json`)) as { grid: { adamColumns: object } };
+      expect(Object.keys(d.grid.adamColumns).sort(), l).toEqual([...need].sort());
+    }
   });
 });

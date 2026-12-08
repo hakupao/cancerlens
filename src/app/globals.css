@@ -2784,6 +2784,13 @@
     color: var(--cl-ink-2);
     font-size: var(--cl-text-sm);
   }
+  /* "·" and "Open the dashboard" wrap together */
+  .cl-add__then {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cl-space-2);
+    white-space: nowrap;
+  }
   .cl-add__btn {
     height: 28px;
     padding: 0 var(--cl-space-2);
@@ -4278,6 +4285,25 @@
   .cl-ptl__table td {
     overflow-wrap: break-word;
   }
+  /* the date and the day as narrow as their widest single date or number: the item column takes
+     the rest, so a visit name fits on one line (a range of dates or days breaks between its ends) */
+  .cl-ptl__table th:not(:first-child),
+  .cl-ptl__table td:not(:first-child) {
+    width: 1%;
+  }
+  .cl-ptl__vname {
+    white-space: nowrap;
+  }
+  .cl-ptl__table--tight .cl-ptl__vname {
+    white-space: normal;
+    word-break: keep-all;
+  }
+  /* the narrowest panels: half the padding, so the longest word (スクリーニング) fits beside a
+     date and a day */
+  .cl-ptl__table--tight th,
+  .cl-ptl__table--tight td {
+    padding-inline: var(--cl-space-1);
+  }
   .cl-ptl__item .cl-tl__sample {
     display: inline-block;
     margin-right: var(--cl-space-1);
@@ -4304,7 +4330,6 @@
   .cl-ptl__table .is-num {
     text-align: right;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
   .cl-ptl__section .cl-linkbtn {
     justify-self: start;

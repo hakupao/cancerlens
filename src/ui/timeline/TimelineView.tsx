@@ -26,7 +26,8 @@ import {
 } from 'react';
 import type { ArmStyle } from '../charts/tokens';
 import { ArmMarker } from '../components/ArmMarker';
-import { itemWords, laneItems, laneLabel, type Translate } from './describe';
+import { useFieldNames } from '../components/useFieldNames';
+import { itemWords, laneItems, laneLabel, type Named, type Translate } from './describe';
 import { LANE_H, PAD_LEFT, PAD_RIGHT } from './geometry';
 import { AXIS_H, LaneSvg, Sample, TimeAxis, type LaneExtra } from './Lane';
 import { laneDomain, sortLanes, swimLanes, type LaneSort, type Row } from './model';
@@ -99,6 +100,9 @@ export function Legend({
 }) {
   const t = useTranslations('timeline.legend');
   const hatch = `${useId()}-hatch`;
+  // the arm by its name (the Analysis page passes its own; the Data page the dictionary's)
+  const names = useFieldNames();
+  const armName = armLabel ?? ((arm: string) => names.value('ADSL.TRT01P', arm) ?? arm);
   const items = ['line2', 'line3', 'open', 'follow', 'pd', 'death', 'alive'] as const;
   return (
     <ul className="cl-tl__legend" aria-label={t('label')} data-testid="timeline-legend">
@@ -106,7 +110,7 @@ export function Legend({
         <li key={arm} data-kind="trt" data-arm={arm}>
           <ArmMarker style={style} />
           <Sample kind="trt" arm={style} hatch={hatch} />
-          <span>{t('trtArm', { arm: armLabel ? armLabel(arm) : arm })}</span>
+          <span>{t('trtArm', { arm: armName(arm) })}</span>
         </li>
       ))}
       {items.map((k) => (
@@ -136,6 +140,9 @@ export function Legend({
 const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function TimelineView(p, ref) {
   const t = useTranslations('timeline');
   const tr = t as unknown as Translate;
+  // stored values (the arm, a line's class, a visit, a cause of death) in the reader's language
+  const names = useFieldNames();
+  const named: Named = (field, v) => names.value(field, v) ?? v;
   const month = useMonthFormat();
   const all = useMemo(() => swimLanes(p.adsl, p.adrsOf), [p.adsl, p.adrsOf]);
   const domain = useMemo(() => laneDomain(all), [all]);
@@ -362,7 +369,7 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
                 role="option"
                 aria-selected={v.index === a}
                 aria-current={current ? 'true' : undefined}
-                aria-label={laneLabel(lane, tr)}
+                aria-label={laneLabel(lane, tr, named)}
                 className={`cl-tl__row${v.index === a ? ' is-active' : ''}${current ? ' is-current' : ''}`}
                 style={{ top: v.start, width: total, height: LANE_H }}
                 data-subject={lane.usubjid}
@@ -416,7 +423,7 @@ const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(function Time
           </p>
           <ul>
             {laneItems(tipLane).map((x) => {
-              const w = itemWords(x, tr);
+              const w = itemWords(x, tr, named);
               return (
                 <li key={x.kind} data-kind={x.kind}>
                   <strong>{w.name}</strong> <span className="cl-mono">{w.date}</span> · {w.day}

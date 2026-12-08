@@ -85,6 +85,7 @@ const model = (over: Partial<TteModel>): TteModel => ({
   strata: 8,
   groupCount: 467,
   other: 'KVR-3318',
+  compared: 'KVR-3318',
   reference: 'Control',
   descriptive: false,
   ...over,

@@ -501,7 +501,7 @@ test.describe('U6, U7: the inspector and the data page', () => {
         [
           '86 岁 · 男',
           '法国 · 中心 123',
-          '意向治疗人群（ITTFL） · 安全性人群（SAFFL） · 可评估缓解人群（RSEVALFL）',
+          '意向性治疗人群（ITTFL） · 安全性人群（SAFFL） · 可评估缓解人群（RSEVALFL）',
           '治疗：已停止（疾病进展） · 研究：进行中',
         ],
       ],
@@ -649,10 +649,10 @@ test.describe('U1: fields and values in the reader’s language', () => {
       const stored = (await first.getAttribute('data-v'))!;
       expect(['KVR-3318 + Chemotherapy + Biologic', 'Chemotherapy + Biologic']).toContain(stored);
       await expect(first).toHaveText(stored.startsWith('KVR') ? want.exp : want.ctl);
-      // a column outside the registry keeps its CDISC label
+      // an ADaM column outside the registry is named too (Step 22: `grid.adamColumns`)
       await expect(
         page.locator('[role=columnheader][data-col=STUDYID] .cl-grid__hlabel'),
-      ).toHaveText('Study Identifier');
+      ).toHaveText({ zh: '研究编号', ja: '試験 ID', en: 'Study ID' }[locale]);
       await page.getByTestId('header-switch').getByRole('button', { name: want.names }).click();
       await expect(head).toHaveText('TRT01P');
       await expect(first).toHaveText(stored);

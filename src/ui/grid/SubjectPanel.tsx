@@ -6,8 +6,8 @@
  * a timeline (randomized subjects; ../timeline/PanelTimeline.tsx), then the CDASH forms by visit
  * (./caseReport.ts). The head's facts are named from the dictionary (`fields.*`, `values.*`), each
  * code beside its name where the name is not the value itself (the populations: "Safety
- * population (SAFFL)"); the forms' values are the data as stored, their headings from the
- * dictionary.
+ * population (SAFFL)"); the visits by their names as the timeline gives them (`visitName`); the
+ * forms' values are the data as stored, their headings from the dictionary.
  */
 import { useMessages, useTranslations } from 'next-intl';
 import { requireNamespaces } from '../../i18n/scopes';
@@ -20,6 +20,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { fieldNames } from '../components/useFieldNames';
+import { textWidth } from '../charts/measure';
+import { visitName, type Named, type Translate } from '../timeline/describe';
 import { panelHeight } from '../timeline/estimate';
 import { Failed, Loading, loader, useCode, useFocusAfterRetry } from '../timeline/load';
 import { CloseIcon } from '../components/icons';
@@ -106,11 +109,14 @@ function Form({ f, onForm }: { f: FormBlock; onForm: (table: string) => void }) 
 
 function Visit({
   v,
+  name,
   open,
   onToggle,
   onForm,
 }: {
   v: VisitBlock;
+  /** The visit's name in the reader's language (as the timeline's event table names it). */
+  name: string;
   open: boolean;
   onToggle: () => void;
   onForm: (table: string) => void;
@@ -123,7 +129,7 @@ function Visit({
           <span className="cl-grid__caret" aria-hidden="true">
             {open ? '▾' : '▸'}
           </span>
-          <span className="cl-crf__visitname">{v.visit}</span>
+          <span className="cl-crf__visitname">{name}</span>
           {v.date ? <span className="cl-crf__date">{v.date}</span> : null}
           {!open ? (
             <span className="cl-crf__count">{t('forms', { count: v.forms.length })}</span>
@@ -147,6 +153,7 @@ export const SubjectPanel = forwardRef<
 >(function SubjectPanel({ grid, usubjid, narrow, onClose, onForm }, ref) {
   const t = useTranslations('grid.panel');
   const tl = useTranslations('timeline.panel');
+  const tt = useTranslations('timeline');
   const report = useMemo(() => caseReport(grid, usubjid), [grid, usubjid]);
   const adsl = grid.byKey.get(tableKey('adam', 'ADSL'))!;
   const facts: Row | null = adsl.index.rows[adsl.index.bySubject.get(usubjid)?.[0] ?? -1] ?? null;
@@ -230,6 +237,19 @@ export const SubjectPanel = forwardRef<
     const name = (messages['fields'] as Record<string, unknown> | undefined)?.[`ADSL_${k}`];
     return typeof name === 'string' ? name : k;
   };
+  // a visit by the name the timeline gives it (the dictionary's, else as stored)
+  const named: Named = (field, x) => fieldNames(messages).value(field, x) ?? x;
+  // a text's width in the event table's font (14 px; the dates in the mono face), for the
+  // height of the block shown while the timeline's code loads
+  const measure = (text: string, mono = false) =>
+    textWidth(
+      text,
+      14,
+      400,
+      getComputedStyle(document.documentElement).getPropertyValue(
+        mono ? '--cl-font-mono' : '--cl-font-sans',
+      ),
+    );
   const arm = s('TRT01P');
   // a population by its name, with its flag's code (the data page's column)
   const pops = ['ITTFL', 'SAFFL', 'RSEVALFL']
@@ -324,7 +344,15 @@ export const SubjectPanel = forwardRef<
             <Loading
               className="cl-ptl cl-ptl--loading"
               testId="panel-timeline-loading"
-              height={facts ? panelHeight(facts, ovr, sv, sectionW) : undefined}
+              height={
+                facts
+                  ? panelHeight(facts, ovr, sv, sectionW, {
+                      t: tt as unknown as Translate,
+                      named,
+                      measure,
+                    })
+                  : undefined
+              }
             />
           )}
           {randomized ? null : (
@@ -338,6 +366,7 @@ export const SubjectPanel = forwardRef<
           <Visit
             key={v.visit}
             v={v}
+            name={visitName(named, v.visit)}
             open={open.has(v.visit)}
             onToggle={() => toggle(v.visit)}
             onForm={onForm}
@@ -351,6 +380,7 @@ export const SubjectPanel = forwardRef<
               <Visit
                 key={v.visit}
                 v={v}
+                name={visitName(named, v.visit)}
                 open={open.has(v.visit)}
                 onToggle={() => toggle(v.visit)}
                 onForm={onForm}
