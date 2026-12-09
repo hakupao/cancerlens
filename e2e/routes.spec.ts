@@ -1,7 +1,7 @@
 import { expect, HTML_LANG, LOCALES, PAGES, test } from './fixtures';
 
 /** The production origin the hreflang links point to (SITE_ORIGIN in src/i18n/site.ts). */
-const O = 'https://cancerlens.bojiang.workers.dev';
+const O = 'https://cancerlens.bojiang.org';
 
 /** 7 pages × 3 languages, opened directly and reloaded on a static server without rewrites. */
 for (const locale of LOCALES) {

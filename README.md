@@ -3,7 +3,7 @@
 **Cancer data, from raw records to interactive dashboards.**
 癌症数据：从原始记录到交互式看板 ・ がんデータを、生データから対話型ダッシュボードへ
 
-**Live site: <https://cancerlens.bojiang.workers.dev>**
+**Live site: <https://cancerlens.bojiang.org>**
 
 CancerLens is a portfolio project that walks through the full path of a clinical data product:
 generating the records of a trial, mapping them through the CDISC standards, aggregating them,
