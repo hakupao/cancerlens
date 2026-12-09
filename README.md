@@ -4,16 +4,47 @@
 癌症数据：从原始记录到交互式看板 ・ がんデータを、生データから対話型ダッシュボードへ
 
 CancerLens is a portfolio project that walks through the full path of a clinical data product:
-generating a cohort, aggregating it, turning it into charts, and composing those charts into a dashboard.
+generating the records of a trial, mapping them through the CDISC standards, aggregating them,
+turning them into charts, and composing those charts into a dashboard.
 
 > **All patient data is synthetic.** It is produced by a seeded generator, so every number on every
-> page can be regenerated exactly. No real patient, study, hospital or investigator appears anywhere.
+> page can be regenerated exactly. No real patient, study, hospital, investigator or sponsor appears anywhere.
 
-## Status
+The study is **ORVANTA-301**, a fictional phase III randomized trial in metastatic colorectal cancer:
+the fictional agent KVR-3318 added to chemotherapy and a biologic, against chemotherapy and a
+biologic alone. The site is available in English, Chinese and Japanese.
 
-Under construction.
+## What is on the site
 
-### How to run
+| Page      | What it shows                                                                                                                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview  | Key results per treatment arm, baseline characteristics and safety at a glance                                                                                                           |
+| Data      | The study data as tables, from the case report forms (CDASH) to the analysis datasets (ADaM), with a timeline view per patient                                                           |
+| Explore   | Pick out a group of patients with conditions; every data page then shows only that group                                                                                                 |
+| Charts    | Charts of the study population, treatment and outcomes                                                                                                                                   |
+| Analysis  | Patient flow (CONSORT), baseline table, Kaplan–Meier survival, subgroup forest plots, response and adverse events                                                                        |
+| Dashboard | Your own charts in one place, moved and resized freely, kept in the browser                                                                                                              |
+| Pipeline  | How raw records become analysis datasets (CDASH → SDTM → ADaM), the conformance checks on each layer, and two demonstrations: injected dirty data, and the chain rerun with another seed |
+
+An **Inspector** drawer shows, for any chart, the request sent to the data (editable and
+re-runnable), the rows that came back, timing, and where each variable comes from.
+
+## How it works
+
+- **Generator** (`src/pipeline`): a seeded program writes CDASH-style collected records. All
+  randomness comes from one PRNG; `Date.now` and `Math.random` are banned from the generation path.
+- **Mapping and derivation**: SDTM domains are mapped from CDASH, and ADaM datasets (ADSL, ADTTE,
+  ADRS, ADTR, ADAE) are derived from SDTM, following [`docs/data-spec.md`](docs/data-spec.md).
+  Adverse events use a small demo dictionary, not MedDRA.
+- **Aggregation engine** (`src/engine`): a JSON request protocol
+  ([`docs/request-protocol.md`](docs/request-protocol.md)) for counts, distributions, Kaplan–Meier
+  estimates, Cox and log-rank comparisons ([`docs/statistical-methods.md`](docs/statistical-methods.md)).
+- **Site** (`src/app`, `src/ui`): Next.js static export with ECharts. There is no server: the whole
+  chain runs in the browser, and saved groups and dashboards live in `localStorage`.
+
+The trial design and the reasoning behind every number are in [`docs/study-design.md`](docs/study-design.md).
+
+## How to run
 
 Requires Node 26.x (26.13 or newer) and pnpm 12.x (12.16 or newer), pinned in `package.json`.
 
@@ -21,7 +52,7 @@ Requires Node 26.x (26.13 or newer) and pnpm 12.x (12.16 or newer), pinned in `p
 git config core.hooksPath .githooks   # once after cloning: enables the pre-commit scans
 pnpm install
 pnpm dev       # local dev server
-pnpm verify    # typecheck, lint, format, tests, dependency rules, denylist scan, determinism and i18n checks
+pnpm verify    # typecheck, lint, format, tests, golden determinism (3 time zones), dependency rules, denylist scan, i18n, spec and consistency checks
 pnpm build     # static site into out/
 pnpm e2e       # build, then end-to-end tests of out/ in headless Google Chrome
 ```
@@ -44,3 +75,8 @@ Japanese and Chinese use system fonts.
 
 The `hreflang` alternates are root-relative paths for now; they become absolute URLs once the
 site has its production domain.
+
+## License
+
+[MIT](LICENSE). The IBM Plex fonts in `public/fonts/` are under the SIL Open Font License 1.1
+(see [`public/fonts/README.md`](public/fonts/README.md)).

@@ -2,6 +2,7 @@
   "name": "cancerlens",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Cancer data, from raw records to interactive dashboards. Synthetic data only.",
   "type": "module",
   "packageManager": "pnpm@12.16.1",
