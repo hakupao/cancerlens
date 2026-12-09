@@ -349,7 +349,10 @@ The chart code (`ViewTile`, the builders and the ECharts runtime) is imported on
 reports the first contentful paint (performance mark `cl-home-charts`), and each frame becomes
 its tile. The reserved heights are measured on the default group (all randomized patients), the
 rule of the Analysis page: for that group nothing moves when the data or the chart code arrives.
-A group whose sentences or tables are longer (an interval across 1 adds a sentence; the screened
+Below 600 px the key results reserve their height in steps per language and width (`globals.css`):
+the tallest the block is drawn in each step plus 16 px, so a font that wraps a line earlier than
+the fonts they were measured with moves nothing, and from 320 to 599 px at most 60 px stays empty
+under them. A group whose sentences or tables are longer (an interval across 1 adds a sentence; the screened
 population adds a column of patients without an arm) can make a tile taller than its reserve,
 and the tiles below it move down once. The tiles' heights and tops are whole pixels. A failed
 load says so in every frame, with a retry (a time-out: reload). The key results do not import `charts/labels.ts` (it reads the datasets' metadata) or
@@ -517,7 +520,9 @@ subgroup always shows the treatment arms.
   line of its own above its numbers, and the plot's left margin is the y axis' labels only
   (`KM_AXIS_LEFT`, D61 ① ⑤): the chart fits the tile from 300 px (no sideways scroll at 375 px
   for any field), the numbers still under the x ticks; narrower (a 320 px screen) it scrolls
-  rather than squeeze the numbers. A level no patient of the group has is not drawn (it would be a flat line at 100%) nor
+  rather than squeeze the numbers. There the risk table shows the numbers every 6 months only
+  (0, 6, 12, 18, 24: three-digit numbers every 3 months run together on a phone); the table view
+  keeps every time. A level no patient of the group has is not drawn (it would be a flat line at 100%) nor
   read; a note under the chart names it and the table view keeps it with n = 0. **Crosshair**
   (`Crosshair.tsx`, `crosshairReading.ts`): a layer over the plot, transparent until used; the
   chart has no tooltip. The reading at t (days, a pointer rounded to a whole day): S(t) and its
@@ -526,7 +531,8 @@ subgroup always shows the treatment arms.
   = the events at times ≤ t (a sum of the rows' `nEvent`: the one count the chart layer adds). The
   layer is focusable; ← / → move between the curves' row times, Home / End to the ends, Esc hides
   the line; the reading is read out 600 ms after the last move; the risk table marks the column of
-  the last risk time at or before t and names it beside its title, since the reading's number at
+  the last risk time it shows at or before t (below 600 px the last 6-month one) and names it
+  beside its title, since the reading's number at
   risk (at t) may differ from that column's. A tap places the line on a touch screen. The reading never
   covers the line. From 600 px it sits on the side with more room within the part of the chart
   in view (at least 160 px there), as wide as that side allows, and is hidden while the line is

@@ -2255,6 +2255,78 @@
     display: block;
     margin-bottom: 6px;
   }
+  /* The key results' reserved height below 600 px, per language and width: the block is much
+     taller where its sentences wrap more, so one height for the whole range leaves up to 300 px
+     empty under it on the wider phones. Each step is the tallest the default group's block is
+     drawn in that width range plus 16 px (home/reserve.ts), room for a browser whose fonts wrap a
+     line earlier, so nothing below moves when the data arrives and at most 60 px is left empty
+     at any width from 320 to 599 px. Each language's page is built on its own, and its html lang
+     picks its steps; a narrower step comes later and wins. */
+  @media (max-width: 599px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 780px;
+    }
+  }
+  @media (max-width: 521px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 843px;
+    }
+  }
+  @media (max-width: 426px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 900px;
+    }
+  }
+  @media (max-width: 414px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 963px;
+    }
+  }
+  @media (max-width: 392px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 999px;
+    }
+  }
+  @media (max-width: 385px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 1049px;
+    }
+  }
+  @media (max-width: 599px) {
+    .cl-ro:lang(ja) > .cl-tile__main--reserve {
+      --reserve: 762px;
+    }
+  }
+  @media (max-width: 527px) {
+    .cl-ro:lang(ja) > .cl-tile__main--reserve {
+      --reserve: 822px;
+    }
+  }
+  @media (max-width: 433px) {
+    .cl-ro:lang(ja) > .cl-tile__main--reserve {
+      --reserve: 882px;
+    }
+  }
+  @media (max-width: 413px) {
+    .cl-ro:lang(ja) > .cl-tile__main--reserve {
+      --reserve: 924px;
+    }
+  }
+  @media (max-width: 599px) {
+    .cl-ro:lang(zh) > .cl-tile__main--reserve {
+      --reserve: 726px;
+    }
+  }
+  @media (max-width: 502px) {
+    .cl-ro:lang(zh) > .cl-tile__main--reserve {
+      --reserve: 801px;
+    }
+  }
+  @media (max-width: 454px) {
+    .cl-ro:lang(zh) > .cl-tile__main--reserve {
+      --reserve: 864px;
+    }
+  }
   .cl-ro__scale {
     margin: var(--cl-space-4) 0 0;
     padding: 0 18px;

@@ -5,7 +5,8 @@
  * number placed under its time on the chart's x axis (the chart converts the time to pixels).
  * The label column has the chart's left margin, so the two line up whatever the names' length;
  * on a phone (below 600 px) each name is on a line of its own above its numbers instead, and the
- * chart's left margin is the axis' labels only (build/km.ts `KM_AXIS_LEFT`).
+ * chart's left margin is the axis' labels only (build/km.ts `KM_AXIS_LEFT`); there the table shows
+ * the numbers every 6 months only.
  */
 import { useTranslations } from 'next-intl';
 import type { KmResult } from '../../engine/analysis/index.ts';
@@ -32,7 +33,14 @@ export function RiskTable({
 }) {
   const t = useTranslations('chart');
   const m = kmModel(result, ctx);
-  const marked = markedTime(m.riskTimes, mark);
+  // on a phone only the numbers every 6 months (0, 6, 12, 18, 24): three-digit numbers every 3
+  // months run together there; the Table view has them all. The marked column is then the last
+  // one shown at or before the line.
+  const shown = (d: number) => {
+    const sixes = toMonths(d) / 6;
+    return !ctx.narrow || Math.abs(sixes - Math.round(sixes)) < 0.01;
+  };
+  const marked = markedTime(m.riskTimes.filter(shown), mark);
   const x = (days: number): number | null => {
     if (!chart || gen === 0) return null;
     const px = chart.convertToPixel({ xAxisIndex: 0 }, toMonths(days));
@@ -70,21 +78,23 @@ export function RiskTable({
             </svg>
             {c.label}
           </span>
-          {c.atRisk.map((a) => {
-            const left = x(a.t);
-            return left === null ? null : (
-              <span
-                key={a.t}
-                className={a.t === marked ? 'cl-risk__n is-mark' : 'cl-risk__n'}
-                style={{ left }}
-                data-t={a.t}
-                data-value={a.n}
-                data-mark={a.t === marked ? 'true' : undefined}
-              >
-                {ctx.labels.fmt.int(a.n)}
-              </span>
-            );
-          })}
+          {c.atRisk
+            .filter((a) => shown(a.t))
+            .map((a) => {
+              const left = x(a.t);
+              return left === null ? null : (
+                <span
+                  key={a.t}
+                  className={a.t === marked ? 'cl-risk__n is-mark' : 'cl-risk__n'}
+                  style={{ left }}
+                  data-t={a.t}
+                  data-value={a.n}
+                  data-mark={a.t === marked ? 'true' : undefined}
+                >
+                  {ctx.labels.fmt.int(a.n)}
+                </span>
+              );
+            })}
         </div>
       ))}
     </div>

@@ -161,10 +161,17 @@ async function riskTable(page: Page, tileId: string, where: string): Promise<Rea
   const t = page.getByTestId(tileId);
   if ((await t.getByTestId('tile-empty').count()) > 0)
     return { surface: `${where} ${tileId} risk table`, kind: 'arms', value: 'empty' };
-  const first = await t
-    .getByTestId('risk-table')
-    .locator('.cl-risk__row')
-    .evaluateAll((rows) => rows.map((r) => r.querySelector('.cl-risk__n')?.textContent ?? ''));
+  // the numbers are placed under the chart's x axis once the chart is drawn (RiskTable): until
+  // then the rows hold only their names, and a read would give 0 for the current group
+  const rows = t.getByTestId('risk-table').locator('.cl-risk__row');
+  await expect(t.locator('.cl-chart[data-rendered]')).toBeAttached({ timeout: 30_000 });
+  await expect(rows.first()).toBeAttached();
+  await expect(rows.filter({ hasNot: page.locator('.cl-risk__n') })).toHaveCount(0, {
+    timeout: 30_000,
+  });
+  const first = await rows.evaluateAll((rs) =>
+    rs.map((r) => r.querySelector('.cl-risk__n')?.textContent ?? ''),
+  );
   return { surface: `${where} ${tileId} risk table`, kind: 'arms', value: first.map(int) };
 }
 

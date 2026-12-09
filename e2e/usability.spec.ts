@@ -918,6 +918,19 @@ test.describe('accessible names and scroll areas (Step 22 T-1)', () => {
     ).toBeAttached();
     await expect(fits).not.toHaveAttribute('tabindex');
     await expect(fits).not.toHaveAttribute('role');
+    // the same forest box when the window widens until it fits, then narrows again: the tab
+    // stop and the region follow the width
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(() => box.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await expect(box).not.toHaveAttribute('tabindex');
+    await expect(box).not.toHaveAttribute('role');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect.poll(() => box.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+    await expect(box).toHaveAttribute('tabindex', '0');
+    await expect(box).toHaveAttribute('role', 'region');
+    await expect(box).toHaveAccessibleName(
+      (await page.locator('#analysis-forest-title').textContent())!,
+    );
   });
 
   test('a pipeline layer: the tab holds only its name (the card around it is clicked, not focused)', async ({

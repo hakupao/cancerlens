@@ -407,6 +407,16 @@ test.describe('T-8', () => {
     const fits = page.locator('[data-testid=view-analysis-km] .cl-tile__scroll');
     await fits.scrollIntoViewIfNeeded();
     await expect.poll(() => fits.evaluate((e) => getComputedStyle(e).maskImage)).toBe('none');
+    // the forest box back at its start fades again; widened until it fits it does not; narrowed
+    // again it does
+    await box.evaluate((e) => (e.scrollLeft = 0));
+    await expect.poll(edge).toMatch(/^linear-gradient\(.* 32px\)$/);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(() => box.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await expect.poll(edge).toBe('none');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect.poll(() => box.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+    await expect.poll(edge).toMatch(/^linear-gradient\(.* 32px\)$/);
   });
 });
 
@@ -426,8 +436,9 @@ test.describe('375 px, D61 ③', () => {
         const bottom = Math.max(...[...m.children].map((c) => c.getBoundingClientRect().bottom));
         return m.getBoundingClientRect().bottom - bottom;
       });
+      // the steps below 600 px keep 16 px over the drawn block (C4), for fonts that wrap earlier
       expect(gap).toBeGreaterThanOrEqual(0);
-      expect(gap).toBeLessThanOrEqual(12);
+      expect(gap).toBeLessThanOrEqual(36);
     });
 
     test(`${l}: the seed scan's decisions are on one line`, async ({ page }) => {
@@ -481,4 +492,106 @@ test.describe('375 px, D61 ③', () => {
       expect(icon!.x).toBeGreaterThanOrEqual(title!.x + title!.width);
     });
   }
+});
+
+test.describe('the key results from 320 to 599 px (C4)', () => {
+  for (const l of LOCALES)
+    test(`${l}: at every width the reserved height is at least the drawn block and at most 60 px more`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 900 });
+      await page.goto(`/${l}/`);
+      await waitForData(page);
+      const ro = page.getByTestId('home-readout');
+      await expect(ro.getByTestId('ro-hr')).toHaveAttribute('data-value', /\d/);
+      const main = ro.getByTestId('tile-main');
+      const off: string[] = [];
+      for (let w = 320; w <= 600; w += 1) {
+        await page.setViewportSize({ width: w, height: 900 });
+        const [reserved, drawn] = await main.evaluate(async (m: HTMLElement) => {
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const r = parseFloat(getComputedStyle(m).minHeight);
+          m.style.minHeight = '0px';
+          const d = m.getBoundingClientRect().height;
+          m.style.minHeight = '';
+          return [r, d];
+        });
+        // 600 px is the tablet step (748 px), the same as before the steps below it
+        // below it, steps of the tallest drawn height + 16 px, few enough to keep up to 60 px
+        const ok = w === 600 ? reserved === 748 : reserved >= drawn && reserved - drawn <= 60;
+        if (!ok) off.push(`${w} px: reserved ${reserved}, drawn ${drawn}`);
+      }
+      expect(off).toEqual([]);
+    });
+});
+
+test.describe('the risk table on a phone: every 6 months (C4)', () => {
+  for (const l of LOCALES)
+    for (const width of [320, 375, 599, 600])
+      test(`${l} ${width}: ${width < 600 ? 'the numbers at 0, 6, 12, 18 and 24 months, under their ticks, apart' : 'every 3 months, as before'}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openKm(page, `/${l}/analysis/`);
+        const rows = km(page).locator('[data-testid=risk-table] .cl-risk__row');
+        await expect(rows.filter({ hasNot: page.locator('.cl-risk__n') })).toHaveCount(0);
+        const r = await km(page).evaluate((t) => {
+          const svg = t.querySelector('.cl-chart[data-rendered] svg')!;
+          const sb = svg.getBoundingClientRect();
+          const ticks = new Map(
+            [...svg.querySelectorAll('text')]
+              .map((x) => ({ v: x.textContent ?? '', r: x.getBoundingClientRect() }))
+              .filter((x) => /^\d+$/.test(x.v) && x.r.top > sb.top + sb.height * 0.75)
+              .map((x) => [Number(x.v), (x.r.left + x.r.right) / 2]),
+          );
+          return [...t.querySelectorAll('[data-testid=risk-table] .cl-risk__row')].map((row) => {
+            const ns = [...row.querySelectorAll<HTMLElement>('.cl-risk__n')].map((n) => ({
+              m: Math.round(Number(n.dataset['t']) / 30.4375),
+              r: n.getBoundingClientRect(),
+            }));
+            return {
+              months: ns.map((n) => n.m),
+              offTick: ns
+                .filter((n) => !(Math.abs(ticks.get(n.m)! - (n.r.left + n.r.right) / 2) <= 1.5))
+                .map((n) => n.m),
+              gap: Math.min(...ns.slice(1).map((n, i) => n.r.left - ns[i]!.r.right)),
+            };
+          });
+        });
+        expect(r).toHaveLength(2);
+        for (const row of r) {
+          expect(row.months).toEqual(
+            width < 600 ? [0, 6, 12, 18, 24] : [0, 3, 6, 9, 12, 15, 18, 21, 24],
+          );
+          expect(row.offTick).toEqual([]);
+          if (width < 600) expect(row.gap).toBeGreaterThanOrEqual(20);
+        }
+      });
+
+  for (const width of [375, 600])
+    test(`en ${width}: the crosshair at 9 months marks the column ${width < 600 ? 'of 6 months, the last shown before it' : 'of 9 months'}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openKm(page, '/en/analysis/');
+      const at = await km(page).evaluate((t) => {
+        const svg = t.querySelector('.cl-chart[data-rendered] svg')!;
+        const sb = svg.getBoundingClientRect();
+        const nine = [...svg.querySelectorAll('text')].find(
+          (x) => x.textContent === '9' && x.getBoundingClientRect().top > sb.top + sb.height * 0.75,
+        )!;
+        const r = nine.getBoundingClientRect();
+        // just right of the tick, in the plot
+        return { x: (r.left + r.right) / 2 + 3, y: r.top - 60 };
+      });
+      await page.mouse.click(at.x, at.y);
+      const want = width < 600 ? 6 : 9;
+      const marked = km(page).locator('.cl-risk__n[data-mark=true]');
+      await expect(marked).toHaveCount(2);
+      for (const t of await marked.evaluateAll((ns) =>
+        ns.map((n) => Number((n as HTMLElement).dataset['t'])),
+      ))
+        expect(Math.round(t / 30.4375)).toBe(want);
+      await expect(km(page).getByTestId('risk-mark-note')).toContainText(`month ${want}`);
+    });
 });

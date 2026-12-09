@@ -10,15 +10,12 @@
 import type { Reserve } from '../views/reserve.ts';
 
 export const HOME_RESERVE = {
-  readout: { wide: 868, mid: 694, tablet: 748, narrow: 1035 },
+  // below 600 px in steps per language and width (globals.css, "The key results' reserved
+  // height"); `narrow` is the tallest of them (en at 320–385 px)
+  readout: { wide: 868, mid: 694, tablet: 748, narrow: 1049 },
   km: { wide: 490, mid: 490, narrow: 534 },
   response: { wide: 746, mid: 633, tablet: 658, narrow: 771 },
   flow: { wide: 432, mid: 432, stack: 960, narrow: 960 },
   ae: { wide: 470, mid: 470, narrow: 470 },
   baseline: { wide: 357, mid: 357, tablet: 642, narrow: 1160 },
 } satisfies Record<string, Reserve>;
-
-/** The key results below 600 px, per language: there the English block is the tallest by far
- * (en 1033, ja 908, zh 848 px drawn at 375), and each language's page is built on its own, so
- * each reserves its own height (the others' would leave a large gap under the block). */
-export const READOUT_NARROW = { en: 1035, ja: 910, zh: 850 } as const;
