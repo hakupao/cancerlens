@@ -23,6 +23,7 @@
     "charts": "研究人群、治疗与结局的图表。",
     "analysis": "比较两个治疗组的生存、疗效与安全性分析。",
     "dashboard": "把图集中在一处，都按当前组计算。可以从预设开始，或从图表页加图，再移动、调整大小。",
+    "dashboardList": "把图集中在一处，都按当前组计算。可以从预设开始，或从图表页加图。在窄屏上，图按一列排列。",
     "pipeline": "原始记录如何变成分析数据集，以及每一步的合规检查。"
   },
   "shell": {
@@ -30,6 +31,8 @@
     "groupAll": "全体",
     "groupCurrent": "当前组",
     "groupTitle": "全体与当前组的患者人数",
+    "groupCountAll": "当前组：全部 {n, number} 例",
+    "groupCountOf": "当前组：{all, number} 例中的 {n, number} 例",
     "conformance": "{errors, number} 个错误 · {warnings, number} 个警告",
     "conformancePassed": "{n, number} 条规则全部通过",
     "conformanceAbout": "CDASH、SDTM、ADaM 三层共 {n, number} 条规则，在你的浏览器里对这份合成数据运行；“提示”不算问题。点击查看各层结果。",
@@ -1464,6 +1467,7 @@
       "connective": "条件的组合方式",
       "emptyAll": "没有条件：所选人群的全部患者。",
       "emptyAny": "还没有条件。空的「任一」不选中任何人。",
+      "emptyHint": "用下面的按钮添加条件，例如 RAS 野生型且原发灶在左侧。",
       "addLeaf": "添加条件",
       "addBlock": "添加条件组",
       "addNot": "排除（not）",

@@ -280,7 +280,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHead pageKey="dashboard" />
+      <PageHead pageKey="dashboard" listIntro />
       <GroupNotice />
       <div className="cl-stack cl-dash-page" aria-busy={!loaded || undefined}>
         {readNote || unavailable ? (

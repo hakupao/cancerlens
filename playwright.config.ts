@@ -28,6 +28,9 @@ export default defineConfig({
     channel: 'chrome',
     headless: true,
     viewport: { width: 1440, height: 900 },
+    // every test runs without motion (D72 M-10): new transitions cannot make a test depend on
+    // timing; e2e/motion.spec.ts runs with motion and checks that the exits end
+    reducedMotion: 'reduce',
   },
   webServer: {
     command: `node e2e/static-server.ts out ${PORT}`,

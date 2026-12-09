@@ -25,6 +25,15 @@ export const CHART_TOKENS = [
   'data-3',
   'data-4',
   'data-na',
+  'ord-1',
+  'ord-2',
+  'ord-3',
+  'ord-4',
+  'grd-1',
+  'grd-2',
+  'grd-3',
+  'grd-4',
+  'grd-5',
   'cat-1',
   'cat-2',
   'cat-3',
@@ -148,7 +157,13 @@ const BOR = { CR: 'bor-cr', PR: 'bor-pr', SD: 'bor-sd', PD: 'bor-pd', NE: 'bor-n
 const MARKER = { 'WILD-TYPE': 'data-4', MUTANT: 'data-1' } as const;
 const RAS_STRATUM = { 'RAS WILD-TYPE': 'data-4', 'RAS MUTANT': 'data-1' } as const;
 const SIDE = { LEFT: 'data-2', RIGHT: 'data-4' } as const;
-const ECOG = { '0': 'data-3', '1': 'data-1' } as const;
+/** Ordered categories (D71 B-1): a light-to-dark ramp of one hue per family, low to high (stage
+ * and performance status blue-grey, adverse event grade warm); a missing value stays data-na. */
+const STAGE = { I: 'ord-1', II: 'ord-2', III: 'ord-3', IV: 'ord-4' } as const;
+// ECOG 4 has no step of its own: it falls back to the neutral ramp (with a texture) until a fifth
+// step is needed; no patient of the study has it
+const ECOG = { '0': 'ord-1', '1': 'ord-2', '2': 'ord-3', '3': 'ord-4' } as const;
+const GRADE = { '1': 'grd-1', '2': 'grd-2', '3': 'grd-3', '4': 'grd-4', '5': 'grd-5' } as const;
 export const CATEGORY: Record<string, Record<string, Token>> = {
   'DERIVED.BOR': BOR,
   'DERIVED.CBOR': BOR,
@@ -157,8 +172,10 @@ export const CATEGORY: Record<string, Record<string, Token>> = {
   'ADSL.BRAFSTAT': MARKER,
   'ADSL.PRIMSIDE': SIDE,
   'ADSL.STRAT2R': SIDE,
-  'ADSL.STAGEDX': { I: 'data-4', II: 'data-3', III: 'data-2', IV: 'data-1' },
+  'ADSL.STAGEDX': STAGE,
   'ADSL.ECOGBL': ECOG,
+  'ADAE.ATOXGRN': GRADE,
+  'DERIVED.AEWORST': GRADE,
   // the same categories where they appear again: the strata used for randomization (ADSL),
   // their copies in ADTTE and the values entered at randomization (F08)
   'ADSL.STRAT1R': RAS_STRATUM,
@@ -223,7 +240,7 @@ export const HATCHED: ReadonlySet<Token> = new Set<Token>(['bor-ne']);
 
 /** Fills too close to the panel to stand on their own (SD, NE): drawn with a 1px outline in
  * `line-input`, the border token that keeps at least 3:1 against the panel. */
-export const OUTLINED: ReadonlySet<Token> = new Set<Token>(['bor-sd', 'bor-ne']);
+export const OUTLINED: ReadonlySet<Token> = new Set<Token>(['bor-sd', 'bor-ne', 'ord-1']);
 
 /** Number of texture patterns that can be laid over a ramp colour (see build/common.ts). */
 export const PATTERNS = 4;
@@ -263,6 +280,15 @@ const LABEL_INK: Record<ThemeMode, Partial<Record<Token, 'light' | 'dark'>>> = {
     'data-3': 'dark',
     'data-4': 'dark',
     'data-na': 'dark',
+    'ord-1': 'dark',
+    'ord-2': 'dark',
+    'ord-3': 'light',
+    'ord-4': 'light',
+    'grd-1': 'dark',
+    'grd-2': 'light',
+    'grd-3': 'light',
+    'grd-4': 'light',
+    'grd-5': 'light',
   },
   dark: {
     'bor-cr': 'dark',
@@ -275,6 +301,15 @@ const LABEL_INK: Record<ThemeMode, Partial<Record<Token, 'light' | 'dark'>>> = {
     'data-3': 'dark',
     'data-4': 'light',
     'data-na': 'light',
+    'ord-1': 'dark',
+    'ord-2': 'dark',
+    'ord-3': 'dark',
+    'ord-4': 'dark',
+    'grd-1': 'light',
+    'grd-2': 'dark',
+    'grd-3': 'dark',
+    'grd-4': 'dark',
+    'grd-5': 'dark',
   },
 };
 /** The ink token for text inside a fill (arm fills take the light ink). */

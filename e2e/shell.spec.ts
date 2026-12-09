@@ -128,16 +128,52 @@ test('every strip control has a readable name', async ({ page }) => {
 
 test.describe('1280 wide', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
-  test('the shell fits on one row; the inspector keeps its icon and shortcut', async ({ page }) => {
-    await page.goto('/en/');
-    await waitForData(page);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-      1280,
-    );
-    const box = await page.locator('.cl-strip__row').boundingBox();
-    expect(box?.height).toBe(52);
-    await expect(page.locator('.cl-inspector-name')).toHaveCSS('width', '1px');
-    await expect(page.getByTestId('inspector-toggle')).toBeVisible();
+  test('the shell fits on one row; the inspector shows its icon and name', async ({ page }) => {
+    for (const [locale, name] of [
+      ['en', 'Inspector'],
+      ['ja', 'インスペクター'],
+      ['zh', '检查器'],
+    ] as const) {
+      await page.goto(`/${locale}/`);
+      await waitForData(page);
+      await page.evaluate(() => document.fonts.ready);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        locale,
+      ).toBeLessThanOrEqual(1280);
+      const box = await page.locator('.cl-strip__row').boundingBox();
+      expect(box?.height).toBe(52);
+      const toggle = page.getByTestId('inspector-toggle');
+      await expect(toggle).toBeVisible();
+      // the name is visible text (D71 A-2), on the strip's one row, inside the window
+      await expect(toggle.locator('.cl-inspector-name')).toHaveText(name);
+      await expect(toggle.locator('svg')).toBeVisible();
+      const label = await toggle.locator('.cl-inspector-name').boundingBox();
+      expect(label!.width, locale).toBeGreaterThan(20);
+      expect(label!.x + label!.width, locale).toBeLessThanOrEqual(1280);
+      const tb = await toggle.boundingBox();
+      expect(tb!.y, locale).toBeGreaterThanOrEqual(box!.y);
+      expect(tb!.y + tb!.height, locale).toBeLessThanOrEqual(box!.y + box!.height);
+      // from 1280 to 1440 px the tools stay inside the row's padding, apart from the identity
+      for (let width = 1280; width <= 1440; width += 20) {
+        await page.setViewportSize({ width, height: 800 });
+        const fit = await page.evaluate(() => {
+          const row = document.querySelector('.cl-strip__row')!;
+          const pad = parseFloat(getComputedStyle(row).paddingRight);
+          const r = row.getBoundingClientRect();
+          const tools = document.querySelector('.cl-strip__row > .cl-strip__tools')!;
+          const t = tools.getBoundingClientRect();
+          const id = document.querySelector('.cl-strip__id')!.getBoundingClientRect();
+          const last = tools
+            .querySelector('[data-testid=inspector-toggle]')!
+            .getBoundingClientRect();
+          return { over: last.right - (r.right - pad), gap: t.left - id.right };
+        });
+        expect(fit.over, `${locale} ${width}`).toBeLessThanOrEqual(0.5);
+        expect(fit.gap, `${locale} ${width}`).toBeGreaterThanOrEqual(12);
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
   });
 });
 
@@ -270,3 +306,77 @@ for (const path of ['explore/', 'dashboard/', 'pipeline/'])
         const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
         expect(cls).toBeLessThan(0.05);
       });
+
+test.describe('375 wide: the header of a phone (D71 B-2)', () => {
+  test.use({ viewport: { width: 375, height: 740 } });
+  test('the menu button shows the current group, n / N once it is not every patient', async ({
+    page,
+  }) => {
+    await page.goto('/en/');
+    const count = page.getByTestId('tools-count');
+    await expect(count).toBeVisible();
+    // the box keeps its width from the first paint: the numbers coming move nothing
+    const before = await count.boundingBox();
+    await waitForData(page);
+    const shown = count.locator('[aria-hidden="true"]');
+    await expect(shown).toHaveText(['467']);
+    expect((await count.boundingBox())!.width).toBeCloseTo(before!.width, 0);
+    // the button's name stays "Tools"; the count is its description, in words (no slash)
+    const toggle = page.getByTestId('tools-toggle');
+    await expect(toggle).toHaveAccessibleName('Tools');
+    await expect(toggle).toHaveAccessibleDescription('Current group: all 467 patients');
+    const ok = await page.evaluate(() =>
+      (
+        window as unknown as { cancerlens: { group: { set: (y: unknown) => boolean } } }
+      ).cancerlens.group.set({
+        v: 1,
+        population: 'ITT',
+        where: { field: 'ADSL.SEX', op: 'in', value: ['F'] },
+      }),
+    );
+    expect(ok).toBe(true);
+    await expect(toggle).toHaveAccessibleDescription(/^Current group: \d+ of 467 patients$/);
+    await expect(shown.nth(1)).toHaveText('/ 467');
+    const n = Number(await shown.first().innerText());
+    expect(n).toBeLessThan(467);
+    expect((await count.boundingBox())!.width).toBeCloseTo(before!.width, 0);
+    // it opens the menu, which has the full badge
+    await page.getByTestId('tools-toggle').click();
+    await expect(page.locator('.cl-popover').getByTestId('group-current')).toHaveText(String(n));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      375,
+    );
+  });
+  test('the module row brings the current module into its middle and fades at its edge', async ({
+    page,
+  }) => {
+    await page.goto('/en/dashboard/');
+    const row = page.getByTestId('module-row');
+    const current = row.locator('[aria-current="page"]');
+    await expect(current).toHaveText('Dashboard');
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const r = document.querySelector('[data-testid=module-row]')!.getBoundingClientRect();
+          const a = document
+            .querySelector('[data-testid=module-row] [aria-current="page"]')!
+            .getBoundingClientRect();
+          return a.left >= r.left && a.right <= r.right;
+        }),
+      )
+      .toBe(true);
+    expect(await row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    // the page itself did not scroll sideways or down
+    expect(await page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([0, 0]);
+    // more modules hidden at the right: the row's right edge fades (a mask while not at the end)
+    await row.evaluate((el) => (el.scrollLeft = 0));
+    await expect
+      .poll(() => row.evaluate((el) => getComputedStyle(el).maskImage))
+      .toContain('gradient');
+    // after a navigation the new module is brought into view too
+    await row.getByRole('link', { name: 'Overview' }).click();
+    await expect(page).toHaveURL(/\/en\/$/);
+    await expect(row.locator('[aria-current="page"]')).toHaveText('Overview');
+    expect(await row.evaluate((el) => el.scrollLeft)).toBe(0);
+  });
+});

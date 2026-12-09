@@ -696,3 +696,33 @@ test.describe('refused writes of presets and undo (M1′): the focus stays on a 
       expect(await stored(page)).toBe(value);
     });
 });
+
+test.describe('the introduction follows the layout (D71 C-1)', () => {
+  for (const [width, list] of [
+    [375, true],
+    [1023, true],
+    [1280, false],
+  ] as const)
+    test(`${width} px: ${list ? 'one column, no word of moving' : 'the grid, move and resize'}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/en/dashboard/');
+      // the text shown (innerText: the other introduction is not displayed)
+      const shown = () => page.locator('.cl-page-head .cl-lede').innerText();
+      if (list) {
+        expect(await shown()).toMatch(/stack in one column/);
+        expect(await shown()).not.toMatch(/move|resize/);
+        await expect(page.getByTestId('intro-list')).toBeVisible();
+      } else {
+        expect(await shown()).toMatch(/then move and resize them\.$/);
+        await expect(page.getByTestId('intro-list')).toBeHidden();
+      }
+      await waitForData(page);
+      await expect(page.getByTestId('dash-grid')).toHaveAttribute(
+        'data-mode',
+        list ? 'list' : 'grid',
+      );
+      await expect(page.getByTestId('dash-grip')).toHaveCount(list ? 0 : DEFAULT_IDS.length);
+    });
+});

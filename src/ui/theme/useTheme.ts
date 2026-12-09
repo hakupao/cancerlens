@@ -23,6 +23,46 @@ function apply(choice: ThemeChoice) {
   notify();
 }
 
+/** Counts the switches: only the latest one takes `data-theme-switching` away (a second click
+ * during the cross-fade must not end the first one's quiet early, nor the first end the second's). */
+let switches = 0;
+
+/**
+ * A theme switch changes the whole page at once (D72 M-1): `data-theme-switching` stops every
+ * transition while the colours change, so nothing lags a frame behind. Where the browser has view
+ * transitions and the reader allows motion, the old and new pages cross-fade (160 ms,
+ * `--cl-motion-fast`); otherwise the switch is instant.
+ */
+function switchTheme(change: () => void) {
+  const html = root();
+  const mine = ++switches;
+  html.setAttribute('data-theme-switching', '');
+  const done = () => {
+    if (mine === switches) html.removeAttribute('data-theme-switching');
+  };
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+  };
+  if (!still && typeof doc.startViewTransition === 'function') {
+    let finished: Promise<void> | null = null;
+    try {
+      finished = doc.startViewTransition(change).finished;
+    } catch {
+      // the transition could not start: switch without it
+      change();
+    } finally {
+      // a transition that could not start (or threw) still ends the quiet
+      if (finished) finished.then(done, done);
+      else requestAnimationFrame(() => requestAnimationFrame(done));
+    }
+    return;
+  }
+  change();
+  // the new colours are painted without transitions, then transitions work again
+  requestAnimationFrame(() => requestAnimationFrame(done));
+}
+
 const read = (): ThemeChoice => {
   const c = root().getAttribute('data-theme-choice');
   return c === 'light' || c === 'dark' ? c : 'system';
@@ -53,7 +93,7 @@ export function useTheme(): { choice: ThemeChoice | null; setChoice: (c: ThemeCh
     } catch {
       // storage unavailable: the choice lasts for this page load
     }
-    apply(c);
+    switchTheme(() => apply(c));
   }, []);
   return { choice, setChoice };
 }

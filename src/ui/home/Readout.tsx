@@ -16,7 +16,9 @@ import type { KmResult, ResponseResult, TteResult } from '../../engine/analysis/
 import { ARM_STYLE } from '../charts/tokens';
 import { makeFormat, type Locale } from '../charts/format';
 import { ArmMarker } from '../components/ArmMarker';
+import { Changed } from '../components/Changed';
 import { IconButton } from '../components/IconButton';
+import { Tooltip } from '../components/Tooltip';
 import { InspectorIcon } from '../components/icons';
 import { Pending } from '../components/Skeleton';
 import { useGroup } from '../data/group';
@@ -121,7 +123,7 @@ export function Readout() {
             data-testid={`ro-${id}-${i}`}
             data-value={data?.[i] ?? undefined}
           >
-            {v(values ? values[i] : null)}
+            <Changed value={values?.[i]}>{v(values ? values[i] : null)}</Changed>
           </td>
         ))}
       </tr>
@@ -148,14 +150,17 @@ export function Readout() {
           </h2>
         </div>
         <div className="cl-tile__tools">
-          <IconButton
-            label={tc('inspect')}
-            className="cl-icon-btn cl-tile__inspect"
-            data-testid="tile-inspect"
-            onClick={(e) => inspectView('home-readout', e.currentTarget)}
-          >
-            <InspectorIcon />
-          </IconButton>
+          {/* the name shown on hover and focus, not only as a native hint (D71 A-2) */}
+          <Tooltip label={tc('inspect')}>
+            <IconButton
+              label={tc('inspect')}
+              className="cl-icon-btn cl-tile__inspect"
+              data-testid="tile-inspect"
+              onClick={(e) => inspectView('home-readout', e.currentTarget)}
+            >
+              <InspectorIcon />
+            </IconButton>
+          </Tooltip>
           <DestLink dest="analysis" href={homeHref('readout')} />
         </div>
       </header>
@@ -168,7 +173,9 @@ export function Readout() {
         <div className="cl-readout__hero cl-ro__hero">
           <span className="cl-readout__k">{tc('tte.hrOf', { param: 'PFS' })}</span>
           <span className="cl-figure" data-testid="ro-hr" data-value={m?.hr?.estimate}>
-            {m ? m.hr ? f.hr(m.hr.estimate) : '–' : <Pending width="2.2ch" failed={failed} />}
+            <Changed value={m?.hr?.estimate}>
+              {m ? m.hr ? f.hr(m.hr.estimate) : '–' : <Pending width="2.2ch" failed={failed} />}
+            </Changed>
           </span>
           <span className="cl-readout__stats">
             <span>

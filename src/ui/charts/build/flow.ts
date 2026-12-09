@@ -108,6 +108,12 @@ function nodeTip(n: FlowNode, field: string, ctx: Ctx): string {
   return `${esc(n.label)}${tipRow(t('patients'), f.int(n.subjects))}${note}`;
 }
 
+/** A link's opacity: the arms' first step a little stronger than the later ones; in the dark
+ * theme higher than in the light one, where the hues on the dark panel read much weaker (D71
+ * C-7). */
+export const linkOpacity = (step: number, dark: boolean) =>
+  step === 0 ? (dark ? 0.5 : 0.3) : dark ? 0.4 : 0.28;
+
 function flowNarrow(m: FlowModel, ctx: Ctx, table: TableModel, summary: string): Built {
   const p = ctx.palette;
   const f = ctx.labels.fmt;
@@ -178,7 +184,7 @@ function flowNarrow(m: FlowModel, ctx: Ctx, table: TableModel, summary: string):
           value: l.subjects,
           lineStyle: {
             color: p[l.token],
-            opacity: l.step === 0 ? (dark ? 0.26 : 0.3) : dark ? 0.22 : 0.28,
+            opacity: linkOpacity(l.step, dark),
           },
           tip: `${esc(byId.get(l.source)?.label ?? '')} → ${esc(byId.get(l.target)?.label ?? '')}${tipRow(
             t('patients'),
@@ -239,7 +245,7 @@ export function flowBuild(r: FlowResult, ctx: Ctx): Built {
       value: l.subjects,
       lineStyle: {
         color: p[l.token],
-        opacity: l.step === 0 ? (dark ? 0.26 : 0.3) : dark ? 0.22 : 0.28,
+        opacity: linkOpacity(l.step, dark),
       },
       tip: `${esc(byId.get(l.source)?.label ?? '')} → ${esc(byId.get(l.target)?.label ?? '')}${tipRow(
         t('patients'),

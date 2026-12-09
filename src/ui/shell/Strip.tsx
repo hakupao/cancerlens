@@ -8,6 +8,7 @@ import { LOCALE_STORAGE_KEY } from '../../i18n/detect';
 import { Link, usePathname, useRouter } from '../../i18n/navigation';
 import { routing, htmlLang } from '../../i18n/routing';
 import { Segmented } from '../components/Segmented';
+import { Changed } from '../components/Changed';
 import { Pending } from '../components/Skeleton';
 import { Tooltip } from '../components/Tooltip';
 import { ArrowIcon, InspectorIcon, StatusMark, ToolsIcon } from '../components/icons';
@@ -41,10 +42,46 @@ function GroupBadge() {
       <ArrowIcon />
       <span className="cl-badge__k">{t('groupCurrent')}</span>
       <span className="cl-badge__v cl-badge__v--now" data-testid="group-current">
-        {n(counts?.current)}
+        <Changed value={counts?.current}>{n(counts?.current)}</Changed>
       </span>
       {!counts && loading ? <span className="cl-sr-only">{t('loading')}</span> : null}
     </Link>
+  );
+}
+
+/** The current group's size on the menu button of a phone (D71 B-2): N, or "n / N" when the
+ * group is not every patient. Its width is kept from the first paint (the numbers come later). */
+function GroupCount({ id }: { id: string }) {
+  const t = useTranslations('shell');
+  const counts = useGroupCounts();
+  const format = useFormatter();
+  const part = counts && counts.current !== counts.all;
+  return (
+    <span className="cl-tools-count" data-testid="tools-count">
+      {/* read as the button's description, in words ("196 of 467"); the button keeps its name */}
+      <span className="cl-sr-only" id={id}>
+        {counts
+          ? part
+            ? t('groupCountOf', { n: counts.current, all: counts.all })
+            : t('groupCountAll', { n: counts.current })
+          : ''}
+      </span>
+      {counts ? (
+        <>
+          <span className="cl-tools-count__now" aria-hidden="true">
+            <Changed value={counts.current}>{format.number(counts.current)}</Changed>
+          </span>
+          {part ? (
+            <span className="cl-tools-count__all" aria-hidden="true">
+              {' '}
+              / {format.number(counts.all)}
+            </span>
+          ) : null}
+        </>
+      ) : (
+        <Pending width="3ch" />
+      )}
+    </span>
   );
 }
 
@@ -236,6 +273,7 @@ function Tools() {
  * narrow screens; the synthetic-data label never folds). */
 export function Strip() {
   const t = useTranslations();
+  const countId = useId();
   const router = useRouter();
   // the overview's code is fetched on the reader's intent only, as in the module row
   const intent = () => router.prefetch('/');
@@ -270,8 +308,10 @@ export function Strip() {
               type="button"
               className="cl-tool-btn cl-tools-toggle"
               aria-label={t('shell.tools')}
+              aria-describedby={countId}
               data-testid="tools-toggle"
             >
+              <GroupCount id={countId} />
               <ToolsIcon />
             </button>
           </Popover.Trigger>

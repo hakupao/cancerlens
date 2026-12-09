@@ -1,7 +1,8 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from '../../i18n/navigation';
 import { PUBLISHED_SEED } from '../../pipeline/published.ts';
 import { TooltipProvider } from '../components/Tooltip';
 import { restoreGroupMark, startGroup, useGroup } from '../data/group';
@@ -42,6 +43,41 @@ function useInspectorKeys() {
   }, []);
 }
 
+/** Whether a page of this load has been shown already: the first one does not fade in. */
+let shownOnce = false;
+
+/**
+ * After a navigation or a language switch (not on the first load), the page's content fades in
+ * for 120 ms (D72 M-7): `data-entering` on <main> until its animation ends. A chart drawn during
+ * the fade fades with the page, not on its own (CSS). Nothing under reduced motion.
+ */
+function useEnterFade(key: string) {
+  const main = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = main.current;
+    if (!el) return;
+    if (!shownOnce) {
+      shownOnce = true;
+      return;
+    }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const end = () => el.removeAttribute('data-entering');
+    // its own animation only (those of the content bubble up too)
+    const onEnd = (e: AnimationEvent) => {
+      if (e.target === el) end();
+    };
+    el.setAttribute('data-entering', '');
+    el.addEventListener('animationend', onEnd);
+    const id = window.setTimeout(end, 1000);
+    return () => {
+      window.clearTimeout(id);
+      el.removeEventListener('animationend', onEnd);
+      end();
+    };
+  }, [key]);
+  return main;
+}
+
 /** The viewport height, for the drawer size (0 before mount). */
 function useViewportHeight() {
   const [h, setH] = useState(0);
@@ -75,6 +111,8 @@ export function Shell({ expected, children }: { expected: Hashes; children: Reac
     };
   }, [expected]);
   const locale = useLocale();
+  const pathname = usePathname();
+  const mainRef = useEnterFade(`${locale}:${pathname}`);
   useLayoutEffect(restoreTheme, [locale]);
   useLayoutEffect(restoreGroupMark, [locale]);
   useInspectorKeys();
@@ -94,6 +132,7 @@ export function Shell({ expected, children }: { expected: Hashes; children: Reac
       </header>
       <main
         id="main"
+        ref={mainRef}
         tabIndex={-1}
         className="cl-page"
         style={drawer ? { paddingBottom: drawer + 32 } : undefined}

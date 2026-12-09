@@ -1,8 +1,10 @@
 /** Stroke icons on a 16-unit grid; colour comes from CSS (currentColor or a class). */
+/** The Inspector: "see the data behind this", a small table under a magnifying glass. */
 export const InspectorIcon = () => (
   <svg viewBox="0 0 16 16" aria-hidden="true">
-    <path d="M5 2.5H3.5v11H5M11 2.5h1.5v11H11" />
-    <path d="M6.5 8h3" />
+    <path d="M9 2.5H2.5v8H7M2.5 5.5H9M5.5 2.5v8" />
+    <circle cx="10.5" cy="9.5" r="3" />
+    <path d="M12.7 11.7 14.5 13.5" />
   </svg>
 );
 export const ArrowIcon = () => (

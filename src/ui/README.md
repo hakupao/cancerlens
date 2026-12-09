@@ -2,7 +2,19 @@
 
 Shared components. May import engine, pipeline and i18n; never `src/app`.
 
-- `shell/`: the frame of every page (tool strip, module navigation, inspector drawer).
+- `shell/`: the frame of every page (tool strip, module navigation, inspector drawer). On a
+  phone (below 600 px) the strip's menu button carries the current group's size (N, or "n / N"
+  when the group is not every patient; its width kept from the first paint), and a module row
+  wider than the screen fades at its right edge while more is hidden there and scrolls the
+  current module into its middle on load, after each navigation, once the fonts are there and
+  after a resize or a turn of the phone (the row scrolls, the page does not; D71 B-2). A known
+  limit: the exported HTML is painted with the row at its start, so on a page whose module sits
+  beyond the screen's edge the row jumps once when the script runs (a scroll, not a layout
+  shift). Below 600 px the small controls inside a tile (icon buttons, segmented
+  items, the actions, the destination link) and the strip's tools take a hit area of at least
+  44 px high, an icon button 44 × 44 (an invisible layer; D71 C-5); not elsewhere, where the layer
+  would add to the scroll range of a box that scrolls (the explore builder). The Inspector drawer casts a shadow upwards from its top edge, so it reads as a layer over
+  the page (no scrim; D71 C-4).
 - `data/`: the data layer. `store.ts` starts one Web Worker per page load (`pipeline.worker.ts`:
   generate → SDTM → ADaM → conformance, plus the SHA-256 fingerprints of `src/pipeline/hash.ts`)
   and keeps the result for every page (the conformance totals for the strip's badge, and every
@@ -23,8 +35,18 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
     written by `format.ts` (`share`), the only place that divides, with the denominators of
     `docs/request-protocol.md` §2.2.
   - `tokens.ts` is the one map from categories to colour tokens (arms, best overall response,
-    mutation status, side, stage, ECOG, missing) and the arm styles: KVR-3318 solid, control
-    6-4 dashed, each with its own marker. Kaplan-Meier curves by another field than the arm take
+    mutation status, side, stage, ECOG, adverse event grade, missing) and the arm styles: KVR-3318
+    solid, control 6-4 dashed, each with its own marker. Ordered categories with fixed colours
+    take a ramp of one hue, light to dark as the level rises (brighter in the dark theme; D71
+    B-1): stage and ECOG (and the ECOG strata) `ord-1` … `ord-4`, blue-grey; the adverse event
+    grade (`ATOXGRN`, `AEWORST`) `grd-1` … `grd-5`, a warm red; a missing value keeps `data-na`.
+    Every step is at least 3:1 on the panel in both themes except the light theme's `ord-1`, drawn
+    outlined as SD (the data table's distribution bars draw it without the outline, as SD there);
+    the contrasts, the order and that no step is an arm colour are checked by
+    `scripts/tests/design-tokens.test.ts`; neighbours were checked apart under simulated
+    protanopia and deuteranopia when the values were chosen (Step 26, not a unit test). The
+    overview's baseline bars use the same ramp for stage and ECOG. ECOG 4 has no step of its own
+    and falls back to the neutral ramp until a fifth step is needed (no patient has it). Kaplan-Meier curves by another field than the arm take
     `KM_LEVEL_STYLE`: four colours of their own (`cat-1` … `cat-4`: green, violet, blue, teal,
     other hues than the arms', any two apart also under simulated red-green colour-vision
     deficiency (there a few sit close to an arm colour; the line types and names carry it), each at
@@ -43,7 +65,15 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   - `runtime.ts` registers only the chart types, components and the SVG renderer in use; it is
     imported on demand by `EChart.tsx`, so pages without charts never load it.
 - `views/`: a chart tile (`ViewTile.tsx`: title, caption, method popover, Inspector icon,
-  destination link, legend, chart or table) and the view registry (`registry.ts`). A view keeps
+  destination link, legend, chart or table) and the view registry (`registry.ts`). The Inspector
+  icon (a small table under a magnifying glass, "see the data behind this") shows its name in a
+  hint on hover and keyboard focus, as the strip's Inspector button, which shows its icon and its
+  name at every width (D71 A-2). A tile with actions in its title bar (Dashboard, Charts) has a
+  head of three layers (D71 A-1, B-5): the title and the actions on one wrapping row (on one line
+  the actions sit at the right; when they do not fit, and always below 600 px, they go under the
+  title, left-aligned on the caption's edge, every action 28 px high), the caption with the chart
+  / table switch at its right (under it, left-aligned, in a narrow tile), then the legend; the
+  other tiles keep the switch in the bar under the caption. A view keeps
   its request without `group`; the site's current group is added when it runs, so every view
   counts the same patients and an edited request cannot carry a group of its own. A chart wider
   than its tile scrolls sideways in it (`components/ScrollBox.tsx`); such a box, a data table's
@@ -102,6 +132,33 @@ Simplified Chinese use the system font stacks set per language in `src/app/globa
 `.reset()` restores the default. It stays alongside the explore page as a debugging entry: the
 end-to-end tests and review scripts use it to set a starting group, and it writes the current
 group exactly as Apply does (the explore page's draft follows it like any other change).
+
+## Motion (D72)
+
+Every duration is a token (`--cl-motion-fast` 120 ms, `--cl-motion-base` 200 ms,
+`--cl-motion-appear` 140 ms, `--cl-motion-flash` 160 ms), all 0 under `prefers-reduced-motion`;
+the script checks `matchMedia('(prefers-reduced-motion: reduce)')` before any motion of its own.
+Charts keep `animation: false` (their shape is the data; the Inspector times their drawing).
+
+- Theme switch (`theme/useTheme.ts`): `<html data-theme-switching>` stops every transition while
+  the colours change, so the page changes at once; with view transitions and motion allowed, the
+  old and new page cross-fade for 160 ms (4/3 of `--cl-motion-fast`).
+- A chart area is a still inset block until its first drawing (`data-rendered`), which fades in;
+  a skeleton shows only after 150 ms (`--cl-delay-skeleton`), so a fast block never flashes one.
+- Buttons ease their hover colour like the segmented control and answer a press with their colour
+  one step further, never with movement; new hover colours only where the device hovers.
+- Popovers, the method box, menus and the field picker fade out as they close (Radix unmounts them
+  at the animation's end); the tooltip closes at once. The Inspector drawer slides up from the
+  bottom edge; the page it pushes up moves at once.
+- A number of the current group that changes (the strip's badge and the phone's count, the
+  explore count, the key results' figures) is underlaid for a moment (`components/Changed.tsx`),
+  never on the first load. After a navigation or a language switch (not the first load) `<main>`
+  fades in once. A chart first drawn during that fade, or drawn again for a theme switch, is
+  marked `data-quiet` (it stays) and does not fade in on its own, then or later. Known limit: a
+  second navigation within the 120 ms fade does not restart it; the new page finishes the old fade.
+- The end-to-end tests run under reduced motion (`playwright.config.ts`); `e2e/motion.spec.ts`
+  runs with motion and checks that the exits end, the layers unmount and the highlights and fades
+  start only where they should.
 
 ## Browsers and the mobile performance scores
 
@@ -178,7 +235,8 @@ the request is the first one that can. Other parameters (`?theme=`) are kept.
   shown; a histogram one number dimension and no overlap; a line a date first and no rate
   (bars of a record-level source in patients with a subject-level dimension are shares; a line
   would count); the median-and-range chart (`charts/build/range.ts`) a summary metric, which no
-  other form draws. Unavailable buttons stay visible, marked `aria-disabled`, with the reason
+  other form draws. Unavailable buttons stay visible in the same segmented control, in lighter
+  text only (no strike-through or dashed box, D71 B-4), marked `aria-disabled`, with the reason
   (`aria-describedby`, and a line under the switch on hover or focus). A control that makes the
   current form unavailable switches to the first available one and says so.
 - The builder runs the request before the tile does. A limit of the data (more than 1,000 bins or
@@ -267,7 +325,8 @@ only when the reader acts: drag stop, resize stop, a step by keyboard, remove, u
 reset, an add from the Charts page. Never on mount, compaction, a change of width or another tab's
 change (the grid's `onLayoutChange` is not used). Below 1024 px the tiles are one column in the
 grid's reading order (top to bottom, left to right), with the charts' own heights, no handles and
-no writing, and the page scrolls by touch as any other.
+no writing, and the page scrolls by touch as any other; there the introduction does not speak of
+moving and resizing (`intro.dashboardList`, chosen by CSS at the same width, D71 C-1).
 
 - Keyboard: the handle is a button; it opens eight steps, "Move left / right / up / down",
   "Wider / Narrower / Taller / Shorter". A move swaps the tile with its neighbour in that
@@ -329,7 +388,8 @@ The study at a glance for the current group (`HomePage.tsx`):
   characteristics (the Analysis page's Table 1
   request drawn as four blocks of its total column, and the age histogram of the Charts page's
   request). The same requests as the Analysis page (`pages/requests.ts`), so the same numbers.
-- From 1280 px two columns, each as tall as its own tiles: the key results and best overall
+- From 1280 px two columns whose bottoms line up (the last tile of the shorter column grows to
+  the other's bottom, D71 B-3; nothing above it moves): the key results and best overall
   response at the side, the curves, subsequent therapy and adverse events in the main column;
   one column below, in the same order (key results first). The dataset fingerprints
   (`home/HashPanel.tsx`) close the page.
@@ -602,6 +662,8 @@ subgroup always shows the treatment arms.
   Below 768 px (`useStack`, `ctx.stack`; its reserved height has a `stack` width for 600–767 px)
   it is drawn as one two-column Sankey per pair of steps, stacked, the labels wrapped and never
   clipped: from 600 to 767 px the three columns and their names would scroll sideways (T-8).
+  Its bands are more opaque in the dark theme (0.5 from the arms, 0.4 later; light 0.3 / 0.28,
+  `flow.ts` `linkOpacity`), where the arms' hues on the dark panel read much weaker (D71 C-7).
 - **Safety section** (`charts/build/ae.ts`, `analysis/AeTable.tsx`): adverse events by the
   CancerLens demo dictionary's organ-system groups and event terms (data-spec §6, not MedDRA;
   names through `values.ADAE_AEDECOD` / `values.ADAE_AEBODSYS`, never a code). One switch over the
@@ -676,7 +738,9 @@ The page builds a group with conditions, shows its size while it is edited, appl
 whole site and keeps named groups. Its code is in modules only this page imports (the draft, the
 builder, the saved list, the dialog); the shell only gained the link of the strip's group badge,
 and neither the navigation nor that link prefetches the page (its code is not part of the other
-pages' downloads).
+pages' downloads). With no condition the conditions card shows an example under "No condition"
+with the example's button ("Start from an example", the same as the count card's; D71 C-3). From
+1024 px the count card's big number is on a line of its own in every language (D71 C-2).
 
 **Three things.**
 

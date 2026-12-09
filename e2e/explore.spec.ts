@@ -1982,3 +1982,22 @@ test.describe('gaps found by the review (mutations S6 T1 T3 T6 B5 A1 A2 A5 A6, M
     expect(long.filter((d) => d > 50)).toEqual([]);
   });
 });
+
+test('the empty start shows an example and its button starts from it (D71 C-3)', async ({
+  page,
+}) => {
+  for (const [locale, text] of [
+    ['en', 'Start from an example'],
+    ['ja', '例から始める'],
+    ['zh', '从示例开始'],
+  ] as const) {
+    await page.goto(`/${locale}/explore/`);
+    await waitForData(page);
+    const hint = page.getByTestId('x-empty-hint');
+    await expect(hint).toBeVisible();
+    await expect(hint.getByTestId('x-empty-example')).toHaveText(text);
+  }
+  await page.getByTestId('x-empty-example').click();
+  await expect(page.getByTestId('x-empty-hint')).toHaveCount(0);
+  await expect(page.getByTestId('x-unapplied')).toBeVisible();
+});

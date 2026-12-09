@@ -55,6 +55,7 @@ import {
   addToDraft,
   editDraft,
   removeFromDraft,
+  startFromExample,
   touchNode,
   undoRemove,
   useExplore,
@@ -389,6 +390,7 @@ function NodeFrame({
 
 function BlockView({ node, root }: { node: Extract<DNode, { t: 'and' | 'or' }>; root: boolean }) {
   const t = useTranslations('explore.builder');
+  const tc = useTranslations('explore.count');
   const { draft, ix } = useB();
   const first = useRef<HTMLButtonElement>(null);
   useFocusOn(node.key, first);
@@ -441,6 +443,20 @@ function BlockView({ node, root }: { node: Extract<DNode, { t: 'and' | 'or' }>; 
         <p className="cl-xnote" data-testid="x-empty">
           {node.t === 'and' ? t('emptyAll') : t('emptyAny')}
         </p>
+      ) : null}
+      {root && node.t === 'and' && node.kids.length === 0 ? (
+        // the empty start: an example of a condition, with the example's own button (D71 C-3)
+        <div className="cl-xhint" data-testid="x-empty-hint">
+          <p>{t('emptyHint')}</p>
+          <button
+            type="button"
+            className="cl-textbtn"
+            onClick={startFromExample}
+            data-testid="x-empty-example"
+          >
+            {tc('example')}
+          </button>
+        </div>
       ) : null}
     </NodeFrame>
   );

@@ -76,7 +76,7 @@ describe('the token file', () => {
   it('defines every colour token for both themes', () => {
     const colour = (m: Map<string, string>) =>
       [...m.keys()].filter((k) =>
-        /^--cl-(surface|strip|ink|line|arm|data|cat|bor|status)-/.test(k),
+        /^--cl-(surface|strip|ink|line|arm|data|ord|grd|cat|bor|status)-/.test(k),
       );
     expect(colour(light).length).toBeGreaterThan(30);
     expect(colour(dark).sort()).toEqual(
@@ -153,6 +153,47 @@ describe('the token file', () => {
           );
     }
   });
+});
+
+describe('the ordered category ramps (D71 B-1)', () => {
+  const css = readFileSync(join(ROOT, GLOBALS), 'utf8');
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const ratio = (a: string, b: string) =>
+    (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const modes = [
+    ['light', tokens(css, ':root')],
+    ['dark', tokens(css, ":root[data-theme='dark']")],
+  ] as const;
+  it.each(modes)(
+    '%s: one step per level, darker (light) or brighter (dark) as the level rises, apart from the arms',
+    (mode, m) => {
+      const panel = m.get('--cl-surface-panel')!;
+      for (const [family, n] of [
+        ['ord', 4],
+        ['grd', 5],
+      ] as const) {
+        const ramp = Array.from({ length: n }, (_, i) => m.get(`--cl-${family}-${i + 1}`)!);
+        for (const c of ramp) expect(c).toMatch(/^#[0-9a-f]{6}$/);
+        // monotone: each level stands further from the panel than the one before
+        for (let i = 1; i < n; i++)
+          expect(ratio(ramp[i]!, panel), `${family}-${i + 1}`).toBeGreaterThan(
+            ratio(ramp[i - 1]!, panel) * 1.2,
+          );
+        // at least 3:1 on the panel, but the light theme's ord-1 (drawn outlined, as SD)
+        ramp.forEach((c, i) => {
+          if (mode === 'light' && family === 'ord' && i === 0) return;
+          expect(ratio(c, panel), `${family}-${i + 1}`).toBeGreaterThanOrEqual(3);
+        });
+        for (const arm of ['--cl-arm-exp', '--cl-arm-ctl']) expect(ramp).not.toContain(m.get(arm));
+      }
+    },
+  );
 });
 
 describe('focus rings without :has()', () => {

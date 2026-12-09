@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, usePathname, useRouter } from '../../i18n/navigation';
 import { PAGES, pageOf, type PageKey } from './pages';
 
@@ -36,9 +36,38 @@ export function ModuleNav() {
       window.removeEventListener('popstate', drop);
     };
   }, [pending]);
+  // a row wider than the screen (a phone) shows the current module in its middle, on load and
+  // after each navigation: the row scrolls, the page does not (and nothing moves: no animation)
+  // (again once the fonts are there, which changes the names' widths, and after a resize or a
+  // turn of the phone). The exported HTML shows the row from its start until this runs.
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const centre = () => {
+      const el = row.current;
+      const on = el?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!el || !on || el.scrollWidth <= el.clientWidth) return;
+      el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+    };
+    centre();
+    let alive = true;
+    void document.fonts?.ready.then(() => alive && centre());
+    let timer = 0;
+    const later = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(centre, 150);
+    };
+    window.addEventListener('resize', later);
+    window.addEventListener('orientationchange', later);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', later);
+      window.removeEventListener('orientationchange', later);
+    };
+  }, [current]);
   return (
     <nav className="cl-modules" aria-label={t('shell.navLabel')}>
-      <div className="cl-modules__row">
+      <div className="cl-modules__row" ref={row} data-testid="module-row">
         {PAGES.map((p) => {
           const later = ON_INTENT.test(p.key);
           const intent = later ? () => router.prefetch(p.path) : undefined;

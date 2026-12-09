@@ -19,6 +19,7 @@ import { RiskTable } from '../charts/RiskTable';
 import { useChartKit } from '../charts/useChartKit';
 import { useNarrow, useStack, useTablet } from '../charts/useNarrow';
 import { IconButton } from '../components/IconButton';
+import { Tooltip } from '../components/Tooltip';
 import { Termed, useTermEntries } from '../components/Term';
 import { DestLink } from '../components/DestLink';
 import { InfoIcon, InspectorIcon } from '../components/icons';
@@ -392,6 +393,21 @@ export function ViewTile(props: TileProps) {
   }
 
   const notes = shown?.state === 'chart' && !asTable ? shown.notes : undefined;
+  const viewSwitch = (
+    <div className="cl-seg" role="group" aria-label={t('viewAs')}>
+      <button type="button" aria-pressed={!asTable} onClick={() => setAsTable(false)}>
+        {props.viewAs?.chart ?? t('asChart')}
+      </button>
+      <button
+        type="button"
+        aria-pressed={asTable}
+        onClick={() => setAsTable(true)}
+        data-testid="as-table"
+      >
+        {props.viewAs?.table ?? t('asTable')}
+      </button>
+    </div>
+  );
 
   return (
     <section
@@ -422,14 +438,17 @@ export function ViewTile(props: TileProps) {
         </div>
         <div className="cl-tile__tools">
           {actions}
-          <IconButton
-            label={t('inspect')}
-            className="cl-icon-btn cl-tile__inspect"
-            data-testid="tile-inspect"
-            onClick={(e) => inspectView(id, e.currentTarget)}
-          >
-            <InspectorIcon />
-          </IconButton>
+          {/* the name shown on hover and focus, not only as a native hint (D71 A-2) */}
+          <Tooltip label={t('inspect')}>
+            <IconButton
+              label={t('inspect')}
+              className="cl-icon-btn cl-tile__inspect"
+              data-testid="tile-inspect"
+              onClick={(e) => inspectView(id, e.currentTarget)}
+            >
+              <InspectorIcon />
+            </IconButton>
+          </Tooltip>
           {dest !== page ? (
             <DestLink
               dest={dest}
@@ -438,29 +457,28 @@ export function ViewTile(props: TileProps) {
           ) : null}
         </div>
       </header>
-      <p className="cl-panel__cap">{termed(caption)}</p>
+      {actions ? (
+        // a tile with actions (Dashboard, Charts): the view switch at the caption's right, so
+        // the head is three layers (title and actions, caption, legend; D71 B-5)
+        <div className="cl-tile__caprow">
+          <p className="cl-panel__cap">{termed(caption)}</p>
+          {viewSwitch}
+        </div>
+      ) : (
+        <p className="cl-panel__cap">{termed(caption)}</p>
+      )}
       {props.howTo ? (
         <p className="cl-tile__howto" data-testid="tile-howto">
           {props.howTo}
         </p>
       ) : null}
       {props.under}
-      <div className="cl-tile__bar">
-        {controls}
-        <div className="cl-seg" role="group" aria-label={t('viewAs')}>
-          <button type="button" aria-pressed={!asTable} onClick={() => setAsTable(false)}>
-            {props.viewAs?.chart ?? t('asChart')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={asTable}
-            onClick={() => setAsTable(true)}
-            data-testid="as-table"
-          >
-            {props.viewAs?.table ?? t('asTable')}
-          </button>
+      {actions && !controls ? null : (
+        <div className="cl-tile__bar">
+          {controls}
+          {actions ? null : viewSwitch}
         </div>
-      </div>
+      )}
       <div
         className={reserve ? 'cl-tile__main cl-tile__main--reserve' : 'cl-tile__main'}
         data-testid="tile-main"

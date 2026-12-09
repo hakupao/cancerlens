@@ -518,15 +518,32 @@ test('unavailable forms: visible, marked, with the reason; a forced fallback is 
   await expect(page.locator(`[id="${why}"]`)).toHaveText(
     'A histogram needs a number as the only dimension.',
   );
-  // it looks unavailable: struck through, a dashed outline; an available one does not
+  // it stays in the same control, in the lighter ink only: no strike-through, no dashed box
+  // (D71 B-4); an available one keeps the normal ink
   const look = (l: Locator) =>
     l.evaluate((el) => {
       const cs = getComputedStyle(el);
-      return [cs.textDecorationLine, cs.outlineStyle];
+      return [cs.textDecorationLine, cs.outlineStyle, cs.color];
     });
-  expect(await look(hist)).toEqual(['line-through', 'dashed']);
-  expect(await look(fs.locator('button[data-form=grouped]'))).toEqual(['none', 'none']);
+  const ink3 = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--cl-ink-3)';
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  });
+  expect(await look(hist)).toEqual(['none', 'none', ink3]);
+  const grouped = await look(fs.locator('button[data-form=grouped]'));
+  expect(grouped.slice(0, 2)).toEqual(['none', 'none']);
+  expect(grouped[2]).not.toBe(ink3);
+  await expect(hist.locator('xpath=..')).toHaveAttribute('data-testid', 'form-switch');
+  // hover and keyboard focus say why, on the line under the switch
   await hist.hover();
+  await expect(tile(page).getByTestId('form-why')).toContainText('Histogram: A histogram needs');
+  await page.mouse.move(0, 0);
+  await expect(tile(page).getByTestId('form-why')).toHaveText('');
+  await hist.focus();
   await expect(tile(page).getByTestId('form-why')).toContainText('Histogram: A histogram needs');
   await hist.dispatchEvent('click');
   await expect(fs.locator('[aria-pressed=true]')).toHaveText('Pie');
@@ -1575,7 +1592,13 @@ test('L12: direction buttons of a form without one: visible, marked, with the re
 
   const id = await h.getAttribute('aria-describedby');
   await expect(page.locator(`[id="${id}"]`)).toHaveText('Pie has no direction.');
-  expect(await h.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('dashed');
+  // marked by its lighter ink only (D71 B-4): no dashed box, no strike-through
+  expect(
+    await h.evaluate((el) => [
+      getComputedStyle(el).outlineStyle,
+      getComputedStyle(el).textDecorationLine,
+    ]),
+  ).toEqual(['none', 'none']);
   // not `disabled`: the keyboard reaches it and the reason is read
   expect(await h.getAttribute('disabled')).toBeNull();
   await h.focus();
@@ -1847,4 +1870,39 @@ test('fix 4: the message of "Add to dashboard" belongs to its chart', async ({ p
     'Fix the option marked above first.',
   );
   await expect(tile(page).getByTestId('add-dashboard-msg')).toHaveText('');
+});
+
+test.describe('375 wide: the form switch wraps and every button takes its own taps (D71 C-5)', () => {
+  test.use({ viewport: { width: 375, height: 740 } });
+  test('each edge of each form button hits that button', async ({ page }) => {
+    await page.goto('/en/charts/');
+    await waitForData(page);
+    const fs = tile(page).getByTestId('form-switch');
+    await expect(fs.locator('button')).toHaveCount(7);
+    const off = await fs.evaluate((sw) =>
+      [...sw.querySelectorAll('button')].flatMap((b) => {
+        b.scrollIntoView({ block: 'center' });
+        const r = b.getBoundingClientRect();
+        return (
+          [
+            [r.left + 1, r.top + r.height / 2],
+            [r.right - 1, r.top + r.height / 2],
+            [r.left + r.width / 2, r.top + 1],
+            [r.left + r.width / 2, r.bottom - 1],
+          ] as const
+        )
+          .filter(([x, y]) => {
+            const hit = document.elementFromPoint(x, y);
+            return !(hit === b || b.contains(hit));
+          })
+          .map(([x, y]) => `${b.textContent} @ ${Math.round(x)},${Math.round(y)}`);
+      }),
+    );
+    expect(off).toEqual([]);
+    // the switch does wrap at this width (rows 2 px apart)
+    const tops = await fs
+      .locator('button')
+      .evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBeGreaterThan(1);
+  });
 });

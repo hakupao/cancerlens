@@ -23,6 +23,7 @@
     "charts": "試験集団、治療、転帰のチャートです。",
     "analysis": "2 群を比較する生存、奏効、安全性の解析です。",
     "dashboard": "チャートを 1 か所にまとめ、どれも現在のグループで集計します。プリセットから始めるか、チャートのページから加えて、移動やサイズ変更ができます。",
+    "dashboardList": "チャートを 1 か所にまとめ、どれも現在のグループで集計します。プリセットから始めるか、チャートのページから加えてください。狭い画面では 1 列に並びます。",
     "pipeline": "生データが解析用データセットになるまでの流れと、各段階の適合性チェックです。"
   },
   "shell": {
@@ -30,6 +31,8 @@
     "groupAll": "全体",
     "groupCurrent": "現在のグループ",
     "groupTitle": "試験全体と現在のグループの患者数",
+    "groupCountAll": "現在のグループ：全 {n, number} 例",
+    "groupCountOf": "現在のグループ：{all, number} 例中 {n, number} 例",
     "conformance": "エラー {errors, number} · 警告 {warnings, number}",
     "conformancePassed": "全 {n, number} ルール通過",
     "conformanceAbout": "CDASH・SDTM・ADaM の 3 層で計 {n, number} 件のルールを、ブラウザ内でこの合成データに対して実行しています。「情報」は問題に数えません。クリックすると各層の結果を表示します。",
@@ -1464,6 +1467,7 @@
       "connective": "条件の組み合わせ方",
       "emptyAll": "条件なし：対象の全患者です。",
       "emptyAny": "条件がまだありません。空の「いずれか」は誰も選びません。",
+      "emptyHint": "下のボタンで条件を加えます（例：RAS 野生型かつ左側原発）。",
       "addLeaf": "条件を追加",
       "addBlock": "条件グループを追加",
       "addNot": "除外（not）",

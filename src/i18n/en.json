@@ -23,6 +23,7 @@
     "charts": "Charts of the study population, treatment and outcomes.",
     "analysis": "Survival, response and safety analyses comparing the two arms.",
     "dashboard": "Your charts in one place, all counted for the current group. Start from a preset or add charts from the Charts page, then move and resize them.",
+    "dashboardList": "Your charts in one place, all counted for the current group. Start from a preset or add charts from the Charts page. On a narrow screen they stack in one column.",
     "pipeline": "How the raw records become analysis datasets, and the conformance checks on each step."
   },
   "shell": {
@@ -30,6 +31,8 @@
     "groupAll": "All",
     "groupCurrent": "Current group",
     "groupTitle": "Patients in the whole study and in the current group",
+    "groupCountAll": "Current group: all {n, number} patients",
+    "groupCountOf": "Current group: {n, number} of {all, number} patients",
     "conformance": "{errors, plural, one {# error} other {# errors}} · {warnings, plural, one {# warning} other {# warnings}}",
     "conformancePassed": "{n, number} checks passed",
     "conformanceAbout": "{n, number} rules across the three layers (CDASH, SDTM, ADaM), run in your browser on this synthetic data. Notes are not problems. Click to see each layer's results.",
@@ -1464,6 +1467,7 @@
       "connective": "How the conditions combine",
       "emptyAll": "No condition: every patient of the population.",
       "emptyAny": "No condition yet: “any of these” with nothing in it selects nobody.",
+      "emptyHint": "Add a condition with the buttons below, for example RAS wild-type and a left-sided primary tumour.",
       "addLeaf": "Add condition",
       "addBlock": "Add condition group",
       "addNot": "Exclude (not)",

@@ -47,6 +47,20 @@
   --cl-data-4: #adada7;
   --cl-data-na: #d2d2cd;
 
+  /* Ordered categories (D71 B-1): one hue each, light = low, dark = high; every step at least
+   * 3:1 on the panel but ord-1 (outlined, as SD). Stage and ECOG: blue-grey; adverse event grade:
+   * a warm red (both away from the arms orange and mulberry; values checked for protan and deutan
+   * at Step 26). Missing keeps data-na. */
+  --cl-ord-1: #a6b5ce;
+  --cl-ord-2: #7b8ca7;
+  --cl-ord-3: #193978;
+  --cl-ord-4: #121f34;
+  --cl-grd-1: #c6706a;
+  --cl-grd-2: #b05550;
+  --cl-grd-3: #963d3a;
+  --cl-grd-4: #782a28;
+  --cl-grd-5: #581b1a;
+
   /* Curves of a Kaplan-Meier chart by another field than the arm: green, violet, blue, teal,
    * other hues than the arms' orange and mulberry, any two apart (also under red-green
    * colour-vision deficiency), at least 3:1 on the panel and the raised reading box; by the curve's place,
@@ -119,10 +133,17 @@
   --cl-shadow-float: 0 12px 32px -12px rgba(28, 28, 26, 0.35);
   /* behind a modal dialog (the only modal: deleting a saved group), both themes */
   --cl-scrim: rgba(0, 0, 0, 0.32);
+  /* the Inspector drawer: a shadow cast upwards over the page from its top edge (C-4) */
+  --cl-shadow-drawer: 0 -1px 0 rgba(28, 28, 26, 0.08), 0 -10px 24px -10px rgba(28, 28, 26, 0.3);
 
   /* Motion */
   --cl-motion-fast: 120ms;
   --cl-motion-base: 200ms;
+  /* a chart's first drawing fading in (D72 M-2), and a changed number's highlight (M-6) */
+  --cl-motion-appear: 140ms;
+  --cl-motion-flash: 160ms;
+  /* how long a skeleton waits before it shows: a block that loads sooner never flashes one */
+  --cl-delay-skeleton: 150ms;
   --cl-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -164,6 +185,17 @@
   --cl-data-4: #64645f;
   --cl-data-na: #3a3a38;
 
+  /* ordered categories flip as the ramp: brighter = higher on a dark panel */
+  --cl-ord-1: #8293ae;
+  --cl-ord-2: #a1b2ce;
+  --cl-ord-3: #bfcfe9;
+  --cl-ord-4: #e2ecfc;
+  --cl-grd-1: #aa5752;
+  --cl-grd-2: #d0716b;
+  --cl-grd-3: #e88f87;
+  --cl-grd-4: #fbafa8;
+  --cl-grd-5: #fed6d2;
+
   --cl-cat-1: #35a908;
   --cl-cat-2: #616dc1;
   --cl-cat-3: #3da9c7;
@@ -190,6 +222,7 @@
 
   --cl-shadow-raised: 0 1px 0 rgba(0, 0, 0, 0.3), 0 8px 18px -8px rgba(0, 0, 0, 0.6);
   --cl-shadow-float: 0 14px 36px -12px rgba(0, 0, 0, 0.7);
+  --cl-shadow-drawer: 0 -1px 0 rgba(0, 0, 0, 0.4), 0 -12px 28px -10px rgba(0, 0, 0, 0.75);
 }
 
 /* Without JavaScript there is no data-theme: follow the system setting with the same dark values
@@ -233,6 +266,17 @@
     --cl-data-4: #64645f;
     --cl-data-na: #3a3a38;
 
+    /* ordered categories flip as the ramp: brighter = higher on a dark panel */
+    --cl-ord-1: #8293ae;
+    --cl-ord-2: #a1b2ce;
+    --cl-ord-3: #bfcfe9;
+    --cl-ord-4: #e2ecfc;
+    --cl-grd-1: #aa5752;
+    --cl-grd-2: #d0716b;
+    --cl-grd-3: #e88f87;
+    --cl-grd-4: #fbafa8;
+    --cl-grd-5: #fed6d2;
+
     --cl-cat-1: #35a908;
     --cl-cat-2: #616dc1;
     --cl-cat-3: #3da9c7;
@@ -259,6 +303,7 @@
 
     --cl-shadow-raised: 0 1px 0 rgba(0, 0, 0, 0.3), 0 8px 18px -8px rgba(0, 0, 0, 0.6);
     --cl-shadow-float: 0 14px 36px -12px rgba(0, 0, 0, 0.7);
+    --cl-shadow-drawer: 0 -1px 0 rgba(0, 0, 0, 0.4), 0 -12px 28px -10px rgba(0, 0, 0, 0.75);
   }
 }
 
@@ -279,6 +324,8 @@
   :root {
     --cl-motion-fast: 0ms;
     --cl-motion-base: 0ms;
+    --cl-motion-appear: 0ms;
+    --cl-motion-flash: 0ms;
   }
 }
 
@@ -612,6 +659,29 @@
   .cl-tools-toggle {
     display: none;
   }
+  /* the current group's size on the menu button, phones only (D71 B-2): its box keeps the width
+     of "nnn / nnn" from the first paint, so nothing moves when the numbers come */
+  .cl-tools-count {
+    display: none;
+  }
+  @media (max-width: 599px) {
+    .cl-tools-count {
+      display: inline-flex;
+      justify-content: flex-end;
+      align-items: center;
+      min-width: 7.6ch;
+      color: var(--cl-strip-ink-1);
+      font-size: var(--cl-text-sm);
+      font-variant-numeric: tabular-nums;
+    }
+    .cl-tools-count__now {
+      font-weight: var(--cl-weight-strong);
+    }
+    .cl-tools-count__all {
+      color: var(--cl-strip-ink-2);
+      white-space: pre;
+    }
+  }
 
   /* Module navigation */
   .cl-modules {
@@ -619,6 +689,7 @@
     box-shadow: inset 0 -1px 0 var(--cl-line-rule);
   }
   .cl-modules__row {
+    position: relative;
     display: flex;
     gap: var(--cl-space-1);
     max-width: 1648px;
@@ -705,6 +776,19 @@
   .cl-lede {
     margin: 0;
     color: var(--cl-ink-2);
+  }
+  /* the Dashboard's introduction: below 1024 px (one column, no handles; D43) the one that does
+     not speak of moving and resizing (D71 C-1) */
+  .cl-lede__list {
+    display: none;
+  }
+  @media (max-width: 1023px) {
+    .cl-lede__wide {
+      display: none;
+    }
+    .cl-lede__list {
+      display: inline;
+    }
   }
   /* the current group under the page title (Charts, Analysis, Dashboard; D58 ①) */
   .cl-gnotice {
@@ -947,6 +1031,38 @@
     stroke-linecap: round;
   }
 
+  /* Phones: the small controls of a tile and the strip keep their look but take a hit area of at
+     least 44 px (D71 C-5), an invisible layer around them: all round for an icon button, above
+     and below for the tile's actions and the strip's tools (side by side, they would take each
+     other's taps). Not the items of a segmented control: its rows wrap 2 px apart and a layer
+     would take the taps of the row above. Only there: inside a box that scrolls (the explore
+     builder) the layer would add to its scroll range. */
+  @media (max-width: 599px) {
+    .cl-tile :is(.cl-icon-btn, .cl-add__btn, .cl-dest),
+    .cl-tile .cl-dash__actions > a,
+    .cl-strip .cl-tool-btn {
+      position: relative;
+    }
+    .cl-tile :is(.cl-add__btn, .cl-dest)::before,
+    .cl-tile .cl-dash__actions > a::before,
+    .cl-strip .cl-tool-btn::before {
+      content: '';
+      position: absolute;
+      inset: -8px 0;
+    }
+    .cl-tile .cl-icon-btn::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
+    .cl-strip .cl-tool-btn::before {
+      inset: -6px 0;
+    }
+    .cl-tile .cl-dest::before {
+      inset: -14px 0;
+    }
+  }
+
   /* Primary button */
   .cl-button {
     display: inline-flex;
@@ -969,7 +1085,17 @@
     vertical-align: -0.1em;
     border-radius: var(--cl-radius-control);
     background: var(--cl-line-rule);
-    animation: cl-pulse 1.6s var(--cl-ease) infinite;
+    /* hidden for its first 150 ms, then the pulse (D72 M-2). cl-late runs for 1 ms after the
+       delay: only its backwards fill matters, which holds opacity 0 during the delay */
+    animation:
+      cl-pulse 1.6s var(--cl-ease) var(--cl-delay-skeleton) infinite,
+      cl-late 1ms var(--cl-delay-skeleton) backwards;
+  }
+  @keyframes cl-late {
+    from,
+    to {
+      opacity: 0;
+    }
   }
   .cl-strip .cl-skeleton {
     background: var(--cl-strip-raised);
@@ -980,8 +1106,9 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    /* no pulse; the 150 ms wait stays (it is not motion) */
     .cl-skeleton {
-      animation: none;
+      animation: cl-late 1ms var(--cl-delay-skeleton) backwards;
     }
   }
 
@@ -1040,6 +1167,121 @@
     }
   }
 
+  /* ---------- Motion (D72): every duration is a --cl-motion-* token, 0 under reduced motion ---- */
+
+  /* M-1: a theme switch changes the whole page at once. While <html data-theme-switching> is set
+     (one frame, or the 160 ms cross-fade of a view transition) nothing runs its own transition. */
+  :root[data-theme-switching] *,
+  :root[data-theme-switching] *::before,
+  :root[data-theme-switching] *::after {
+    transition: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    /* 160 ms: the fast step and a third */
+    animation-duration: calc(var(--cl-motion-fast) * 4 / 3);
+    animation-timing-function: var(--cl-ease);
+  }
+
+  /* M-2: a chart area is a still inset block until its first drawing, which then fades in */
+  .cl-chart:not([data-rendered]) {
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-inset);
+  }
+  .cl-chart:not([data-rendered]) > * {
+    opacity: 0;
+  }
+  /* once: a chart first drawn while its page fades in (M-7), or drawn again for a theme switch,
+     is marked data-quiet by EChart.tsx and does not fade on its own (a marker that stays, so the
+     fade does not start over when the page's fade ends) */
+  .cl-chart[data-rendered]:not([data-quiet]) > * {
+    animation: cl-fade var(--cl-motion-appear) var(--cl-ease);
+  }
+
+  /* M-3: every button eases its hover like the segmented control, and answers a press with its
+     colour one step further (no movement) */
+  :where(
+    .cl-tool-btn,
+    .cl-icon-btn,
+    .cl-button,
+    .cl-add__btn,
+    .cl-textbtn,
+    .cl-linkbtn,
+    .cl-tbtn,
+    .cl-xact,
+    .cl-dt__tab,
+    .cl-consort__btn,
+    .cl-grid__menu,
+    .cl-dash__choice
+  ) {
+    transition:
+      background-color var(--cl-motion-fast) var(--cl-ease),
+      color var(--cl-motion-fast) var(--cl-ease),
+      border-color var(--cl-motion-fast) var(--cl-ease),
+      box-shadow var(--cl-motion-fast) var(--cl-ease);
+  }
+  @media (hover: hover) {
+    .cl-button:not(:disabled):hover {
+      background: var(--cl-ink-2);
+    }
+    .cl-add__btn:not([aria-disabled='true']):hover {
+      background: var(--cl-surface-inset);
+    }
+  }
+  :where(.cl-icon-btn, .cl-tbtn, .cl-xact, .cl-dt__tab, .cl-consort__btn, .cl-grid__menu):not(
+      :disabled
+    ):active,
+  :where(.cl-dash__choice, .cl-textbtn, .cl-linkbtn):not(:disabled):active,
+  .cl-seg > button:not([aria-disabled='true']):not([aria-pressed='true']):active,
+  .cl-add__btn:not([aria-disabled='true']):active {
+    background: var(--cl-line-rule);
+    color: var(--cl-ink-1);
+  }
+  .cl-button:not(:disabled):active {
+    background: var(--cl-ink-3);
+  }
+  .cl-strip .cl-tool-btn:active,
+  .cl-strip .cl-seg > :is(a, button):not([aria-current='true']):not([aria-pressed='true']):active {
+    background: var(--cl-strip-raised);
+    color: var(--cl-strip-ink-1);
+  }
+
+  /* M-4: popovers, the method box, menus and the field picker fade out as they close (the
+     tooltip does not: its exit must not hold the Escape meant for a dialog) */
+  :is(.cl-method, .cl-popover, .cl-colpop, .cl-xpick)[data-state='closed'] {
+    animation: cl-fade-out var(--cl-motion-fast) var(--cl-ease) forwards;
+  }
+  @keyframes cl-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.cl-method, .cl-popover, .cl-colpop, .cl-xpick)[data-state='closed'] {
+      animation: none;
+    }
+  }
+
+  /* M-6: a number of the current group that changed is underlaid for a moment (never on the
+     first load: the class is only set on a change) */
+  .cl-changed {
+    border-radius: var(--cl-radius-control);
+    animation: cl-changed var(--cl-motion-flash) var(--cl-ease);
+  }
+  @keyframes cl-changed {
+    from {
+      background-color: var(--cl-flash, var(--cl-surface-inset));
+    }
+  }
+  .cl-strip .cl-changed {
+    --cl-flash: var(--cl-strip-raised);
+  }
+
+  /* M-7: after a navigation (not on the first load) the page's content fades in */
+  .cl-page[data-entering] {
+    animation: cl-fade var(--cl-motion-fast) var(--cl-ease);
+  }
+
   /* Inspector drawer: docked at the bottom, pushes the page up, no scrim */
   .cl-drawer {
     position: fixed;
@@ -1052,16 +1294,15 @@
     background: var(--cl-surface-panel);
     box-shadow:
       inset 0 1px 0 var(--cl-line-axis),
-      var(--cl-shadow-float);
+      var(--cl-shadow-drawer);
+    /* slides up from the bottom edge, on the compositor (D72 M-5); the page it pushes up moves at
+       once */
     animation: cl-drawer-in var(--cl-motion-base) var(--cl-ease);
   }
   @keyframes cl-drawer-in {
     from {
       opacity: 0;
-      max-height: 0;
-    }
-    to {
-      max-height: 100vh;
+      transform: translateY(100%);
     }
   }
   .cl-drawer__grip {
@@ -1137,6 +1378,12 @@
   .cl-tile:hover .cl-tile__inspect,
   .cl-tile:focus-within .cl-tile__inspect {
     opacity: 1;
+  }
+  /* a touch screen has no hover: the Inspector icon is always shown there (D71 A-2, C-5) */
+  @media (hover: none) {
+    .cl-tile__inspect {
+      opacity: 1;
+    }
   }
   .cl-dest {
     display: inline-flex;
@@ -1219,7 +1466,8 @@
      animation only, because a mask, even a clear one, changes how the content is drawn. Not
      while focused, so the focus ring is whole. */
   @supports (animation-timeline: scroll()) {
-    :is(.cl-tile__scroll, .cl-pipe__scroll, .cl-table-wrap, .cl-t1__scroll):not(:focus-visible) {
+    :is(.cl-tile__scroll, .cl-pipe__scroll, .cl-table-wrap, .cl-t1__scroll):not(:focus-visible),
+    .cl-modules__row:not(:focus-within) {
       animation: cl-edge-fade linear both;
       animation-timeline: scroll(self inline);
     }
@@ -2103,8 +2351,9 @@
     font-size: var(--cl-text-sm);
   }
 
-  /* Overview (home): from 1280 px a main column and a side column of 440 / 408 px, each column
-     as tall as its own tiles (no tile is stretched by a neighbour); one column below */
+  /* Overview (home): from 1280 px a main column and a side column of 440 / 408 px whose bottoms
+     line up: the last tile of the shorter column grows to the other's bottom (D71 B-3; nothing
+     above it moves, and the reserved heights inside it stay as they are); one column below */
   .cl-home,
   .cl-home__side,
   .cl-home__main {
@@ -2127,6 +2376,20 @@
     grid-column: 1;
     grid-row: 1;
     min-width: 0;
+  }
+  @media (min-width: 1280px) {
+    .cl-home__cols {
+      align-items: stretch;
+    }
+    .cl-home__side,
+    .cl-home__main {
+      display: flex;
+      flex-direction: column;
+    }
+    .cl-home__side > :last-child,
+    .cl-home__main > :last-child {
+      flex-grow: 1;
+    }
   }
   @media (max-width: 1359px) {
     .cl-home__cols {
@@ -2976,14 +3239,15 @@
     min-width: 0;
     max-width: 100%;
   }
-  /* an unavailable form: lighter text, struck through, and a dashed outline (ink-3: 4.8:1 light,
-     5.5:1 dark on the inset ground), so it does not read as one that is merely not chosen */
+  /* an unavailable form: in the same control, in lighter text (ink-3: 4.8:1 light, 5.5:1 dark on
+     the inset ground), no strike-through or dashed box (D71 B-4); hover or focus writes why on
+     the line under the switch (.cl-build__why) */
   .cl-build__forms .cl-seg > button[aria-disabled='true'] {
     color: var(--cl-ink-3);
-    text-decoration: line-through;
-    outline: 1px dashed var(--cl-ink-3);
-    outline-offset: -4px;
-    cursor: default;
+    cursor: help;
+  }
+  .cl-build__forms .cl-seg > button[aria-disabled='true']:hover {
+    color: var(--cl-ink-3);
   }
   .cl-build__forms .cl-seg > button[aria-disabled='true']:focus-visible {
     outline: 2px solid var(--cl-line-focus);
@@ -3002,8 +3266,10 @@
   .cl-build-wrap[data-busy] .cl-tile__main {
     opacity: 0.6;
   }
-  /* a tile with actions in its title bar: the ⓘ stays beside the title (the title wraps instead),
-     the actions go to their own line when the tile is narrow, and the caption keeps a gap */
+  /* a tile with actions in its title bar: the ⓘ stays beside the title (the title wraps instead).
+     Title and actions share a wrapping row: the title grows, so on one line the actions sit at
+     the right; when they do not fit they go under the title, left-aligned on the caption's edge
+     (never floating right; D71 A-1). Below 600 px they are always under the title. */
   .cl-tile:has(.cl-add, .cl-dash__actions) .cl-panel__head {
     flex-wrap: wrap;
     align-items: flex-start;
@@ -3018,13 +3284,12 @@
     min-width: 0;
     padding-top: 4px;
   }
-  /* the actions take the room and wrap inside; the Inspector icon (shown on hover) stays on
-     their first line instead of a line of its own under them */
+  /* the actions wrap inside; the Inspector icon (shown on hover) stays on their first line
+     instead of a line of its own under them */
   .cl-tile:has(.cl-add, .cl-dash__actions) .cl-tile__tools {
     flex-wrap: nowrap;
     align-items: flex-start;
-    justify-content: flex-end;
-    margin-left: auto;
+    justify-content: flex-start;
     max-width: 100%;
   }
   .cl-tile__tools > .cl-add,
@@ -3035,13 +3300,32 @@
   .cl-tile:has(.cl-add, .cl-dash__actions) .cl-panel__cap {
     margin-top: var(--cl-space-2);
   }
+  /* the caption with the chart / table switch at its right (D71 B-5); the switch goes under the
+     caption, left-aligned, when the tile is narrow */
+  .cl-tile__caprow {
+    display: flex;
+    flex-wrap: wrap;
+    /* on one line the switch sits at the tile's right; alone on its own line, at the left */
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--cl-space-2) var(--cl-space-4);
+    margin-top: var(--cl-space-2);
+  }
+  .cl-tile:has(.cl-add, .cl-dash__actions) .cl-tile__caprow > .cl-panel__cap {
+    flex: 1 1 20rem;
+    margin: 0;
+  }
+  .cl-tile__caprow > .cl-seg {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
   /* "Add to dashboard" and the dashboard tile's actions, in a tile's title bar */
   .cl-add,
   .cl-dash__actions {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: var(--cl-space-1) var(--cl-space-2);
     min-width: 0;
     color: var(--cl-ink-2);
@@ -3077,10 +3361,17 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
+  /* every action of the row on one height, the buttons' */
+  .cl-add__done,
+  .cl-add__then,
+  .cl-dash__actions > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+  }
   .cl-add__why {
     flex-basis: 100%;
     max-width: 36ch;
-    text-align: right;
   }
   .cl-add__msg:empty {
     display: none;
@@ -3265,12 +3556,8 @@
     .cl-build {
       grid-template-columns: minmax(0, 1fr);
     }
-    .cl-add,
-    .cl-dash__actions {
-      justify-content: flex-start;
-    }
-    .cl-add__why {
-      text-align: left;
+    .cl-tile:has(.cl-add, .cl-dash__actions) .cl-tile__tools {
+      flex-basis: 100%;
     }
   }
 
@@ -4907,6 +5194,22 @@
     color: var(--cl-ink-2);
     font-size: var(--cl-text-sm);
   }
+  /* the empty start's example (D71 C-3): a quiet box under "No condition" */
+  .cl-xhint {
+    margin: var(--cl-space-2) 0 0;
+    padding: var(--cl-space-2) var(--cl-space-3);
+    border-left: 2px solid var(--cl-line-rule);
+    background: var(--cl-surface-inset);
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--cl-space-1) var(--cl-space-3);
+  }
+  .cl-xhint > p {
+    margin: 0;
+  }
   .cl-xtop {
     margin-bottom: var(--cl-space-3);
     padding: var(--cl-space-2) var(--cl-space-3);
@@ -5297,6 +5600,12 @@
   .cl-xcount__arrow {
     color: var(--cl-ink-3);
   }
+  /* wide screens: the big count on a line of its own in every language (D71 C-2) */
+  @media (min-width: 1024px) {
+    .cl-xcount__v--now {
+      flex-basis: 100%;
+    }
+  }
   .cl-xcount--off {
     min-height: 56px;
     align-items: center;
@@ -5570,7 +5879,8 @@
     }
   }
 
-  /* Below 1360px the Inspector button keeps its icon and shortcut; the name moves to a tooltip */
+  /* The Inspector button always shows its icon and name (D71 A-2); below 1440px its shortcut
+     key moves to the tooltip, which names it */
   @media (max-width: 1359px) {
     .cl-deck {
       grid-template-columns: minmax(0, 1fr) 408px;
@@ -5581,27 +5891,30 @@
     .cl-strip__tools {
       gap: var(--cl-space-2);
     }
-    .cl-inspector-name {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
+  }
+  @media (max-width: 1439px) {
+    .cl-strip__tools .cl-tool-btn[aria-keyshortcuts] kbd {
+      display: none;
+    }
+  }
+  /* the Inspector's name fits: below 1360px the tools sit closer; Japanese labels are wider, so
+     from 1280 to 1439 px the study code leaves the strip there (it stays in the footer) */
+  @media (max-width: 1359px) {
+    .cl-strip__tools {
+      gap: var(--cl-space-1);
+    }
+    .cl-strip__tools .cl-badge:not(.cl-conformance) {
+      padding: 0 var(--cl-space-2);
+    }
+  }
+  @media (min-width: 1280px) and (max-width: 1439px) {
+    :lang(ja) .cl-strip__id .cl-study {
+      display: none;
     }
   }
   @media (max-width: 1279px) {
     .cl-deck {
       grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  /* Japanese labels are wider: the Inspector name moves to the tooltip a little earlier */
-  @media (max-width: 1439px) {
-    :lang(ja) .cl-inspector-name {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
     }
   }
   /* Below the 1280px desktop minimum the tools fold into a menu; the synthetic-data label stays */

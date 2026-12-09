@@ -12,6 +12,7 @@ import { Popover } from 'radix-ui';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { canonicalize, evaluate, validate, type EvaluateResult } from '../../engine/query/index.ts';
 import { InfoIcon } from '../components/icons';
+import { Changed } from '../components/Changed';
 import { IconButton } from '../components/IconButton';
 import { DEFAULT_GROUP, GROUP_STORAGE_KEY, readStoredGroup, useGroup } from '../data/group';
 import { useData } from '../data/store';
@@ -319,7 +320,7 @@ function CountCard({
             </span>
             <span className="cl-xcount__k cl-xcount__k--group">{t('group')}</span>
             <span className="cl-xcount__v cl-xcount__v--now" data-testid="x-group-count">
-              {format.number(ok!.count)}
+              <Changed value={ok!.count}>{format.number(ok!.count)}</Changed>
             </span>
           </p>
         )}

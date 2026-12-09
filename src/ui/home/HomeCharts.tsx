@@ -17,7 +17,7 @@ import { aeTableModel, type AeExtra, type AeRow } from '../charts/build/ae';
 import type { Ctx } from '../charts/build/types';
 import { share } from '../charts/format';
 import { KM_HEIGHT } from '../charts/layout';
-import { ARM_STYLE } from '../charts/tokens';
+import { ARM_STYLE, fixedToken, OUTLINED, type Token } from '../charts/tokens';
 import { ArmMarker } from '../components/ArmMarker';
 import { useGroup } from '../data/group';
 import { useData } from '../data/store';
@@ -380,6 +380,17 @@ function levels(row: Table1CategoryRow, ctx: Ctx) {
 }
 
 const SHADES = ['data-1', 'data-3', 'data-2', 'data-4'];
+/** A level's fill: the ordered ramp of stage and performance status (as in every chart, D71
+ * B-1), the neutral shades in turn otherwise. */
+const shade = (field: string, key: string, i: number) => {
+  const own = key === '' ? null : fixedToken(field, key);
+  return own?.startsWith('ord-') ? own : SHADES[i % SHADES.length]!;
+};
+/** A fill, outlined when it is too close to the panel to stand on its own (as in the charts). */
+const fill = (token: string) => ({
+  background: `var(--cl-${token})`,
+  ...(OUTLINED.has(token as Token) ? { boxShadow: 'inset 0 0 0 1px var(--cl-line-input)' } : {}),
+});
 
 /** A 100% bar of a category's levels, and its legend with counts and shares (over the patients
  * with a value, as Table 1). */
@@ -399,7 +410,7 @@ function Split({ row, ctx, title }: { row: Table1CategoryRow | null; ctx: Ctx; t
             key={l.key}
             style={{
               width: `${((l.n / all) * 100).toFixed(3)}%`,
-              background: `var(--cl-${SHADES[i % SHADES.length]})`,
+              ...fill(shade(row.field, l.key, i)),
             }}
           />
         ))}
@@ -409,7 +420,7 @@ function Split({ row, ctx, title }: { row: Table1CategoryRow | null; ctx: Ctx; t
           <li key={l.key} data-testid="base-level" data-field={row.field} data-key={l.key}>
             <span
               className="cl-base__swatch"
-              style={{ background: `var(--cl-${SHADES[i % SHADES.length]})` }}
+              style={fill(shade(row.field, l.key, i))}
               aria-hidden="true"
             />
             {l.label}{' '}

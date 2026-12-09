@@ -50,6 +50,8 @@ export function EChart({
       const rt = await loadRuntime();
       await fontsReady();
       if (!alive || !el.current) return;
+      // a chart already shown and drawn again in the other theme does not fade in again (D72 M-2)
+      if (el.current.hasAttribute('data-rendered')) el.current.setAttribute('data-quiet', '');
       inst.current?.dispose();
       inst.current = rt.init(el.current, echartsTheme(palette), { renderer: 'svg' });
       setGen((g) => g + 1);
@@ -76,6 +78,9 @@ export function EChart({
     const done = () => {
       chart.off('finished', done);
       renders.current += 1;
+      // drawn while the page fades in (M-7): it fades with the page, and never on its own later
+      if (renders.current === 1 && el.current?.closest('[data-entering]'))
+        el.current.setAttribute('data-quiet', '');
       el.current?.setAttribute('data-rendered', String(renders.current));
       drawn.current?.(chart, performance.now() - t0);
     };

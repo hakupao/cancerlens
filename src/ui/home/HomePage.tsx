@@ -165,9 +165,9 @@ export function HomePage() {
     <>
       <PageHead pageKey="home" />
       <div className="cl-home">
-        {/* two columns from 1280 px, each as tall as its own tiles: the key results and best
-            overall response at the side, the curves, subsequent therapy and adverse events in
-            the main column; one column below, in this order */}
+        {/* two columns from 1280 px, bottoms lined up (the shorter column's last tile grows):
+            the key results and best overall response at the side, the curves, subsequent
+            therapy and adverse events in the main column; one column below, in this order */}
         <div className="cl-home__cols">
           <div className="cl-home__side">
             <Readout />

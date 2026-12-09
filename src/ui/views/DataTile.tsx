@@ -16,6 +16,7 @@ import type { LegendItem, TableModel } from '../charts/build/types';
 import { Legend } from '../charts/Legend';
 import { Termed, useTermEntries } from '../components/Term';
 import { IconButton } from '../components/IconButton';
+import { Tooltip } from '../components/Tooltip';
 import { InspectorIcon } from '../components/icons';
 import { Pending } from '../components/Skeleton';
 import type { Population } from '../../engine/query/index.ts';
@@ -122,14 +123,17 @@ export function DataTile(p: DataTileProps) {
           />
         </div>
         <div className="cl-tile__tools">
-          <IconButton
-            label={t('inspect')}
-            className="cl-icon-btn cl-tile__inspect"
-            data-testid="tile-inspect"
-            onClick={(e) => inspectView(id, e.currentTarget)}
-          >
-            <InspectorIcon />
-          </IconButton>
+          {/* the name shown on hover and focus, not only as a native hint (D71 A-2) */}
+          <Tooltip label={t('inspect')}>
+            <IconButton
+              label={t('inspect')}
+              className="cl-icon-btn cl-tile__inspect"
+              data-testid="tile-inspect"
+              onClick={(e) => inspectView(id, e.currentTarget)}
+            >
+              <InspectorIcon />
+            </IconButton>
+          </Tooltip>
         </div>
       </header>
       <p className="cl-panel__cap">
