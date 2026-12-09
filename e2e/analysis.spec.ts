@@ -13,14 +13,13 @@ import {
 } from '../src/ui/analysis/consortModel.ts';
 import { TABLE1 } from '../src/ui/pages/requests.ts';
 import { engine, preparedData, RAS_WILD_LEFT } from './engine';
-import { expect, int, test, waitForData } from './fixtures';
+import { expect, int, test, tile, waitForData } from './fixtures';
 
 /**
  * The analysis page, population section (Step 17a part A): the CONSORT diagram describes the
  * whole study whatever the current group, every box sets exactly its patients as the current
  * group (with Undo), and the baseline table equals the engine, its tests hidden by default.
  */
-const tile = (page: Page, id: string) => page.getByTestId(`view-${id}`);
 const setGroup = (page: Page, g: unknown) =>
   page.evaluate(
     (x) =>

@@ -59,7 +59,6 @@ export const COLUMNS = {
     'description',
   ],
 } as const satisfies Record<LayerId, readonly string[]>;
-export type ColumnKey = (typeof COLUMNS)[LayerId][number];
 
 export const json = (v: unknown) => (v === undefined ? '' : JSON.stringify(v));
 

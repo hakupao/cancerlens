@@ -7,7 +7,7 @@ import { subgroupGroup } from '../src/ui/analysis/subgroup.ts';
 import { makeFormat } from '../src/ui/charts/format.ts';
 import { forestBody, kmBody, tteBody } from '../src/ui/pages/requests.ts';
 import { engine, ITT } from './engine';
-import { expect, test, waitForData } from './fixtures';
+import { chartOf, expect, test, tile, waitForData } from './fixtures';
 
 /**
  * The analysis page, time-to-event section (Step 17a part B): every number shown equals the
@@ -20,8 +20,6 @@ const EX = JSON.parse(
   readFileSync(new URL('../scripts/reference/page-expected.json', import.meta.url), 'utf8'),
 ) as any;
 const f = makeFormat('en');
-const tile = (page: Page, id: string) => page.getByTestId(`view-${id}`);
-const chartOf = (page: Page, id: string) => tile(page, id).locator('.cl-chart');
 async function drawn(page: Page, id: string) {
   await expect(chartOf(page, id)).toHaveAttribute('data-rendered', /\d/, { timeout: 30_000 });
 }

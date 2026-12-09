@@ -25,7 +25,7 @@
 import { ARM_CODE_FIELDS, hasFixedColours } from '../charts/tokens.ts';
 
 import type { LayerId } from './layers.ts';
-export { DEFAULT_TABLE, LAYER_IDS, type LayerId } from './layers.ts';
+export type { LayerId } from './layers.ts';
 export type RenderKind =
   'subject' | 'category' | 'ordinal' | 'flag' | 'date' | 'quantity' | 'code' | 'text';
 export type Value = string | number | null;

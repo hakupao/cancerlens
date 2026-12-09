@@ -4,7 +4,7 @@ import type { ResponseResult } from '../src/engine/analysis/index.ts';
 import { RESPONSE, responseBody, SUBSEQUENT } from '../src/ui/pages/requests.ts';
 import { ARM_CTL } from '../src/ui/charts/tokens.ts';
 import { engine, ITT, preparedData, RAS_WILD_LEFT } from './engine';
-import { expect, test, waitForData } from './fixtures';
+import { expect, test, tile, waitForData } from './fixtures';
 
 /**
  * The analysis page, response section (Step 17b part A): the confirmed-response switch (in the
@@ -14,7 +14,6 @@ import { expect, test, waitForData } from './fixtures';
  */
 test.describe.configure({ mode: 'parallel' });
 
-const tile = (page: Page, id: string) => page.getByTestId(`view-${id}`);
 const setGroup = (page: Page, g: unknown) =>
   page.evaluate(
     (x) =>

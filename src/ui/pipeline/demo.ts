@@ -10,7 +10,7 @@ import { RUN_TIMEOUT_MS, START_TIMEOUT_MS } from '../data/store.ts';
 
 import { INJECT_SEED } from './demoConfig.ts';
 
-export { INJECT_PER_KIND, INJECT_SEED } from './demoConfig.ts';
+export { INJECT_SEED } from './demoConfig.ts';
 
 /** What a run asks the worker: the dirty-data demonstration, or the whole chain for a seed. */
 export type DemoRequest = { kind: 'inject'; seed: number } | { kind: 'seed'; seed: number };

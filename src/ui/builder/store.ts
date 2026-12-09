@@ -118,8 +118,6 @@ export const replaceDashboard = (dash: Dash) => after(replaceDash(DASHBOARD_STOR
 export const undoDashboard = (afterValue: string | null, before: string | null) =>
   after(undoChange(DASHBOARD_STORE, afterValue, before));
 
-export const clearDashboardNotice = () => useDashboard.setState({ notice: null });
-
 /** Read the dashboard on mount and whenever another tab writes it (`clean`: see readDashboard). */
 export function useDashboardSync(clean: boolean): void {
   useEffect(() => {

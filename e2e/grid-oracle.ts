@@ -74,7 +74,7 @@ export const ittSubjects = () =>
 
 const pad = (n: number, w = 2) => String(n).padStart(w, '0');
 /** Days since 1970-01-01 as YYYY-MM-DD (through UTC milliseconds: a separate method). */
-const iso = (days: number) => {
+export const iso = (days: number) => {
   const d = new Date(days * 86_400_000);
   return `${pad(d.getUTCFullYear(), 4)}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 };

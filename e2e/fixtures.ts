@@ -52,6 +52,14 @@ export async function waitForData(page: Page) {
   await expect(page.getByTestId('group-current')).toHaveText(/\d/, { timeout: 30_000 });
 }
 
+/** A data table column header, and the filter popover it opens. */
+export const head = (page: Page, col: string) =>
+  page.locator(`[role=columnheader][data-col="${col}"]`);
+export const pop = (page: Page) => page.getByTestId('filter-popover');
+/** A chart tile by id, and its chart. */
+export const tile = (page: Page, id: string) => page.getByTestId(`view-${id}`);
+export const chartOf = (page: Page, id: string) => tile(page, id).locator('.cl-chart');
+
 /** Text of a badge number as an integer ("1,234" -> 1234). */
 export const int = (s: string | null) => Number((s ?? '').replace(/[^\d]/g, ''));
 

@@ -41,18 +41,6 @@ export function sankeyColumn(
   return (i * (width - right - nodeWidth)) / (steps - 1);
 }
 
-/** Upper end of a count axis with a little head room, on a round step. */
-export function niceMax(max: number): number {
-  if (max <= 0) return 1;
-  const step = 10 ** Math.floor(Math.log10(max));
-  return Math.ceil(max / step) * step;
-}
-
-/** The last x of a time axis in months: one step past the last time, rounded up. */
-export function monthsAxisMax(lastMonths: number, step: number): number {
-  return Math.max(step, Math.ceil(lastMonths / step) * step);
-}
-
 /**
  * Ticks of a histogram: bin edges only. All of them when there are at most 13; otherwise the
  * edges that fall on the smallest round step (1, 2, 2.5 or 5 × 10^k) giving at most 12 ticks,

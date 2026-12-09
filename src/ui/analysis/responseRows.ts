@@ -19,7 +19,7 @@
  * BOR and CBOR are the ADRS parameter records (AVALC); the duration of response is ADTTE DOR AVAL.
  */
 import { DAYS_PER_MONTH } from '../timeline/scale.ts';
-import { dayOf, swimLane, type Lane, type Row } from '../timeline/model.ts';
+import { dayOf, num, str, swimLane, type Lane, type Row } from '../timeline/model.ts';
 
 export type ResponseParam = 'BOR' | 'CBOR';
 
@@ -67,8 +67,6 @@ export interface ResponseData {
   adtte: readonly Row[];
 }
 
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const RESPONDER = new Set(['CR', 'PR']);
 

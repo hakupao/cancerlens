@@ -1,12 +1,12 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import { PUBLISHED_SEED } from '../pipeline/published.ts';
-import { Panel } from './components/Panel';
-import { Pending } from './components/Skeleton';
-import { StatusMark } from './components/icons';
-import { LAYERS } from './data/protocol';
-import { useData, type DataState } from './data/store';
+import { PUBLISHED_SEED } from '../../pipeline/published.ts';
+import { Panel } from '../components/Panel';
+import { Pending } from '../components/Skeleton';
+import { StatusMark } from '../components/icons';
+import { LAYERS } from '../data/protocol';
+import { useData, type DataState } from '../data/store';
 
 /** The three layer fingerprints computed in this browser, against the committed values. */
 export function HashPanel() {

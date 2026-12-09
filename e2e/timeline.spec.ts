@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test, waitForData } from './fixtures';
-import { rowsOf } from './grid-oracle';
+import { iso, rowsOf } from './grid-oracle';
 
 /**
  * The data table's timeline view (a swimmer plot) against the data. The expected lanes are
@@ -14,12 +14,6 @@ const OVR = (rowsOf('adam', 'ADRS') as R[]).filter((r) => r['PARAMCD'] === 'OVR'
 const byId = new Map(ADSL.map((r) => [r['USUBJID'] as string, r]));
 const RAND = ADSL.filter((r) => typeof r['RANDDT'] === 'number');
 const NON_RAND = ADSL.length - RAND.length;
-
-const pad = (n: number, w = 2) => String(n).padStart(w, '0');
-const iso = (days: number) => {
-  const d = new Date(days * 86_400_000);
-  return `${pad(d.getUTCFullYear(), 4)}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-};
 
 interface Part {
   kind: string;

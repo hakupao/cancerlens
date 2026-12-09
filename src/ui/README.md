@@ -332,7 +332,7 @@ The study at a glance for the current group (`HomePage.tsx`):
 - From 1280 px two columns, each as tall as its own tiles: the key results and best overall
   response at the side, the curves, subsequent therapy and adverse events in the main column;
   one column below, in the same order (key results first). The dataset fingerprints
-  (`HashPanel.tsx`) close the page.
+  (`home/HashPanel.tsx`) close the page.
 
 **Links with the tile's state** (`links.ts`). Each tile has one destination link
 (`components/DestLink.tsx`, fetched on intent only, as the module row): the KM tile opens the

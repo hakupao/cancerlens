@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { ARM_CTL, ARM_EXP } from '../src/ui/charts/tokens.ts';
 import { preparedData } from './engine';
-import { expect, test, waitForData } from './fixtures';
+import { chartOf, expect, test, tile, waitForData } from './fixtures';
 
 /**
  * The analysis page, safety section (Step 17c part A): the adverse event table and the butterfly
@@ -47,7 +47,6 @@ const EX = JSON.parse(readFileSync('scripts/reference/safety-expected.json', 'ut
 };
 
 const SECTION = 'section[aria-labelledby=analysis-safety]';
-const tile = (page: Page, id: string) => page.getByTestId(`view-${id}`);
 const setGroup = (page: Page, g: unknown) =>
   page.evaluate(
     (x) =>
@@ -349,7 +348,7 @@ test('the anchors on the page, the population line, and the drawn bars: one leng
 
   // the drawn bars: every nonzero share is a bar of its arm's colour, width / share the same
   // for every bar on both sides; a 0% share has no bar and its label says 0.0%
-  const chart = tile(page, 'analysis-aebutterfly').locator('.cl-chart');
+  const chart = chartOf(page, 'analysis-aebutterfly');
   await expect(chart).toHaveAttribute('data-rendered', /\d/, { timeout: 30_000 });
   const geo = await chart.evaluate((el) => {
     const css = getComputedStyle(document.documentElement);
@@ -515,7 +514,7 @@ test('the difference column draws exactly the estimable rows, after every switch
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/en/analysis/');
   await waitForData(page);
-  const chart = tile(page, 'analysis-aebutterfly').locator('.cl-chart');
+  const chart = chartOf(page, 'analysis-aebutterfly');
   /** The drawn difference points: 8 × 8 squares in ink-1. */
   const points = () =>
     chart.evaluate((el) => {

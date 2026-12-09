@@ -65,8 +65,10 @@ export interface Lane {
 
 export class LaneError extends Error {}
 
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+/** A row value as a finite number, or as a string (`str`); null otherwise. */
+export const num = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null;
+export const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
 /** Day N of a date, with day 1 = the reference date. */
 export const dayOf = (date: number, randdt: number): number => date - randdt + 1;
@@ -187,7 +189,6 @@ export function laneDomain(lanes: readonly Lane[]): [number, number] {
 }
 
 export type LaneSort = 'id' | 'treatment' | 'followup';
-export const LANE_SORTS: readonly LaneSort[] = ['id', 'treatment', 'followup'];
 
 const byCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 

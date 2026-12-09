@@ -22,7 +22,7 @@ import { IconButton } from '../components/IconButton';
 import { InfoIcon, InspectorIcon } from '../components/icons';
 import { Pending } from '../components/Skeleton';
 import { useData } from '../data/store';
-import { HashPanel } from '../HashPanel';
+import { HashPanel } from './HashPanel';
 import { PageHead } from '../pages/PageHead';
 import { loader, useCode, type Code } from '../timeline/load';
 import { reserveStyle, type Reserve } from '../views/reserve';

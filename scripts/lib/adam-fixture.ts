@@ -9,7 +9,6 @@ import type { Row, SdtmData } from '../../src/pipeline/sdtm/types.ts';
  * worked examples of data-spec §5.2 read the same as in the document. Every subject is randomized
  * and treated from day 3 unless its options say otherwise.
  */
-export const RAND_ISO = '2023-01-02';
 export const DCUT = '2024-12-05';
 const RAND_DAYS = Date.UTC(2023, 0, 2) / 864e5;
 /** ISO date of study day d (day 1 = RANDDT). */

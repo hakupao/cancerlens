@@ -72,7 +72,6 @@ export type ViewParams = {
   aebutterfly: { g3: boolean };
 };
 export type FixedView = keyof ViewParams;
-export const FIXED_VIEWS: readonly FixedView[] = ['km', 'forest', 'borbar', 'aebutterfly'];
 export type ViewRef = {
   [V in FixedView]: { id: string; kind: 'view'; view: V; params: ViewParams[V] };
 }[FixedView];

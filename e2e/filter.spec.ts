@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, int, test, waitForData, tagTexts } from './fixtures';
+import { expect, head, int, pop, tagTexts, test, waitForData } from './fixtures';
 import { columnsOf, rowsOf, text } from './grid-oracle';
 
 /**
@@ -43,9 +43,7 @@ const setGroup = (page: Page, g: unknown) =>
       ).cancerlens.group.set(x),
     g,
   );
-const head = (page: Page, col: string) => page.locator(`[role=columnheader][data-col="${col}"]`);
 const chart = (page: Page, col: string) => head(page, col).locator('.cl-grid__hdist > *').first();
-const pop = (page: Page) => page.getByTestId('filter-popover');
 const list = (page: Page) => page.getByTestId('filter-list');
 const option = (page: Page, key: unknown) =>
   list(page).locator(`[role=option][data-key='${JSON.stringify(key)}']`);

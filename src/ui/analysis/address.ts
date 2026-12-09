@@ -25,7 +25,6 @@ import { pickField } from '../explore/fields.ts';
 import { ARM, SUBGROUPS } from '../pages/requests.ts';
 
 export type Endpoint = 'PFS' | 'OS' | 'DOR';
-export const ENDPOINTS: readonly Endpoint[] = ['PFS', 'OS', 'DOR'];
 
 export interface Subgroup {
   field: string;

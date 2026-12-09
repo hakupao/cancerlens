@@ -17,12 +17,10 @@ import {
   tteRequest,
 } from '../src/ui/pages/requests.ts';
 import { engine, ITT, RAS_WILD_LEFT } from './engine';
-import { expect, int, test, waitForData } from './fixtures';
+import { chartOf, expect, int, test, tile, waitForData } from './fixtures';
 
 /** Charts, tiles and the Inspector on the Charts and Analysis pages. */
 
-const tile = (page: Page, id: string) => page.getByTestId(`view-${id}`);
-const chartOf = (page: Page, id: string) => tile(page, id).locator('.cl-chart');
 const renders = async (page: Page, id: string) =>
   Number((await chartOf(page, id).getAttribute('data-rendered')) ?? 0);
 async function drawn(page: Page, id: string, after = 0) {

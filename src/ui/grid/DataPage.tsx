@@ -90,6 +90,7 @@ import { useGridData } from './useGridData';
 /* The timeline's code is loaded on demand (../timeline/load.tsx): when the view is first shown,
  * or earlier, quietly, when the pointer or the focus reaches its switch. */
 const timelineCode = loader(() => import('../timeline/TimelineView'));
+/** Kept here, not in ../timeline/model, so that the page does not load the timeline's code. */
 const LANE_SORTS: readonly LaneSort[] = ['id', 'treatment', 'followup'];
 
 /** The Columns popover's width at most (CSS `.cl-colpop`). */

@@ -2,9 +2,9 @@ import { NextIntlClientProvider } from 'next-intl';
 import { createElement, type ComponentType, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import en from '../i18n/en.json';
+import en from '../../i18n/en.json';
 import { HashView } from './HashPanel';
-import { compareHashes, type DataState } from './data/store';
+import { compareHashes, type DataState } from '../data/store';
 
 /** The column "Computed in this browser" must show what the worker computed, not the committed
  * value, and a difference must read as a mismatch. */

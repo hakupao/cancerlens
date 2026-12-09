@@ -4,7 +4,7 @@ import { evaluate, prepare } from '../src/engine/query/index.ts';
 import { PUBLISHED_SEED, runPipeline } from '../src/pipeline/index.ts';
 import { binWidth } from '../src/ui/grid/distribution.ts';
 import { engine } from './engine';
-import { expect, int, test, waitForData, tagTexts } from './fixtures';
+import { expect, head, int, pop, tagTexts, test, waitForData } from './fixtures';
 import { shownAs } from './shown';
 import { columnsOf, csv, ittSubjects, rowsOf, text } from './grid-oracle';
 
@@ -70,8 +70,6 @@ const setGroup = (page: Page, g: unknown) =>
       ).cancerlens.group.set(x),
     g,
   );
-const head = (page: Page, col: string) => page.locator(`[role=columnheader][data-col="${col}"]`);
-const pop = (page: Page) => page.getByTestId('filter-popover');
 const option = (page: Page, key: unknown) =>
   page.getByTestId('filter-list').locator(`[role=option][data-key='${JSON.stringify(key)}']`);
 /** The grid's active cell to a column header, by keys only. */

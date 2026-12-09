@@ -8,7 +8,7 @@ import { responseRows, type ResponseRows } from '../src/ui/analysis/responseRows
 import { ARM_CTL } from '../src/ui/charts/tokens.ts';
 import { responseBody } from '../src/ui/pages/requests.ts';
 import { engine, ITT, preparedData, RAS_WILD_LEFT } from './engine';
-import { expect, RAS_WILD, test, waitForData } from './fixtures';
+import { expect, RAS_WILD, test, tile, waitForData } from './fixtures';
 
 /**
  * The analysis page, response section (Step 17b part B): the waterfall, spider and swimmer plots
@@ -28,7 +28,6 @@ import { expect, RAS_WILD, test, waitForData } from './fixtures';
  */
 test.describe.configure({ mode: 'parallel' });
 
-const tile = (page: Page, id: string) => page.getByTestId(`view-${id}`);
 const setGroup = (page: Page, g: unknown) =>
   page.evaluate(
     (x) =>
