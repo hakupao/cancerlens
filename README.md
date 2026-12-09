@@ -3,6 +3,8 @@
 **Cancer data, from raw records to interactive dashboards.**
 癌症数据：从原始记录到交互式看板 ・ がんデータを、生データから対話型ダッシュボードへ
 
+**Live site: <https://cancerlens.bojiang.workers.dev>**
+
 CancerLens is a portfolio project that walks through the full path of a clinical data product:
 generating the records of a trial, mapping them through the CDISC standards, aggregating them,
 turning them into charts, and composing those charts into a dashboard.
@@ -55,6 +57,7 @@ pnpm dev       # local dev server
 pnpm verify    # typecheck, lint, format, tests, golden determinism (3 time zones), dependency rules, denylist scan, i18n, spec and consistency checks
 pnpm build     # static site into out/
 pnpm e2e       # build, then end-to-end tests of out/ in headless Google Chrome
+pnpm deploy:cf # build, then upload out/ as an assets-only Cloudflare Worker (cloudflare.config.ts)
 ```
 
 `pnpm e2e` needs Google Chrome installed locally (Playwright's `chrome` channel); it is not part
@@ -73,8 +76,11 @@ fingerprint of each layer with `spec/golden/`; the result is shown on the overvi
 Latin text uses self-hosted IBM Plex Sans and Mono (SIL OFL 1.1, see `public/fonts/README.md`);
 Japanese and Chinese use system fonts.
 
-The `hreflang` alternates are root-relative paths for now; they become absolute URLs once the
-site has its production domain.
+The `hreflang` alternates are absolute URLs on the production origin, `SITE_ORIGIN` in
+`src/i18n/site.ts`; change it there (and in `e2e/routes.spec.ts`) if the site moves.
+
+`pnpm deploy:cf` needs a Cloudflare login first (`pnpm exec cf auth login`). A fork should change
+`worker.name` in `cloudflare.config.ts` and `SITE_ORIGIN`.
 
 ## License
 

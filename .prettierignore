@@ -1,5 +1,6 @@
 .next/
 out/
+.cloudflare/
 coverage/
 node_modules/
 pnpm-lock.yaml

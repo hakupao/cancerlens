@@ -16,6 +16,7 @@ export default defineConfig([
   globalIgnores([
     '.next/**',
     'out/**',
+    '.cloudflare/**',
     'coverage/**',
     'next-env.d.ts',
     'private/**',

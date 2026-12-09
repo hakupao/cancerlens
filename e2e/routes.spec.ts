@@ -1,5 +1,8 @@
 import { expect, HTML_LANG, LOCALES, PAGES, test } from './fixtures';
 
+/** The production origin the hreflang links point to (SITE_ORIGIN in src/i18n/site.ts). */
+const O = 'https://cancerlens.bojiang.workers.dev';
+
 /** 7 pages × 3 languages, opened directly and reloaded on a static server without rewrites. */
 for (const locale of LOCALES) {
   for (const p of PAGES) {
@@ -23,11 +26,26 @@ for (const locale of LOCALES) {
           els.map((e) => `${e.getAttribute('hreflang')} ${e.getAttribute('href')}`),
         );
       expect(alternates.sort()).toEqual(
-        [`en /en/${p.path}`, `ja /ja/${p.path}`, `zh-Hans /zh/${p.path}`, 'x-default /'].sort(),
+        [
+          `en ${O}/en/${p.path}`,
+          `ja ${O}/ja/${p.path}`,
+          `zh-Hans ${O}/zh/${p.path}`,
+          `x-default ${O}/`,
+        ].sort(),
       );
     });
   }
 }
+
+test('the language chooser at / lists the same hreflang set', async ({ request }) => {
+  const html = await (await request.get('/')).text();
+  const alternates = [
+    ...html.matchAll(/<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"/g),
+  ].map((m) => `${m[1]} ${m[2]}`);
+  expect(alternates.sort()).toEqual(
+    [`en ${O}/en/`, `ja ${O}/ja/`, `zh-Hans ${O}/zh/`, `x-default ${O}/`].sort(),
+  );
+});
 
 test.describe('unknown paths', () => {
   // the browser reports the 404 of the page itself as a console error; nothing else may appear

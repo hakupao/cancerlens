@@ -25,3 +25,6 @@ next-env.d.ts
 # end-to-end test output
 test-results/
 playwright-report/
+
+# Cloudflare CLI build output and local state
+/.cloudflare/

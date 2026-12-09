@@ -1,12 +1,20 @@
 import type { Metadata } from 'next';
 import { LOCALE_STORAGE_KEY, pickLocale } from '@/i18n/detect';
 import { htmlLang, routing } from '@/i18n/routing';
+import { SITE_ORIGIN } from '@/i18n/site';
 import { THEME_BOOT_SCRIPT } from '@/ui';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'CancerLens',
   description: 'Cancer data, from raw records to interactive dashboards. Synthetic data only.',
+  // the language chooser lists the full hreflang set too (hreflang links must be reciprocal)
+  alternates: {
+    languages: {
+      ...Object.fromEntries(routing.locales.map((l) => [htmlLang[l], `${SITE_ORIGIN}/${l}/`])),
+      'x-default': `${SITE_ORIGIN}/`,
+    },
+  },
 };
 
 const NAMES = { en: 'English', ja: '日本語', zh: '中文' } as const;
