@@ -122,9 +122,6 @@ export function FieldPicker({
           ) : (
             <span className="cl-xfield__none">{t('chooseField')}</span>
           )}
-          <span className="cl-xfield__caret" aria-hidden="true">
-            ▾
-          </span>
         </button>
       </Popover.Trigger>
       <Popover.Portal>

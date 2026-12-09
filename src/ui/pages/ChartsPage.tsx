@@ -64,6 +64,7 @@ export function ChartsPage() {
             original={AGE_BINS}
             draw={{ form: 'histogram' }}
             actions={<AddFixed id="charts-age" body={AGE_BINS} form="histogram" />}
+            switchInHead
             height={280}
           />
           <ViewTile
@@ -77,6 +78,7 @@ export function ChartsPage() {
             original={ENROLMENT}
             draw={{ form: 'line' }}
             actions={<AddFixed id="charts-enrolment" body={ENROLMENT} form="line" />}
+            switchInHead
             height={280}
           />
         </div>

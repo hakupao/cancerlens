@@ -33,6 +33,11 @@
   --cl-line-focus: #1c1c1a;
   --cl-line-input: #8a8a84;
   --cl-line-table: #d6d6d1;
+  /* a card's edge (a ring, not a border: the content keeps its width) and the outline of a
+     secondary button (a quiet edge: the button is read by its label; inputs keep line-input,
+     at least 3:1, as a field needs a visible edge) */
+  --cl-line-hair: rgba(28, 28, 26, 0.08);
+  --cl-line-button: #b4b4ae;
 
   /* Treatment arms: the hues of data identity (with the curve hues, cat-*, below) */
   --cl-arm-exp: #d06217;
@@ -123,12 +128,17 @@
   --cl-space-6: 32px;
   --cl-space-7: 48px;
 
-  /* Shape */
-  --cl-radius-control: 2px;
-  --cl-radius-panel: 3px;
+  /* Shape: one scale, controls 4 px, cards 6 px (D74) */
+  --cl-radius-control: 4px;
+  --cl-radius-panel: 6px;
 
-  /* Depth: panels sit flush; only floating layers cast a shadow */
-  --cl-shadow-panel: none;
+  /* The sticky shell: the strip (48 px) and the module row (42 px), at every width */
+  --cl-shell-h: 90px;
+
+  /* Depth: panels sit flush with a hairline ring, no shadow; only floating layers cast one */
+  --cl-shadow-panel: 0 0 0 1px var(--cl-line-hair);
+  /* the pressed item of a segmented control: a hairline and a slight lift */
+  --cl-shadow-thumb: 0 0 0 1px var(--cl-line-hair), 0 1px 2px rgba(28, 28, 26, 0.08);
   --cl-shadow-raised: 0 1px 0 rgba(28, 28, 26, 0.06), 0 6px 16px -8px rgba(28, 28, 26, 0.18);
   --cl-shadow-float: 0 12px 32px -12px rgba(28, 28, 26, 0.35);
   /* behind a modal dialog (the only modal: deleting a saved group), both themes */
@@ -172,6 +182,8 @@
   --cl-line-focus: #ecece8;
   --cl-line-input: #7a7a75;
   --cl-line-table: #343432;
+  --cl-line-hair: rgba(236, 236, 232, 0.07);
+  --cl-line-button: #5a5a56;
 
   --cl-arm-exp: #e27d36;
   --cl-arm-ctl: #b35682;
@@ -253,6 +265,8 @@
     --cl-line-focus: #ecece8;
     --cl-line-input: #7a7a75;
     --cl-line-table: #343432;
+    --cl-line-hair: rgba(236, 236, 232, 0.07);
+    --cl-line-button: #5a5a56;
 
     --cl-arm-exp: #e27d36;
     --cl-arm-ctl: #b35682;
@@ -387,9 +401,9 @@
   html {
     -webkit-text-size-adjust: 100%;
     background: var(--cl-surface-page);
-    /* the sticky shell (strip + module row, 96 px at every width) never covers what the page
-       scrolls to: a focused element, a #fragment (WCAG 2.4.11) */
-    scroll-padding-top: 104px;
+    /* the sticky shell (strip + module row, --cl-shell-h at every width) never covers what the
+       page scrolls to: a focused element, a #fragment (WCAG 2.4.11) */
+    scroll-padding-top: calc(var(--cl-shell-h) + 8px);
   }
   body {
     margin: 0;
@@ -455,7 +469,7 @@
     justify-content: space-between;
     gap: var(--cl-space-4);
     max-width: 1648px;
-    height: 52px;
+    height: 48px;
     margin: 0 auto;
     padding: 0 var(--cl-space-5);
   }
@@ -466,36 +480,56 @@
     gap: var(--cl-space-3);
     min-width: 0;
   }
+  .cl-strip__id {
+    gap: 10px;
+  }
+  .cl-strip__tools {
+    gap: 6px;
+  }
   .cl-wordmark {
     color: inherit;
     text-decoration: none;
     font-weight: var(--cl-weight-strong);
-    font-size: var(--cl-text-md);
-    letter-spacing: -0.01em;
+    font-size: 16px;
+    letter-spacing: -0.015em;
     white-space: nowrap;
   }
   .cl-study {
     font-family: var(--cl-font-mono);
-    font-size: var(--cl-text-sm);
+    font-size: 13px;
     color: var(--cl-strip-ink-2);
     white-space: nowrap;
+  }
+  /* on the strip, the study code is set apart from the label by a hairline */
+  .cl-strip__id .cl-study {
+    position: relative;
+    padding-left: 11px;
+  }
+  .cl-strip__id .cl-study::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 3px;
+    bottom: 3px;
+    width: 1px;
+    background: var(--cl-strip-raised);
   }
   .cl-synthetic {
     display: inline-flex;
     align-items: stretch;
     flex: none;
-    height: 28px;
+    height: 24px;
     overflow: hidden;
     border-radius: var(--cl-radius-control);
     box-shadow: inset 0 0 0 1px var(--cl-strip-ink-2);
     font-weight: var(--cl-weight-medium);
-    font-size: var(--cl-text-sm);
+    font-size: 13px;
     cursor: default;
   }
   .cl-synthetic__text {
     display: flex;
     align-items: center;
-    padding: 0 var(--cl-space-3) 0 var(--cl-space-2);
+    padding: 0 10px 0 var(--cl-space-2);
     white-space: nowrap;
   }
   .cl-hatch {
@@ -509,7 +543,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--cl-space-2);
-    height: 32px;
+    height: 30px;
     padding: 0 var(--cl-space-3);
     border-radius: var(--cl-radius-control);
     background: var(--cl-strip-inset);
@@ -537,10 +571,19 @@
   a.cl-badge:hover {
     background: var(--cl-strip-raised);
   }
+  /* the group's size reads as status, beside the checks: no fill until hovered */
+  .cl-badge--group {
+    padding: 0 var(--cl-space-2);
+    background: transparent;
+  }
+  a.cl-badge--group:hover {
+    background: var(--cl-strip-inset);
+  }
   .cl-conformance {
     background: transparent;
     color: var(--cl-strip-ink-2);
     padding: 0 var(--cl-space-2);
+    font-size: var(--cl-text-sm);
   }
   .cl-conformance svg {
     width: 16px;
@@ -572,7 +615,8 @@
     flex: none;
     padding: 2px;
     gap: 2px;
-    border-radius: var(--cl-radius-control);
+    /* the trough rounds 2 px more than its items, which sit 2 px inside it */
+    border-radius: calc(var(--cl-radius-control) + 2px);
     background: var(--cl-surface-inset);
   }
   .cl-seg > a,
@@ -602,14 +646,21 @@
     background: var(--cl-surface-raised);
     color: var(--cl-ink-1);
     font-weight: var(--cl-weight-medium);
-    box-shadow: 0 0 0 1px var(--cl-line-rule);
+    box-shadow: var(--cl-shadow-thumb);
   }
+  /* on the strip: an outlined trough, the pressed item filled */
   .cl-strip .cl-seg {
-    background: var(--cl-strip-inset);
+    border-radius: var(--cl-radius-control);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--cl-strip-raised);
   }
   .cl-strip .cl-seg > a,
   .cl-strip .cl-seg > button {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 3px;
     color: var(--cl-strip-ink-2);
+    font-size: 13.5px;
   }
   .cl-strip .cl-seg > a:hover,
   .cl-strip .cl-seg > button:hover {
@@ -628,7 +679,7 @@
     align-items: center;
     gap: var(--cl-space-2);
     flex: none;
-    height: 32px;
+    height: 30px;
     padding: 0 var(--cl-space-2) 0 var(--cl-space-3);
     border: 0;
     border-radius: var(--cl-radius-control);
@@ -655,6 +706,24 @@
     fill: none;
     stroke: currentColor;
     stroke-width: 1.5;
+  }
+  /* the strip's tools in three groups, a hairline between them: the data's status (group,
+     checks), the reader's settings (language, theme), the Inspector. In the row only: the
+     phone's menu lays the same tools out as a wrapping list */
+  .cl-strip__row > .cl-strip__tools > nav.cl-seg,
+  .cl-strip__row > .cl-strip__tools > .cl-tool-btn {
+    position: relative;
+    margin-left: 10px;
+  }
+  .cl-strip__row > .cl-strip__tools > nav.cl-seg::before,
+  .cl-strip__row > .cl-strip__tools > .cl-tool-btn::before {
+    content: '';
+    position: absolute;
+    left: -9px;
+    top: 6px;
+    bottom: 6px;
+    width: 1px;
+    background: var(--cl-strip-raised);
   }
   .cl-tools-toggle {
     display: none;
@@ -684,16 +753,17 @@
   }
 
   /* Module navigation */
+  /* on the card surface: apart from the dark strip above and the page below, in both themes */
   .cl-modules {
-    background: var(--cl-surface-page);
+    background: var(--cl-surface-panel);
     box-shadow: inset 0 -1px 0 var(--cl-line-rule);
   }
   .cl-modules__row {
     position: relative;
     display: flex;
-    gap: var(--cl-space-1);
+    gap: 6px;
     max-width: 1648px;
-    height: 44px;
+    height: 42px;
     margin: 0 auto;
     padding: 0 var(--cl-space-5);
     overflow-x: auto;
@@ -704,10 +774,10 @@
     display: inline-flex;
     align-items: center;
     flex: none;
-    padding: 0 var(--cl-space-3);
+    padding: 0 10px;
     color: var(--cl-ink-2);
     text-decoration: none;
-    font-size: var(--cl-text-base);
+    font-size: 14.5px;
     white-space: nowrap;
   }
   .cl-modules__row > a:first-child {
@@ -719,10 +789,10 @@
   .cl-modules__row > a::after {
     content: '';
     position: absolute;
-    left: var(--cl-space-3);
-    right: var(--cl-space-3);
+    left: 10px;
+    right: 10px;
     bottom: 0;
-    height: 3px;
+    height: 2px;
     background: transparent;
     transition: background-color var(--cl-motion-fast) var(--cl-ease);
   }
@@ -764,7 +834,6 @@
     display: grid;
     gap: var(--cl-space-2);
     padding: var(--cl-space-2) 0 var(--cl-space-3);
-    max-width: 78ch;
   }
   .cl-page-head h1 {
     margin: 0;
@@ -772,10 +841,47 @@
     line-height: var(--cl-lh-tight);
     font-weight: var(--cl-weight-strong);
     letter-spacing: -0.015em;
+    text-wrap: balance;
   }
   .cl-lede {
     margin: 0;
     color: var(--cl-ink-2);
+  }
+  /* Text measure (D74): prose fills its card up to a readable ceiling and wraps without a lone
+     last word (pretty); only headings are balanced (two balanced lines of prose would be two
+     half-empty ones). Latin text is measured in ch; Japanese and Chinese, whose characters are
+     about 2ch wide, in em. Narrow cards and side columns need no ceiling: their width is it. */
+  .cl-page-head .cl-lede {
+    max-width: 100ch;
+    text-wrap: pretty;
+  }
+  :is(
+    .cl-panel__cap,
+    .cl-section__hint,
+    .cl-readout__plain,
+    .cl-dt__what,
+    .cl-dt__intro,
+    .cl-pipe__plain,
+    .cl-pipe__real
+  ) {
+    max-width: 112ch;
+    text-wrap: pretty;
+  }
+  :is(:lang(ja), :lang(zh)) .cl-page-head .cl-lede {
+    max-width: 52em;
+  }
+  :is(:lang(ja), :lang(zh))
+    :is(
+      .cl-panel__cap,
+      .cl-section__hint,
+      .cl-readout__plain,
+      .cl-dt__what,
+      .cl-dt__intro,
+      .cl-pipe__plain,
+      .cl-pipe__real,
+      .cl-dt__empty p
+    ) {
+    max-width: 58em;
   }
   /* the Dashboard's introduction: below 1024 px (one column, no handles; D43) the one that does
      not speak of moving and resizing (D71 C-1) */
@@ -797,6 +903,7 @@
     margin: 0 0 var(--cl-space-3);
     padding: var(--cl-space-2) var(--cl-space-3);
     border-left: 3px solid var(--cl-ink-1);
+    border-radius: 0 var(--cl-radius-control) var(--cl-radius-control) 0;
     background: var(--cl-surface-inset);
     color: var(--cl-ink-1);
     font-size: var(--cl-text-sm);
@@ -840,6 +947,7 @@
     height: 3.875rem;
     margin: 0 0 var(--cl-space-3);
     border-left: 3px solid var(--cl-ink-1);
+    border-radius: 0 var(--cl-radius-control) var(--cl-radius-control) 0;
     background: var(--cl-surface-inset);
   }
   @media (max-width: 699px) {
@@ -913,11 +1021,11 @@
     font-weight: var(--cl-weight-strong);
     line-height: var(--cl-lh-tight);
     letter-spacing: -0.005em;
+    text-wrap: balance;
   }
   .cl-panel__cap {
     margin: var(--cl-space-1) 0 0;
     color: var(--cl-ink-2);
-    max-width: 72ch;
   }
   .cl-figure {
     font-size: var(--cl-text-hero);
@@ -1056,7 +1164,7 @@
       inset: -8px;
     }
     .cl-strip .cl-tool-btn::before {
-      inset: -6px 0;
+      inset: -7px 0;
     }
     .cl-tile .cl-dest::before {
       inset: -14px 0;
@@ -1225,6 +1333,7 @@
       background: var(--cl-ink-2);
     }
     .cl-add__btn:not([aria-disabled='true']):hover {
+      border-color: var(--cl-ink-2);
       background: var(--cl-surface-inset);
     }
   }
@@ -1355,7 +1464,7 @@
   }
   .cl-tile:hover {
     background: var(--cl-surface-raised);
-    box-shadow: var(--cl-shadow-raised);
+    box-shadow: var(--cl-shadow-panel), var(--cl-shadow-raised);
   }
   .cl-tile:hover .cl-panel__title {
     text-decoration: underline;
@@ -1711,6 +1820,18 @@
     color: var(--cl-ink-1);
     font-size: var(--cl-text-lg);
     font-weight: var(--cl-weight-strong);
+    text-wrap: balance;
+  }
+  /* the Analysis page's chapters: a rule and more room above each; the first one, under the
+     plain-language bar, keeps closer */
+  .cl-section > .cl-section__title {
+    margin-top: var(--cl-space-5);
+    padding-top: var(--cl-space-4);
+    border-top: 1px solid var(--cl-line-axis);
+    letter-spacing: -0.01em;
+  }
+  .cl-section__bar + .cl-section > .cl-section__title {
+    margin-top: var(--cl-space-2);
   }
   /* a switch that applies to every tile of a section (confirmed responses) */
   .cl-section__bar {
@@ -1718,6 +1839,11 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--cl-space-1) var(--cl-space-3);
+    /* an option bar: a quiet inset band, not loose text on the page */
+    padding: 6px var(--cl-space-3);
+    border-radius: var(--cl-radius-panel);
+    background: var(--cl-surface-inset);
+    box-shadow: inset 0 0 0 1px var(--cl-line-hair);
     /* whole pixels: the tiles below keep the vertical place they are rasterized at */
     line-height: 24px;
   }
@@ -2343,7 +2469,6 @@
   }
   .cl-readout__plain {
     margin: var(--cl-space-3) 0 0;
-    max-width: 52ch;
   }
   .cl-readout__foot {
     margin: var(--cl-space-3) 0 0;
@@ -2361,10 +2486,15 @@
     gap: var(--cl-space-3);
     align-content: start;
   }
+  /* from 1280 px the side column takes 5/12 of the width (G1, D74; 575 px at 1440, 662 from
+     1648, never under 440): it widens with the screen as the main column does. The main column
+     keeps at least 728 px, the subsequent therapy chart's 680 px and the tile's padding, so the
+     chart never scrolls sideways; below about 1330 px (with a classic scroll bar) the side column
+     takes the rest (477 px at 1280) */
   .cl-home__cols {
     display: grid;
     gap: var(--cl-space-3);
-    grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-columns: minmax(728px, 7fr) minmax(440px, 5fr);
     align-items: start;
   }
   .cl-home__side {
@@ -2389,11 +2519,6 @@
     .cl-home__side > :last-child,
     .cl-home__main > :last-child {
       flex-grow: 1;
-    }
-  }
-  @media (max-width: 1359px) {
-    .cl-home__cols {
-      grid-template-columns: minmax(0, 1fr) 408px;
     }
   }
   @media (max-width: 1279px) {
@@ -3305,9 +3430,10 @@
   .cl-tile__caprow {
     display: flex;
     flex-wrap: wrap;
-    /* on one line the switch sits at the tile's right; alone on its own line, at the left */
+    /* on one line the switch sits at the tile's right; alone on its own line, at the left;
+       its label on the caption's first line */
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: baseline;
     gap: var(--cl-space-2) var(--cl-space-4);
     margin-top: var(--cl-space-2);
   }
@@ -3318,6 +3444,17 @@
   .cl-tile__caprow > .cl-seg {
     flex-wrap: wrap;
     max-width: 100%;
+  }
+  /* the chart / table switch in the title bar (the Charts page, D74), after the actions: centred
+     on their 28 px line; on a narrow tile it may go to a line of its own */
+  /* (above the nowrap of a tile with actions, which it must override) */
+  .cl-tile:has(.cl-add) .cl-tile__tools:has(> .cl-seg) {
+    flex-wrap: wrap;
+    gap: var(--cl-space-1) var(--cl-space-3);
+  }
+  /* (a gap, not a margin: on a line of its own the switch starts at the caption's edge) */
+  .cl-tile__tools > .cl-seg {
+    margin: -2px 0;
   }
   /* "Add to dashboard" and the dashboard tile's actions, in a tile's title bar */
   .cl-add,
@@ -3340,8 +3477,8 @@
   }
   .cl-add__btn {
     height: 28px;
-    padding: 0 var(--cl-space-2);
-    border: 1px solid var(--cl-line-input);
+    padding: 0 10px;
+    border: 1px solid var(--cl-line-button);
     border-radius: var(--cl-radius-control);
     background: var(--cl-surface-raised);
     color: var(--cl-ink-1);
@@ -3355,11 +3492,43 @@
     cursor: default;
   }
   .cl-add__link,
-  .cl-dash__actions a,
   .cl-dash__link {
     color: var(--cl-ink-1);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+  /* a dashboard tile's actions: one quiet toolbar, the link and the button alike (no underline,
+     no edge; a fill on hover), the link with the "opens in" arrow of a destination link */
+  .cl-dash__actions {
+    gap: 2px;
+  }
+  .cl-dash__actions > a,
+  .cl-dash__actions > .cl-add__btn {
+    gap: var(--cl-space-1);
+    padding: 0 var(--cl-space-2);
+    border-color: transparent;
+    border-radius: var(--cl-radius-control);
+    background: transparent;
+    color: var(--cl-ink-2);
+    text-decoration: none;
+  }
+  .cl-dash__actions > a svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+  @media (hover: hover) {
+    .cl-dash__actions > a:hover,
+    .cl-dash__actions > .cl-add__btn:hover {
+      border-color: transparent;
+      background: var(--cl-surface-inset);
+      color: var(--cl-ink-1);
+    }
+  }
+  .cl-dash__grip {
+    margin-right: var(--cl-space-1);
   }
   /* every action of the row on one height, the buttons' */
   .cl-add__done,
@@ -3648,7 +3817,6 @@
   /* two lines reserved, the skeleton's height: the grid does not move when the data arrives */
   .cl-dt__what {
     margin: 0;
-    max-width: 90ch;
     min-height: 3em;
   }
   .cl-dt__what strong {
@@ -3839,6 +4007,10 @@
       max-width: none;
     }
   }
+  /* a secondary button: a quiet edge (it is read by its label), darker on hover */
+  .cl-tbtn {
+    border-color: var(--cl-line-button);
+  }
   .cl-tbtn:hover {
     border-color: var(--cl-ink-2);
   }
@@ -3898,7 +4070,8 @@
   }
   .cl-dt__empty p {
     margin: 0;
-    max-width: 72ch;
+    max-width: 112ch;
+    text-wrap: pretty;
   }
 
   /* The grid: its own scroll area, so the page never scrolls sideways */
@@ -4560,7 +4733,6 @@
    * top and the row head (arm marker and id) on the left. */
   .cl-dt__intro {
     margin: 0;
-    max-width: 90ch;
   }
   .cl-tl {
     display: grid;
@@ -4902,11 +5074,11 @@
    * (.cl-sr-only, absolutely placed) is clipped with it instead of stretching the page. */
   .cl-subject {
     position: sticky;
-    top: 108px;
+    top: calc(var(--cl-shell-h) + 12px);
     display: flex;
     flex-direction: column;
     min-width: 0;
-    max-height: calc(100vh - 120px);
+    max-height: calc(100vh - var(--cl-shell-h) - 24px);
     background: var(--cl-surface-panel);
     border-radius: var(--cl-radius-panel);
     animation: cl-fade var(--cl-motion-base) var(--cl-ease);
@@ -5082,19 +5254,87 @@
     }
   }
 
+  /* The footer (D74): a hairline over two lines, inside the page's width. Line 1: what the data
+     is (and that this is a demonstration), the source and its licence at the right; line 2, in
+     small mono: the seed, the fingerprints' state, the fixed data cut-off. Stacked on a phone. */
   .cl-foot {
-    display: flex;
-    align-items: center;
-    gap: var(--cl-space-2);
-    padding-top: var(--cl-space-3);
+    display: grid;
+    gap: 6px;
+    margin-top: var(--cl-space-5);
+    padding: var(--cl-space-4) 0 var(--cl-space-2);
+    border-top: 1px solid var(--cl-line-rule);
     color: var(--cl-ink-2);
-    font-size: var(--cl-text-sm);
+    font-size: 13.5px;
+  }
+  .cl-foot p {
+    margin: 0;
+  }
+  .cl-foot__row,
+  .cl-foot__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
   }
   .cl-foot .cl-hatch {
-    width: 10px;
-    height: 14px;
+    align-self: flex-start;
+    width: 12px;
+    height: 16px;
+    margin-top: 2px;
     box-shadow: none;
     background: repeating-linear-gradient(135deg, var(--cl-ink-2) 0 2px, transparent 2px 5px);
+  }
+  .cl-foot__note {
+    flex: 1 1 40ch;
+    color: var(--cl-ink-1);
+    text-wrap: pretty;
+  }
+  .cl-foot__links {
+    display: flex;
+    gap: var(--cl-space-2);
+  }
+  .cl-foot a {
+    color: var(--cl-ink-1);
+    text-underline-offset: 3px;
+  }
+  .cl-foot__meta {
+    padding-left: 26px;
+    gap: var(--cl-space-1) 20px;
+    font-family: var(--cl-font-mono);
+    font-size: var(--cl-text-xs);
+  }
+  .cl-foot__meta b {
+    color: var(--cl-ink-1);
+    font-weight: var(--cl-weight-medium);
+  }
+  /* the state in the room of "3 of 3 reproduced": the hidden copy sets the width */
+  .cl-foot__check {
+    display: inline-grid;
+  }
+  .cl-foot__check > * {
+    grid-area: 1 / 1;
+  }
+  .cl-foot__room {
+    visibility: hidden;
+  }
+  .cl-foot .cl-status svg {
+    width: 14px;
+    height: 14px;
+  }
+  @media (max-width: 599px) {
+    .cl-foot__row {
+      align-items: flex-start;
+    }
+    .cl-foot__note {
+      flex-basis: calc(100% - 26px);
+    }
+    .cl-foot__links {
+      padding-left: 26px;
+    }
+    .cl-foot__meta {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
 
   .cl-nowrap {
@@ -5176,7 +5416,7 @@
     width: 200px;
   }
   .cl-xin:disabled {
-    background: var(--cl-surface-inset);
+    background-color: var(--cl-surface-inset);
     color: var(--cl-ink-3);
   }
   .cl-xin[aria-invalid='true'],
@@ -5384,9 +5624,43 @@
   .cl-xfield__none {
     color: var(--cl-ink-2);
   }
-  .cl-xfield__caret {
-    color: var(--cl-ink-3);
-    font-size: var(--cl-text-xs);
+  /* every native select and the field button alike (D74): no native arrow, the same chevron
+     and right padding; the field's edge stays line-input (a field needs a visible edge) */
+  select.cl-xin,
+  .cl-dt__select select,
+  .cl-insp__pick select,
+  .cl-xfield {
+    appearance: none;
+    padding-right: 28px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--cl-ink-2) 50%),
+      linear-gradient(135deg, var(--cl-ink-2) 50%, transparent 50%);
+    background-position:
+      right 14px top 50%,
+      right 9px top 50%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+  /* forced colours drop background images, so the chevron would vanish: the selects take the
+     system's own arrow back, the field button a text one (empty alternative text: its name, the
+     aria-label, is unchanged) */
+  @media (forced-colors: active) {
+    select.cl-xin,
+    .cl-dt__select select,
+    .cl-insp__pick select {
+      appearance: auto;
+      padding-right: var(--cl-space-1);
+      background-image: none;
+    }
+    .cl-xfield {
+      padding-right: var(--cl-space-2);
+      background-image: none;
+    }
+    .cl-xfield::after {
+      content: '▾' / '';
+      flex: none;
+      font-size: var(--cl-text-xs);
+    }
   }
   .cl-xop {
     width: 200px;
@@ -5888,9 +6162,6 @@
     .cl-strip__row {
       gap: var(--cl-space-3);
     }
-    .cl-strip__tools {
-      gap: var(--cl-space-2);
-    }
   }
   @media (max-width: 1439px) {
     .cl-strip__tools .cl-tool-btn[aria-keyshortcuts] kbd {
@@ -5903,8 +6174,9 @@
     .cl-strip__tools {
       gap: var(--cl-space-1);
     }
-    .cl-strip__tools .cl-badge:not(.cl-conformance) {
-      padding: 0 var(--cl-space-2);
+    .cl-strip__row > .cl-strip__tools > nav.cl-seg::before,
+    .cl-strip__row > .cl-strip__tools > .cl-tool-btn::before {
+      left: -8px;
     }
   }
   @media (min-width: 1280px) and (max-width: 1439px) {
@@ -6397,7 +6669,6 @@
     gap: var(--cl-space-1);
     margin: var(--cl-space-2) 0 0;
     padding-left: 1.2em;
-    max-width: 80ch;
   }
   .cl-pipe__cols {
     display: grid;
@@ -6417,7 +6688,6 @@
     display: grid;
     gap: var(--cl-space-3);
     margin: var(--cl-space-3) 0 0;
-    max-width: 80ch;
   }
   .cl-pipe__real dt {
     font-weight: var(--cl-weight-strong);

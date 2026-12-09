@@ -2,7 +2,8 @@
 
 Shared components. May import engine, pipeline and i18n; never `src/app`.
 
-- `shell/`: the frame of every page (tool strip, module navigation, inspector drawer). On a
+- `shell/`: the frame of every page (tool strip, module navigation, footer, inspector drawer;
+  their look is in "Visual system (D74)" below). On a
   phone (below 600 px) the strip's menu button carries the current group's size (N, or "n / N"
   when the group is not every patient; its width kept from the first paint), and a module row
   wider than the screen fades at its right edge while more is hidden there and scrolls the
@@ -71,9 +72,11 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   name at every width (D71 A-2). A tile with actions in its title bar (Dashboard, Charts) has a
   head of three layers (D71 A-1, B-5): the title and the actions on one wrapping row (on one line
   the actions sit at the right; when they do not fit, and always below 600 px, they go under the
-  title, left-aligned on the caption's edge, every action 28 px high), the caption with the chart
-  / table switch at its right (under it, left-aligned, in a narrow tile), then the legend; the
-  other tiles keep the switch in the bar under the caption. A view keeps
+  title, left-aligned on the caption's edge, every action 28 px high), the caption, then the
+  legend. On the Dashboard the chart / table switch is at the caption's right (under it,
+  left-aligned, in a narrow tile); on the Charts page (`switchInHead`, D74) it is in the title
+  bar after "Add to dashboard", so the keyboard reaches the title's ⓘ, the action, the switch,
+  then the Inspector icon. The other tiles keep the switch in the bar under the caption. A view keeps
   its request without `group`; the site's current group is added when it runs, so every view
   counts the same patients and an edited request cannot carry a group of its own. A chart wider
   than its tile scrolls sideways in it (`components/ScrollBox.tsx`); such a box, a data table's
@@ -132,6 +135,48 @@ Simplified Chinese use the system font stacks set per language in `src/app/globa
 `.reset()` restores the default. It stays alongside the explore page as a debugging entry: the
 end-to-end tests and review scripts use it to set a starting group, and it writes the current
 group exactly as Apply does (the explore page's draft follows it like any other change).
+
+## Visual system (D74)
+
+One set of tokens in `src/app/globals.css` for shape, edges and the shell:
+
+- **Shape**: controls round 4 px (`--cl-radius-control`), cards 6 px (`--cl-radius-panel`); a
+  segmented control's trough rounds 2 px more than its items.
+- **Edges**: a card is a hairline ring, not a border (`--cl-shadow-panel`, from `--cl-line-hair`;
+  the content keeps its width, so no reserved height moves), and keeps it under the hover
+  shadow. A secondary button (`.cl-tbtn`, `.cl-add__btn`) has a quiet edge (`--cl-line-button`,
+  below 3:1 by design: it is read by its label) that darkens on hover. Inputs and selects keep
+  `--cl-line-input` (at least 3:1: a field needs a visible edge). The pressed item of a segmented
+  control takes `--cl-shadow-thumb`.
+- **Controls**: every native select and the field button look alike (no native arrow, the same
+  chevron and right padding). A dashboard tile's actions are one quiet toolbar: the link and the
+  button alike, no underline and no edge, a fill on hover, the link with the "opens in" arrow of
+  a destination link. The Analysis page's sections open with a rule and more room above (the
+  first, under the plain-language bar, keeps closer); its option bars (plain language, confirmed
+  responses) are a quiet inset band.
+- **Text measure**: prose fills its card up to a readable ceiling: tile captions and long
+  descriptions (`.cl-panel__cap`, `.cl-section__hint`, `.cl-readout__plain`, `.cl-dt__what`,
+  `.cl-dt__intro`, `.cl-dt__empty`, `.cl-pipe__plain`, `.cl-pipe__real`) 112ch, page intros
+  100ch; in Japanese and Chinese, whose characters are about 2ch wide, 58em and 52em. Body text
+  wraps with `text-wrap: pretty` (no lone last word); only headings are balanced (two balanced
+  lines of prose would be two half-empty ones). Narrow things keep their own limits: tooltips and
+  popovers (320 px), menus (260 / 320 px), a group's tag (56ch), the reason under "Add to
+  dashboard" (36ch), the field button (360 px), a pipeline code cell (24em).
+- **Header**: the dark strip (48 px) groups its tools as the data's status (the group's size, no
+  fill until hovered, and the checks), the reader's settings (language and theme, outlined
+  troughs) and the Inspector, a hairline between the groups (in the row only: the phone's menu
+  lays the same tools out as a list); a hairline also sets the study code apart. The module row
+  (42 px) is on the card surface, apart from the strip and the page in both themes. The shell is
+  `--cl-shell-h` (90 px) high at every width; `scroll-padding-top` and the data page's subject
+  panel are computed from it.
+- **Footer** (`shell/Footer.tsx`): inside the page's width, under a hairline. Line 1: what the
+  data is and that this is a portfolio demonstration, not for clinical use, with the source code
+  and its MIT licence (on GitHub, `i18n/site.ts`) at the right; line 2, in small mono: the seed,
+  the fingerprints' state from the same checks as the overview's fingerprint panel (being
+  checked, n of 3 reproduced, or not checked; its box keeps the width of "3 of 3 reproduced" from
+  the first paint, so the line does not move) and the fixed data cut-off. Stacked on a phone. It
+  stays inside `<main>`, so the Inspector drawer's padding and the Dashboard's screen-high
+  minimum (T-3) are unchanged.
 
 ## Motion (D72)
 
@@ -390,7 +435,12 @@ The study at a glance for the current group (`HomePage.tsx`):
   request). The same requests as the Analysis page (`pages/requests.ts`), so the same numbers.
 - From 1280 px two columns whose bottoms line up (the last tile of the shorter column grows to
   the other's bottom, D71 B-3; nothing above it moves): the key results and best overall
-  response at the side, the curves, subsequent therapy and adverse events in the main column;
+  response at the side, the curves, subsequent therapy and adverse events in the main column.
+  The columns share the width 7 : 5 (G1, D74; the side column 575 px at 1440, 662 from 1648,
+  never under 440), the main column at least 728 px (the subsequent therapy chart's 680 px and
+  the tile's padding, so it never scrolls sideways; below about 1330 px the side column takes
+  the rest, 477 px at 1280 with a classic scroll bar), so the side column's labels and legends do
+  not crowd as the screen grows;
   one column below, in the same order (key results first). The dataset fingerprints
   (`home/HashPanel.tsx`) close the page.
 

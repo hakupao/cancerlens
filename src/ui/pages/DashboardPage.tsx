@@ -66,7 +66,7 @@ import {
 } from '../dashboard/arrange';
 import type { Body } from '../views/registry';
 import { ViewTile } from '../views/ViewTile';
-import { CloseIcon } from '../components/icons';
+import { CloseIcon, DestIcon } from '../components/icons';
 import { IconButton } from '../components/IconButton';
 import { Tooltip } from '../components/Tooltip';
 import { GroupNotice } from '../group/GroupNotice';
@@ -638,6 +638,7 @@ function DashTile({
         data-testid="dash-open"
       >
         {tile.kind === 'aggregate' ? labels.open : t('openInAnalysis')}
+        <DestIcon />
       </Link>
       <button type="button" className="cl-add__btn" onClick={onRemove} data-testid="dash-remove">
         {labels.remove}

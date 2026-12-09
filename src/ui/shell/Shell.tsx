@@ -3,13 +3,13 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from '../../i18n/navigation';
-import { PUBLISHED_SEED } from '../../pipeline/published.ts';
 import { TooltipProvider } from '../components/Tooltip';
 import { restoreGroupMark, startGroup, useGroup } from '../data/group';
 import type { Hashes } from '../data/protocol';
 import { startData } from '../data/store';
 import { restoreTheme } from '../theme/useTheme';
 import { DataStatus } from './DataStatus';
+import { Footer } from './Footer';
 import { drawerHeight, InspectorDrawer } from './InspectorDrawer';
 import { useInspector } from './inspector';
 import { ModuleNav } from './ModuleNav';
@@ -139,10 +139,7 @@ export function Shell({ expected, children }: { expected: Hashes; children: Reac
       >
         <DataStatus />
         {children}
-        <footer className="cl-foot">
-          <span className="cl-hatch" aria-hidden="true" />
-          <span>{t('footer', { seed: PUBLISHED_SEED })}</span>
-        </footer>
+        <Footer />
       </main>
       {drawer ? <InspectorDrawer height={drawer} /> : null}
     </TooltipProvider>

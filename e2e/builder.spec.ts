@@ -1824,11 +1824,18 @@ for (const locale of LOCALES)
       const c = t.querySelector('.cl-panel__cap')!.getBoundingClientRect();
       const tile = t.getBoundingClientRect();
       const tools = t.querySelector('.cl-tile__tools')!.getBoundingClientRect();
+      // the chart / table switch (in the title bar, D74) may take a line of its own under the
+      // reason: then the reason sits close above it, and it close above the caption
+      const s = t.querySelector('.cl-tile__tools > .cl-seg')!.getBoundingClientRect();
+      const under = s.top >= w.bottom - 0.5;
       return {
-        gap: c.top - w.bottom,
+        gap: (under ? s.top : c.top) - w.bottom,
+        segGap: under ? c.top - s.bottom : 0,
         out: tools.right > tile.right + 1 || tools.left < tile.left - 1,
       };
     });
+    expect(gap.segGap).toBeGreaterThanOrEqual(0);
+    expect(gap.segGap).toBeLessThanOrEqual(24);
     expect(gap.gap).toBeGreaterThanOrEqual(0);
     expect(gap.gap).toBeLessThanOrEqual(24);
     expect(gap.out).toBe(false);

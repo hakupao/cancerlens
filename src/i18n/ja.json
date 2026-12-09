@@ -4,7 +4,17 @@
     "syntheticData": "合成データ",
     "syntheticNote": "ここに出てくる患者と数値はすべて、固定シードのプログラムが生成したものです。実在の人のデータは含みません。",
     "skipToContent": "本文へ移動",
-    "footer": "合成データ。ORVANTA-301、KVR-3318、すべての患者は架空のものです。シード {seed} から生成。",
+    "footer": {
+      "note": "合成データ。ORVANTA-301、KVR-3318、すべての患者は架空のものです。",
+      "demo": "ポートフォリオ用のデモです。臨床には使えません。",
+      "source": "ソースコード",
+      "licence": "MIT ライセンス",
+      "seed": "シード <b>{seed}</b>",
+      "fingerprints": "フィンガープリント {n} / {all} 再現",
+      "checking": "フィンガープリントを確認中",
+      "failed": "フィンガープリント未確認",
+      "cutoff": "データカットオフ固定"
+    },
     "noscript": "このサイトは JavaScript が必要です。数値はすべてブラウザ内で計算しています。"
   },
   "pages": {

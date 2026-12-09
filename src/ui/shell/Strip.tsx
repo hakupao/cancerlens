@@ -31,7 +31,7 @@ function GroupBadge() {
     <Link
       href="/explore"
       prefetch={false}
-      className="cl-badge"
+      className="cl-badge cl-badge--group"
       title={t('groupTitle')}
       data-testid="group-badge"
     >

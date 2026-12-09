@@ -934,3 +934,93 @@ test('forest plot after a group change and with every level: one text row per ta
   const want = engine<ForestResult>(FOREST, RAS_WILD_LEFT);
   expect(drawnN).toEqual([want.overall!.n, ...want.rows.map((r) => r.n)]);
 });
+
+// D74: on the Charts page the chart / table switch sits in the title bar, after "Add to
+// dashboard"; the keyboard reaches the title's ⓘ, the action, the switch, then the Inspector icon
+test('a Charts tile: the switch in the title bar, in a logical focus order', async ({ page }) => {
+  await page.goto('/en/charts/');
+  await waitForData(page);
+  for (const id of ['charts-arm-bor', 'charts-age', 'charts-enrolment']) {
+    const t = tile(page, id);
+    await expect(t.getByTestId('add-dashboard')).toBeVisible();
+    await expect(t.locator('.cl-tile__tools').getByTestId('as-table')).toBeVisible();
+    await expect(t.locator('.cl-tile__caprow')).toHaveCount(0);
+    await t.getByTestId('tile-method').focus();
+    const order: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Tab');
+      order.push(
+        await page.evaluate(
+          () =>
+            document.activeElement?.getAttribute('data-testid') ??
+            document.activeElement?.textContent?.trim() ??
+            '',
+        ),
+      );
+    }
+    expect(order, id).toEqual(['add-dashboard', 'Chart', 'as-table', 'tile-inspect']);
+  }
+});
+
+/** In each Charts tile: every visible part of "Add to dashboard" and the chart / table switch in
+ * the title bar apart from each other and inside the tile. */
+const titleBarProblems = (page: Page) =>
+  page.evaluate(() => {
+    const bad: string[] = [];
+    for (const t of document.querySelectorAll<HTMLElement>('[data-testid^=view-charts-]')) {
+      const id = t.dataset['testid'];
+      const seg = t.querySelector('.cl-tile__tools > .cl-seg');
+      const add = t.querySelector('.cl-tile__tools > .cl-add');
+      if (!seg || !add) {
+        bad.push(`${id}: no switch or no Add`);
+        continue;
+      }
+      const tile = t.getBoundingClientRect();
+      const s = seg.getBoundingClientRect();
+      const parts = [...add.querySelectorAll<HTMLElement>('*')].filter(
+        (e) => !e.closest('.cl-sr-only') && e.getBoundingClientRect().width > 0,
+      );
+      const tools = [...t.querySelectorAll<HTMLElement>('.cl-tile__tools > *')];
+      for (const e of [...tools, ...parts]) {
+        const r = e.getBoundingClientRect();
+        if (r.left < tile.left - 0.5 || r.right > tile.right + 0.5)
+          bad.push(`${id}: ${e.className || e.tagName} outside the tile`);
+      }
+      for (const e of parts) {
+        const r = e.getBoundingClientRect();
+        const apart =
+          r.right <= s.left + 0.5 ||
+          r.left >= s.right - 0.5 ||
+          r.bottom <= s.top + 0.5 ||
+          r.top >= s.bottom - 0.5;
+        if (!apart) bad.push(`${id}: ${e.className || e.tagName} overlaps the switch`);
+      }
+    }
+    // a tile pushed wider than the screen would hide the overlap: the page must not scroll sideways
+    if (document.documentElement.scrollWidth > window.innerWidth)
+      bad.push(`page ${document.documentElement.scrollWidth} px wide`);
+    return bad;
+  });
+
+for (const width of [320, 375])
+  test(`${width} px: "Add to dashboard" and the switch in a Charts title bar do not overlap`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const locale of ['en', 'ja', 'zh'] as const) {
+      await page.goto(`/${locale}/charts/`);
+      await waitForData(page);
+      await expect(tile(page, 'charts-age').locator('.cl-tile__tools > .cl-add')).toBeVisible();
+      expect(await titleBarProblems(page), `${locale} ${width}`).toEqual([]);
+      if (width === 375) {
+        // the longer state after adding: "Added · Open the dashboard"
+        // (added in the first language, the tiles show this state in the next ones at once)
+        for (const id of ['charts-age', 'charts-enrolment']) {
+          const add = tile(page, id).getByTestId('add-dashboard');
+          if (await add.isVisible()) await add.click();
+          await expect(tile(page, id).getByTestId('add-dashboard-done')).toBeVisible();
+        }
+        expect(await titleBarProblems(page), `${locale} ${width} added`).toEqual([]);
+      }
+    }
+  });

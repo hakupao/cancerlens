@@ -4,7 +4,17 @@
     "syntheticData": "合成数据",
     "syntheticNote": "这里的每一位患者、每一个数字都由固定种子的程序生成，不含任何真实人员的数据。",
     "skipToContent": "跳到正文",
-    "footer": "合成数据。ORVANTA-301、KVR-3318 以及所有患者均为虚构。由种子 {seed} 生成。",
+    "footer": {
+      "note": "合成数据。ORVANTA-301、KVR-3318 以及所有患者均为虚构。",
+      "demo": "作品集演示，不用于临床。",
+      "source": "源代码",
+      "licence": "MIT 许可",
+      "seed": "种子 <b>{seed}</b>",
+      "fingerprints": "指纹 {n} / {all} 已复现",
+      "checking": "正在核对指纹",
+      "failed": "未能核对指纹",
+      "cutoff": "数据截止日期固定"
+    },
     "noscript": "本站需要 JavaScript：所有数字都在你的浏览器内计算。"
   },
   "pages": {

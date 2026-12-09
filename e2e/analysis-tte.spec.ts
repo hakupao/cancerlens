@@ -390,7 +390,7 @@ test.describe('address', () => {
       'ADSL.SEX',
     );
     // the field's name, never its code (M7, D35)
-    await expect(km.getByTestId('km-by').getByTestId('x-field')).toHaveText('Sex▾');
+    await expect(km.getByTestId('km-by').getByTestId('x-field')).toHaveText('Sex');
     await expect(tile(page, 'analysis-table1').getByTestId('t1-tests')).toBeChecked();
     await km.getByRole('button', { name: 'DoR', exact: true }).click();
     await expect(page).toHaveURL(/\?theme=dark&ep=DOR&km=ADSL.SEX&t1=1$/);
@@ -402,7 +402,7 @@ test.describe('address', () => {
     await expect(page).toHaveURL(/\/ja\/analysis\/\?.*ep=DOR/);
     await expect(tile(page, 'analysis-km').getByRole('heading')).toHaveText('奏効期間（DoR）');
     await expect(tile(page, 'analysis-km').getByTestId('km-by').getByTestId('x-field')).toHaveText(
-      '性別▾',
+      '性別',
     );
     // each bad value falls back on its own; the address stays as written
     await page.goto('/en/analysis/?ep=XX&km=ADSL.AGE&sub=ADSL.SEX:Q&t1=yes');
@@ -412,7 +412,7 @@ test.describe('address', () => {
       'data-field',
       'ADSL.TRT01P',
     );
-    await expect(km.getByTestId('km-by').getByTestId('x-field')).toHaveText('Treatment arm▾');
+    await expect(km.getByTestId('km-by').getByTestId('x-field')).toHaveText('Treatment arm');
     await expect(km.getByTestId('km-subgroup')).toHaveCount(0);
     await expect(tile(page, 'analysis-table1').getByTestId('t1-tests')).not.toBeChecked();
     expect(page.url()).toContain('ep=XX&km=ADSL.AGE&sub=ADSL.SEX:Q&t1=yes');

@@ -72,6 +72,10 @@ export interface TileProps {
   controls?: ReactNode;
   /** Actions at the end of the title bar ("Add to dashboard", "Remove", ...). */
   actions?: ReactNode;
+  /** The chart / table switch in the title bar, after the actions (the Charts page, D74),
+   * instead of at the caption's right. Only with `actions`; a tile without actions keeps the
+   * switch in the bar under the caption. */
+  switchInHead?: boolean;
   /** The group of this view when it is not the current group (registry `scope`). */
   scope?: ViewDef['scope'];
   /** Further requests of the view (read-only in the Inspector). */
@@ -157,7 +161,7 @@ const labelColumn = (kind: ViewKind, widest: number, orientation: 'v' | 'h') => 
 };
 
 export function ViewTile(props: TileProps) {
-  const { id, page, kind, dest, original, controls, actions } = props;
+  const { id, page, kind, dest, original, controls, actions, switchInHead } = props;
   const current = useViews((s) => s.edits[id] ?? s.defs[id]?.original) ?? original;
   const title = resolve(props.title, current);
   const t = useTranslations('chart');
@@ -438,6 +442,7 @@ export function ViewTile(props: TileProps) {
         </div>
         <div className="cl-tile__tools">
           {actions}
+          {actions && switchInHead ? viewSwitch : null}
           {/* the name shown on hover and focus, not only as a native hint (D71 A-2) */}
           <Tooltip label={t('inspect')}>
             <IconButton
@@ -457,9 +462,10 @@ export function ViewTile(props: TileProps) {
           ) : null}
         </div>
       </header>
-      {actions ? (
-        // a tile with actions (Dashboard, Charts): the view switch at the caption's right, so
-        // the head is three layers (title and actions, caption, legend; D71 B-5)
+      {actions && !switchInHead ? (
+        // a tile with actions (Dashboard): the view switch at the caption's right, so the head
+        // is three layers (title and actions, caption, legend; D71 B-5); on the Charts page it
+        // sits in the title bar, after the actions (D74)
         <div className="cl-tile__caprow">
           <p className="cl-panel__cap">{termed(caption)}</p>
           {viewSwitch}

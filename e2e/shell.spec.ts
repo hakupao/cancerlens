@@ -142,7 +142,7 @@ test.describe('1280 wide', () => {
         locale,
       ).toBeLessThanOrEqual(1280);
       const box = await page.locator('.cl-strip__row').boundingBox();
-      expect(box?.height).toBe(52);
+      expect(box?.height).toBe(48);
       const toggle = page.getByTestId('inspector-toggle');
       await expect(toggle).toBeVisible();
       // the name is visible text (D71 A-2), on the strip's one row, inside the window
@@ -379,4 +379,37 @@ test.describe('375 wide: the header of a phone (D71 B-2)', () => {
     await expect(row.locator('[aria-current="page"]')).toHaveText('Overview');
     expect(await row.evaluate((el) => el.scrollLeft)).toBe(0);
   });
+});
+
+// D74: the footer of every page, in three languages: what the data is and is not, the source and
+// its licence, the seed, the fingerprints' state (the overview's checks) and the fixed cut-off
+test('the footer: notice, links, seed and the fingerprints reproduced', async ({ page }) => {
+  const text = {
+    en: ['not for clinical use', 'Source code', 'MIT licence', 'Seed 1016', '3 of 3 reproduced'],
+    ja: ['臨床には使えません', 'ソースコード', 'MIT ライセンス', 'シード 1016', '3 / 3 再現'],
+    zh: ['不用于临床', '源代码', 'MIT 许可', '种子 1016', '3 / 3 已复现'],
+  } as const;
+  for (const locale of LOCALES) {
+    await page.goto(`/${locale}/explore/`);
+    const foot = page.locator('footer.cl-foot');
+    const fp = foot.getByTestId('foot-fingerprints');
+    // the state keeps its width from the first paint: the data arriving moves nothing after it
+    await expect(fp).toBeAttached();
+    const before = await fp.boundingBox();
+    await waitForData(page);
+    await expect(fp).toHaveAttribute('data-state', 'reproduced');
+    expect((await fp.boundingBox())!.width, locale).toBeCloseTo(before!.width, 0);
+    const [demo, source, licence, seed, ok] = text[locale];
+    await expect(foot).toContainText(demo);
+    await expect(foot.getByRole('link', { name: source })).toHaveAttribute(
+      'href',
+      'https://github.com/hakupao/cancerlens',
+    );
+    await expect(foot.getByRole('link', { name: licence })).toHaveAttribute(
+      'href',
+      'https://github.com/hakupao/cancerlens/blob/main/LICENSE',
+    );
+    await expect(foot).toContainText(seed);
+    await expect(fp.locator('.cl-status--good')).toContainText(ok);
+  }
 });
