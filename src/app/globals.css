@@ -5090,6 +5090,16 @@
     color: var(--cl-ink-2);
     font-size: var(--cl-text-sm);
   }
+  .cl-foot {
+    flex-wrap: wrap;
+  }
+  .cl-foot-by {
+    margin-left: auto;
+  }
+  .cl-foot-by a {
+    color: inherit;
+    text-decoration: underline;
+  }
   .cl-foot .cl-hatch {
     width: 10px;
     height: 14px;

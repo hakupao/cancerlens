@@ -142,6 +142,13 @@ export function Shell({ expected, children }: { expected: Hashes; children: Reac
         <footer className="cl-foot">
           <span className="cl-hatch" aria-hidden="true" />
           <span>{t('footer', { seed: PUBLISHED_SEED })}</span>
+          <span className="cl-foot-by">
+            {t('builtBy', { name: 'Bojiang Zhang' })}
+            {' · '}
+            <a href="https://github.com/hakupao/cancerlens" rel="noopener">
+              {t('sourceLink')}
+            </a>
+          </span>
         </footer>
       </main>
       {drawer ? <InspectorDrawer height={drawer} /> : null}

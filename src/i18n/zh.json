@@ -5,6 +5,8 @@
     "syntheticNote": "这里的每一位患者、每一个数字都由固定种子的程序生成，不含任何真实人员的数据。",
     "skipToContent": "跳到正文",
     "footer": "合成数据。ORVANTA-301、KVR-3318 以及所有患者均为虚构。由种子 {seed} 生成。",
+    "builtBy": "制作：{name}",
+    "sourceLink": "GitHub 源码",
     "noscript": "本站需要 JavaScript：所有数字都在你的浏览器内计算。"
   },
   "pages": {

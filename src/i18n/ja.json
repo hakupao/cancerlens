@@ -5,6 +5,8 @@
     "syntheticNote": "ここに出てくる患者と数値はすべて、固定シードのプログラムが生成したものです。実在の人のデータは含みません。",
     "skipToContent": "本文へ移動",
     "footer": "合成データ。ORVANTA-301、KVR-3318、すべての患者は架空のものです。シード {seed} から生成。",
+    "builtBy": "制作：{name}",
+    "sourceLink": "GitHub のソース",
     "noscript": "このサイトは JavaScript が必要です。数値はすべてブラウザ内で計算しています。"
   },
   "pages": {
