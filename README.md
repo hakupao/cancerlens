@@ -3,7 +3,17 @@
 **Cancer data, from raw records to interactive dashboards.**
 癌症数据：从原始记录到交互式看板 ・ がんデータを、生データから対話型ダッシュボードへ
 
+[![Live site](https://img.shields.io/badge/live-cancerlens.bojiang.org-c2571a)](https://cancerlens.bojiang.org)
+[![Data: synthetic](https://img.shields.io/badge/data-100%25%20synthetic-4d4d4d)](#what-is-on-the-site)
+[![Languages: en · ja · zh](https://img.shields.io/badge/languages-en%20%C2%B7%20ja%20%C2%B7%20zh-4d4d4d)](https://cancerlens.bojiang.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-4d4d4d)](LICENSE)
+
 **Live site: <https://cancerlens.bojiang.org>**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.webp">
+  <img src="docs/images/overview-light.webp" alt="The CancerLens overview page: Kaplan–Meier curves of progression-free survival for the two treatment arms, next to the key results with the hazard ratio 0.73">
+</picture>
 
 CancerLens is a portfolio project that walks through the full path of a clinical data product:
 generating the records of a trial, mapping them through the CDISC standards, aggregating them,
@@ -28,6 +38,25 @@ biologic alone. The site is available in English, Chinese and Japanese.
 | Dashboard | Your own charts in one place, moved and resized freely, kept in the browser                                                                                                              |
 | Pipeline  | How raw records become analysis datasets (CDASH → SDTM → ADaM), the conformance checks on each layer, and two demonstrations: injected dirty data, and the chain rerun with another seed |
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/analysis.webp" alt="Analysis page: Kaplan–Meier curves with the number at risk, and the stratified hazard ratio"></td>
+    <td width="50%"><img src="docs/images/data.webp" alt="Data page: the ADSL analysis dataset as a table, with a small distribution chart above each column"></td>
+  </tr>
+  <tr>
+    <td>Analysis: survival curves, number at risk and the comparison of the arms</td>
+    <td>Data: every layer as a table, each column with its distribution and missing values</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/pipeline.webp" alt="Pipeline page: CDASH, SDTM and ADaM layers with their record counts, mapping rules and conformance check results"></td>
+    <td><img src="docs/images/inspector.webp" alt="Charts page with the Inspector drawer open, showing the JSON request behind the chart"></td>
+  </tr>
+  <tr>
+    <td>Pipeline: CDASH → SDTM → ADaM, with the conformance checks of each layer</td>
+    <td>Inspector: the request behind a chart, editable and re-runnable</td>
+  </tr>
+</table>
+
 An **Inspector** drawer shows, for any chart, the request sent to the data (editable and
 re-runnable), the rows that came back, timing, and where each variable comes from.
 
@@ -46,6 +75,25 @@ re-runnable), the rows that came back, timing, and where each variable comes fro
 
 The trial design and the reasoning behind every number are in [`docs/study-design.md`](docs/study-design.md).
 
+## Repository layout
+
+```text
+src/
+  pipeline/     seeded generator (CDASH), SDTM mapping, ADaM derivation, conformance checks
+  engine/       aggregation engine: request protocol, counts, Kaplan–Meier, Cox, log-rank
+  ui/           components of every page (charts, data grid, Inspector, dashboard grid, …)
+  app/          Next.js routes under a language prefix (/en, /ja, /zh)
+  i18n/         en / ja / zh dictionaries and language detection
+spec/           mapping specifications and field registry as JSON; golden fingerprints in spec/golden/
+docs/           study design, data specification, request protocol, statistical methods
+scripts/        verification and build scripts; lib/ is unit-tested, tests/ holds the tests,
+                reference/ the Python reference values for the statistics
+e2e/            Playwright tests of the built site, visual baselines, screenshot scripts
+public/fonts/   self-hosted IBM Plex (SIL OFL 1.1)
+```
+
+Most folders have a `README.md` describing their files.
+
 ## How to run
 
 Requires Node 26.x (26.13 or newer) and pnpm 12.x (12.16 or newer), pinned in `package.json`.
@@ -62,7 +110,8 @@ pnpm deploy:cf # build, then upload out/ as an assets-only Cloudflare Worker (cl
 
 `pnpm e2e` needs Google Chrome installed locally (Playwright's `chrome` channel); it is not part
 of `pnpm verify`. It serves `out/` with `e2e/static-server.ts`, a static server without rewrites.
-`node e2e/screenshots.ts <dir>` writes screenshots of the built site.
+`node e2e/screenshots.ts <dir>` writes screenshots of the built site; `node e2e/readme-images.ts <dir>`
+writes the images used in this README (converted to WebP for `docs/images/`).
 
 `e2e/visual.spec.ts` compares every basic chart form, light and dark, with the images in
 `e2e/baselines/`. The baselines are made and compared on one machine's Chrome only: fonts and
