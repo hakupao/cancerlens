@@ -24,7 +24,8 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   the first paint the head script (`group/boot.ts`, after the theme's) marks `<html data-group>`
   for a stored group the reader chose, so the Charts, Analysis and Dashboard pages keep the
   current-group notice's room (D59 ①); the store's first read, every change of the group and a
-  language switch (which re-renders `<html>`) write the mark again.
+  language switch (which re-renders `<html>`) write the mark again. `replay.ts` asks a worker of
+  its own (`replay.worker.ts`) for the frames of the analysis page's data-maturity replay (below).
 - `theme/`: the theme choice. `decide.ts` is serialized into the inline script that sets
   `<html data-theme>` before the first paint.
 - `components/`: panel, segmented control, tooltip, icon button, skeleton, the arm marker, the
@@ -548,13 +549,13 @@ How the raw records become analysis datasets (`PipelinePage.tsx`):
 
 ## Analysis page (`analysis/`, `pages/AnalysisPage.tsx`)
 
-Six sections, each with its own heading: **Population** (the CONSORT diagram, the baseline
+Seven sections, each with its own heading: **Population** (the CONSORT diagram, the baseline
 table), **Time to event** (Kaplan-Meier curves beside the comparison of the arms, the subgroup
 forest plot beside best overall response), **Response and subsequent therapy** (the objective
 response rate table beside the stacked response bar, then subsequent therapy), **Safety** (the
 adverse event table, then the butterfly plot), **Further analyses (exploratory)** (competing
-risks, then the ORV-BM1 cut-point) and **Tumour genomics (descriptive)** (the OncoPrint, then the
-lollipop plot). The tiles of a section have `h3` titles.
+risks, then the ORV-BM1 cut-point), **Tumour genomics (descriptive)** (the OncoPrint, then the
+lollipop plot) and **Data maturity (replay)** (one tile). The tiles of a section have `h3` titles.
 
 **The address is the view** (`address.ts`, written with `pushState` as the chart builder does: a
 new history entry per change; no parameter is the default view; a value that cannot be read falls
@@ -568,20 +569,22 @@ and the CONSORT stages have one box per line below 1024 px and two above, so the
 height changes little within a width. A page opened with a scroll position (reload, Back) does
 not jump (e2e: layout shift below 0.1 at 768 and 1280 px).
 
-| Key     | Value                                                                   | Left out when   |
-| ------- | ----------------------------------------------------------------------- | --------------- |
-| `ep`    | `OS`, `DOR`                                                             | PFS             |
-| `km`    | a subject-level category, ordinal or flag (not an open one)             | the planned arm |
-| `sub`   | `field:value` of a forest subgroup; `field:` the missing level          | no subgroup     |
-| `t1`    | `1`: Table 1 shows its tests                                            | tests hidden    |
-| `cbor`  | `1`: the response section counts confirmed responses (CBOR)             | unconfirmed     |
-| `subj`  | a patient id: the patient selected in the waterfall, spider and swimmer | none            |
-| `aerel` | `1`: the safety section counts treatment-related adverse events only    | every event     |
-| `aeg3`  | `1`: the butterfly plot shows grade 3 or higher                         | any grade       |
-| `aeall` | `1`: the butterfly plot shows every event term                          | the common ones |
-| `cif`   | `pd`, `ae`, `other`: the competing-risk tile shows death of that cause  | progression     |
-| `cut`   | `20`, `25`, …, `80`: the ORV-BM1 cut's percentile                       | 50              |
-| `gene`  | a panel gene with protein changes (not ERBB2): the lollipop plot's gene | KRAS            |
+| Key     | Value                                                                    | Left out when     |
+| ------- | ------------------------------------------------------------------------ | ----------------- |
+| `ep`    | `OS`, `DOR`                                                              | PFS               |
+| `km`    | a subject-level category, ordinal or flag (not an open one)              | the planned arm   |
+| `sub`   | `field:value` of a forest subgroup; `field:` the missing level           | no subgroup       |
+| `t1`    | `1`: Table 1 shows its tests                                             | tests hidden      |
+| `cbor`  | `1`: the response section counts confirmed responses (CBOR)              | unconfirmed       |
+| `subj`  | a patient id: the patient selected in the waterfall, spider and swimmer  | none              |
+| `aerel` | `1`: the safety section counts treatment-related adverse events only     | every event       |
+| `aeg3`  | `1`: the butterfly plot shows grade 3 or higher                          | any grade         |
+| `aeall` | `1`: the butterfly plot shows every event term                           | the common ones   |
+| `cif`   | `pd`, `ae`, `other`: the competing-risk tile shows death of that cause   | progression       |
+| `cut`   | `20`, `25`, …, `80`: the ORV-BM1 cut's percentile                        | 50                |
+| `gene`  | a panel gene with protein changes (not ERBB2): the lollipop plot's gene  | KRAS              |
+| `rcut`  | an earlier replay cut-off (`2023-06-05` … `2024-09-05`): the frame shown | the published one |
+| `rep`   | `OS`: the replay shows overall survival                                  | PFS               |
 
 A number value (`ADSL.ECOGBL:1`) takes the registry's type. With `sub`, `km` is not read: a
 subgroup always shows the treatment arms.
@@ -848,6 +851,50 @@ subgroup always shows the treatment arms.
   explanations (`term.missense`, `truncating`, `amplification`, `codon`, `protein_change`, keys of
   data-spec §8), and the class names carry the site's short explanation (as the data page's value
   labels).
+- **Data maturity** (`analysis/ReplaySection.tsx`, `replay.ts`, `replayBuild.ts`; the frames of
+  `data/replay.ts`, `src/pipeline/replay.ts`): one tile drawn from the data in the browser
+  (`views/DataTile.tsx`), in a section of its own at the end of the page, so no tile above moves.
+  A frame is the published synthetic data cut back to one of the seven cut-offs of
+  `spec/adam.json` `replay.cutoffs` (quarterly, 5 June 2023 to the published 5 December 2024; a
+  copy in `replay.ts` `REPLAY_DATES`, checked against the specification by a unit test, so the page
+  does not load it) and run through the same SDTM and ADaM steps: ADSL of the patients randomized
+  by then and ADTTE. Each frame is indexed as the published data are (`prepare`, once per frame)
+  and runs the page's own `km` (by planned arm) and stratified `tte` requests with the current
+  group, so the last frame gives exactly the numbers of the Kaplan-Meier and comparison tiles
+  (unit test for PFS and OS and groups of every population; e2e against the tiles). The group's
+  conditions are evaluated on each frame's own data (a patient randomized later is not in an
+  earlier frame; a flag is the one known then; a SCREENED group counts its randomized patients).
+  A group that reads data a frame does not hold (a field of another dataset, a field derived from
+  one, an `exists` on one: responses, adverse events, the panel, …) is not run: the engine would
+  read those data as empty, so the tile names the fields instead (`outsideFields`). The tile: the
+  endpoint (PFS / OS, `rep`), a stepper (a native range, 0 … 6, whose value text is the date and
+  "k of 7"; a button each way; each step replaces the address entry, `rcut`; a button's step is
+  read out by the page's live region, the slider's by its own value text, and the date shown is
+  plain text, not an `<output>`, which is a live region read at every step of Play),
+  Play / Pause where the reader allows motion (a frame every 1.6 s, from the first when at the
+  last, stopping at the last and on any step by hand; its start, pause and end are read out, not
+  each cut-off; under `prefers-reduced-motion` there is no
+  Play, and nothing moves: the charts never animate); the curves on the x axis of the published
+  data in every frame (the curves grow to the right), per arm the patients, events and median and
+  the stratified hazard ratio with its interval and p; then the ratio and its interval at every
+  cut-off computed so far, the frame shown larger, on a log axis fixed at 1/8 … 8 for every frame
+  and group (named "log scale"; an interval beyond it is cut with an arrow, an estimate beyond it
+  has no square), or a sentence when no cut-off computed has a ratio (a group of one arm). The ⓘ
+  gives the group's size in the frame shown. A group the engine cannot evaluate says so. The table view lists
+  the seven cut-offs (a frame not yet here says so). Under the caption a notice says that only
+  the last step is the published data, that the others are not checked by the conformance rules
+  and that adverse events are not replayed; a disclosure lists the five ways a step differs from
+  data collected up to that date (adverse events, lost to follow-up, new treatments, screening,
+  checks). **The frames** come from a Web Worker of their own
+  (`data/replay.worker.ts`, created by `data/replay.ts` when the tile comes within a screen of the
+  viewport and the published data are there; never the data worker of `store.ts`): the frame
+  shown first, then the others one at a time when the page is idle (nearest first), each kept for
+  the page load; the worker is closed once the seven are here or when the page goes away (the
+  frames received stay for a later visit). A failure or a request unanswered for 60 s keeps the
+  frames received (the frame shown stays drawn) and offers "Try again", which starts a new worker;
+  only a frame that never arrived is the tile's error. Measures: `cl-replay-first` (the worker's start to its
+  first frame, which includes generating the data), `cl-replay-frame` (each request),
+  `cl-replay-all`, `cl-replay-run` (indexing a frame and its two requests on the main thread).
 - New tiles have no "Add to dashboard": the dashboard keeps aggregate requests only (v1).
 - `scripts/reference/page_reference.py` recomputes the numbers of this page's default group (all
   ITT patients) with lifelines, statsmodels and scipy: the CONSORT boxes and reasons, every cell

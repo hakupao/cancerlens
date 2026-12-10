@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The Analysis page in six sections, each with its heading:
+ * The Analysis page in seven sections, each with its heading:
  *
  * - Population: the CONSORT diagram (always the whole study) and the baseline table of the
  *   current group, its tests hidden unless switched on.
@@ -20,6 +20,8 @@
  *   ORV-BM1 cut-point, drawn from the data in the browser for the current group.
  * - Tumour genomics (descriptive, `analysis/GenomicsSection.tsx`): the OncoPrint of the ORV-Seq9
  *   panel and the lollipop plot of one gene, drawn from ADGF in the browser for the current group.
+ * - Data maturity (`analysis/ReplaySection.tsx`): the published data cut back to seven earlier
+ *   cut-offs, the curves and the comparison of the arms at each, for the current group.
  *
  * The state is in the address (`analysis/address.ts`), read on the client under Suspense: the
  * exported page has no address, so a placeholder is shown and the default view is never drawn
@@ -60,6 +62,7 @@ import {
 import { AeTable } from '../analysis/AeTable';
 import { COMPETING_RESERVE, CompetingSection } from '../analysis/CompetingSection';
 import { GENOMICS_RESERVE, GenomicsSection } from '../analysis/GenomicsSection';
+import { REPLAY_RESERVE, ReplaySection } from '../analysis/ReplaySection';
 import { plainMessages, storedPlain, storePlain } from '../analysis/plain';
 import { Consort } from '../analysis/Consort';
 import { CONSORT_FLOW, CONSORT_RELATED, STUDY } from '../analysis/consortModel';
@@ -166,6 +169,7 @@ function AnalysisPlaceholder() {
         COMPETING_RESERVE.cutpoint,
         GENOMICS_RESERVE.oncoprint,
         GENOMICS_RESERVE.lollipop,
+        REPLAY_RESERVE,
       ].map((r, i) => (
         <section key={`w${i}`} className="cl-panel cl-tile">
           <div className="cl-tile__main cl-tile__main--reserve" style={reserveStyle(r)}>
@@ -206,6 +210,7 @@ function Analysis({ query }: { query: string }) {
   const tpl = useTranslations('plain');
   const tco = useTranslations('competing');
   const tgn = useTranslations('genomics');
+  const trp = useTranslations('replay');
   const L = useChartKit().labels;
   /** A field as the page names it (D35: the dictionary's name, never its code). */
   const fieldName = useCallback((id: string) => L.field(id, undefined, 'text'), [L]);
@@ -971,6 +976,20 @@ function Analysis({ query }: { query: string }) {
         </h2>
         <p className="cl-section__hint">{tgn('section.hint')}</p>
         <GenomicsSection gene={state.gene} onGene={(g) => update({ gene: g })} howTo={howTo} />
+      </section>
+      <section className="cl-section" aria-labelledby="analysis-maturity">
+        <h2 className="cl-section__title" id="analysis-maturity">
+          {trp('section.title')}
+        </h2>
+        <p className="cl-section__hint">{trp('section.hint')}</p>
+        <ReplaySection
+          ep={state.rep}
+          cutoff={state.rcut}
+          onEp={(e) => update({ rep: e })}
+          onCutoff={(c) => update({ rcut: c }, true)}
+          announce={announce}
+          howTo={howTo}
+        />
       </section>
     </div>
   );

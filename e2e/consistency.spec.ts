@@ -102,6 +102,9 @@ const TILES: [RegExp, Kind | null, (s: string) => number[], string?][] = [
   // the group's patients with panel results by planned arm: the randomized ones, as the arms
   [/-oncoprint$/, 'arms', (s) => nums(s, /, ([\d,]+) patients?, /g)],
   [/-lollipop$/, null, () => [], 'counts the patients with a change in one gene, not the group'],
+  // the replay at the published cut-off (its default): the group's patients by planned arm in the
+  // last frame, which holds the randomized patients, as the curves above
+  [/-replay$/, 'arms', (s) => nums(s, /, ([\d,]+) patients?, /g)],
 ];
 
 /** Scroll the page through so every lazily drawn section renders, then wait until no tile is busy. */

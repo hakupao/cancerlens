@@ -2399,7 +2399,8 @@
       "cif": "Each line starts at the bottom and rises when patients have the event; the higher a line is at a month, the more patients had it by then.",
       "cutpoint": "Each row is one part of the patients; the square is the estimate and the line its likely range, read against the vertical line at 1.",
       "oncoprint": "Each row is a gene and each column is one patient; a coloured mark means that patient’s tumour has a change in that gene.",
-      "lollipop": "Each stick is a place along the protein; the taller the stick, the more patients have a change at that place."
+      "lollipop": "Each stick is a place along the protein; the taller the stick, the more patients have a change at that place.",
+      "replay": "Move the slider to step through the dates: each step shows the lines with only the patients and events known by then, and the small chart below shows how the event ratio and its likely range changed."
     },
     "overlay": {
       "analysis": {
@@ -2719,6 +2720,58 @@
           "hint": "Which genes are changed in the tumours of the current group’s patients, worked out in your browser from the synthetic data. A description only: how long patients lived was generated without looking at these changes. KRAS, NRAS and BRAF did decide which extra drug a patient was given, and that drug changes how often a skin rash appears."
         },
         "untested": "{n, plural, one {# patient} other {# patients}} of the current group who did not have the gene test (not randomized) {n, plural, one {is} other {are}} not counted here."
+      },
+      "replay": {
+        "section": {
+          "title": "How the results took shape over time",
+          "hint": "The same synthetic data as they looked on seven dates, three months apart, the last being the data shown everywhere else: how the lines and the comparison of the treatment arms changed as patients joined and were followed for longer. Worked out in your browser for the current group."
+        },
+        "title": {
+          "PFS": "Alive without the cancer growing, on each data date",
+          "OS": "Alive, on each data date"
+        },
+        "caption": "Each step shows the data as they were on one date: the patients who had joined by then and what had happened to them by then, by treatment arm. The months along the bottom stay the same, so you can see how far the follow-up had got. On early dates the half-way times rest on very few patients and can jump around a lot.",
+        "notice": "Only the last step is the data shown everywhere else on this page. The earlier steps are rebuilt from it and have not been through the data checks. Health problems during treatment are not shown at any step here: for an earlier date, how serious they were and what was done about them could include what was learnt later.",
+        "differs": {
+          "title": "How a step differs from data collected up to that date",
+          "ae": "Health problems during treatment are left out: one that led to death after the date still shows as deadly, and a decision to stop the drug may have come later. Only the patients’ details and the times to the event are shown.",
+          "lost": "A patient who was later out of contact is still followed on an earlier date, and counted as alive only up to the last contact that confirmed it.",
+          "therapy": "A new treatment started after the date cannot be seen; only an earlier stop of the study treatment can.",
+          "screening": "Patients who were still being checked before joining on that date are left out.",
+          "checks": "The steps have not been through the data checks, and the data were not made with them in mind. Only the last step equals the data shown everywhere else."
+        },
+        "ep": {
+          "PFS": "Alive without growth",
+          "OS": "Alive"
+        },
+        "slider": "Data date",
+        "prev": "Earlier date",
+        "next": "Later date",
+        "valueText": "Data date {date}, {k} of {of}",
+        "playing": "Showing the dates one after another.",
+        "playEnded": "The last date, the data shown everywhere else, is shown.",
+        "when": {
+          "published": "Data date {date}: the data shown everywhere else. With the same choice of event, the lines by treatment arm and no kind of patient chosen, these are the numbers of the lines and the comparison above.",
+          "earlier": "Data date {date}: the data as they were then, rebuilt from the data shown everywhere else."
+        },
+        "hr": "Event ratio, taking the assignment features into account: {hr} (likely range {ci}); chance of a gap at least this big if the treatments were equal: {p}.",
+        "trend": {
+          "title": "Event ratio on each data date",
+          "label": "Event ratio and its likely range on each data date; {done} of {of} worked out so far.",
+          "axis": "each step up doubles",
+          "none": "No date worked out so far has an event ratio for the current group (the table view says why)."
+        },
+        "table": {
+          "cutoff": "Data date",
+          "hr": "Event ratio",
+          "ci": "Likely range (95%)",
+          "p": "Chance of a gap this big if the treatments were equal",
+          "pending": "Being worked out"
+        },
+        "summary": "{title}, data date {date} ({k} of {of}): {list}; {hr}.",
+        "summaryHr": "event ratio {hr} ({ci})",
+        "outside": "The current group uses {list}, which is not rebuilt for earlier dates: only the patients’ details and the times to the event are. Base the current group on what was known when patients joined to see it here.",
+        "noneYet": "No patient of the current group had joined by {date}."
       }
     }
   },
@@ -3206,5 +3259,70 @@
         "here": "everything is synthetic: one fictional study, generated from seed {seed} with a fixed data cut-off ({dcut})."
       }
     }
+  },
+  "replay": {
+    "section": {
+      "title": "Data maturity (replay)",
+      "hint": "The same synthetic data as they stood at seven data cut-offs a quarter apart, the last being the published one: how the curves and the comparison of the arms took shape as patients joined and were followed for longer. Computed in your browser for the current group."
+    },
+    "title": {
+      "PFS": "Progression-free survival at each data cut-off",
+      "OS": "Overall survival at each data cut-off"
+    },
+    "caption": "Each step shows the data as they stood on a cut-off date: the patients randomized by then and the events recorded by then, by planned arm. The time axis is that of the published data, so you can see how far follow-up had reached.",
+    "method": "A step (frame) is the published CDASH data cut at an earlier cut-off: only patients randomized on or before it are kept, and records dated after it are removed (an adverse event or a subsequent therapy still going on at the cut-off loses its end date). The frame then runs through the same SDTM mapping and ADaM derivation with the cut-off as DCUTDT; only ADSL and ADTTE are derived. On each frame the page runs its own requests for the current group: Kaplan–Meier estimates by planned arm, and the Cox proportional hazards model (Efron ties) stratified by the three randomization factors with the stratified log-rank test; HR = KVR-3318 arm ÷ control arm. The group’s conditions are checked on the frame’s own data (a group of screened patients counts its randomized ones). Cut-offs every quarter from 5 June 2023 to the published cut-off, 5 December 2024. Frames are computed in a Web Worker when needed and kept while the page is open.",
+    "notice": "Only the last step is the published data. The earlier steps are rebuilt from it and are not checked against the conformance rules. Adverse events are not replayed: their grades and the actions taken can carry what was learnt after the cut-off.",
+    "differs": {
+      "title": "How a step differs from data collected up to that date",
+      "ae": "Adverse events are left out: a fatal event whose death came after the cut-off is still grade 5, and a decision to withdraw the drug may have been taken later. The replay shows the patient-level data and the time-to-event data only.",
+      "lost": "A patient later declared lost to follow-up is still being followed at an earlier cut-off, alive up to the last contact that confirmed it.",
+      "therapy": "A new treatment started after the cut-off is not seen; only an earlier stop of the study treatment (the physician’s decision, a withdrawal) is.",
+      "screening": "Patients still in screening at the cut-off, not yet randomized, are left out.",
+      "checks": "The steps are not required to pass the conformance checks, and the data’s seed was not chosen with them in mind. Only the last step equals the published data."
+    },
+    "ep": {
+      "PFS": "PFS",
+      "OS": "OS"
+    },
+    "slider": "Data cut-off",
+    "prev": "Earlier cut-off",
+    "next": "Later cut-off",
+    "value": "{date} · {k} of {of}",
+    "valueText": "Cut-off {date}, {k} of {of}",
+    "play": "Play",
+    "pause": "Pause",
+    "playing": "Playing the cut-offs one after another.",
+    "paused": "Paused.",
+    "playEnded": "The last cut-off, the published data, is shown.",
+    "when": {
+      "published": "Cut-off {date}: the published data. With the same endpoint, the curves by planned arm and no subgroup chosen, these are the numbers of the Kaplan–Meier and comparison tiles above.",
+      "earlier": "Cut-off {date}: the data as they stood then, rebuilt from the published data."
+    },
+    "arm": "{arm}: {n, plural, one {# patient} other {# patients}}, {events, plural, one {# event} other {# events}}, {median}.",
+    "hr": "Hazard ratio, stratified: {hr} (95% CI {ci}); p, stratified log-rank test {p}.",
+    "trend": {
+      "title": "Hazard ratio at each cut-off",
+      "label": "Hazard ratio and its 95% interval at each cut-off; {done} of {of} computed so far.",
+      "axis": "log scale",
+      "none": "No cut-off computed so far has a hazard ratio for the current group (the table view says why)."
+    },
+    "table": {
+      "cutoff": "Cut-off",
+      "n": "{arm}: patients",
+      "events": "{arm}: events",
+      "hr": "Hazard ratio",
+      "ci": "95% CI",
+      "p": "p, stratified log-rank test",
+      "pending": "Being computed"
+    },
+    "summary": "{title}, cut-off {date} ({k} of {of}): {list}; {hr}.",
+    "summaryArm": "{arm}, {n, plural, one {# patient} other {# patients}}, {events, plural, one {# event} other {# events}}, {median}",
+    "summaryHr": "hazard ratio {hr} ({ci})",
+    "outside": "The current group uses {list}, which the replay does not rebuild: it rebuilds only the patient-level data and the time-to-event data. Base the current group on characteristics known at randomization to replay it.",
+    "noneYet": "No patient of the current group had been randomized by {date}.",
+    "invalid": "The current group cannot be evaluated, so nothing is replayed.",
+    "failed": "The replay could not be computed in this browser.",
+    "failedSome": "Some cut-offs could not be computed in this browser; the ones shown are complete.",
+    "retry": "Try again"
   }
 }

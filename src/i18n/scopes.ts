@@ -87,6 +87,7 @@ export const PAGE_MESSAGES = {
     'intro',
     'pages',
     'plain',
+    'replay',
     'term',
     'timeline',
     'values',

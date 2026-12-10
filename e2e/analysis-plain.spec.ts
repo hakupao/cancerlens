@@ -11,7 +11,7 @@ import { ALLOWED, FORBIDDEN, GROUP_ALLOWED, GROUP_WORD } from './plain-words';
  */
 test.describe.configure({ mode: 'parallel' });
 
-const TILES = 18;
+const TILES = 19;
 const numbers = (page: Page) =>
   page
     .locator(

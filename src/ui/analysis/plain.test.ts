@@ -26,7 +26,8 @@ const PAGE =
   src('../pages/AnalysisPage.tsx') +
   src('./ResponseCharts.tsx') +
   src('./CompetingSection.tsx') +
-  src('./GenomicsSection.tsx');
+  src('./GenomicsSection.tsx') +
+  src('./ReplaySection.tsx');
 
 describe('plain language: every tile', () => {
   it('the tiles of the page are exactly the plain tiles', () => {

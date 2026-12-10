@@ -2400,6 +2400,72 @@
     color: var(--cl-ink-2);
     font-size: var(--cl-text-sm);
   }
+  /* Data maturity (analysis/ReplaySection.tsx): the stepper over the cut-offs, the trend chart's
+     heading, the readout and the five ways a step differs (a disclosure) */
+  .cl-replay__step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2);
+  }
+  .cl-replay__step input[type='range'] {
+    width: 200px;
+    max-width: 100%;
+    accent-color: var(--cl-ink-1);
+  }
+  .cl-replay__btn {
+    min-width: 32px;
+    justify-content: center;
+  }
+  .cl-replay__date {
+    min-width: 18ch;
+    color: var(--cl-ink-1);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--cl-weight-medium);
+  }
+  .cl-replay__sub {
+    margin: var(--cl-space-3) 0 0;
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+    font-weight: var(--cl-weight-medium);
+  }
+  .cl-replay__when {
+    margin: 0 0 var(--cl-space-2);
+  }
+  .cl-replay__more {
+    max-width: 112ch;
+    margin: 0 0 var(--cl-space-3);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+  }
+  :is(:lang(ja), :lang(zh)) .cl-replay__more {
+    max-width: 58em;
+  }
+  .cl-replay__more summary {
+    color: var(--cl-ink-2);
+    cursor: pointer;
+  }
+  .cl-replay__more ol {
+    margin: var(--cl-space-2) 0 0;
+    padding-left: 1.5em;
+  }
+  .cl-replay__more li + li {
+    margin-top: var(--cl-space-1);
+  }
+  /* a phone: the slider takes a row of its own above the buttons and the date, the buttons a
+     thumb-sized hit area (D71 C-5) */
+  @media (max-width: 599px) {
+    .cl-replay__step input[type='range'] {
+      flex: 1 1 100%;
+      order: -1;
+      width: 100%;
+      height: 44px;
+    }
+    .cl-replay__btn {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
   /* the reading in the page's flow on a narrow screen (under the risk table), else nothing */
   .cl-xhair__area {
     display: none;

@@ -36,6 +36,7 @@ export const PLAIN_TILES = [
   'cutpoint',
   'oncoprint',
   'lollipop',
+  'replay',
 ] as const;
 
 function merge(base: Tree, over: Tree): Tree {

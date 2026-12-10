@@ -18,6 +18,8 @@
  * | `cif` | `pd`, `ae`, `other`: the competing-risk tile shows death of that cause (CIF-B) | progression (CIF-A) |
  * | `cut` | `20`, `25`, …, `80`: the ORV-BM1 cut's percentile                | 50                 |
  * | `gene`| a gene of the panel with protein changes: the lollipop plot's gene | KRAS               |
+ * | `rcut`| an earlier cut-off of the replay (`2023-06-05`, …): the frame shown | the published one  |
+ * | `rep` | `OS`: the replay shows overall survival                        | PFS                |
  *
  * Each value that cannot be read falls back to its default on its own; the address is left as
  * written. A subgroup chooses the treatment arm as the curves' `by`, so with `sub`, `km` is not
@@ -27,6 +29,7 @@ import type { Value } from '../../engine/fields.ts';
 import { pickField } from '../explore/fields.ts';
 import { ARM, SUBGROUPS } from '../pages/requests.ts';
 import { LOLLIPOP_DEFAULT, LOLLIPOP_GENES, type Gene } from './genomics.ts';
+import { REPLAY_DATES, REPLAY_LAST, type ReplayEp } from './replay.ts';
 
 export type Endpoint = 'PFS' | 'OS' | 'DOR';
 
@@ -80,6 +83,10 @@ export interface AnalysisState {
   cut: number;
   /** The lollipop plot's gene. */
   gene: Gene;
+  /** The replay's cut-off shown (one of REPLAY_DATES). */
+  rcut: string;
+  /** The replay's endpoint. */
+  rep: ReplayEp;
 }
 
 export const DEFAULT_STATE: AnalysisState = Object.freeze({
@@ -97,6 +104,8 @@ export const DEFAULT_STATE: AnalysisState = Object.freeze({
   cif: 'pfs',
   cut: CUT_DEFAULT,
   gene: LOLLIPOP_DEFAULT,
+  rcut: REPLAY_LAST,
+  rep: 'PFS',
 }) as AnalysisState;
 
 export const PARAM_KEYS = [
@@ -113,6 +122,8 @@ export const PARAM_KEYS = [
   'cif',
   'cut',
   'gene',
+  'rcut',
+  'rep',
 ] as const;
 
 /** A patient id as the address may carry it (the published ids: letters, digits, hyphens). */
@@ -162,6 +173,10 @@ export function readCut(text: string | null): number {
 export const readGene = (text: string | null): Gene =>
   LOLLIPOP_GENES.find((g) => g === text) ?? LOLLIPOP_DEFAULT;
 
+/** The replay's cut-off from the address: one of the replay's dates, else the published one. */
+export const readRcut = (text: string | null): string =>
+  (REPLAY_DATES as readonly string[]).find((d) => d === text) ?? REPLAY_LAST;
+
 export function readState(q: URLSearchParams): AnalysisState {
   const ep = q.get('ep');
   const sub = q.get('sub');
@@ -182,6 +197,8 @@ export function readState(q: URLSearchParams): AnalysisState {
     cif: readCif(q.get('cif')),
     cut: readCut(q.get('cut')),
     gene: readGene(q.get('gene')),
+    rcut: readRcut(q.get('rcut')),
+    rep: q.get('rep') === 'OS' ? 'OS' : 'PFS',
   };
 }
 
@@ -202,6 +219,8 @@ export function writeState(s: AnalysisState): string {
   if (s.cif !== 'pfs') q.set('cif', s.cif);
   if (s.cut !== CUT_DEFAULT) q.set('cut', String(s.cut));
   if (s.gene !== LOLLIPOP_DEFAULT) q.set('gene', s.gene);
+  if (s.rcut !== REPLAY_LAST) q.set('rcut', s.rcut);
+  if (s.rep !== 'PFS') q.set('rep', s.rep);
   return q.toString();
 }
 
