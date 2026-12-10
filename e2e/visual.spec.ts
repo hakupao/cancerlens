@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test';
+import { DEFAULT_PRESET, PRESETS } from '../src/ui/builder/presets.ts';
 import { expect, test, waitForData } from './fixtures';
 
 /**
  * Screenshot baselines of every basic chart form, light and dark, in English: 11 forms × 2 =
- * 22 images in e2e/baselines/, plus the chart builder (its tile) and a dashboard of two charts,
- * light and dark, and the overview's six tiles (Step 19a), light and dark. They are made and compared on this machine's Chrome only (fonts
+ * 22 images in e2e/baselines/, plus the chart builder (its tile), a dashboard of two charts,
+ * the default dashboard preset with its KM tile (1440 px), and the overview's six tiles
+ * (Step 19a), each light and dark. They are made and compared on this machine's Chrome only (fonts
  * and anti-aliasing differ between systems); after an intended change, update them with
  * `pnpm e2e --update-snapshots` and look at every image before committing it.
  */
@@ -118,6 +120,42 @@ for (const mode of ['light', 'dark'] as const) {
         ['analysis-response', 'response'],
       ] as const)
         await expect(await settle(page, id)).toHaveScreenshot(`${name}-${mode}.png`);
+    });
+
+    test(`default dashboard preset with its KM tile, ${mode}`, async ({ page }) => {
+      // a reader who never changed the dashboard sees the overview preset: the KM PFS curves
+      // across the top (D44 ②) and four charts under them; no stored layout, 1440 px, the
+      // viewport as tall as the page
+      await page.setViewportSize({ width: 1440, height: 4000 });
+      await page.goto('/en/dashboard/');
+      // each chart on its own layer from the start (see the analysis test above)
+      await page.addStyleTag({ content: '.cl-chart { will-change: transform; }' });
+      await waitForData(page);
+      const ids = PRESETS[DEFAULT_PRESET].map((p) => `dash-${p.id}`);
+      for (const id of ids) await settle(page, id);
+      const tall = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
+      await page.setViewportSize({ width: 1440, height: tall });
+      // the page itself always stays taller than the viewport (its main area is at least one
+      // viewport high, plus the shell), so check the grid instead: wholly inside the viewport
+      expect(
+        await page
+          .getByTestId('dash-grid')
+          .evaluate((g) => g.getBoundingClientRect().bottom <= window.innerHeight),
+      ).toBe(true);
+      await page.mouse.move(0, 0);
+      // a resize may redraw the charts: wait until no chart's render count moves between two reads
+      const counts = async () => (await Promise.all(ids.map((id) => renders(page, id)))).join(',');
+      let last = '';
+      await expect
+        .poll(async () => {
+          const now = await counts();
+          const still = now === last;
+          last = now;
+          return still;
+        }, { timeout: 30_000, intervals: [400] })
+        .toBe(true);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.getByTestId('dash-grid')).toHaveScreenshot(`dashboard-default-${mode}.png`);
     });
 
     test(`overview tiles, ${mode}`, async ({ page }) => {
