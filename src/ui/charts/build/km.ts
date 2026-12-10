@@ -19,6 +19,13 @@ import {
   type TableModel,
 } from './types.ts';
 
+/** What the builder reads of a `km` result: the trial's request result, or the cohort's rwOS
+ * curves (`engine/analysis/rwd-overview.ts`, no population). */
+export type KmInput = Pick<KmResult, 'by' | 'reverse' | 'riskTimes' | 'curves'> & {
+  param: string;
+  group: { count: number };
+};
+
 export interface KmCurveModel {
   /** The curve's place in the result (`r.curves`). */
   index: number;
@@ -61,7 +68,7 @@ export const KM_RIGHT_BARE = 24;
 export const KM_AXIS_LEFT = 48;
 
 /** Curves by another field than the arm: some curve drawn (with patients) is not an arm. */
-export const kmByField = (r: KmResult): boolean =>
+export const kmByField = (r: KmInput): boolean =>
   r.by !== null && r.curves.some((c) => c.n > 0 && !armStyleOf(r.by, c.key));
 
 /** Line types of curves by another field than the arm, by the level's place: no two curves of a
@@ -119,7 +126,7 @@ export function nameHeights(ends: number[], xs?: number[], at = 0): number[] {
   return out;
 }
 
-export function kmModel(r: KmResult, ctx: Ctx): KmModel {
+export function kmModel(r: KmInput, ctx: Ctx): KmModel {
   // colours and line types by the place among the curves drawn
   let drawn = 0;
   const allCurves = r.curves.map((c, index): KmCurveModel => {
@@ -198,7 +205,7 @@ export function kmTable(m: KmModel, ctx: Ctx): TableModel {
   };
 }
 
-export function kmBuild(r: KmResult, ctx: Ctx, opts: { band: boolean }): Built {
+export function kmBuild(r: KmInput, ctx: Ctx, opts: { band: boolean }): Built {
   const m = kmModel(r, ctx);
   const table = kmTable(m, ctx);
   const f = ctx.labels.fmt;

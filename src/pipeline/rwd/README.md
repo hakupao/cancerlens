@@ -7,7 +7,9 @@ and value maps are data in [`spec/rwd.json`](../../../spec/rwd.json).
 
 It is kept apart from the trial pipeline: its own seed (`published.ts`), random streams, golden
 files (`spec/golden/rwd-*.json`) and rule catalog. `src/pipeline/index.ts` does not export it, so
-the trial worker and pages do not load it; the cohort worker is `src/ui/data/rwd.worker.ts`.
+the trial worker and pages do not load it; the cohort worker is `src/ui/data/rwd.worker.ts`,
+started by the cohort's pages only (`src/ui/data/rwd-start.ts`), which posts the analysis
+datasets with the three fingerprints and keeps the source and CDM layers to itself.
 It follows every rule of [`../README.md`](../README.md): seeded `Rng` only, integer days, no `Date`
 (lint), synchronous plain-JSON output (determinism trap).
 
@@ -29,4 +31,4 @@ Tests (`scripts/tests/rwd-*.test.ts`): line rules and every reachable line trans
 (`rwd-lines`), the trap over every stage (`rwd-determinism`), golden hashes in three time zones
 (`rwd-golden`), one break per conformance rule (`rwd-conformance`), spec <-> output and the seed
 scan (`rwd-spec`), an independent reading of the sources (`rwd-oracle`); in the browser,
-`e2e/rwd-worker.spec.ts`.
+`e2e/rwd-worker.spec.ts` (the worker alone) and `e2e/rwd.spec.ts` (the cohort's pages).

@@ -4,10 +4,11 @@ import { build, type Rollup } from 'vite';
 import { expect, test } from './fixtures';
 
 /**
- * The cohort worker (src/ui/data/rwd.worker.ts) in a real browser. No page starts it yet (the
- * cohort pages come later), so the test bundles the worker file itself, the way the site's
- * bundler would, starts it from a Blob URL on a page of the site, and requires the three layer
- * fingerprints of spec/golden/rwd-*.json (the ones Node computes) and a clean conformance report.
+ * The cohort worker (src/ui/data/rwd.worker.ts) in a real browser, on its own: the test bundles
+ * the worker file itself, the way the site's bundler would, starts it from a Blob URL on a page
+ * of the site, and requires the three layer fingerprints of spec/golden/rwd-*.json (the ones Node
+ * computes), a clean conformance report, and the analysis datasets only in its message (Step
+ * 44a). The cohort's pages start it themselves (`e2e/rwd.spec.ts`).
  */
 const WORKER = fileURLToPath(new URL('../src/ui/data/rwd.worker.ts', import.meta.url));
 const golden = (layer: string) =>
@@ -47,6 +48,7 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
         hashes: Record<string, string>;
         conformance: Record<string, number>;
         records: Record<string, number>;
+        keys: string[];
       }>((resolve, reject) => {
         const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
         const w = new Worker(url, { type: 'module' });
@@ -57,7 +59,7 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
             seed: number;
             hashes: Record<string, string>;
             conformance: Record<string, number>;
-            data: { anl: { datasets: Record<string, unknown[]> } };
+            anl: { datasets: Record<string, unknown[]> };
           };
           if (m.type === 'error') reject(new Error(m.message));
           if (m.type !== 'ready') return;
@@ -68,8 +70,9 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
             hashes: m.hashes,
             conformance: m.conformance,
             records: Object.fromEntries(
-              Object.entries(m.data.anl.datasets).map(([k, v]) => [k, v.length]),
+              Object.entries(m.anl.datasets).map(([k, v]) => [k, v.length]),
             ),
+            keys: Object.keys(m).sort(),
           });
         };
         w.onerror = (e) => reject(new Error(e.message));
@@ -83,4 +86,15 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
   expect(r.hashes).toEqual({ src: golden('src'), cdm: golden('cdm'), anl: golden('anl') });
   expect(r.records).toEqual(anl.records);
   expect(r.conformance).toMatchObject({ ERROR: 0, WARNING: 0 });
+  // the source and CDM layers stay in the worker
+  expect(r.keys).toEqual([
+    'anl',
+    'conformance',
+    'hashes',
+    'issues',
+    'rules',
+    'seed',
+    'timing',
+    'type',
+  ]);
 });

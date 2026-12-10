@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { PAGE_MESSAGES, SHELL_MESSAGES } from '../src/i18n/scopes.ts';
-import { expect, LOCALES, PAGES, test, waitForData } from './fixtures';
+import { expect, LOCALES, PAGES, RWD_PAGES, test, waitForData } from './fixtures';
 
 /**
  * D49, Step 33: the layout's client gets what the shell reads and each page's client what the
@@ -105,6 +105,21 @@ for (const locale of LOCALES) {
         await expect(page.getByTestId('seed-result')).toBeVisible({ timeout: 60_000 });
       }
     }
+    // the cohort's section, by its link at the module row's end, and back
+    await page.getByTestId('section-switch').click();
+    await page.waitForURL(`**/${locale}/${RWD_PAGES[0].path}`);
+    await waitForData(page);
+    await page.waitForLoadState('networkidle');
+    await page.locator('h1').click();
+    await inspect(page);
+    const term = page.getByTestId('term').first();
+    await term.scrollIntoViewIfNeeded();
+    await term.click();
+    await expect(page.getByTestId('term-pop').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByTestId('section-switch').click();
+    await page.waitForURL(`**/${locale}/`);
+    await expect(page.locator('h1')).toBeVisible();
   });
 
   test(`${locale}: every page loaded directly, no missing message; each page carries only its parts`, async ({
@@ -112,7 +127,7 @@ for (const locale of LOCALES) {
   }) => {
     test.setTimeout(90_000);
     const d = dict(locale);
-    for (const p of PAGES) {
+    for (const p of [...PAGES, ...RWD_PAGES]) {
       await page.goto(`/${locale}/${p.path}`);
       await waitForData(page);
       await page.waitForLoadState('networkidle');

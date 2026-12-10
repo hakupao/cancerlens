@@ -7144,4 +7144,234 @@
   .cl-pipe__real-k {
     color: var(--cl-ink-2);
   }
+
+  /* ---------- Real-world cohort (src/ui/rwd/, Step 44a) ---------- */
+  .cl-rwd {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cl-space-3);
+    align-content: start;
+  }
+  /* the way to the other section, at the module row's end, apart from the pages by a hairline */
+  .cl-modules__row > a.cl-modules__switch {
+    margin-left: auto;
+    padding-left: 16px;
+  }
+  .cl-modules__row > a.cl-modules__switch::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 1px;
+    background: var(--cl-line-rule);
+  }
+  .cl-modules__row > a.cl-modules__switch::after {
+    left: 16px;
+  }
+  /* observational, synthetic: a quiet inset band with the synthetic-data hatch */
+  .cl-rwd-banner {
+    display: flex;
+    gap: var(--cl-space-3);
+    padding: var(--cl-space-3) var(--cl-space-4);
+    background: var(--cl-surface-inset);
+    border-radius: var(--cl-radius-panel);
+  }
+  .cl-rwd-banner__hatch {
+    flex: none;
+    width: 12px;
+    background: repeating-linear-gradient(135deg, var(--cl-ink-2) 0 2px, transparent 2px 5px);
+  }
+  .cl-rwd-banner__title {
+    font-size: var(--cl-text-base);
+    font-weight: var(--cl-weight-strong);
+    line-height: 22px;
+  }
+  .cl-rwd-banner__text {
+    max-width: 112ch;
+    color: var(--cl-ink-2);
+    text-wrap: pretty;
+  }
+  :is(:lang(ja), :lang(zh)) .cl-rwd-banner__text {
+    max-width: 58em;
+  }
+  /* the cohort in five figures: one row of cards, wrapping on narrower screens */
+  .cl-rwd-kpis__list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--cl-space-3);
+    margin: 0;
+  }
+  .cl-rwd-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--cl-space-3) var(--cl-space-4);
+    background: var(--cl-surface-panel);
+    border-radius: var(--cl-radius-panel);
+    box-shadow: var(--cl-shadow-panel);
+  }
+  .cl-rwd-kpi dd {
+    margin: 0;
+  }
+  .cl-rwd-kpi__label {
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+    line-height: 20px;
+  }
+  .cl-rwd-kpi__value {
+    font-size: 28px;
+    line-height: 36px;
+    font-weight: var(--cl-weight-strong);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .cl-rwd-kpi__value .cl-skeleton {
+    height: 28px;
+    vertical-align: middle;
+  }
+  .cl-rwd-kpi__label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .cl-rwd-kpi__how.cl-icon-btn {
+    width: 20px;
+    height: 20px;
+  }
+  .cl-rwd-kpi__ghost {
+    color: transparent;
+    background: var(--cl-surface-inset);
+    border-radius: var(--cl-radius-control);
+    box-decoration-break: clone;
+  }
+  .cl-rwd-kpi__note {
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-xs);
+    line-height: 18px;
+    min-height: 36px;
+    text-wrap: pretty;
+  }
+  @media (max-width: 1279px) {
+    .cl-rwd-kpis__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .cl-rwd-kpis__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* two tiles side by side from 1280 px (the KM curves and their medians 7 : 5), one column
+     below */
+  .cl-rwd__pair {
+    display: grid;
+    gap: var(--cl-space-3);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  /* the medians' table keeps its own height beside the curves (no stretched empty panel) */
+  .cl-rwd__pair--km {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+  }
+  .cl-rwd__pair > * {
+    min-width: 0;
+  }
+  @media (max-width: 1279px) {
+    .cl-rwd__pair,
+    .cl-rwd__pair--km {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* the completeness matrix: the share as text over five steps of one hue (at most 52% of it
+     over the panel in the light theme, 40% in the dark, so the text keeps at least 4.5:1;
+     design-tokens test), a cell that does not apply hatched */
+  .cl-rwd-heat__wrap {
+    margin-top: var(--cl-space-2);
+  }
+  .cl-rwd-heat {
+    min-width: 560px;
+  }
+  .cl-rwd-heat td.cl-rwd-heat__cell,
+  .cl-rwd-heat__swatch {
+    background: color-mix(in srgb, var(--cl-ord-3) var(--heat), var(--cl-surface-panel));
+  }
+  :is(.cl-rwd-heat, .cl-rwd-heat__scale) [data-level='0'] {
+    --heat: 6%;
+  }
+  :is(.cl-rwd-heat, .cl-rwd-heat__scale) [data-level='1'] {
+    --heat: 16%;
+  }
+  :is(.cl-rwd-heat, .cl-rwd-heat__scale) [data-level='2'] {
+    --heat: 26%;
+  }
+  :is(.cl-rwd-heat, .cl-rwd-heat__scale) [data-level='3'] {
+    --heat: 38%;
+  }
+  :is(.cl-rwd-heat, .cl-rwd-heat__scale) [data-level='4'] {
+    --heat: 52%;
+  }
+  /* the dark theme's hue is light: its steps stop lower, where the light text keeps 4.5:1 */
+  :root[data-theme='dark'] :is(.cl-rwd-heat, .cl-rwd-heat__scale) [data-level='0'] {
+    --heat: 6%;
+  }
+  :root[data-theme='dark'] :is(.cl-rwd-heat, .cl-rwd-heat__scale) [data-level='1'] {
+    --heat: 14%;
+  }
+  :root[data-theme='dark'] :is(.cl-rwd-heat, .cl-rwd-heat__scale) [data-level='2'] {
+    --heat: 22%;
+  }
+  :root[data-theme='dark'] :is(.cl-rwd-heat, .cl-rwd-heat__scale) [data-level='3'] {
+    --heat: 31%;
+  }
+  :root[data-theme='dark'] :is(.cl-rwd-heat, .cl-rwd-heat__scale) [data-level='4'] {
+    --heat: 40%;
+  }
+  .cl-rwd-heat td.cl-rwd-heat__cell[data-level='na'],
+  .cl-rwd-heat__swatch[data-level='na'] {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--cl-line-grid) 0 1px,
+      var(--cl-surface-panel) 1px 6px
+    );
+    color: var(--cl-ink-2);
+  }
+  /* positioned: its screen-reader text stays inside the box that scrolls (else it would widen the
+     page on a phone) */
+  .cl-rwd-heat td.cl-rwd-heat__cell {
+    position: relative;
+    box-shadow: inset 0 0 0 1px var(--cl-surface-panel);
+  }
+  /* the medians' heads may wrap in the side column from 1280 px; the cancers' names do not */
+  @media (min-width: 1280px) {
+    .cl-rwd-survival .cl-table thead th {
+      white-space: normal;
+      vertical-align: bottom;
+    }
+  }
+  .cl-rwd-survival .cl-table tbody th {
+    white-space: nowrap;
+  }
+  .cl-rwd-heat__scale {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2) var(--cl-space-4);
+    margin-top: var(--cl-space-3);
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-xs);
+  }
+  .cl-rwd-heat__step {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cl-rwd-heat__swatch {
+    width: 18px;
+    height: 12px;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px var(--cl-line-hair);
+  }
 }

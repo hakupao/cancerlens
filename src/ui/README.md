@@ -3,7 +3,13 @@
 Shared components. May import engine, pipeline and i18n; never `src/app`.
 
 - `shell/`: the frame of every page (tool strip, module navigation, footer, inspector drawer;
-  their look is in "Visual system (D74)" below). On a
+  their look is in "Visual system (D74)" below). The site has two sections (`pages.ts`, D78): the
+  trial's seven modules and the real-world cohort's pages under `/rwd/` (below). The module row
+  shows the section's pages and, at its end after a hairline, the way to the other section
+  ("Real-world cohort" on the trial's pages, "ORVANTA-301 trial" on the cohort's); on the cohort's
+  pages the strip shows the cohort's code (OSKELAN-RW), its size and its own conformance rules
+  (not links: the cohort has no search or pipeline page yet), and the footer and the data status
+  the cohort's data. On a
   phone (below 600 px) the strip's menu button carries the current group's size (N, or "n / N"
   when the group is not every patient; its width kept from the first paint), and a module row
   wider than the screen fades at its right edge while more is hidden there and scrolls the
@@ -19,7 +25,11 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 - `data/`: the data layer. `store.ts` starts one Web Worker per page load (`pipeline.worker.ts`:
   generate → SDTM → ADaM → conformance, plus the SHA-256 fingerprints of `src/pipeline/hash.ts`)
   and keeps the result for every page (the conformance totals for the strip's badge, and every
-  rule's result with its first 50 findings, `protocol.ts` `ISSUE_CAP`, for the pipeline page); `group.ts` is the one current group, kept in localStorage
+  rule's result with its first 50 findings, `protocol.ts` `ISSUE_CAP`, for the pipeline page). The cohort's data is apart (F1): `rwd-start.ts`, imported by the
+  cohort's pages only, starts `rwd.worker.ts` once per page load and fills `rwd-state.ts`, a store
+  of state only that the shell reads (so the trial's pages carry none of the cohort's code);
+  `rwd-group.ts` is the cohort's own current group (key `cl-rwd-group`, never the trial's
+  `cl-group`). `group.ts` is the trial's one current group, kept in localStorage
   and checked with the engine's `validate` when read back. The store reads it after mount; before
   the first paint the head script (`group/boot.ts`, after the theme's) marks `<html data-group>`
   for a stored group the reader chose, so the Charts, Analysis and Dashboard pages keep the
@@ -110,6 +120,7 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 more`), with the full text in the tag's title and for screen readers.
 - `explore/`: the Explore page (below).
 - `grid/`: the Data page (below).
+- `rwd/`: the real-world cohort's overview (below).
 - `timeline/`: the swimmer plot (its model, time scale and lane drawing), used by the Data page's
   timeline view (below) and its subject panel.
 
@@ -539,6 +550,40 @@ the chart builders: `results.ts` restates the two pieces it needs (the arms' nam
 difference sentence), each kept equal to the original by a unit test. `e2e/weight.spec.ts`
 checks the JavaScript before the mark (at most 236,817 bytes) and after network idle, and that
 no script carrying the chart code starts before the mark.
+
+## Real-world cohort (`rwd/`, `/{lang}/rwd/`)
+
+The OSKELAN-RW cohort (`docs/rwd-data-spec.md`) as a section of its own (D78). Step 44a has its
+overview (`RwdOverviewPage.tsx`); the module row lists only the pages that exist.
+
+- **Data**: the page starts the cohort worker on mount (`data/rwd-start.ts`), directly or after a
+  navigation from a trial page. The worker posts the analysis datasets only: receiving the whole
+  data (about 56 MB as JSON) held the main thread for about 70 ms (about 275 ms with the CPU four
+  times slower), the analysis datasets for about 8 ms (22 ms) (Step 44a). The footer shows the
+  cohort's seed and its three layers' fingerprints against `spec/golden/rwd-*.json`.
+- **Numbers**: `engine/analysis/rwd-overview.ts` counts and estimates; `overviewBuild.ts` writes
+  the options, tables and summaries (the KM chart is `charts/build/km.ts` with the cohort's axes:
+  months since the advanced diagnosis, a tick and a number at risk every 12 months; each curve
+  stops at its last time with at least 10 patients still followed, `KM_MIN_AT_RISK`, so a tail of
+  two patients cannot fall to 0% and read as the worst; the numbers at risk and the medians use
+  every patient). The group
+  is every patient of the cohort (the only group of this version); the Inspector shows it with
+  each tile's variables (`DataTile` `group`).
+- **Page**: a note that the data is observational and synthetic; five figures (patients,
+  cancers, median follow-up by reverse Kaplan–Meier, recorded deaths, two or more treatment
+  lines); rwOS by cancer with the numbers at risk and the medians' table; patients by cancer and
+  by year of advanced diagnosis; how complete the records are, a table of variables × cancers
+  whose cells carry their share as text over five steps of one hue (`--cl-ord-3` mixed into the
+  panel up to 52% in the light theme and 40% in the dark, so the text keeps 4.5:1,
+  `design-tokens.test.ts`; the step is that of the share as shown, to one decimal), hatched where the variable
+  does not apply to the cancer. Every chart has its table view. Each cancer has one colour on
+  every chart (`KM_LEVEL_STYLE`, in the order NSCLC, breast, prostate, kidney). The tiles' terms
+  are the cohort's own (`rwd.term`: its survival runs from the advanced diagnosis to a recorded
+  death), not the trial's.
+- Not shown: metastasis sites or their number, survival by the number of treatment lines (§9 of
+  the specification), any comparison of the cancers.
+- Every tile keeps its height from the first paint (`RWD_RESERVE`, measured in the three
+  languages; the figures' notes keep their room with their own text) (`e2e/rwd.spec.ts`).
 
 ## Pipeline page (`pipeline/`)
 

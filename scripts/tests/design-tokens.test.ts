@@ -116,6 +116,49 @@ describe('the token file', () => {
       });
     }
   });
+  it('the cohort completeness matrix: its darkest step keeps the text at least 4.5:1 (Step 44a)', () => {
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.map((v) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: number[], b: number[]) =>
+      (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    // color-mix(in srgb, ord-3 p, surface-panel): a straight mix of the sRGB values; the light
+    // theme's steps, then the dark theme's (`:root[data-theme='dark'] …`)
+    const all = [
+      ...css.matchAll(
+        /(:root\[data-theme='dark'\] )?:is\(\.cl-rwd-heat, \.cl-rwd-heat__scale\) \[data-level='(\d)'\] \{\s*--heat: (\d+)%;/g,
+      ),
+    ];
+    const steps = {
+      light: all.filter((m) => !m[1]).map((m) => Number(m[3])),
+      dark: all.filter((m) => m[1]).map((m) => Number(m[3])),
+    };
+    expect(steps.light).toHaveLength(5);
+    expect(steps.dark).toHaveLength(5);
+    expect(css).toContain(
+      'color-mix(in srgb, var(--cl-ord-3) var(--heat), var(--cl-surface-panel))',
+    );
+    for (const [mode, m] of [
+      ['light', light],
+      ['dark', dark],
+    ] as const) {
+      const hue = rgb(m.get('--cl-ord-3')!);
+      const panel = rgb(m.get('--cl-surface-panel')!);
+      const mix = (p: number) =>
+        hue.map((h, i) => Math.round((h * p + panel[i]! * (100 - p)) / 100));
+      for (const p of steps[mode])
+        expect(ratio(mix(p), rgb(m.get('--cl-ink-1')!)), `${mode} ${p}%`).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      // neighbouring steps differ by at least 8 points of the hue
+      steps[mode].slice(1).forEach((p, i) => expect(p - steps[mode][i]!).toBeGreaterThanOrEqual(8));
+    }
+  });
   it('the thin response marks (D38) stand at least 3:1 on the panel, the raised box and the inset, and differ', () => {
     const lum = (hex: string) => {
       const [r, g, b] = [1, 3, 5].map((i) => {

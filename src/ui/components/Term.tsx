@@ -53,13 +53,15 @@ export interface TermEntry {
   words: string[];
 }
 
-/** The terms of the dictionary in the current language. */
-export function useTermEntries(): TermEntry[] {
+/** The terms of the dictionary in the current language; `own`: a page's own terms instead (the
+ * cohort's, whose words mean other things than the trial's), the dictionary not read. */
+export function useTermEntries(own?: TermEntry[]): TermEntry[] {
   const messages = useMessages() as Record<string, unknown>;
   return useMemo(() => {
+    if (own) return own;
     requireNamespaces(messages, ['term']);
     return termEntries(messages);
-  }, [messages]);
+  }, [messages, own]);
 }
 
 /** Where `word` first occurs in `text` (case-insensitive; a Latin word only as a whole word). */

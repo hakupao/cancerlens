@@ -1,15 +1,20 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { usePathname } from '../../i18n/navigation';
 import { Panel } from '../components/Panel';
+import { useRwd } from '../data/rwd-state';
 import { useData } from '../data/store';
+import { sectionOf } from './pages';
 
-/** Shown on every page when the data could not be generated: what happened and what to do. */
+/** Shown on every page when the data could not be generated: what happened and what to do. The
+ * data of the page's section: the trial's, or on the cohort's pages the cohort's. */
 export function DataStatus() {
   const t = useTranslations('data');
-  const status = useData((s) => s.status);
-  const error = useData((s) => s.error);
-  const detail = useData((s) => s.detail);
+  const rwd = sectionOf(usePathname()) === 'rwd';
+  const trial = useData((s) => s);
+  const cohort = useRwd((s) => s);
+  const { status, error, detail } = rwd ? cohort : trial;
   if (status !== 'error') return null;
   return (
     <div role="alert" data-testid="data-error">

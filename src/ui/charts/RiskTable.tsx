@@ -9,8 +9,7 @@
  * the numbers every 6 months only.
  */
 import { useTranslations } from 'next-intl';
-import type { KmResult } from '../../engine/analysis/index.ts';
-import { kmModel } from './build/km';
+import { kmModel, type KmInput } from './build/km';
 import type { Ctx } from './build/types';
 import { toMonths } from './format';
 import type { ECharts } from './runtime';
@@ -22,7 +21,7 @@ export function RiskTable({
   gen,
   mark = null,
 }: {
-  result: KmResult;
+  result: KmInput;
   ctx: Ctx;
   chart: ECharts | null;
   /** Changes after each render of the chart (positions are read again). */

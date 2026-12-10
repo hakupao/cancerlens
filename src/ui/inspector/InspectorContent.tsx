@@ -133,7 +133,7 @@ function DataPanel({ view, data }: { view: ViewDef; data: NonNullable<ViewDef['d
       <div className="cl-req__group">
         <div className="cl-req__label">{t('dataView.group')}</div>
         <pre className="cl-code cl-code--ro" data-testid="request-group" aria-readonly="true">
-          {`"group": ${JSON.stringify(group, null, 2)}`}
+          {`"group": ${JSON.stringify(data.group ?? group, null, 2)}`}
         </pre>
       </div>
       <p>

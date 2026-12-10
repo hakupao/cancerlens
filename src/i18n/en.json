@@ -6,6 +6,7 @@
     "skipToContent": "Skip to content",
     "footer": {
       "note": "Synthetic data. ORVANTA-301, KVR-3318 and every patient are fictional.",
+      "rwdNote": "Synthetic data. OSKELAN-RW, its two hospital systems and every patient are fictional.",
       "demo": "A portfolio demonstration, not for clinical use.",
       "source": "Source code",
       "licence": "MIT licence",
@@ -24,7 +25,9 @@
     "charts": "Charts",
     "analysis": "Analysis",
     "dashboard": "Dashboard",
-    "pipeline": "Pipeline"
+    "pipeline": "Pipeline",
+    "rwd": "Real-world cohort",
+    "rwdNav": "Overview"
   },
   "intro": {
     "home": "ORVANTA-301 is a fictional phase III randomized trial in metastatic colorectal cancer: KVR-3318 added to chemotherapy and a biologic, against chemotherapy and a biologic alone. Every figure below is computed in your browser from synthetic data, for the current group.",
@@ -34,7 +37,8 @@
     "analysis": "Survival, response and safety analyses comparing the two arms.",
     "dashboard": "Your charts in one place, all counted for the current group. Start from a preset or add charts from the Charts page, then move and resize them.",
     "dashboardList": "Your charts in one place, all counted for the current group. Start from a preset or add charts from the Charts page. On a narrow screen they stack in one column.",
-    "pipeline": "How the raw records become analysis datasets, and the conformance checks on each step."
+    "pipeline": "How the raw records become analysis datasets, and the conformance checks on each step.",
+    "rwd": "OSKELAN-RW is a fictional observational cohort: 2,600 patients with advanced lung, breast, prostate or kidney cancer, followed in the records of two fictional hospital systems from their advanced diagnosis to mid-2025. Every figure below is computed in your browser from synthetic data."
   },
   "shell": {
     "navLabel": "Modules",
@@ -57,7 +61,12 @@
     "inspectorClose": "Close the inspector drawer",
     "tools": "Tools",
     "loading": "Loading data",
-    "inspectorAbout": "Shows how each chart on the page is made: the request sent to the data, the result that came back, and where each number comes from."
+    "inspectorAbout": "Shows how each chart on the page is made: the request sent to the data, the result that came back, and where each number comes from.",
+    "toRwd": "Real-world cohort",
+    "toTrial": "ORVANTA-301 trial",
+    "rwdGroupTitle": "Patients in the whole cohort and in its current group",
+    "rwdConformanceAbout": "{n, number} rules across the cohort’s three layers (the hospital exports, the common data model, the analysis datasets), run in your browser on this synthetic data. Notes are not problems.",
+    "rwdConformanceTitle": "Conformance check of the cohort’s data"
   },
   "inspector": {
     "label": "Inspector",
@@ -3349,5 +3358,106 @@
     "failed": "The replay could not be computed in this browser.",
     "failedSome": "Some cut-offs could not be computed in this browser; the ones shown are complete.",
     "retry": "Try again"
+  },
+  "rwd": {
+    "banner": {
+      "title": "Observational data, all synthetic",
+      "text": "Real-world data is what routine care writes down: visits, diagnoses, tests, treatments, deaths. Nobody chose who received which treatment and nothing was measured on a schedule, so gaps are normal, and differences between cancers describe this cohort: they do not show what a treatment does. No real patient or hospital is behind these records."
+    },
+    "population": "Every patient of the cohort: {n, number}",
+    "cancer": {
+      "NSCLC": "Lung (NSCLC)",
+      "BREAST": "Breast",
+      "PROSTATE": "Prostate",
+      "RCC": "Kidney (RCC)"
+    },
+    "kpi": {
+      "label": "The cohort in numbers",
+      "patients": "Patients",
+      "patientsNote": "advanced diagnosis in 2017–2023",
+      "cancers": "Cancers",
+      "cancersNote": "lung, breast, prostate, kidney",
+      "followUp": "Median follow-up",
+      "followUpValue": "{m} months",
+      "followUpNote": "from the advanced diagnosis to the last record",
+      "deaths": "Recorded deaths",
+      "deathsNote": "{pct} of the patients; deaths never recorded are missing",
+      "twoLines": "Two or more treatment lines",
+      "twoLinesNote": "{pct} of the patients",
+      "followUpHow": "How the median follow-up is computed",
+      "followUpMethod": "Reverse Kaplan–Meier: the time from the advanced diagnosis to the last record, with each death counted as the end of the follow-up rather than as an event."
+    },
+    "composition": {
+      "title": "Patients by cancer",
+      "caption": "How many patients have each cancer, and their share of every patient shown.",
+      "method": "The patients counted by the cancer of their advanced diagnosis. Shares are of every patient shown.",
+      "axis": "Patients",
+      "share": "Share",
+      "summary": "Patients by cancer: {list}.",
+      "item": "{label} {n} ({pct})"
+    },
+    "enrolment": {
+      "title": "Patients by year of advanced diagnosis",
+      "caption": "Patients enter the cohort on the date their cancer is found to be advanced (spread or not removable), from 2017 to 2023.",
+      "method": "The patients counted by the year of their index date, the advanced diagnosis. The table view splits each year by cancer.",
+      "x": "Year of advanced diagnosis",
+      "y": "Patients",
+      "year": "Year",
+      "summary": "Patients by year of advanced diagnosis: {list}.",
+      "item": "{year} {n}"
+    },
+    "km": {
+      "title": "Real-world overall survival by cancer",
+      "caption": "The share of patients still alive, month by month after the advanced diagnosis, for each cancer. A death that never reached a hospital record is not seen, so the curves may sit higher than the truth.",
+      "method": "Kaplan–Meier estimate of real-world overall survival: from the advanced diagnosis to a recorded death; a patient without one counts as alive until the last record of any kind. Each curve stops at the last month with at least {min} of its patients still followed: beyond that, a single death moves it a long way. The numbers at risk and the medians use every patient. Descriptive only: the cancers are not compared, and nothing is adjusted.",
+      "x": "Months since the advanced diagnosis",
+      "y": "Patients alive",
+      "deaths": "Recorded deaths",
+      "summary": "Real-world overall survival curves: {list}.",
+      "tail": "Each curve stops where fewer than {min} of its patients are still followed; the numbers at risk go on."
+    },
+    "survival": {
+      "title": "Median real-world overall survival",
+      "caption": "For each cancer: the patients, the recorded deaths and the month by which half of the patients are estimated to have died, with its 95% interval.",
+      "cancer": "Cancer",
+      "patients": "Patients",
+      "deaths": "Recorded deaths",
+      "median": "Median (months)",
+      "interval": "95% interval (months)"
+    },
+    "completeness": {
+      "title": "How complete the records are",
+      "caption": "For each cancer, the share of its patients with a value recorded. A darker cell is more complete; a hatched cell does not apply to that cancer.",
+      "method": "For each variable, the patients with a recorded value among the patients with that cancer. A marker counts when a test result is there: “not tested” is not recorded, and never read as negative. A date counts when it is known to the day (a first diagnosis known to the month only is set to the 15th); a birth date when the full date is there (one hospital system exports the year only).",
+      "variable": "Variable",
+      "notApplicable": "Does not apply",
+      "cell": "{pct}, {n} of {of}",
+      "scale": "Share recorded",
+      "summary": "Completeness of the records by variable and cancer: {list}.",
+      "item": "{variable}: {cells}",
+      "rows": {
+        "stage": "Stage at first diagnosis",
+        "ecog": "ECOG performance status",
+        "smoking": "Smoking history",
+        "initDate": "Date of first diagnosis, to the day",
+        "birthDate": "Full birth date",
+        "egfrAlk": "EGFR and ALK test",
+        "pdl1": "PD-L1 test",
+        "receptor": "Receptor subtype test",
+        "hormone": "Hormone status",
+        "hrr": "HRR gene test",
+        "riskGroup": "Prognostic group"
+      }
+    },
+    "term": {
+      "rwos": {
+        "match": "Real-world overall survival",
+        "def": "The time from the advanced diagnosis to a death recorded by the hospital. A death that never reached a record cannot be seen, so this time looks longer than it really is."
+      },
+      "km": {
+        "match": "Kaplan–Meier",
+        "def": "A curve showing, month by month, the share of patients who have not yet had the event, allowing for patients followed for different lengths of time."
+      }
+    }
   }
 }

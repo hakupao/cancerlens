@@ -3,10 +3,13 @@
 import { useTranslations } from 'next-intl';
 import { LICENSE_URL, SOURCE_URL } from '../../i18n/site';
 import { PUBLISHED_SEED } from '../../pipeline/published.ts';
+import { RWD_PUBLISHED_SEED } from '../../pipeline/rwd/published.ts';
 import { Skeleton } from '../components/Skeleton';
 import { StatusMark } from '../components/icons';
 import { LAYERS } from '../data/protocol';
+import { useRwd } from '../data/rwd-state';
 import { useData, type DataState } from '../data/store';
+import type { Section } from './pages';
 
 /** The fingerprints' state, from the same data as the overview's fingerprint panel: being
  * checked, n of 3 reproduced (all, or a mismatch), or not checked (the worker failed). Its box
@@ -17,12 +20,20 @@ function Fingerprints() {
   return <FingerprintsView checks={checks} failed={failed} />;
 }
 
+/** The same for the cohort's three layers (SRC, CDM, ANL), on the cohort's pages (F1). */
+function RwdFingerprints() {
+  const checks = useRwd((s) => s.checks);
+  const failed = useRwd((s) => s.status === 'error');
+  return <FingerprintsView checks={checks} failed={failed} />;
+}
+
 /** The state itself, from the data it shows (tested on its own). */
 export function FingerprintsView({
   checks,
   failed,
 }: {
-  checks: DataState['checks'];
+  /** The trial's checks, or the cohort's (the same three-layer shape). */
+  checks: DataState['checks'] | ReturnType<typeof useRwd.getState>['checks'];
   failed: boolean;
 }) {
   const t = useTranslations('common.footer');
@@ -57,15 +68,17 @@ export function FingerprintsView({
 }
 
 /** The page's footer (D74): what the data is and is not, the source and its licence; the seed,
- * the fingerprints' state and the fixed data cut-off. */
-export function Footer() {
+ * the fingerprints' state and the fixed data cut-off. On the cohort's pages, the cohort's note,
+ * seed and fingerprints (F1: the cohort is generated on those pages only). */
+export function Footer({ section }: { section: Section }) {
   const t = useTranslations('common.footer');
+  const rwd = section === 'rwd';
   return (
     <footer className="cl-foot">
       <div className="cl-foot__row">
         <span className="cl-hatch" aria-hidden="true" />
         <p className="cl-foot__note">
-          {t('note')} {t('demo')}
+          {t(rwd ? 'rwdNote' : 'note')} {t('demo')}
         </p>
         <p className="cl-foot__links">
           <a href={SOURCE_URL}>{t('source')}</a>
@@ -74,8 +87,13 @@ export function Footer() {
         </p>
       </div>
       <p className="cl-foot__meta">
-        <span>{t.rich('seed', { seed: PUBLISHED_SEED, b: (c) => <b>{c}</b> })}</span>
-        <Fingerprints />
+        <span>
+          {t.rich('seed', {
+            seed: rwd ? RWD_PUBLISHED_SEED : PUBLISHED_SEED,
+            b: (c) => <b>{c}</b>,
+          })}
+        </span>
+        {rwd ? <RwdFingerprints /> : <Fingerprints />}
         <span>{t('cutoff')}</span>
       </p>
     </footer>

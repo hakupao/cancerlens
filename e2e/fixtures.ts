@@ -47,6 +47,31 @@ export const PAGES = [
   },
 ] as const;
 
+/** The real-world cohort's pages (a section of its own, D78), apart from the trial's modules. */
+export const RWD_PAGES = [
+  {
+    key: 'rwd',
+    path: 'rwd/',
+    nav: { en: 'Overview', ja: '概要', zh: '概览' },
+    h1: { en: 'Real-world cohort', ja: 'リアルワールドコホート', zh: '真实世界队列' },
+  },
+] as const;
+/** The cohort's committed fingerprints (spec/golden/rwd-*.json). */
+export const RWD_GOLDEN = {
+  src: golden('rwd-src'),
+  cdm: golden('rwd-cdm'),
+  anl: golden('rwd-anl'),
+};
+
+/** Wait until the cohort's data is there (the footer's fingerprints checked). */
+export async function waitForRwd(page: Page) {
+  await expect(page.locator('footer [data-testid=foot-fingerprints]')).toHaveAttribute(
+    'data-state',
+    'reproduced',
+    { timeout: 60_000 },
+  );
+}
+
 /** Wait until the data layer has filled the group badge. */
 export async function waitForData(page: Page) {
   await expect(page.getByTestId('group-current')).toHaveText(/\d/, { timeout: 30_000 });

@@ -14,7 +14,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { DataTable } from '../charts/DataTable';
 import type { LegendItem, TableModel } from '../charts/build/types';
 import { Legend } from '../charts/Legend';
-import { Termed, useTermEntries } from '../components/Term';
+import { Termed, useTermEntries, type TermEntry } from '../components/Term';
 import { IconButton } from '../components/IconButton';
 import { Tooltip } from '../components/Tooltip';
 import { InspectorIcon } from '../components/icons';
@@ -23,7 +23,8 @@ import type { Population } from '../../engine/query/index.ts';
 import type { PageKey } from '../shell/pages.ts';
 import { inspectView } from './inspect';
 import { useViews } from './registry';
-import { MethodPopover, reserveStyle, type Reserve } from './ViewTile';
+import { MethodPopover } from './MethodPopover';
+import { reserveStyle, type Reserve } from './reserve';
 
 export type DataTileState =
   | { state: 'loading' }
@@ -41,8 +42,14 @@ export interface DataTileProps {
   fields: string[];
   /** Rows drawn (the Inspector). */
   rows: number;
-  /** The current group: its population and size (ⓘ). */
-  population: { pop: Population; n: number } | null;
+  /** The group the view is drawn for, shown by the Inspector, when it is not the trial's current
+   * group (the cohort's views). */
+  group?: unknown;
+  /** The terms explained in the title and caption, when not the dictionary's (the cohort's). */
+  terms?: TermEntry[];
+  /** The current group: its population and size (ⓘ); or that line written by the page (the
+   * cohort's, which has no trial population). */
+  population: { pop: Population; n: number } | string | null;
   /** The reserved height (none: the tile's own, as in a dashboard grid cell). */
   reserve?: Reserve;
   controls?: ReactNode;
@@ -73,9 +80,17 @@ export function DataTile(p: DataTileProps) {
   const { id, title, fields, rows, page = 'analysis', level = 3, switchInHead: head = true } = p;
   const Heading = level === 2 ? 'h2' : 'h3';
 
+  const group = p.group;
   useEffect(() => {
-    register({ id, page, kind: 'data', title, original: {}, data: { fields, rows } });
-  }, [id, page, title, fields, rows, register]);
+    register({
+      id,
+      page,
+      kind: 'data',
+      title,
+      original: {},
+      data: group === undefined ? { fields, rows } : { fields, rows, group },
+    });
+  }, [id, page, title, fields, rows, group, register]);
   useEffect(() => () => unregister(id), [id, unregister]);
 
   const v = p.view;
@@ -119,7 +134,7 @@ export function DataTile(p: DataTileProps) {
     </div>
   );
   const headingId = `${id}-title`;
-  const terms = useTermEntries();
+  const terms = useTermEntries(p.terms);
   const seen = new Set<string>();
   return (
     <section
@@ -139,12 +154,14 @@ export function DataTile(p: DataTileProps) {
             title={title}
             method={p.method}
             population={
-              p.population
-                ? t('population', {
-                    pop: t(`populations.${p.population.pop}`),
-                    n: p.population.n,
-                  })
-                : null
+              typeof p.population === 'string'
+                ? p.population
+                : p.population
+                  ? t('population', {
+                      pop: t(`populations.${p.population.pop}`),
+                      n: p.population.n,
+                    })
+                  : null
             }
             fields={fields}
           />

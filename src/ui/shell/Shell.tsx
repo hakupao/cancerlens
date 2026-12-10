@@ -13,6 +13,7 @@ import { Footer } from './Footer';
 import { drawerHeight, InspectorDrawer } from './InspectorDrawer';
 import { useInspector } from './inspector';
 import { ModuleNav } from './ModuleNav';
+import { sectionOf } from './pages';
 import { Strip } from './Strip';
 
 /** True while the visitor is typing: in a form field, an editable element, or a custom widget
@@ -137,7 +138,7 @@ export function Shell({ expected, children }: { expected: Hashes; children: Reac
       {/* outside <main>, so it is the page's contentinfo landmark; laid out as if inside it. The
           room of the open drawer is under it, the end of the page. */}
       <div className="cl-page cl-page--foot" style={drawer ? { paddingBottom: drawer } : undefined}>
-        <Footer />
+        <Footer section={sectionOf(pathname)} />
       </div>
       {drawer ? <InspectorDrawer height={drawer} /> : null}
     </TooltipProvider>

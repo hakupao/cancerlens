@@ -103,9 +103,16 @@ for (const locale of LOCALES) {
       entries
         .map((e) => new URL(e.name).pathname)
         .filter((p) =>
-          /^\/(en|ja|zh)\/(data|explore|charts|analysis|dashboard|pipeline)\//.test(p),
+          /^\/(en|ja|zh)\/(data|explore|charts|analysis|dashboard|pipeline|rwd)\//.test(p),
         ),
     ).toEqual([]);
+    // the cohort is generated on its own pages only (F1, Step 44a): no script of the overview
+    // carries its generator or conformance code (a rule id of theirs)
+    for (const e of scripts)
+      expect(
+        (await (await page.request.get(e.name)).text()).includes('RW-S001'),
+        new URL(e.name).pathname,
+      ).toBe(false);
     expect(report.fontFiles).toBeLessThanOrEqual(8);
     expect(entries.every((e) => !/plex-sans-jp|IBMPlexSansJP/.test(e.name))).toBe(true);
     expect(report.fontFiles).toBeGreaterThan(0);

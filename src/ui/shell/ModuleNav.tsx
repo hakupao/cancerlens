@@ -3,13 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, usePathname, useRouter } from '../../i18n/navigation';
-import { PAGES, pageOf, type PageKey } from './pages';
+import { PAGES, pageOf, RWD_PAGES, sectionOf, type PageKey } from './pages';
 
 /** Pages whose code is large and only needed there: not fetched with the page that links to
  * them, only when the reader shows the intent to go (pointer over the link, focus, touch). The
  * overview is one since it computes its key results in the page (Step 19a); the pipeline page
- * since it carries the specifications (Step 19b). That is every module. */
-export const ON_INTENT = /^(home|data|explore|charts|analysis|dashboard|pipeline)$/;
+ * since it carries the specifications (Step 19b); the cohort's pages since they carry its charts.
+ * That is every page. */
+export const ON_INTENT = /^(home|data|explore|charts|analysis|dashboard|pipeline|rwd)$/;
 /** A navigation still not done after this long is taken as not happening. */
 const PENDING_MS = 15_000;
 
@@ -25,11 +26,17 @@ function centreRow(el: Element | null) {
 }
 const CENTRE_SCRIPT = `(${centreRow.toString()})(document.currentScript.previousElementSibling)`;
 
-/** The seven modules as a horizontal tab row; the current one carries aria-current="page". A
- * click on another module marks it at once (data-pending) until that page is there. */
+/** The section's pages as a horizontal tab row (the trial's seven modules, or the cohort's pages,
+ * D78); the current one carries aria-current="page". A click on another page marks it at once
+ * (data-pending) until that page is there. At the row's end, the way to the other section: the
+ * real-world cohort from the trial's pages, the trial from the cohort's. */
 export function ModuleNav() {
   const t = useTranslations();
-  const current = pageOf(usePathname());
+  const pathname = usePathname();
+  const current = pageOf(pathname);
+  const section = sectionOf(pathname);
+  const pages = section === 'rwd' ? RWD_PAGES : PAGES;
+  const other = section === 'rwd' ? PAGES[0] : RWD_PAGES[0];
   const router = useRouter();
   const [pending, setPending] = useState<{ key: PageKey; from: PageKey | null } | null>(null);
   // the page changed (to the one asked for, or another): no longer pending
@@ -75,8 +82,9 @@ export function ModuleNav() {
   return (
     <nav className="cl-modules" aria-label={t('shell.navLabel')}>
       <div className="cl-modules__row" ref={row} data-testid="module-row">
-        {PAGES.map((p) => {
+        {[...pages, other].map((p) => {
           const later = ON_INTENT.test(p.key);
+          const switches = p === other;
           const intent = later ? () => router.prefetch(p.path) : undefined;
           return (
             <Link
@@ -95,8 +103,12 @@ export function ModuleNav() {
                   setPending({ key: p.key, from: current });
               }}
               data-pending={pending?.key === p.key ? 'true' : undefined}
+              className={switches ? 'cl-modules__switch' : undefined}
+              data-testid={switches ? 'section-switch' : undefined}
             >
-              {t(`pages.${p.key}`)}
+              {switches
+                ? t(section === 'rwd' ? 'shell.toTrial' : 'shell.toRwd')
+                : t(section === 'rwd' ? `pages.${p.key}Nav` : `pages.${p.key}`)}
             </Link>
           );
         })}

@@ -95,6 +95,7 @@ const PAGE_ENTRY: Record<keyof typeof PAGE_MESSAGES, string> = {
   analysis: 'src/app/[locale]/analysis/page.tsx',
   dashboard: 'src/app/[locale]/dashboard/page.tsx',
   pipeline: 'src/app/[locale]/pipeline/page.tsx',
+  rwd: 'src/app/[locale]/rwd/page.tsx',
 };
 
 describe('dictionary scopes', () => {

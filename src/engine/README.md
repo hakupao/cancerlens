@@ -134,6 +134,15 @@ Cox fit and log-rank test of every subject with a value.
 Tests: `engine-stats-competing.test.ts` (hand-written records); `src/ui/analysis/competing.test.ts`
 (the published seed against the Step 39 reference numbers).
 
+`analysis/rwd-overview.ts` (`overview`) is not a request either: the OSKELAN-RW cohort's overview
+from its analysis datasets (`src/pipeline/rwd/`), for a set of patients (Step 44a): the patients by
+cancer and by index year, the recorded deaths, the patients with two or more lines, the median
+follow-up (reverse Kaplan–Meier of rwOS), rwOS by cancer in the `km` result's shape with the
+numbers at risk every 12 months (each curve cut where fewer than 10 patients are still followed,
+`KM_MIN_AT_RISK`), and the share of each cancer's patients with each variable
+recorded (a marker of another cancer: not applicable, never 0%). Tests:
+`src/ui/rwd/overview.test.ts` (the published cohort against plain counts and the KM functions).
+
 `analysis/difference.ts` (`rateDifference`) is not a request: the difference of two rates whose
 counts an aggregate result holds (the analysis page's adverse event rates by arm), with the Wald
 interval of `stats/` and the `response` request's rule for a zero-width interval (`out-of-range`).

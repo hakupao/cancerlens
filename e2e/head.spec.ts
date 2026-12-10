@@ -16,7 +16,7 @@ const THEME =
   /<script\b([^>]*)>(\(function\(\)\{try\{var d=document\.documentElement[^<]*)<\/script>/g;
 
 test('every exported page is checked', () => {
-  expect(pages.length).toBe(25); // 21 pages, the root, 404.html, 404/index.html, _not-found
+  expect(pages.length).toBe(28); // 24 pages (8 × 3 languages), the root, 404.html, 404/index.html, _not-found
 });
 
 for (const page of pages) {

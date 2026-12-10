@@ -38,8 +38,10 @@ export interface ViewDef {
   related?: Body[];
   /** A view drawn from the data in the browser, with no engine request (the response section's
    * waterfall, spider and swimmer, like the data page's Timeline): the Inspector says so and shows
-   * the current group, the variables read and the rows drawn, and nothing to edit or run. */
-  data?: { fields: string[]; rows: number };
+   * the current group, the variables read and the rows drawn, and nothing to edit or run.
+   * `group`: the group it is drawn for when it is not the trial's current group (the cohort's
+   * views, which count the cohort's own group). */
+  data?: { fields: string[]; rows: number; group?: unknown };
 }
 
 /** Milliseconds per stage of the last run of a view. */

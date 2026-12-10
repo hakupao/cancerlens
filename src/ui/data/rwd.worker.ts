@@ -1,9 +1,9 @@
 /**
  * Web Worker for the OSKELAN-RW cohort: generates the published cohort seed (SRC -> CDM -> ANL),
  * runs the cohort conformance rules, fingerprints the three layers with the same hash as
- * spec/golden/rwd-*.json and posts the result once. Separate from pipeline.worker.ts, so that
- * only the pages that show the cohort start it (they create it with
- * `new Worker(new URL('./rwd.worker.ts', import.meta.url), { type: 'module' })`).
+ * spec/golden/rwd-*.json and posts the result once: the analysis datasets only (rwd-protocol.ts).
+ * Separate from pipeline.worker.ts, so that only the pages that show the cohort start it
+ * (`rwd-start.ts`).
  */
 import {
   RWD_PUBLISHED_SEED,
@@ -34,7 +34,7 @@ try {
   scope.postMessage({
     type: 'ready',
     seed: RWD_PUBLISHED_SEED,
-    data,
+    anl: data.anl,
     conformance: conformance.totals,
     rules: conformance.rules,
     issues,

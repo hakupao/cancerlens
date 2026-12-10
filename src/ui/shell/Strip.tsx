@@ -13,12 +13,102 @@ import { Pending } from '../components/Skeleton';
 import { Tooltip } from '../components/Tooltip';
 import { ArrowIcon, InspectorIcon, StatusMark, ToolsIcon } from '../components/icons';
 import { useGroupCounts } from '../data/group';
+import { useRwd } from '../data/rwd-state';
 import { useData } from '../data/store';
 import { useTheme } from '../theme/useTheme';
 import type { ThemeChoice } from '../theme/decide';
 import { useInspector } from './inspector';
+import { sectionOf, STUDY_CODE } from './pages';
 
-export const STUDY_ID = 'ORVANTA-301';
+export const STUDY_ID = STUDY_CODE.trial;
+
+/** True on the cohort's pages (D78): the strip shows the cohort's code, size and checks. */
+const useRwdSection = () => sectionOf(usePathname()) === 'rwd';
+
+/** The cohort's size: every patient, and the current group (every patient until the cohort has
+ * a group builder, `data/rwd-group.ts`); null while its data is generated. */
+function useRwdCounts(): { all: number; current: number } | null {
+  const n = useRwd((s) => s.anl?.datasets.ADSL.length);
+  return n === undefined ? null : { all: n, current: n };
+}
+
+/** The group badge on the cohort's pages: the cohort's numbers, not a link (the cohort has no
+ * search page yet). */
+function RwdGroupBadge() {
+  const t = useTranslations('shell');
+  const counts = useRwdCounts();
+  const loading = useRwd((s) => s.status === 'loading' || s.status === 'idle');
+  const failed = useRwd((s) => s.status === 'error');
+  const format = useFormatter();
+  const n = (v: number | undefined) =>
+    v !== undefined ? format.number(v) : <Pending failed={failed} />;
+  return (
+    <span className="cl-badge cl-badge--group" title={t('rwdGroupTitle')} data-testid="group-badge">
+      <span className="cl-badge__k">{t('groupAll')}</span>
+      <span className="cl-badge__v" data-testid="group-all">
+        {n(counts?.all)}
+      </span>
+      <ArrowIcon />
+      <span className="cl-badge__k">{t('groupCurrent')}</span>
+      <span className="cl-badge__v cl-badge__v--now" data-testid="group-current">
+        <Changed value={counts?.current}>{n(counts?.current)}</Changed>
+      </span>
+      {!counts && loading ? <span className="cl-sr-only">{t('loading')}</span> : null}
+    </span>
+  );
+}
+
+/** The conformance badge on the cohort's pages: the cohort's own rules (RW-*), run in the
+ * browser; not a link (the pipeline page shows the trial's). */
+function RwdConformanceBadge() {
+  const t = useTranslations('shell');
+  const c = useRwd((s) => s.conformance);
+  const failed = useRwd((s) => s.status === 'error');
+  const ok = !!c && c.errors === 0 && c.warnings === 0;
+  const about = c ? t('rwdConformanceAbout', { n: c.rules }) : t('rwdConformanceTitle');
+  // focusable for its hint, as the synthetic-data label; what it counts is also its description
+  // for screen readers (as the Inspector button's), since it is not a link
+  const aboutId = useId();
+  return (
+    <>
+      <Tooltip label={about}>
+        <span
+          className="cl-badge cl-conformance"
+          tabIndex={0}
+          role="group"
+          aria-describedby={aboutId}
+          data-testid="conformance"
+        >
+          {c ? (
+            <StatusMark
+              ok={ok}
+              className={
+                ok ? 'cl-conformance__mark' : 'cl-conformance__mark cl-conformance__mark--bad'
+              }
+            />
+          ) : null}
+          {c ? (
+            <span>
+              {ok
+                ? t('conformancePassed', { n: c.rules })
+                : t('conformance', { errors: c.errors, warnings: c.warnings })}
+            </span>
+          ) : failed ? (
+            <span>–</span>
+          ) : (
+            <>
+              <Pending width="9ch" />
+              <span className="cl-sr-only">{t('loading')}</span>
+            </>
+          )}
+        </span>
+      </Tooltip>
+      <span id={aboutId} className="cl-sr-only">
+        {about}
+      </span>
+    </>
+  );
+}
 const LANGUAGE_NAMES = { en: 'EN', ja: '日本語', zh: '中文' } as const;
 
 function GroupBadge() {
@@ -53,7 +143,11 @@ function GroupBadge() {
  * group is not every patient. Its width is kept from the first paint (the numbers come later). */
 function GroupCount({ id }: { id: string }) {
   const t = useTranslations('shell');
-  const counts = useGroupCounts();
+  const rwd = useRwdSection();
+  const trialCounts = useGroupCounts();
+  const rwdCounts = useRwdCounts();
+  const counts = rwd ? rwdCounts : trialCounts;
+  const rwdFailed = useRwd((s) => s.status === 'error');
   const format = useFormatter();
   const part = counts && counts.current !== counts.all;
   return (
@@ -79,7 +173,7 @@ function GroupCount({ id }: { id: string }) {
           ) : null}
         </>
       ) : (
-        <Pending width="3ch" />
+        <Pending width="3ch" failed={rwd ? rwdFailed : undefined} />
       )}
     </span>
   );
@@ -258,10 +352,11 @@ function InspectorButton() {
 }
 
 function Tools() {
+  const rwd = useRwdSection();
   return (
     <>
-      <GroupBadge />
-      <ConformanceBadge />
+      {rwd ? <RwdGroupBadge /> : <GroupBadge />}
+      {rwd ? <RwdConformanceBadge /> : <ConformanceBadge />}
       <LanguageSwitch />
       <ThemeSwitch />
       <InspectorButton />
@@ -274,6 +369,7 @@ function Tools() {
 export function Strip() {
   const t = useTranslations();
   const countId = useId();
+  const study = STUDY_CODE[useRwdSection() ? 'rwd' : 'trial'];
   const router = useRouter();
   // the overview's code is fetched on the reader's intent only, as in the module row
   const intent = () => router.prefetch('/');
@@ -297,7 +393,7 @@ export function Strip() {
               <span className="cl-synthetic__text">{t('common.syntheticData')}</span>
             </span>
           </Tooltip>
-          <span className="cl-study">{STUDY_ID}</span>
+          <span className="cl-study">{study}</span>
         </div>
         <div className="cl-strip__tools">
           <Tools />
@@ -323,7 +419,7 @@ export function Strip() {
               collisionPadding={8}
               aria-label={t('shell.tools')}
             >
-              <span className="cl-study">{STUDY_ID}</span>
+              <span className="cl-study">{study}</span>
               <div className="cl-popover__tools">
                 <Tools />
               </div>
