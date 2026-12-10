@@ -1,6 +1,6 @@
 /**
  * The OSKELAN-RW cohort overview's numbers (Step 44a), from its analysis datasets (ANL) for the
- * cohort's current group (every patient in this version). Pure: no text, no DOM; every count and
+ * cohort's current group (Step 44c: the group built on the cohort's search page). Pure: no text, no DOM; every count and
  * estimate the cohort's overview page shows is a field of `RwdOverview`, and its builders
  * (`src/ui/rwd/overviewBuild.ts`) only format them. The statistics are the engine's own (`engine/stats`):
  * Kaplan–Meier with its Brookmeyer–Crowley median interval, the reverse Kaplan–Meier for the
@@ -38,6 +38,9 @@ export interface RwdKm {
   reverse: false;
   /** Patients of the cohort (`base`) and of the group (`count`). */
   group: { base: number; count: number };
+  /** The cancers in their fixed order: each curve's colour and line type are its cancer's, in
+   * every group (a cancer without patients in the group keeps its place). */
+  levels: readonly Cancer[];
   excluded: Excluded;
   riskTimes: number[];
   /** The curves, each cut where fewer than KM_MIN_AT_RISK patients are still followed. */
@@ -196,6 +199,7 @@ export function overview(anl: RwdAnl, subjects: ReadonlySet<string> | null = nul
     group: { base: anl.datasets.ADSL.length, count: adsl.length },
     param: 'RWOS',
     by: 'CANCTYPE',
+    levels: CANCERS,
     reverse: false,
     excluded: { noRecord: adsl.length - rwos.length, invalid: 0 },
     riskTimes,

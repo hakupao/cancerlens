@@ -1,0 +1,259 @@
+{
+  "$schema": "./rwd-fields.schema.json",
+  "title": "OSKELAN-RW field registry: what a cohort group can be built from",
+  "description": "The fields of the OSKELAN-RW cohort's analysis datasets (docs/rwd-data-spec.md §9, spec/rwd.json anl) that a cohort group condition may name, in the grammar of docs/request-protocol.md §1. Kept apart from the trial's registry (spec/fields.json): field ids such as ADSL.AGE exist in both with other meanings. Labels are not repeated here: a registered variable takes its label and type from spec/rwd.json anl; the names shown to readers are in the dictionaries (rwd.fields, rwd.values). values lists are in display order and say where the order comes from (source). Dates are numeric (whole days since 1970-01-01); a condition writes them as ISO YYYY-MM-DD.",
+  "subjects": {
+    "dataset": "ADSL",
+    "key": "USUBJID"
+  },
+  "populations": {
+    "ALL": {
+      "and": []
+    }
+  },
+  "datasets": ["ADSL"],
+  "fields": [
+    {
+      "id": "ADSL.USUBJID",
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "kind": "category",
+      "open": true
+    },
+    {
+      "id": "ADSL.SRCSYS",
+      "dataset": "ADSL",
+      "variable": "SRCSYS",
+      "kind": "category",
+      "values": ["A", "B"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §1 Sources: hospital system A and hospital system B"
+      }
+    },
+    {
+      "id": "ADSL.SEX",
+      "dataset": "ADSL",
+      "variable": "SEX",
+      "kind": "category",
+      "values": ["F", "M"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 Sex; the analysis datasets write the CDM gender as F / M, the order of the trial registry"
+      }
+    },
+    {
+      "id": "ADSL.AGE",
+      "dataset": "ADSL",
+      "variable": "AGE",
+      "kind": "number",
+      "unit": "years"
+    },
+    {
+      "id": "ADSL.CANCTYPE",
+      "dataset": "ADSL",
+      "variable": "CANCTYPE",
+      "kind": "category",
+      "values": ["NSCLC", "BREAST", "PROSTATE", "RCC"],
+      "source": {
+        "rwd": "cancers"
+      }
+    },
+    {
+      "id": "ADSL.HISTOL",
+      "dataset": "ADSL",
+      "variable": "HISTOL",
+      "kind": "category",
+      "values": [
+        "OSK-HI-L-ADENO",
+        "OSK-HI-L-SQUAM",
+        "OSK-HI-L-OTHER",
+        "OSK-HI-B-DUCTAL",
+        "OSK-HI-B-LOBULAR",
+        "OSK-HI-B-OTHER",
+        "OSK-HI-P-ADENO",
+        "OSK-HI-K-CLEAR",
+        "OSK-HI-K-PAPILL",
+        "OSK-HI-K-OTHER"
+      ],
+      "source": {
+        "rwd": "histology"
+      }
+    },
+    {
+      "id": "ADSL.STAGEGR",
+      "dataset": "ADSL",
+      "variable": "STAGEGR",
+      "kind": "ordinal",
+      "values": ["I", "II", "III", "IV"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 Stage group at initial diagnosis, I to IV (the CDM drops the sub-stage letter)"
+      }
+    },
+    {
+      "id": "ADSL.INDEXDT",
+      "dataset": "ADSL",
+      "variable": "INDEXDT",
+      "kind": "date"
+    },
+    {
+      "id": "ADSL.INDEXYR",
+      "dataset": "ADSL",
+      "variable": "INDEXYR",
+      "kind": "ordinal",
+      "values": [2017, 2018, 2019, 2020, 2021, 2022, 2023],
+      "source": {
+        "study": "docs/rwd-data-spec.md §1 Index window 2017-01-01 to 2023-12-31"
+      }
+    },
+    {
+      "id": "ADSL.ECOG",
+      "dataset": "ADSL",
+      "variable": "ECOG",
+      "kind": "ordinal",
+      "values": [0, 1, 2, 3, 4],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 ECOG performance status at index; the sources write 0 to 4"
+      }
+    },
+    {
+      "id": "ADSL.SMOKE",
+      "dataset": "ADSL",
+      "variable": "SMOKE",
+      "kind": "category",
+      "values": ["CURRENT", "FORMER", "NEVER"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 Smoking history: current, former, never (not recorded: missing)"
+      }
+    },
+    {
+      "id": "ADSL.EGFR",
+      "dataset": "ADSL",
+      "variable": "EGFR",
+      "kind": "category",
+      "values": ["POSITIVE", "NEGATIVE", "NOT TESTED"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 Markers, NSCLC EGFR; NOT TESTED when no test was done (§9)"
+      }
+    },
+    {
+      "id": "ADSL.ALK",
+      "dataset": "ADSL",
+      "variable": "ALK",
+      "kind": "category",
+      "values": ["POSITIVE", "NEGATIVE", "NOT TESTED"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 Markers, NSCLC ALK; NOT TESTED when no test was done (§9)"
+      }
+    },
+    {
+      "id": "ADSL.PDL1",
+      "dataset": "ADSL",
+      "variable": "PDL1",
+      "kind": "category",
+      "values": ["<1%", "1-49%", ">=50%", "NOT TESTED"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 Markers, NSCLC PD-L1 band (bands only); NOT TESTED when no test was done (§9)"
+      }
+    },
+    {
+      "id": "ADSL.RECEPTOR",
+      "dataset": "ADSL",
+      "variable": "RECEPTOR",
+      "kind": "category",
+      "values": ["HR+/HER2-", "HER2+", "TRIPLE-NEGATIVE", "NOT TESTED"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 Markers, breast receptor subtype; NOT TESTED when no test was done (§9)"
+      }
+    },
+    {
+      "id": "ADSL.HORMONE",
+      "dataset": "ADSL",
+      "variable": "HORMONE",
+      "kind": "category",
+      "values": ["HORMONE-SENSITIVE", "CASTRATION-RESISTANT"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 Markers, prostate hormone status at index (a clinical assessment, always recorded)"
+      }
+    },
+    {
+      "id": "ADSL.HRR",
+      "dataset": "ADSL",
+      "variable": "HRR",
+      "kind": "category",
+      "values": ["ALTERED", "NOT ALTERED", "NOT TESTED"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 Markers, prostate HRR genes; NOT TESTED when no test was done (§9)"
+      }
+    },
+    {
+      "id": "ADSL.RISKGR",
+      "dataset": "ADSL",
+      "variable": "RISKGR",
+      "kind": "ordinal",
+      "values": ["FAVOURABLE", "INTERMEDIATE", "POOR"],
+      "source": {
+        "study": "docs/rwd-data-spec.md §2 Markers, kidney prognostic group (three levels of this project; not recorded: missing)"
+      }
+    }
+  ],
+  "derived": [],
+  "notRegistered": [
+    {
+      "variables": ["ADSL.STUDYID", "ADSL.DCUTDT", "ADSL.ALLFL"],
+      "reason": "Constants: the same value for every patient (ALLFL is Y for all; the population ALL needs no condition)."
+    },
+    {
+      "variables": ["ADSL.SUBJID"],
+      "reason": "The patient identifier in its source system; USUBJID is the identifier to search by."
+    },
+    {
+      "variables": ["ADSL.BRTHYR", "ADSL.AGEIMPFL", "ADSL.INITDT", "ADSL.INITDTF"],
+      "reason": "Provenance and imputation details of dates (shown in the overview's completeness matrix); AGE is the searchable age."
+    },
+    {
+      "variables": ["ADSL.NMETS"],
+      "reason": "The number of metastasis sites is not offered: the cohort shows no site table and no rule that counts sites, and with the overview's rwOS following the group a filter on it would give survival by the number of sites."
+    },
+    {
+      "variables": ["ADSL.NLOT", "ADSL.TRTFL", "ADSL.LOT1REG", "ADSL.LOT1SDT"],
+      "reason": "Treatment lines are not group conditions: a patient must live long enough to receive a line, so a group defined by lines would show survival by the lines received (immortal-time bias, docs/rwd-data-spec.md §9) on the overview's rwOS. The lines are shown by the treatment-line flow of the search page."
+    },
+    {
+      "variables": ["ADSL.DTHFL", "ADSL.DTHDT", "ADSL.LSTRECDT"],
+      "reason": "Outcomes and the end of the records: a group defined by them would condition the overview's rwOS on its own outcome."
+    },
+    {
+      "variables": [
+        "ADTTE.STUDYID",
+        "ADTTE.USUBJID",
+        "ADTTE.CANCTYPE",
+        "ADTTE.PARAMCD",
+        "ADTTE.PARAM",
+        "ADTTE.PARAMN",
+        "ADTTE.LOT",
+        "ADTTE.STARTDT",
+        "ADTTE.ADT",
+        "ADTTE.AVAL",
+        "ADTTE.CNSR",
+        "ADTTE.EVNTDESC",
+        "ADTTE.SRCDOM"
+      ],
+      "reason": "Time-to-event records (rwOS, rwTTNT, rwTTD): endpoints, not group conditions."
+    },
+    {
+      "variables": [
+        "ADLOT.STUDYID",
+        "ADLOT.USUBJID",
+        "ADLOT.CANCTYPE",
+        "ADLOT.LOT",
+        "ADLOT.REGIMEN",
+        "ADLOT.REGCLASS",
+        "ADLOT.LOTSDT",
+        "ADLOT.LOTEDT",
+        "ADLOT.NADMDT",
+        "ADLOT.LOTDUR",
+        "ADLOT.NEXTLOT"
+      ],
+      "reason": "One record per derived treatment line: not group conditions, for the reason given for NLOT; shown by the treatment-line flow and the patient timeline."
+    }
+  ]
+}

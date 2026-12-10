@@ -31,8 +31,9 @@ import { Tooltip } from '../components/Tooltip';
 import { ScrollBox } from '../components/ScrollBox';
 import { Pending } from '../components/Skeleton';
 import { termEntries } from '../components/Term';
-import { startRwdGroup, useRwdGroup } from '../data/rwd-group';
+import { startRwdGroup } from '../data/rwd-group';
 import type { RwdHashes } from '../data/rwd-protocol';
+import { useRwdSelection } from '../data/rwd-select';
 import { startRwd } from '../data/rwd-start';
 import { useRwd } from '../data/rwd-state';
 import { PageHead } from '../pages/PageHead';
@@ -59,6 +60,7 @@ import {
   type RwdView,
 } from './overviewBuild';
 import { KM_HEIGHT } from '../charts/layout';
+import { GroupLine } from './GroupLine';
 
 /** Reserved heights of the tiles' main parts, loading and drawn (measured on the drawn views in
  * the three languages at the bounds of each width, Step 44a). */
@@ -129,14 +131,22 @@ export function RwdOverviewPage({ expected }: { expected: RwdHashes }) {
   }, [expected]);
   const status = useRwd((s) => s.status);
   const anl = useRwd((s) => s.anl);
-  // the cohort's current group: every patient, the only group of this version (the group
-  // builder comes with the cohort's search page); the Inspector shows it
-  const group = useRwdGroup((s) => s.group);
-  const model = useMemo(() => (anl ? overview(anl) : null), [anl]);
+  // the cohort's current group (built on the cohort's search page); the Inspector shows it
+  const selection = useRwdSelection();
+  const group = selection?.group;
+  const model = useMemo(
+    () => (anl && selection && !selection.failed ? overview(anl, selection.subjects) : null),
+    [anl, selection],
+  );
   const { ctx, labels } = useKit(t);
   const terms = useMemo(() => termEntries({ term: tr.raw('term') }), [tr]);
-  const failed = status === 'error';
-  const population = model ? t('population', { n: model.n }) : null;
+  // the data failed, or the engine refused the current group (`rwd-select.ts`)
+  const failed = status === 'error' || !!selection?.failed;
+  const population = selection
+    ? selection.all
+      ? t('population', { n: selection.base })
+      : t('populationGroup', { n: selection.count, all: selection.base })
+    : null;
   const views = useMemo(
     () =>
       model && ctx
@@ -176,6 +186,7 @@ export function RwdOverviewPage({ expected }: { expected: RwdHashes }) {
       <PageHead pageKey="rwd" />
       <div className="cl-rwd">
         <Banner t={t} />
+        <GroupLine selection={selection} link />
         <Kpis t={t} model={model} labels={labels} failed={failed} />
         <div className="cl-rwd__pair cl-rwd__pair--km">
           <KmTile t={t} view={km} state={state(km)} ctx={ctx} model={model} common={common} />
@@ -523,7 +534,7 @@ function Heat({ t, heat }: { t: RwdT; heat: ReturnType<typeof completenessView> 
                   <td
                     key={i}
                     className="cl-num-cell cl-rwd-heat__cell"
-                    data-level={c.level ?? 'na'}
+                    data-level={c.empty ? 'empty' : (c.level ?? 'na')}
                     data-share={c.share === null ? undefined : String(c.share)}
                     data-value={c.recorded === null ? undefined : String(c.recorded)}
                     title={c.label}

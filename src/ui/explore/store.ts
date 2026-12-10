@@ -17,6 +17,13 @@ import { canonicalize, type Group } from '../../engine/query/index.ts';
 import { useGroup } from '../data/group';
 import { fromGroup, toGroup, type Draft } from './draft.ts';
 import {
+  draftUi,
+  EMPTY_DRAFT_UI,
+  type DraftUi,
+  type DraftUiState,
+  type Removed,
+} from './draftUi.ts';
+import {
   createSaved,
   loadSaved,
   LOCAL_STORE,
@@ -52,43 +59,29 @@ export type Notice =
   | { kind: 'read'; problem: Exclude<Problem, null> }
   | { kind: 'failed'; error: OpError; name?: string };
 
-interface ExploreState {
-  draft: Draft | null;
+interface ExploreState extends DraftUiState {
   saved: Saved[];
   /** Storage could not be read at all. */
   unavailable: boolean;
   notice: Notice | null;
-  /** A node whose first input takes the focus after the next render (a node just added). */
-  focusKey: string | null;
-  /** Conditions added with the add buttons that the reader has not filled in or left yet: their
-   * "not finished" errors wait (`touchNode`). Conditions read from a group show theirs at once. */
-  fresh: ReadonlySet<string>;
-  /** Where a condition was just removed: its block keeps a line in its place until the next
-   * edit, so the rows below do not move up under the pointer (a second click there would remove
-   * the next one). */
-  removed: Removed | null;
 }
 
-export interface Removed {
-  /** The block that held it and its place there. */
-  block: string;
-  at: number;
-  /** The height of its row (px), which the line keeps. */
-  height: number;
-  /** The node removed and the draft before, for Undo. */
-  key: string;
-  before: Draft;
-}
+export type { Removed };
 
 export const useExplore = create<ExploreState>()(() => ({
-  draft: null,
+  ...EMPTY_DRAFT_UI,
+  fresh: new Set<string>(),
   saved: [],
   unavailable: false,
   notice: null,
-  focusKey: null,
-  fresh: new Set<string>(),
-  removed: null,
 }));
+
+/** The builder's editing state and actions over this page's store (`draftUi.ts`). */
+export const EXPLORE_UI: DraftUi = draftUi({
+  use: (select) => useExplore(select),
+  get: () => useExplore.getState(),
+  set: (p) => useExplore.setState(p),
+});
 
 /** The current group as a draft, made once per group object (so its keys stay). */
 const SHOWN = new WeakMap<Group, Draft>();
@@ -101,51 +94,20 @@ export function shownDraft(draft: Draft | null, group: Group): Draft {
 }
 
 /** Replace the draft (an edit). `focus`: a node to focus after the render. */
-export function editDraft(next: Draft, focus: string | null = null): void {
-  useExplore.setState({ draft: next, focusKey: focus, removed: null });
-}
-
+export const editDraft = EXPLORE_UI.edit;
 /** Add a node (an edit); the conditions it brings (`fresh`) wait before saying they are not
  * finished. */
-export function addToDraft(next: Draft, focus: string | null, fresh: readonly string[]): void {
-  useExplore.setState((s) => ({
-    draft: next,
-    focusKey: focus,
-    removed: null,
-    fresh: fresh.length ? new Set([...s.fresh, ...fresh]) : s.fresh,
-  }));
-}
-
+export const addToDraft = EXPLORE_UI.add;
 /** The reader filled in a condition or left it: its errors show from now on. */
-export function touchNode(key: string): void {
-  if (!useExplore.getState().fresh.has(key)) return;
-  useExplore.setState((s) => {
-    const fresh = new Set(s.fresh);
-    fresh.delete(key);
-    return { fresh };
-  });
-}
-
+export const touchNode = EXPLORE_UI.touch;
 /** Remove a node (an edit), keeping a line in its place (`removed`). */
-export function removeFromDraft(next: Draft, focus: string | null, place: Removed | null): void {
-  useExplore.setState({ draft: next, focusKey: focus, removed: place });
-}
-
+export const removeFromDraft = EXPLORE_UI.remove;
 /** Leaving the page: the line of a condition removed does not wait for the next visit. */
-export function leaveExplore(): void {
-  useExplore.setState({ removed: null, focusKey: null });
-}
-
+export const leaveExplore = EXPLORE_UI.leave;
 /** Put the condition just removed back where it was. */
-export function undoRemove(): void {
-  const r = useExplore.getState().removed;
-  if (r) editDraft(r.before, r.key);
-}
-
+export const undoRemove = EXPLORE_UI.undo;
 /** Drop the draft: the page shows the current group again. */
-export function discardDraft(): void {
-  useExplore.setState({ draft: null, removed: null });
-}
+export const discardDraft = EXPLORE_UI.discard;
 
 /** Put the example in the draft (not applied). */
 export function startFromExample(): void {

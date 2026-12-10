@@ -39,14 +39,24 @@ function nodeToken(field: string, step: number, key: Key, index: number): Token 
   return tokenOf(field, key, index);
 }
 
-export function flowModel(r: FlowResult, ctx: Ctx): FlowModel {
+/** What the builder reads of a `flow` result: the engine's, or the cohort's treatment-line flow
+ * (`engine/analysis/rwd-explore.ts`, no population). */
+export type FlowInput = Pick<FlowResult, 'steps' | 'nodes' | 'links'> & {
+  group: { count: number };
+};
+
+/** A page's own colour for a node (the cohort's line flow); null: the default. */
+export type FlowTokenOf = (field: string, step: number, key: Key) => Token | null;
+
+export function flowModel(r: FlowInput, ctx: Ctx, tokenOf?: FlowTokenOf): FlowModel {
   const fieldOf = (step: number) => r.steps[step]?.field ?? '';
   const nodes = r.nodes.map((n, i): FlowNode => ({
     id: nodeId(n.step, n.key),
     step: n.step,
     key: n.key,
     label: ctx.labels.value(fieldOf(n.step), n.key),
-    token: nodeToken(fieldOf(n.step), n.step, n.key, i),
+    token:
+      tokenOf?.(fieldOf(n.step), n.step, n.key) ?? nodeToken(fieldOf(n.step), n.step, n.key, i),
     subjects: n.subjects,
   }));
   const tokenById = new Map(nodes.map((n) => [n.id, n.token]));
@@ -207,8 +217,8 @@ function flowNarrow(m: FlowModel, ctx: Ctx, table: TableModel, summary: string):
   return { state: 'chart', option, table, summary, legend: [], height: top - 20 };
 }
 
-export function flowBuild(r: FlowResult, ctx: Ctx): Built {
-  const m = flowModel(r, ctx);
+export function flowBuild(r: FlowInput, ctx: Ctx, tokenOf?: FlowTokenOf): Built {
+  const m = flowModel(r, ctx, tokenOf);
   const table = flowTable(m, ctx);
   const f = ctx.labels.fmt;
   const t = ctx.labels.t;

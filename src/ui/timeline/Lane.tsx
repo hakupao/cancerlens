@@ -47,6 +47,9 @@ const dataOf = (
   'data-x': Math.round(x * 100) / 100,
 });
 
+/** A cohort line is hatched when its number is even (line 2, line 4). */
+export const lotHatched = (bar: Bar): boolean => bar.kind === 'lot' && (bar.line ?? 1) % 2 === 0;
+
 export function BarShape({
   bar,
   scale,
@@ -60,6 +63,8 @@ export function BarShape({
 }) {
   const box = barBox(scale, bar.startDay, bar.endDay, bar.open);
   const arm = bar.kind === 'trt' && bar.value ? armStyle[bar.value] : undefined;
+  // a cohort line: odd lines filled, even lines hatched, so neighbours always differ
+  const hatched = bar.kind === 'line3' || (bar.kind === 'lot' && lotHatched(bar));
   return (
     <path
       d={box.d}
@@ -67,13 +72,14 @@ export function BarShape({
       style={
         bar.kind === 'trt'
           ? { fill: arm ? `var(--cl-${arm.token})` : 'var(--cl-data-3)' }
-          : bar.kind === 'line3'
+          : hatched
             ? { fill: `url(#${hatch})` }
             : undefined
       }
       {...dataOf(bar.kind, bar.startIso, bar.endIso, bar.open, bar.value, 'start', box.x0)}
       data-day-start={bar.startDay}
       data-day-end={bar.endDay}
+      data-line={bar.line}
     />
   );
 }
@@ -142,8 +148,8 @@ export function LaneParts({
         className="cl-tl__follow"
         data-follow-to={lane.endDay}
       />
-      {lane.bars.map((b) => (
-        <BarShape key={b.kind} bar={b} scale={scale} armStyle={armStyle} hatch={hatch} />
+      {lane.bars.map((b, i) => (
+        <BarShape key={`${b.kind}-${i}`} bar={b} scale={scale} armStyle={armStyle} hatch={hatch} />
       ))}
       {lane.marks.map((m) => (
         <MarkShape key={m.kind} mark={m} scale={scale} />
@@ -213,7 +219,9 @@ export function LaneSvg({
       data-testid="lane-svg"
       {...scaleData(scale)}
     >
-      {lane.bars.some((b) => b.kind === 'line3') ? <Hatch id={hatch} /> : null}
+      {lane.bars.some((b) => b.kind === 'line3' || (b.kind === 'lot' && lotHatched(b))) ? (
+        <Hatch id={hatch} />
+      ) : null}
       <LaneParts lane={lane} scale={scale} armStyle={armStyle} hatch={hatch} />
       {extra ? <ResponseDot x={scale.x(extra.day)} extra={extra} /> : null}
     </svg>
@@ -271,7 +279,19 @@ export function TimeAxis({
 }
 
 export type SampleKind =
-  'trt' | 'line2' | 'line3' | 'open' | 'pd' | 'death' | 'alive' | 'follow' | 'response' | 'visit';
+  | 'trt'
+  | 'line2'
+  | 'line3'
+  | 'lot'
+  | 'lotEven'
+  | 'open'
+  | 'pd'
+  | 'death'
+  | 'alive'
+  | 'last'
+  | 'follow'
+  | 'response'
+  | 'visit';
 
 /** A sample of a lane part, as drawn (28 × 20 px; a response label 30 px): the legend's items and
  * the first cell of the panel's event table. A study treatment sample takes its arm's colour. */
@@ -290,14 +310,14 @@ export function Sample({
   hatch: string;
 }) {
   const s = { d0: 0, d1: 20, x0: 4, width: 20, x: (d: number) => 4 + d } as TimeScale;
-  const bar = (k: 'trt' | 'line2' | 'line3', o: boolean) => (
+  const bar = (k: 'trt' | 'line2' | 'line3' | 'lot' | 'lotEven', o: boolean) => (
     <path
       d={barBox(s, 0, 20, o).d}
-      className={`cl-tl__bar cl-tl__bar--${k}`}
+      className={`cl-tl__bar cl-tl__bar--${k === 'lotEven' ? 'lot' : k}`}
       style={
         k === 'trt'
           ? { fill: arm ? `var(--cl-${arm.token})` : 'var(--cl-data-3)' }
-          : k === 'line3'
+          : k === 'line3' || k === 'lotEven'
             ? { fill: `url(#${hatch})` }
             : undefined
       }
@@ -315,7 +335,7 @@ export function Sample({
         : { 'aria-hidden': true })}
       data-sample={kind}
     >
-      {kind === 'line3' ? <Hatch id={hatch} /> : null}
+      {kind === 'line3' || kind === 'lotEven' ? <Hatch id={hatch} /> : null}
       {kind === 'response' ? (
         <g className="cl-ptl__resp">
           <rect x={2} y={1} width={26} height={18} />
@@ -327,7 +347,11 @@ export function Sample({
         <rect x={13} y={3} width={2} height={14} className="cl-ptl__mark" />
       ) : (
         <g transform="translate(0 -9)">
-          {kind === 'trt' || kind === 'line2' || kind === 'line3' ? (
+          {kind === 'trt' ||
+          kind === 'line2' ||
+          kind === 'line3' ||
+          kind === 'lot' ||
+          kind === 'lotEven' ? (
             bar(kind, open)
           ) : kind === 'open' ? (
             bar('line2', true)

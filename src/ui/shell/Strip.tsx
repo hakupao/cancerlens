@@ -25,28 +25,36 @@ export const STUDY_ID = STUDY_CODE.trial;
 /** True on the cohort's pages (D78): the strip shows the cohort's code, size and checks. */
 const useRwdSection = () => sectionOf(usePathname()) === 'rwd';
 
-/** The cohort's size: every patient, and the current group (every patient until the cohort has
- * a group builder, `data/rwd-group.ts`); null while its data is generated. */
+/** The cohort's size: every patient, and its current group (counted by the cohort's pages,
+ * `data/rwd-select.ts`); null while its data is generated. */
 function useRwdCounts(): { all: number; current: number } | null {
   const n = useRwd((s) => s.anl?.datasets.ADSL.length);
-  return n === undefined ? null : { all: n, current: n };
+  const current = useRwd((s) => s.groupCount);
+  return n === undefined || current === null ? null : { all: n, current };
 }
 
-/** The group badge on the cohort's pages: the cohort's numbers, not a link (the cohort has no
- * search page yet). */
+/** The group badge on the cohort's pages: the cohort's numbers, a link to the cohort's search
+ * page (where its group is built). */
 function RwdGroupBadge() {
   const t = useTranslations('shell');
   const counts = useRwdCounts();
   const loading = useRwd((s) => s.status === 'loading' || s.status === 'idle');
   const failed = useRwd((s) => s.status === 'error');
+  const all = useRwd((s) => s.anl?.datasets.ADSL.length);
   const format = useFormatter();
   const n = (v: number | undefined) =>
     v !== undefined ? format.number(v) : <Pending failed={failed} />;
   return (
-    <span className="cl-badge cl-badge--group" title={t('rwdGroupTitle')} data-testid="group-badge">
+    <Link
+      href="/rwd/explore"
+      prefetch={false}
+      className="cl-badge cl-badge--group"
+      title={t('rwdGroupTitle')}
+      data-testid="group-badge"
+    >
       <span className="cl-badge__k">{t('groupAll')}</span>
       <span className="cl-badge__v" data-testid="group-all">
-        {n(counts?.all)}
+        {n(all)}
       </span>
       <ArrowIcon />
       <span className="cl-badge__k">{t('groupCurrent')}</span>
@@ -54,7 +62,7 @@ function RwdGroupBadge() {
         <Changed value={counts?.current}>{n(counts?.current)}</Changed>
       </span>
       {!counts && loading ? <span className="cl-sr-only">{t('loading')}</span> : null}
-    </span>
+    </Link>
   );
 }
 

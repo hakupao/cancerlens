@@ -21,8 +21,10 @@ import { daysToIso, isoToDays } from '../../pipeline/sdtm/dates.ts';
 
 export type Row = Readonly<Record<string, unknown>>;
 
-export type BarKind = 'trt' | 'line2' | 'line3';
-export type MarkKind = 'pd' | 'death' | 'alive';
+/** `lot`: a treatment line of the cohort (Step 44c: `cohortLane`). */
+export type BarKind = 'trt' | 'line2' | 'line3' | 'lot';
+/** `last`: the cohort's last record of any kind (no recorded death). */
+export type MarkKind = 'pd' | 'death' | 'alive' | 'last';
 
 export interface Bar {
   kind: BarKind;
@@ -37,6 +39,8 @@ export interface Bar {
   open: boolean;
   /** The arm (TRT01P) for the study treatment, the class (SUBLnC) for a line. */
   value: string | null;
+  /** A cohort line's number (`lot`). */
+  line?: number;
 }
 
 export interface Mark {
@@ -52,6 +56,7 @@ export interface Lane {
   usubjid: string;
   /** TRT01P. */
   arm: string | null;
+  /** The date of day 1: RANDDT (the cohort: its index date, INDEXDT). */
   randdt: number;
   /** Day of the lane's end mark (death or last known alive). */
   endDay: number;
@@ -299,4 +304,130 @@ export function staggerRows(
     ends[row] = x + width / 2;
     return row;
   });
+}
+
+// ---------- the cohort's patient timeline (Step 44c) ----------
+
+/**
+ * A patient of the OSKELAN-RW cohort as a lane of the same model: day 1 is the index date (the
+ * advanced diagnosis, INDEXDT), the bars are the derived treatment lines of ADLOT (LOTSDT to
+ * LOTEDT, the last administration; never open: a line has no "ongoing" in the records), the end
+ * mark a recorded death (DTHDT) or else the last record of any kind (LSTRECDT, `last`).
+ */
+export function cohortLane(adsl: Row, lots: readonly Row[]): Lane {
+  const usubjid = str(adsl['USUBJID']) ?? '';
+  const origin = num(adsl['INDEXDT']);
+  if (origin === null) throw new LaneError(`${usubjid}: no INDEXDT`);
+  const dth = num(adsl['DTHDT']);
+  const last = num(adsl['LSTRECDT']);
+  const endDate = dth ?? last;
+  if (endDate === null) throw new LaneError(`${usubjid}: without DTHDT or LSTRECDT`);
+  const bars: Bar[] = [...lots]
+    .sort((a, b) => (num(a['LOT']) ?? 0) - (num(b['LOT']) ?? 0))
+    .map((l) => {
+      const start = num(l['LOTSDT']);
+      const end = num(l['LOTEDT']);
+      if (start === null || end === null) throw new LaneError(`${usubjid}: a line without dates`);
+      return {
+        kind: 'lot',
+        start,
+        end,
+        startDay: dayOf(start, origin),
+        endDay: dayOf(end, origin),
+        startIso: isoOf(start),
+        endIso: isoOf(end),
+        open: false,
+        value: str(l['REGCLASS']),
+        line: num(l['LOT']) ?? undefined,
+      };
+    });
+  const endDay = dayOf(endDate, origin);
+  return {
+    usubjid,
+    arm: null,
+    randdt: origin,
+    endDay,
+    lastDay: Math.max(endDay, ...bars.map((b) => b.endDay)),
+    treatmentDays: bars.reduce((a, b) => a + b.end - b.start + 1, 0),
+    bars,
+    marks: [
+      {
+        kind: dth !== null ? 'death' : 'last',
+        date: endDate,
+        day: endDay,
+        iso: isoOf(endDate),
+        value: null,
+      },
+    ],
+  };
+}
+
+/** A visit of a cohort patient (CDM visit_occurrence): its date and kind (0 outpatient, 1
+ * treatment day, 2 inpatient: `pipeline/rwd/visits.ts` VISIT_KINDS). */
+export interface CohortVisit {
+  date: number;
+  day: number;
+  iso: string;
+  kind: number;
+}
+
+/** A stretch without any visit longer than `COHORT_GAP_DAYS`: from one visit to the next. */
+export interface CohortGap {
+  from: CohortVisit;
+  to: CohortVisit;
+  /** Days between the two visits. */
+  days: number;
+}
+
+/** A stretch of more than this many days between two visits is a long gap: longer than any
+ * planned interval (off treatment every 60 to 120 days; docs/rwd-data-spec.md §5). */
+export const COHORT_GAP_DAYS = 180;
+
+/** A cohort lane's axis starts this many days before the index date: the entry visit (at most 75
+ * days before it) is drawn; an earlier visit (on a first diagnosis months or years before) is not
+ * drawn, only counted (`cohortDomain`). */
+export const COHORT_LEAD_DAYS = 90;
+
+export function cohortVisits(
+  days: ArrayLike<number>,
+  kinds: ArrayLike<number>,
+  from: number,
+  to: number,
+  origin: number,
+): CohortVisit[] {
+  const out: CohortVisit[] = [];
+  for (let j = from; j < to; j++) {
+    const d = days[j]!;
+    out.push({ date: d, day: dayOf(d, origin), iso: isoOf(d), kind: kinds[j]! });
+  }
+  return out;
+}
+
+/** The long gaps between consecutive visits (of different dates), in date order. */
+export function cohortGaps(visits: readonly CohortVisit[]): CohortGap[] {
+  const out: CohortGap[] = [];
+  for (let j = 1; j < visits.length; j++) {
+    const days = visits[j]!.date - visits[j - 1]!.date;
+    if (days > COHORT_GAP_DAYS) out.push({ from: visits[j - 1]!, to: visits[j]!, days });
+  }
+  return out;
+}
+
+/** A cohort lane's domain: from `COHORT_LEAD_DAYS` before day 1 (or the first visit, when later)
+ * to the last day anything of the patient reaches, and at least PANEL_MIN_DAY; with the visits
+ * before the domain's start (not drawn). */
+export function cohortDomain(
+  lane: Lane,
+  visits: readonly CohortVisit[],
+): { domain: [number, number]; before: CohortVisit[] } {
+  const start = 1 - COHORT_LEAD_DAYS;
+  const before = visits.filter((v) => v.day < start);
+  const shown = visits.filter((v) => v.day >= start);
+  return {
+    domain: [
+      Math.max(start, Math.min(1, ...shown.map((v) => v.day))),
+      Math.max(PANEL_MIN_DAY, lane.lastDay, ...shown.map((v) => v.day)),
+    ],
+    before,
+  };
 }

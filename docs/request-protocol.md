@@ -131,6 +131,11 @@ population: in ITT, `not(...)` never brings back a screen failure. The same cond
 `not` in `SCREENED` and in `ITT` differs by exactly the screen failures who satisfy it. Screen
 failures have most baseline variables empty, which is why there is no default.
 
+The populations are those of the registry the group is checked against (its `populations` key).
+The trial's registry has the four above. The OSKELAN-RW cohort has a registry of its own,
+[`spec/rwd-fields.json`](../spec/rwd-fields.json), with one population, `ALL` (every patient of
+the cohort); a cohort group is checked against it and never against the trial's.
+
 ### 1.6 Records: `exists`
 
 `{ "exists": "ADAE", "where": ..., "atLeast": n }` holds for a subject with at least `n` ADAE

@@ -103,7 +103,10 @@ export function Shell({ expected, children }: { expected: Hashes; children: Reac
     startData(expected);
     // A small console API for the current group (also used by the end-to-end tests).
     const { setGroup, resetGroup } = useGroup.getState();
-    (window as unknown as { cancerlens?: unknown }).cancerlens = {
+    // (kept beside what a page adds: the cohort's pages add `rwdGroup`, data/rwd-group.ts)
+    const w = window as unknown as { cancerlens?: Record<string, unknown> };
+    w.cancerlens = {
+      ...w.cancerlens,
       group: {
         get: () => useGroup.getState().group,
         set: setGroup,

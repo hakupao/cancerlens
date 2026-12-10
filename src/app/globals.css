@@ -5300,6 +5300,12 @@
     stroke: var(--cl-ink-2);
     stroke-width: 1.5;
   }
+  /* a cohort line (Step 44c): odd lines a neutral fill, even lines the hatch (set inline) */
+  .cl-tl__bar--lot {
+    fill: var(--cl-data-3);
+    stroke: var(--cl-ink-2);
+    stroke-width: 1.5;
+  }
   .cl-tl__hatchbg {
     fill: var(--tl-bg, var(--cl-surface-panel));
   }
@@ -7373,5 +7379,78 @@
     height: 12px;
     border-radius: 2px;
     box-shadow: inset 0 0 0 1px var(--cl-line-hair);
+  }
+  /* a cancer without patients in the group: plain, not hatched ("does not apply" is) */
+  .cl-rwd-heat td.cl-rwd-heat__cell[data-level='empty'] {
+    background: var(--cl-surface-panel);
+  }
+
+  /* ---------- the cohort's current group, one line (Step 44c) ---------- */
+  .cl-rwd-group {
+    display: flex;
+    align-items: baseline;
+    gap: var(--cl-space-3);
+    min-height: 22px;
+    margin: 0;
+    color: var(--cl-ink-2);
+    line-height: 22px;
+  }
+  .cl-rwd-group__text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .cl-rwd-group__head {
+    color: var(--cl-ink-1);
+  }
+  .cl-rwd-group__link {
+    flex: none;
+    color: var(--cl-ink-1);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------- the cohort's search page (src/ui/rwd/RwdExplorePage.tsx, Step 44c) ---------- */
+  .cl-rwdx__head {
+    margin-top: var(--cl-space-4);
+    font-size: var(--cl-text-lg);
+    font-weight: var(--cl-weight-strong);
+  }
+  .cl-rwdx__note {
+    margin-top: calc(-1 * var(--cl-space-2));
+    color: var(--cl-ink-2);
+  }
+  @media (max-width: 1279px) {
+    .cl-rwdx__spacer {
+      display: none;
+    }
+  }
+  .cl-rwdx__pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2);
+  }
+  .cl-rwdx__pick .cl-xin {
+    min-width: 200px;
+  }
+  .cl-rwd-tl__gap path,
+  .cl-rwd-tl__gapmark {
+    fill: none;
+    stroke: var(--cl-ink-2);
+    stroke-width: 1.5;
+  }
+  .cl-rwd-tl__gap text {
+    fill: var(--cl-ink-2);
+    font-size: 11px;
+  }
+  .cl-rwd-tl__legend {
+    margin-top: var(--cl-space-2);
+  }
+  .cl-rwd-tl__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
 }

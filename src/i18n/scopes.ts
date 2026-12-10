@@ -114,7 +114,8 @@ export const PAGE_MESSAGES = {
     'views',
   ],
   pipeline: ['intro', 'pages', 'pipeline'],
-  rwd: ['chart', 'intro', 'pages', 'rwd', 'term'],
+  rwd: ['chart', 'groupText', 'intro', 'pages', 'rwd', 'term'],
+  rwdExplore: ['builder', 'chart', 'explore', 'groupText', 'intro', 'pages', 'rwd', 'term'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type ScopedPage = keyof typeof PAGE_MESSAGES;

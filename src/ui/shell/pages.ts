@@ -11,7 +11,10 @@ export const PAGES = [
 
 /** The real-world cohort's pages (D78: a section of its own under `/rwd/`), in navigation order.
  * Only pages that exist are listed: the module row shows exactly these in the section. */
-export const RWD_PAGES = [{ key: 'rwd', path: '/rwd' }] as const;
+export const RWD_PAGES = [
+  { key: 'rwd', path: '/rwd' },
+  { key: 'rwdExplore', path: '/rwd/explore' },
+] as const;
 
 /** Every page of the site: the trial's modules, then the cohort's pages. */
 export const ALL_PAGES = [...PAGES, ...RWD_PAGES] as const;

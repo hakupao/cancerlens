@@ -24,6 +24,10 @@ import {
 export type KmInput = Pick<KmResult, 'by' | 'reverse' | 'riskTimes' | 'curves'> & {
   param: string;
   group: { count: number };
+  /** Every level of `by` in a fixed order (the cohort's cancers): a curve's colour and line type
+   * are those of its level's place in this list, whichever curves have patients, so a level keeps
+   * its colour in every group. Without it, by the place among the curves drawn. */
+  levels?: readonly string[];
 };
 
 export interface KmCurveModel {
@@ -130,7 +134,9 @@ export function kmModel(r: KmInput, ctx: Ctx): KmModel {
   // colours and line types by the place among the curves drawn
   let drawn = 0;
   const allCurves = r.curves.map((c, index): KmCurveModel => {
-    const i = c.n > 0 ? drawn++ : -1;
+    const place = c.n > 0 ? drawn++ : -1;
+    const fixed = r.levels && typeof c.key === 'string' ? r.levels.indexOf(c.key) : -1;
+    const i = fixed >= 0 ? fixed : place;
     const arm = armStyleOf(r.by, c.key);
     // by another field: a colour of its own by the curve's place (a missing value stays neutral)
     const level =

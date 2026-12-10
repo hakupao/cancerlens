@@ -9,11 +9,11 @@
  */
 import { useTranslations } from 'next-intl';
 import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react';
-import { POPULATIONS, type NodeCount, type Op, type Population } from '../../engine/query/index.ts';
+import type { NodeCount, Op, Population } from '../../engine/query/index.ts';
 import type { Value } from '../../engine/fields.ts';
 import { CloseIcon } from '../components/icons';
 import { Tooltip } from '../components/Tooltip';
-import { unitName, useFieldNames, type FieldNames } from '../components/useFieldNames';
+import { unitName, type FieldNames } from '../components/fieldNames';
 import {
   addNode,
   canAdd,
@@ -39,8 +39,9 @@ import {
   type Draft,
   type PathIndex,
 } from './draft.ts';
+import type { DraftUi, Removed } from './draftUi.ts';
 import type { InputError, Placed, Slot } from './errors.ts';
-import { fieldSections, pickField, RECORD_DATASETS } from './fields.ts';
+import type { FieldSet } from './fieldset.ts';
 import {
   Checklist,
   ErrorLine,
@@ -51,17 +52,30 @@ import {
   readNumber,
   TextValue,
 } from './Inputs';
-import {
-  addToDraft,
-  editDraft,
-  removeFromDraft,
-  startFromExample,
-  touchNode,
-  undoRemove,
-  useExplore,
-  type Removed,
-} from './store';
 import { FieldPicker } from '../components/FieldPicker';
+
+/**
+ * What a page gives its builder: the trial's explore page and the cohort's search page each
+ * their own fields, names, store and example, so the builder holds nothing of either.
+ */
+export interface BuilderHost {
+  /** The fields offered (the page's registry). */
+  fields: FieldSet;
+  /** Field and value names in the reader's language (U1). */
+  names: FieldNames;
+  /** The editing state and actions (the page's own store). */
+  ui: DraftUi;
+  /** The populations to choose from, with their names; null: the group has one population,
+   * not shown (the cohort's). */
+  populations: { list: readonly string[]; name: (p: string) => string } | null;
+  /** The empty start's example: its hint and the action that puts it in the draft. */
+  example: { hint: string; start: () => void };
+  /** A field list section's heading (the cohort's own); null: `explore.builder.sections`. */
+  sectionName?: (id: string) => string;
+  /** The words of an empty "all of these" block (the cohort's, which has no population); null:
+   * `explore.builder.emptyAll`. */
+  emptyAll?: string;
+}
 
 interface Ctx {
   draft: Draft;
@@ -77,6 +91,7 @@ interface Ctx {
   pending: boolean;
   /** Field and value names in the reader's language (U1). */
   names: FieldNames;
+  host: BuilderHost;
 }
 const BuilderCtx = createContext<Ctx | null>(null);
 const useB = () => useContext(BuilderCtx)!;
@@ -84,18 +99,20 @@ const useB = () => useContext(BuilderCtx)!;
 const readDate = (s: string) => (s.trim() === '' ? undefined : s.trim());
 
 /** Edit and, after the render, focus a node (or the add button of a block: `add:<key>`). */
-function edit(next: Draft, focus: string | null = null) {
-  editDraft(next, focus);
+function useEdit() {
+  const { ui } = useB().host;
+  return (next: Draft, focus: string | null = null) => ui.edit(next, focus);
 }
 
 /** Take the focus when the store asks for this key. */
 function useFocusOn(key: string, ref: React.RefObject<HTMLElement | null>) {
-  const focusKey = useExplore((s) => s.focusKey);
+  const { ui } = useB().host;
+  const focusKey = ui.use((s) => s.focusKey);
   useEffect(() => {
     if (focusKey !== key || !ref.current) return;
     ref.current.focus();
-    useExplore.setState({ focusKey: null });
-  }, [focusKey, key, ref]);
+    ui.focused();
+  }, [focusKey, key, ref, ui]);
 }
 
 export function Builder({
@@ -104,15 +121,16 @@ export function Builder({
   counts,
   suggest,
   pending,
+  host,
 }: {
   draft: Draft;
   placed: Placed;
   counts: NodeCount[] | null;
   suggest: (field: string) => readonly string[];
   pending: boolean;
+  host: BuilderHost;
 }) {
   const t = useTranslations('explore');
-  const pops = useTranslations('chart.populations');
   const ix = indexDraft(draft);
   const uid = useId();
   const byKey = counts
@@ -123,8 +141,9 @@ export function Builder({
         }),
       )
     : null;
-  const names = useFieldNames();
-  const ctx: Ctx = { draft, ix, placed, counts: byKey, suggest, uid, pending, names };
+  const names = host.names;
+  const pops = host.populations;
+  const ctx: Ctx = { draft, ix, placed, counts: byKey, suggest, uid, pending, names, host };
   const popId = `${uid}-pop`;
   return (
     <BuilderCtx.Provider value={ctx}>
@@ -142,23 +161,25 @@ export function Builder({
           </ul>
         </div>
       ) : null}
-      <div className="cl-xpop">
-        <label htmlFor={popId}>{t('builder.population')}</label>
-        <select
-          id={popId}
-          className="cl-xin"
-          value={typeof draft.population === 'string' ? draft.population : ''}
-          onChange={(e) => edit(setPopulation(draft, e.target.value as Population))}
-          data-testid="x-population"
-        >
-          {POPULATIONS.includes(draft.population as Population) ? null : <option value="" />}
-          {POPULATIONS.map((p) => (
-            <option key={p} value={p}>
-              {pops(p)}
-            </option>
-          ))}
-        </select>
-      </div>
+      {pops ? (
+        <div className="cl-xpop">
+          <label htmlFor={popId}>{t('builder.population')}</label>
+          <select
+            id={popId}
+            className="cl-xin"
+            value={typeof draft.population === 'string' ? draft.population : ''}
+            onChange={(e) => host.ui.edit(setPopulation(draft, e.target.value as Population), null)}
+            data-testid="x-population"
+          >
+            {pops.list.includes(draft.population as string) ? null : <option value="" />}
+            {pops.list.map((p) => (
+              <option key={p} value={p}>
+                {pops.name(p)}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       <div className="cl-xb" data-testid="x-builder">
         <NodeView node={draft.where} root />
       </div>
@@ -227,7 +248,7 @@ function survivor(ix: PathIndex, key: string): { block: DNode; child: string } |
 const REMOVED_MAX_PX = 160;
 
 function RemoveButton({ node, label }: { node: DNode; label: string }) {
-  const { draft, ix } = useB();
+  const { draft, ix, host } = useB();
   return (
     <button
       type="button"
@@ -256,11 +277,7 @@ function RemoveButton({ node, label }: { node: DNode; label: string }) {
               }
             : null;
         const pointer = e.detail > 0 && place !== null;
-        removeFromDraft(
-          next,
-          pointer ? 'removed' : `add:${up?.block.key ?? next.where.key}`,
-          place,
-        );
+        host.ui.remove(next, pointer ? 'removed' : `add:${up?.block.key ?? next.where.key}`, place);
       }}
       data-testid="x-remove"
     >
@@ -273,7 +290,8 @@ function RemoveButton({ node, label }: { node: DNode; label: string }) {
 function RemovedSaid() {
   const t = useTranslations('explore.builder');
   // keyed by the condition removed: a second removal in a row is said again
-  const removed = useExplore((s) => s.removed?.key ?? null);
+  const { ui } = useB().host;
+  const removed = ui.use((s) => s.removed?.key ?? null);
   return (
     <p className="cl-sr-only" role="status" data-testid="x-removed-live">
       {removed !== null ? <span key={removed}>{t('removedLine')}</span> : null}
@@ -285,6 +303,7 @@ function RemovedSaid() {
 function RemovedLine({ removed }: { removed: Removed }) {
   const t = useTranslations('explore.builder');
   const undo = useRef<HTMLButtonElement>(null);
+  const { ui } = useB().host;
   useFocusOn('removed', undo);
   return (
     <li className="cl-xremoved" style={{ minHeight: removed.height }} data-testid="x-removed">
@@ -295,7 +314,7 @@ function RemovedLine({ removed }: { removed: Removed }) {
           type="button"
           className="cl-linkbtn"
           aria-label={t('undoRemoveLabel')}
-          onClick={undoRemove}
+          onClick={ui.undo}
           data-testid="x-removed-undo"
         >
           {t('undoRemove')}
@@ -308,6 +327,7 @@ function RemovedLine({ removed }: { removed: Removed }) {
 function WrapNotButton({ node }: { node: DNode }) {
   const t = useTranslations('explore.builder');
   const { draft, ix } = useB();
+  const edit = useEdit();
   if (canWrap(ix, node.key) !== null) return null;
   return (
     <Tooltip label={t(ix.scope.get(node.key) ? 'notTipRecords' : 'notTip')}>
@@ -391,12 +411,13 @@ function NodeFrame({
 function BlockView({ node, root }: { node: Extract<DNode, { t: 'and' | 'or' }>; root: boolean }) {
   const t = useTranslations('explore.builder');
   const tc = useTranslations('explore.count');
-  const { draft, ix } = useB();
+  const { draft, ix, host } = useB();
+  const edit = useEdit();
   const first = useRef<HTMLButtonElement>(null);
   useFocusOn(node.key, first);
   const up = ix.parent.get(node.key);
   const wrapped = !!up && !isBlock(up);
-  const removed = useExplore((s) => (s.removed?.block === node.key ? s.removed : null));
+  const removed = host.ui.use((s) => (s.removed?.block === node.key ? s.removed : null));
   const items = node.kids.map((k) => (
     <li key={k.key}>
       <NodeView node={k} />
@@ -441,17 +462,17 @@ function BlockView({ node, root }: { node: Extract<DNode, { t: 'and' | 'or' }>; 
       {items.length ? <ul className="cl-xlist">{items}</ul> : null}
       {node.kids.length === 0 && up?.t !== 'exists' ? (
         <p className="cl-xnote" data-testid="x-empty">
-          {node.t === 'and' ? t('emptyAll') : t('emptyAny')}
+          {node.t === 'and' ? (host.emptyAll ?? t('emptyAll')) : t('emptyAny')}
         </p>
       ) : null}
       {root && node.t === 'and' && node.kids.length === 0 ? (
         // the empty start: an example of a condition, with the example's own button (D71 C-3)
         <div className="cl-xhint" data-testid="x-empty-hint">
-          <p>{t('emptyHint')}</p>
+          <p>{host.example.hint}</p>
           <button
             type="button"
             className="cl-textbtn"
-            onClick={startFromExample}
+            onClick={host.example.start}
             data-testid="x-empty-example"
           >
             {tc('example')}
@@ -465,6 +486,7 @@ function BlockView({ node, root }: { node: Extract<DNode, { t: 'and' | 'or' }>; 
 function NotView({ node, root }: { node: Extract<DNode, { t: 'not' }>; root: boolean }) {
   const t = useTranslations('explore.builder');
   const { draft, ix } = useB();
+  const edit = useEdit();
   const inExists = ix.scope.get(node.key) !== null;
   // a not that gets the focus (its outer not was taken away): its own "Stop excluding"
   const unwrap = useRef<HTMLButtonElement>(null);
@@ -508,7 +530,9 @@ function NotView({ node, root }: { node: Extract<DNode, { t: 'not' }>; root: boo
 function ExistsView({ node, root }: { node: Extract<DNode, { t: 'exists' }>; root: boolean }) {
   const t = useTranslations('explore.builder');
   const te = useTranslations('explore.error');
-  const { draft, ix, placed, uid } = useB();
+  const { draft, ix, placed, uid, host } = useB();
+  const edit = useEdit();
+  const { pick, recordDatasets } = host.fields;
   const ds = useRef<HTMLSelectElement>(null);
   useFocusOn(node.key, ds);
   const err = placed.at.get(node.key)?.get('atLeast');
@@ -543,13 +567,13 @@ function ExistsView({ node, root }: { node: Extract<DNode, { t: 'exists' }>; roo
                   className="cl-xin cl-xin--short"
                   value={node.dataset}
                   aria-label={t('dataset')}
-                  onChange={(e) => edit(setDataset(draft, node.key, e.target.value))}
+                  onChange={(e) => edit(setDataset(draft, node.key, e.target.value, pick))}
                   data-testid="x-dataset"
                 >
                   {/* a dataset that is not offered (only from storage or the console) shows as
                       empty, not as the first option */}
-                  {RECORD_DATASETS.includes(node.dataset) ? null : <option value={node.dataset} />}
-                  {RECORD_DATASETS.map((d) => (
+                  {recordDatasets.includes(node.dataset) ? null : <option value={node.dataset} />}
+                  {recordDatasets.map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
@@ -562,7 +586,7 @@ function ExistsView({ node, root }: { node: Extract<DNode, { t: 'exists' }>; roo
           <span className="cl-xblock__tools">
             {/* "Exclude": not(exists ...); not on the root or inside a not (double negation) */}
             {root || ix.parent.get(node.key)?.t === 'not' ? null : <WrapNotButton node={node} />}
-            {canUnwrapExists(node) ? (
+            {canUnwrapExists(node, pick) ? (
               <button
                 type="button"
                 className="cl-xact"
@@ -590,12 +614,16 @@ function ExistsView({ node, root }: { node: Extract<DNode, { t: 'exists' }>; roo
 /** The four "add" buttons of a block, each disabled with its reason at a limit. */
 function AddBar({ parent }: { parent: DNode }) {
   const t = useTranslations('explore.builder');
-  const { draft, ix, uid } = useB();
+  const { draft, ix, uid, host } = useB();
   const firstRef = useRef<HTMLButtonElement>(null);
   useFocusOn(`add:${parent.key}`, firstRef);
   const scope = ix.scope.get(parent.key) ?? null;
+  const datasets = host.fields.recordDatasets;
+  // records of a dataset: only where the registry has record datasets (the cohort has none)
   const kinds: AddKind[] =
-    scope === null ? ['leaf', 'block', 'not', 'exists'] : ['leaf', 'block', 'not'];
+    scope === null && datasets.length
+      ? ['leaf', 'block', 'not', 'exists']
+      : ['leaf', 'block', 'not'];
   const blocked = kinds.map((k) => canAdd(draft, ix, parent.key, k));
   const reason = blocked.find((b) => b !== null) ?? null;
   const noteId = `${uid}-${parent.key}-limit`;
@@ -606,13 +634,13 @@ function AddBar({ parent }: { parent: DNode }) {
     exists: t('addExists'),
   };
   const add = (kind: AddKind) => {
-    const n = newNode(kind, RECORD_DATASETS.includes('ADAE') ? 'ADAE' : RECORD_DATASETS[0]);
+    const n = newNode(kind, datasets.includes('ADAE') ? 'ADAE' : datasets[0]);
     // focus: the new condition's field; a block's switch; an exclusion's condition; a record
     // condition's dataset
     const focus = n.t === 'not' ? n.kid.key : n.key;
     // a new condition says it is not finished only once the reader has filled it in or left it
     const fresh = n.t === 'leaf' ? [n.key] : n.t === 'not' ? [n.kid.key] : [];
-    addToDraft(addNode(draft, parent.key, n), focus, fresh);
+    host.ui.add(addNode(draft, parent.key, n), focus, fresh);
   };
   return (
     <div className="cl-xadd" data-testid="x-addbar">
@@ -677,21 +705,23 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
   const t = useTranslations('explore');
   const tb = useTranslations('explore.builder');
   const tu = useTranslations('builder');
-  const { draft, ix, placed, suggest, uid, names } = useB();
+  const { draft, ix, placed, suggest, uid, names, host } = useB();
+  const edit = useEdit();
+  const { ui, fields } = host;
   const fieldRef = useRef<HTMLButtonElement>(null);
   useFocusOn(node.key, fieldRef);
-  const f = leafField(node);
+  const f = leafField(node, fields.pick);
   const scope = ix.scope.get(node.key) ?? null;
   // a condition just added keeps its errors (it is not finished yet) until the reader fills in a
   // value or leaves the row (B3); the count card says the group is not complete meanwhile
-  const fresh = useExplore((s) => s.fresh.has(node.key));
+  const fresh = ui.use((s) => s.fresh.has(node.key));
   const errs = fresh ? undefined : placed.at.get(node.key);
   const id = (slot: Slot) => `${uid}-${node.key}-${slot}`;
   const e = (slot: Slot) => (errOf(errs, slot) ? id(slot) : undefined);
   const lines: [Slot, InputError][] = errs ? [...errs.entries()] : [];
   const op = (node.op ?? '') as Op;
   const set = (v: unknown) => {
-    touchNode(node.key);
+    ui.touch(node.key);
     edit(setValue(draft, node.key, v));
   };
   // the focus left the row (React's focus events come through the field list's portal too, so
@@ -705,7 +735,7 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
     if (!fresh) return;
     const later = () =>
       window.setTimeout(() => {
-        if (!inside.current) touchNode(node.key);
+        if (!inside.current) ui.touch(node.key);
       }, 0);
     // a press elsewhere took the focus: the error line moves everything below it down, so it
     // waits for the release, else the button pressed (e.g. "Add condition") slides away from
@@ -725,7 +755,7 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
   };
   // the field and its values by their names in the reader's language (U1); the variable stays
   // in the list's second line and in the inputs' names, the stored values in `data-value`
-  const nameOf = (id: string) => names.field(id) ?? pickField(id)?.label ?? id;
+  const nameOf = (id: string) => names.field(id) ?? fields.pick(id)?.label ?? id;
   const valueName = (v: Value) => (f ? (names.value(f.id, v) ?? String(v)) : String(v));
   const fieldName = f ? `${nameOf(f.id)} (${f.variable})` : '';
   let value: ReactNode = null;
@@ -822,8 +852,9 @@ function LeafView({ node }: { node: Extract<DNode, { t: 'leaf' }> }) {
       <div className="cl-xleaf__main">
         <FieldPicker
           field={f}
-          sections={fieldSections(scope)}
-          onPick={(id) => edit(setField(draft, node.key, id))}
+          sections={fields.sections(scope)}
+          onPick={(id) => edit(setField(draft, node.key, id, fields.pick))}
+          sectionName={host.sectionName}
           buttonRef={fieldRef}
           label={tb('field')}
           errId={e('field')}

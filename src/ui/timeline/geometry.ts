@@ -83,21 +83,22 @@ export const aliveBox = (x: number) => ({ x, y: BAR_Y + 0.5, width: END_W - 1, h
 /** Where a part of a lane is drawn, left and right edge in pixels, strokes included. `anchor`
  * is the x of its day (its first day for a bar). */
 export function partExtent(
-  kind: 'trt' | 'line2' | 'line3' | 'pd' | 'death' | 'alive' | 'response' | 'visit',
+  kind:
+    'trt' | 'line2' | 'line3' | 'lot' | 'pd' | 'death' | 'alive' | 'last' | 'response' | 'visit',
   s: TimeScale,
   day: number,
   endDay = day,
   open = false,
 ): [number, number] {
   const x = s.x(day);
-  if (kind === 'trt' || kind === 'line2' || kind === 'line3') {
+  if (kind === 'trt' || kind === 'line2' || kind === 'line3' || kind === 'lot') {
     const b = barBox(s, day, endDay, open);
     const out = kind === 'trt' ? 0 : 0.75;
     return [b.x0 - out, b.x1 + out];
   }
   if (kind === 'pd') return [x - PD_HALF, x + PD_HALF];
   if (kind === 'death') return [x - STROKE_OUT, x + END_W + STROKE_OUT];
-  if (kind === 'alive') return [x - 0.75, x + END_W - 1 + 0.75];
+  if (kind === 'alive' || kind === 'last') return [x - 0.75, x + END_W - 1 + 0.75];
   if (kind === 'response') return [x - LABEL_W / 2 - 0.5, x + LABEL_W / 2 + 0.5];
   return [x - 1, x + 1];
 }

@@ -8,6 +8,7 @@
  */
 import { create } from 'zustand';
 import type { RwdAnl } from '../../pipeline/rwd/analysis.ts';
+import type { RwdVisits } from '../../pipeline/rwd/visits.ts';
 import type { RwdLayer } from './rwd-protocol.ts';
 import type { DataError } from './store.ts';
 
@@ -26,6 +27,11 @@ export interface RwdState {
   seed: number | null;
   /** The analysis datasets (the worker sends this layer only; Step 44a, review m7). */
   anl: RwdAnl | null;
+  /** Every patient's visit dates (the patient timeline; Step 44c). */
+  visits: RwdVisits | null;
+  /** Patients of the cohort's current group, once its pages have counted it (`rwd-select.ts`);
+   * the strip shows it. */
+  groupCount: number | null;
   /** Totals by severity and the number of rules run. */
   conformance: { errors: number; warnings: number; info: number; rules: number } | null;
   checks: RwdLayerCheck[] | null;
@@ -39,6 +45,8 @@ export const useRwd = create<RwdState>()(() => ({
   detail: null,
   seed: null,
   anl: null,
+  visits: null,
+  groupCount: null,
   conformance: null,
   checks: null,
   timing: null,

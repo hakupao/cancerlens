@@ -6,15 +6,7 @@
 import { isoToDays } from '../../pipeline/sdtm/dates.ts';
 import { FIELDS, type Registry, type Value } from '../fields.ts';
 import { catalogOf, type Catalog, type FieldInfo } from './catalog.ts';
-import {
-  LIMITS,
-  OPS,
-  POPULATIONS,
-  type ErrorCode,
-  type Op,
-  type Population,
-  type QueryError,
-} from './types.ts';
+import { LIMITS, OPS, type ErrorCode, type Op, type Population, type QueryError } from './types.ts';
 
 /** A value of a row: missing keys read as undefined, which counts as missing like null. */
 type Cell = Value | undefined;
@@ -372,12 +364,14 @@ export function compileGroup(
     unknownKeys(ctx, input, GROUP_KEYS, '');
     const pop = input['population'];
     if (!has(input, 'population')) ctx.err('MISSING_KEY', 'population', 'a group needs population');
-    else if (
-      typeof pop !== 'string' ||
-      !POPULATIONS.includes(pop as Population) ||
-      !has(cat.registry.populations, pop)
-    )
-      ctx.err('POPULATION', 'population', `population is one of ${POPULATIONS.join(', ')}`);
+    // the registry's populations: the trial's four (SCREENED, ITT, SAF, RSEVAL), or another
+    // registry's own (the cohort's ALL, spec/rwd-fields.json)
+    else if (typeof pop !== 'string' || !has(cat.registry.populations, pop))
+      ctx.err(
+        'POPULATION',
+        'population',
+        `population is one of ${Object.keys(cat.registry.populations).join(', ')}`,
+      );
     let where: Compiled | null = null;
     if (!has(input, 'where')) ctx.err('MISSING_KEY', 'where', 'a group needs where');
     else where = node(ctx, input['where'], 'where', 1, null);

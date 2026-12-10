@@ -27,7 +27,9 @@
     "dashboard": "看板",
     "pipeline": "数据流水线",
     "rwd": "真实世界队列",
-    "rwdNav": "概览"
+    "rwdNav": "概览",
+    "rwdExplore": "检索与分布",
+    "rwdExploreNav": "检索与分布"
   },
   "intro": {
     "home": "ORVANTA-301 是一项虚构的转移性结直肠癌 III 期随机对照试验：在化疗加生物制剂的基础上加用 KVR-3318，与只用化疗加生物制剂相比较。下面的所有数字都由合成数据按当前组在你的浏览器内算出。",
@@ -38,7 +40,8 @@
     "dashboard": "把图集中在一处，都按当前组计算。可以从预设开始，或从图表页加图，再移动、调整大小。",
     "dashboardList": "把图集中在一处，都按当前组计算。可以从预设开始，或从图表页加图。在窄屏上，图按一列排列。",
     "pipeline": "原始记录如何变成分析数据集，以及每一步的合规检查。",
-    "rwd": "OSKELAN-RW 是一个虚构的观察性队列：2,600 名晚期肺癌、乳腺癌、前列腺癌或肾癌患者，在两家虚构医院系统的记录里，从确诊晚期一直随访到 2025 年年中。下面的所有数字都由合成数据在你的浏览器内算出。"
+    "rwd": "OSKELAN-RW 是一个虚构的观察性队列：2,600 名晚期肺癌、乳腺癌、前列腺癌或肾癌患者，在两家虚构医院系统的记录里，从确诊晚期一直随访到 2025 年年中。下面的所有数字都由合成数据在你的浏览器内算出。",
+    "rwdExplore": "用条件从队列中选出一组患者，再看他们的分布：年龄、分期、标志物、检测做得多频繁、体能状态、经历过的治疗线，以及一位患者随时间的记录。"
   },
   "shell": {
     "navLabel": "模块",
@@ -3376,7 +3379,7 @@
       "patients": "患者数",
       "patientsNote": "确诊晚期在 2017–2023 年",
       "cancers": "癌种",
-      "cancersNote": "肺、乳腺、前列腺、肾",
+      "cancersNote": "共四种：肺、乳腺、前列腺、肾",
       "followUp": "中位随访时间",
       "followUpValue": "{m} 个月",
       "followUpNote": "从确诊晚期到最后一条记录",
@@ -3447,7 +3450,8 @@
         "hormone": "激素状态",
         "hrr": "HRR 基因检测",
         "riskGroup": "预后分组"
-      }
+      },
+      "noPatients": "组内没有这种癌的患者"
     },
     "term": {
       "rwos": {
@@ -3457,6 +3461,317 @@
       "km": {
         "match": "Kaplan–Meier",
         "def": "逐月显示尚未发生事件的患者比例的曲线，并考虑了每位患者随访时间长短不同。"
+      }
+    },
+    "populationGroup": "当前组：队列 {all, number} 名患者中的 {n, number} 名",
+    "group": {
+      "failed": "当前组：无法统计人数。请在检索页重新选择组。",
+      "loading": "当前组：加载中…",
+      "all": "当前组：队列中的全部 {n} 名患者。",
+      "some": "当前组：{all} 名中的 {n} 名患者。",
+      "change": "修改这个组"
+    },
+    "fields": {
+      "ADSL_USUBJID": "患者编号",
+      "ADSL_SRCSYS": "医院系统",
+      "ADSL_SEX": "性别",
+      "ADSL_AGE": "确诊晚期时的年龄（岁）",
+      "ADSL_AGE__text": "确诊晚期时的年龄",
+      "ADSL_CANCTYPE": "癌种",
+      "ADSL_HISTOL": "组织学类型",
+      "ADSL_STAGEGR": "首次诊断时的分期",
+      "ADSL_INDEXDT": "确诊晚期的日期",
+      "ADSL_INDEXYR": "确诊晚期的年份",
+      "ADSL_ECOG": "ECOG 体能状态",
+      "ADSL_SMOKE": "吸烟史",
+      "ADSL_EGFR": "EGFR 检测",
+      "ADSL_ALK": "ALK 检测",
+      "ADSL_PDL1": "PD-L1 检测",
+      "ADSL_RECEPTOR": "乳腺癌受体亚型",
+      "ADSL_HORMONE": "前列腺癌激素状态",
+      "ADSL_HRR": "HRR 基因检测",
+      "ADSL_RISKGR": "肾癌预后分组"
+    },
+    "values": {
+      "ADSL_SRCSYS": {
+        "A": "医院系统 A",
+        "B": "医院系统 B"
+      },
+      "ADSL_SEX": {
+        "F": "女",
+        "M": "男"
+      },
+      "ADSL_CANCTYPE": {
+        "NSCLC": "肺癌（NSCLC）",
+        "BREAST": "乳腺癌",
+        "PROSTATE": "前列腺癌",
+        "RCC": "肾癌（RCC）"
+      },
+      "ADSL_HISTOL": {
+        "OSK-HI-L-ADENO": "肺：腺癌",
+        "OSK-HI-L-SQUAM": "肺：鳞癌",
+        "OSK-HI-L-OTHER": "肺：其他或未注明",
+        "OSK-HI-B-DUCTAL": "乳腺：导管癌",
+        "OSK-HI-B-LOBULAR": "乳腺：小叶癌",
+        "OSK-HI-B-OTHER": "乳腺：其他",
+        "OSK-HI-P-ADENO": "前列腺：腺癌",
+        "OSK-HI-K-CLEAR": "肾：透明细胞癌",
+        "OSK-HI-K-PAPILL": "肾：乳头状癌",
+        "OSK-HI-K-OTHER": "肾：其他"
+      },
+      "ADSL_STAGEGR": {
+        "I": "I 期",
+        "II": "II 期",
+        "III": "III 期",
+        "IV": "IV 期"
+      },
+      "ADSL_INDEXYR": {
+        "2017": "2017 年",
+        "2018": "2018 年",
+        "2019": "2019 年",
+        "2020": "2020 年",
+        "2021": "2021 年",
+        "2022": "2022 年",
+        "2023": "2023 年"
+      },
+      "ADSL_ECOG": {
+        "0": "ECOG 0",
+        "1": "ECOG 1",
+        "2": "ECOG 2",
+        "3": "ECOG 3",
+        "4": "ECOG 4"
+      },
+      "ADSL_SMOKE": {
+        "CURRENT": "目前吸烟",
+        "FORMER": "既往吸烟",
+        "NEVER": "从不吸烟"
+      },
+      "ADSL_EGFR": {
+        "POSITIVE": "阳性",
+        "NEGATIVE": "阴性",
+        "NOT TESTED": "未检测"
+      },
+      "ADSL_ALK": {
+        "POSITIVE": "阳性",
+        "NEGATIVE": "阴性",
+        "NOT TESTED": "未检测"
+      },
+      "ADSL_PDL1": {
+        "<1%": "低于 1%",
+        "1-49%": "1–49%",
+        ">=50%": "50% 及以上",
+        "NOT TESTED": "未检测"
+      },
+      "ADSL_RECEPTOR": {
+        "HR+/HER2-": "HR 阳性、HER2 阴性",
+        "HER2+": "HER2 阳性",
+        "TRIPLE-NEGATIVE": "三阴性",
+        "NOT TESTED": "未检测"
+      },
+      "ADSL_HORMONE": {
+        "HORMONE-SENSITIVE": "激素敏感",
+        "CASTRATION-RESISTANT": "去势抵抗"
+      },
+      "ADSL_HRR": {
+        "ALTERED": "发现改变",
+        "NOT ALTERED": "未发现改变",
+        "NOT TESTED": "未检测"
+      },
+      "ADSL_RISKGR": {
+        "FAVOURABLE": "预后良好",
+        "INTERMEDIATE": "预后中等",
+        "POOR": "预后不良"
+      }
+    },
+    "regimen": {
+      "EGFR_TKI": "EGFR 靶向治疗",
+      "ALK_TKI": "ALK 靶向治疗",
+      "IO_MONO": "单用免疫治疗",
+      "CHEMO_IO": "化疗联合免疫治疗",
+      "PLAT_DOUBLET": "含铂双药化疗",
+      "SINGLE_CHEMO": "单药化疗",
+      "NEXT_TKI": "新一代靶向治疗",
+      "OTHER": "其他",
+      "CDK_ENDO": "CDK4/6 抑制剂联合内分泌治疗",
+      "ENDO": "单用内分泌治疗",
+      "CHEMO": "化疗",
+      "HER2_CHEMO": "抗 HER2 治疗联合化疗",
+      "ENDO_SWITCH": "更换内分泌药物",
+      "ADC": "抗体偶联药物",
+      "ADT_ARPI": "雄激素剥夺联合受体通路抑制剂",
+      "ADT": "单用雄激素剥夺",
+      "ADT_CHEMO": "雄激素剥夺联合紫杉类化疗",
+      "ARPI": "受体通路抑制剂",
+      "TAXANE": "紫杉类化疗",
+      "ARPI_SWITCH": "更换受体通路抑制剂",
+      "PARP": "PARP 抑制剂",
+      "VEGF_TKI": "抗血管生成靶向治疗",
+      "IO_VEGF": "免疫治疗联合抗血管生成治疗",
+      "DUAL_IO": "双免疫治疗",
+      "VEGF_SWITCH": "另一种抗血管生成药物",
+      "MTOR": "mTOR 通路抑制剂",
+      "UNCLASSIFIED": "不属于任何方案类别"
+    },
+    "explore": {
+      "builder": {
+        "caption": "队列中符合这些条件的患者组成这个组。改动任一条件，人数随即更新。",
+        "hint": "用下面的按钮添加条件，例如：肺癌且 EGFR 检测阳性。",
+        "sections": {
+          "common": "常用",
+          "ADSL": "患者层面（ADSL）"
+        },
+        "notOffered": "治疗线、死亡和转移部位数不能用作条件。概览页显示的是你建的这个组的生存情况，用它们选人会让生存失真：要接受二线治疗，患者必须先活到那时；按死亡选出的组，正是按它要显示的结果选出来的。治疗线改在下方的图中展示。",
+        "emptyAll": "没有条件：队列中的全部患者。"
+      },
+      "count": {
+        "all": "整个队列",
+        "unapplied": "有未应用的改动：队列各页仍显示当前组。",
+        "same": "这就是当前组：队列各页显示的就是这些患者。",
+        "applyNote": "应用后，队列各页将显示这 {n, plural, other {# 名患者}}。",
+        "appliedLive": "已应用：队列各页现在显示 {m, plural, other {# 名患者}}。",
+        "reset": "恢复为全部患者",
+        "resetLive": "这个组已恢复为队列中的全部患者。",
+        "exampleNote": "示例：肺癌且 EGFR 检测阳性。按下“应用”之前不会生效。"
+      },
+      "views": {
+        "title": "当前组",
+        "note": "以下各图显示的是当前组，也就是已应用的那个组：要改变它们，请修改上面的条件并按“应用”。"
+      },
+      "empty": "当前组中没有队列患者。",
+      "patients": "患者数",
+      "share": "比例",
+      "shareOfCancer": "占组内该癌种患者的比例",
+      "notRecorded": "未记录",
+      "nShare": "{n}（{pct}）",
+      "levelShare": "{label} {pct}",
+      "levelsItem": "{cancer}：{levels}",
+      "age": {
+        "title": "确诊晚期时的年龄",
+        "caption": "组内每个五岁年龄段的患者数，按癌种叠加。",
+        "method": "确诊晚期当天的整岁年龄（其中一家医院系统只导出出生年份：它的患者按该年 7 月 1 日出生计算）。每五岁一段；第一段包含 34 岁及以下的所有年龄，最后一段包含 90 岁及以上的所有年龄（只按出生年份推算的年龄可能相差 1 岁）。",
+        "x": "年龄（岁）",
+        "bin": "{lo}–{hi}",
+        "summary": "确诊晚期时的年龄：{list}。",
+        "item": "{cancer} {n} 名，最多的是 {bin} 岁",
+        "binFirst": "≤{hi}",
+        "binLast": "≥{lo}"
+      },
+      "stage": {
+        "title": "首次诊断时的分期",
+        "caption": "每种癌的组内患者，按首次发现癌症时记录的分期所占的比例；“未记录”照实显示。",
+        "method": "首次诊断时的分期（I 到 IV，不含亚期字母），首次诊断可能比确诊晚期早几个月甚至几年。比例以组内该癌种患者为分母；“表”给出人数。",
+        "summary": "首次诊断时的分期：{list}。"
+      },
+      "ecog": {
+        "title": "确诊晚期时的 ECOG 体能状态",
+        "caption": "每种癌的组内患者，按确诊晚期时记录的 ECOG 体能状态（0：活动完全正常，4：整天卧床或坐椅）所占的比例；日常诊疗中经常没有记录。",
+        "method": "确诊晚期当天记录的 ECOG 数值。缺失值显示为“未记录”，绝不省略。比例以组内该癌种患者为分母。",
+        "summary": "ECOG 体能状态：{list}。"
+      },
+      "markers": {
+        "title": "肿瘤标志物",
+        "caption": "只显示每种癌自己的标志物：是否做了检测，做了的话结果是什么。“未检测”绝不等于阴性。",
+        "method": "每个标志物的条形代表组内该癌种的患者：先是各结果所占的比例，然后是没有检测的患者（前列腺癌激素状态和肾癌预后分组属于评估而不是检测，对应的是没有记录数值的患者）。“表”给出检测比例（以该癌种患者为分母）和各结果的比例（以已检测患者为分母）。",
+        "row": "{cancer} · {marker}",
+        "name": {
+          "egfr": "EGFR",
+          "alk": "ALK",
+          "pdl1": "PD-L1",
+          "receptor": "受体亚型",
+          "hormone": "激素状态",
+          "hrr": "HRR 基因",
+          "riskGroup": "预后分组"
+        },
+        "notTested": "未检测",
+        "marker": "标志物",
+        "patients": "该癌种患者数",
+        "tested": "已检测或有记录（占该癌种患者）",
+        "results": "结果（占已检测患者）",
+        "notTestedCol": "未检测或未记录",
+        "result": "{label} {n}（{pct}）",
+        "summary": "肿瘤标志物：{list}。",
+        "item": "{marker} 检测比例 {pct}：{results}",
+        "legendResult": "检测结果（灰度深浅，条形上标有名称）",
+        "legendMissing": "未检测或未记录",
+        "note": "太窄、放不下名称的段，悬停或在“表”中可以看到名称。"
+      },
+      "rate": {
+        "title": "各年份的检测比例",
+        "caption": "按确诊晚期年份统计有检测结果的患者比例。这些年来检测越来越普遍。",
+        "method": "对每项检测和每一年，取组内该年确诊晚期的该癌种患者，统计其中有结果的人（EGFR 和 ALK 来自同一份样本，画成一条线）。组内某年没有该癌种患者时，那一年没有点。",
+        "series": "{cancer}：{test}",
+        "test": {
+          "egfrAlk": "EGFR 和 ALK",
+          "pdl1": "PD-L1",
+          "receptor": "受体亚型",
+          "hrr": "HRR 基因",
+          "label": "检测"
+        },
+        "cell": "{pct}（{of} 名中 {n} 名）",
+        "y": "已检测的患者比例",
+        "of": "已检测 / 患者数",
+        "summary": "按确诊晚期年份的检测比例：{list}。",
+        "item": "{test} 从 {from} 年的 {a} 到 {to} 年的 {b}"
+      },
+      "flow": {
+        "title": "治疗线（一次看一个癌种）",
+        "caption": "组内这种癌的患者，怎样从一线治疗走到二线、三线，最后停在哪里：有记录的死亡、记录中断，或者暂时没有下一线。",
+        "method": "治疗线由给药记录推导出来（数据规格 §8 的规则），每一线用它的方案类别命名。只画至少有一线治疗的患者。每一线之后，患者要么进入下一线，要么按以下顺序落到一个终点：有记录的死亡；记录中断（最后一条记录早于数据截止日 {days} 天以上，且没有死亡记录：转院、失访或没有进入记录的死亡，三者看起来一样）；仍在随访但还没有下一线。第 {lines} 线之后，第四线作为一个终点显示。因为每种癌的方案类别不同，所以一次只看一个癌种。仅作描述：不比较不同治疗线的优劣。",
+        "choose": "显示的癌种",
+        "step": {
+          "LOT1": "一线",
+          "LOT2": "二线",
+          "LOT3": "三线",
+          "AFTER": "三线之后"
+        },
+        "end": {
+          "DEATH": "有记录的死亡",
+          "RECORDS_END": "记录中断",
+          "NO_NEXT": "暂无下一线",
+          "LINE4": "进入第四线"
+        },
+        "untreatedRow": "没有任何治疗线（未画出）",
+        "untreated": "组内 {of} 名{cancer}患者中，有 {n} 名在记录里没有任何治疗线，未画出。",
+        "ends": "记录中断：数据截止日前 {days} 天内没有任何记录，也没有死亡记录。暂无下一线：截止时仍在随访。",
+        "summary": "{cancer}的治疗线：{n} 名患者至少有一线治疗；{untreated} 名没有任何治疗线，未画出。",
+        "none": "组内的{cancer}患者都没有治疗线。"
+      },
+      "timeline": {
+        "title": "一位患者的时间线",
+        "caption": "组内一位患者从确诊晚期到死亡或最后一条记录的经过：治疗线、每一次就诊，以及长时间没有任何记录的空档。就诊按需要发生，不按固定时间表。",
+        "method": "第 1 天是确诊晚期的日期。条形是推导出的治疗线，从第一次给药到最后一次给药（奇数线为实心，偶数线为斜线）。下方每次就诊一个刻度：门诊为短线，治疗日为长线，住院为方块。两次就诊之间超过 {days} 天的空档用括线标出。时间线的终点：有记录的死亡画叉，否则在最后一条任意记录处画空心方块。确诊晚期前 90 天以前的就诊（很久以前的首次诊断）只计数，不画出。",
+        "patient": "患者",
+        "prev": "上一位",
+        "next": "下一位",
+        "nextGap": "下一位有长空档的",
+        "position": "组内第 {i} 位，共 {n} 位",
+        "axis": "确诊晚期后的月数",
+        "lines": "治疗线与记录的终点",
+        "visits": "就诊（{n} 次）",
+        "before": "另有 {n} 次更早的就诊，最早在 {date}（确诊晚期之前的首次诊断），未画出。",
+        "line": "第 {n} 线",
+        "span": "{from} 至 {to}",
+        "dates": "{from} 至 {to}",
+        "visit": {
+          "outpatient": "门诊就诊",
+          "treatment": "治疗日",
+          "inpatient": "住院"
+        },
+        "gap": "{days} 天没有就诊",
+        "gapShort": "{days} 天",
+        "death": "有记录的死亡",
+        "last": "最后一条记录",
+        "item": "项目",
+        "day": "天",
+        "when": "日期与详情",
+        "summary": "患者 {id}（{cancer}）：{lines, plural, =0 {没有治疗线} other {# 线治疗}}，{visits} 次就诊，{gaps, plural, =0 {没有长空档} other {# 个长空档}}。",
+        "legend": {
+          "odd": "第 1、3 线",
+          "even": "第 2、4 线",
+          "visits": "就诊",
+          "gap": "超过 {days} 天没有就诊"
+        },
+        "option": "{id} · {cancer} · {lines, plural, =0 {无治疗线} other {# 线治疗}}"
       }
     }
   }

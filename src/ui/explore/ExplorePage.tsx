@@ -10,22 +10,30 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { canonicalize, evaluate, validate, type EvaluateResult } from '../../engine/query/index.ts';
+import {
+  canonicalize,
+  evaluate,
+  POPULATIONS,
+  validate,
+  type EvaluateResult,
+} from '../../engine/query/index.ts';
 import { InfoIcon } from '../components/icons';
 import { Changed } from '../components/Changed';
 import { IconButton } from '../components/IconButton';
+import { useFieldNames } from '../components/useFieldNames';
 import { DEFAULT_GROUP, GROUP_STORAGE_KEY, readStoredGroup, useGroup } from '../data/group';
 import { useData } from '../data/store';
 import { PageHead } from '../pages/PageHead';
-import { Builder } from './Builder';
+import { Builder, type BuilderHost } from './Builder';
 import { indexDraft, toGroup } from './draft.ts';
 import { placeErrors } from './errors.ts';
-import { PICK_FIELDS, pickField } from './fields.ts';
+import { PICK_FIELDS, pickField, TRIAL_FIELD_SET } from './fields.ts';
 import { keyOf } from './saved.ts';
 import { SavedPanel } from './SavedPanel';
 import {
   applyDraft,
   discardDraft,
+  EXPLORE_UI,
   leaveExplore,
   resetAll,
   shownDraft,
@@ -134,6 +142,7 @@ function Explore() {
   const draftKey = errors.length ? null : canon(json);
   const currentKey = useMemo(() => canon(group), [group]);
   const suggest = useSuggest();
+  const host = useHost();
   const uid = useId();
   useOtherTabGroup();
   useEffect(() => leaveExplore, []);
@@ -169,6 +178,7 @@ function Explore() {
           counts={result?.ok ? result.nodes : null}
           suggest={suggest}
           pending={errors.length === 0 && !result && dataStatus === 'loading'}
+          host={host}
         />
       </section>
       <CountCard
@@ -185,6 +195,23 @@ function Explore() {
         prepared={prepared}
       />
     </div>
+  );
+}
+
+/** The trial's builder: its fields, names, store, populations and example. */
+function useHost(): BuilderHost {
+  const names = useFieldNames();
+  const pops = useTranslations('chart.populations');
+  const tb = useTranslations('explore.builder');
+  return useMemo(
+    () => ({
+      fields: TRIAL_FIELD_SET,
+      names,
+      ui: EXPLORE_UI,
+      populations: { list: POPULATIONS, name: (p: string) => pops(p) },
+      example: { hint: tb('emptyHint'), start: startFromExample },
+    }),
+    [names, pops, tb],
   );
 }
 

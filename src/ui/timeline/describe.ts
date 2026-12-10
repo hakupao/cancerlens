@@ -11,7 +11,7 @@ export type Translate = (key: string, values?: Record<string, string | number>) 
 export type Named = (field: string, value: string) => string;
 const asStored: Named = (_f, v) => v;
 /** The fields whose values a lane's parts carry. */
-const BAR_FIELD = { line2: 'ADSL.SUBL2C', line3: 'ADSL.SUBL3C' } as const;
+const BAR_FIELD = { line2: 'ADSL.SUBL2C', line3: 'ADSL.SUBL3C', lot: 'ADLOT.REGCLASS' } as const;
 /** A visit by its name in the dictionary: the scans (`values.ADRS_AVISIT`), then the other
  * visits of the schedule (`values.SV_VISIT`: screening, the cycles, end of treatment, the
  * follow-ups); a visit with neither as stored. SV.VISIT and ADRS.AVISIT hold the same values. */
@@ -39,7 +39,8 @@ export interface ItemWords {
   value: string;
 }
 
-const isBar = (x: Item): x is Bar => x.kind === 'trt' || x.kind === 'line2' || x.kind === 'line3';
+const isBar = (x: Item): x is Bar =>
+  x.kind === 'trt' || x.kind === 'line2' || x.kind === 'line3' || x.kind === 'lot';
 
 export function itemWords(x: Item, t: Translate, named: Named = asStored): ItemWords {
   if (isBar(x)) {
@@ -119,11 +120,13 @@ const ORDER: Record<Item['kind'], number> = {
   trt: 0,
   line2: 1,
   line3: 2,
+  lot: 2,
   pd: 3,
   response: 4,
   visit: 5,
   death: 6,
   alive: 6,
+  last: 6,
 };
 
 /** The rows of the subject panel's event table: every item drawn, with its words, by date (and

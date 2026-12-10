@@ -7,9 +7,9 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   trial's seven modules and the real-world cohort's pages under `/rwd/` (below). The module row
   shows the section's pages and, at its end after a hairline, the way to the other section
   ("Real-world cohort" on the trial's pages, "ORVANTA-301 trial" on the cohort's); on the cohort's
-  pages the strip shows the cohort's code (OSKELAN-RW), its size and its own conformance rules
-  (not links: the cohort has no search or pipeline page yet), and the footer and the data status
-  the cohort's data. On a
+  pages the strip shows the cohort's code (OSKELAN-RW), its size and current group (a link to the
+  cohort's search page) and its own conformance rules (not a link: the cohort has no pipeline
+  page), and the footer and the data status the cohort's data. On a
   phone (below 600 px) the strip's menu button carries the current group's size (N, or "n / N"
   when the group is not every patient; its width kept from the first paint), and a module row
   wider than the screen fades at its right edge while more is hidden there and scrolls the
@@ -29,7 +29,9 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   cohort's pages only, starts `rwd.worker.ts` once per page load and fills `rwd-state.ts`, a store
   of state only that the shell reads (so the trial's pages carry none of the cohort's code);
   `rwd-group.ts` is the cohort's own current group (key `cl-rwd-group`, never the trial's
-  `cl-group`). `group.ts` is the trial's one current group, kept in localStorage
+  `cl-group`; `{ v: 1, where }` on the cohort's registry, written only on Apply and Restore,
+  `cancerlens.rwdGroup` in the console); `rwd-select.ts` evaluates it on the cohort's pages and
+  gives its size to `rwd-state.ts` for the strip. `group.ts` is the trial's one current group, kept in localStorage
   and checked with the engine's `validate` when read back. The store reads it after mount; before
   the first paint the head script (`group/boot.ts`, after the theme's) marks `<html data-group>`
   for a stored group the reader chose, so the Charts, Analysis and Dashboard pages keep the
@@ -120,9 +122,10 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 more`), with the full text in the tag's title and for screen readers.
 - `explore/`: the Explore page (below).
 - `grid/`: the Data page (below).
-- `rwd/`: the real-world cohort's overview (below).
+- `rwd/`: the real-world cohort's overview and search page (below).
 - `timeline/`: the swimmer plot (its model, time scale and lane drawing), used by the Data page's
-  timeline view (below) and its subject panel.
+  timeline view (below) and its subject panel, and by the cohort's patient timeline (`cohortLane`,
+  Step 44c).
 
 Percent bars and pies: a cell's share uses its row's bucket `value` as the denominator. That
 margin also counts units of buckets hidden with `missing: false`, so a hidden missing bucket
@@ -553,8 +556,11 @@ no script carrying the chart code starts before the mark.
 
 ## Real-world cohort (`rwd/`, `/{lang}/rwd/`)
 
-The OSKELAN-RW cohort (`docs/rwd-data-spec.md`) as a section of its own (D78). Step 44a has its
-overview (`RwdOverviewPage.tsx`); the module row lists only the pages that exist.
+The OSKELAN-RW cohort (`docs/rwd-data-spec.md`) as a section of its own (D78): its overview
+(`RwdOverviewPage.tsx`, Step 44a) and its search page (`RwdExplorePage.tsx`, `/rwd/explore/`,
+Step 44c); the module row lists only the pages that exist. Both show the current group in one
+line under the page head (`GroupLine.tsx`, a line's height from the first paint, cut with an
+ellipsis), and count it.
 
 - **Data**: the page starts the cohort worker on mount (`data/rwd-start.ts`), directly or after a
   navigation from a trial page. The worker posts the analysis datasets only: receiving the whole
@@ -567,8 +573,9 @@ overview (`RwdOverviewPage.tsx`); the module row lists only the pages that exist
   stops at its last time with at least 10 patients still followed, `KM_MIN_AT_RISK`, so a tail of
   two patients cannot fall to 0% and read as the worst; the numbers at risk and the medians use
   every patient). The group
-  is every patient of the cohort (the only group of this version); the Inspector shows it with
-  each tile's variables (`DataTile` `group`).
+  is the cohort's current group; the Inspector shows it with each tile's variables (`DataTile`
+  `group`). A cancer without patients in the group has no curve, "–" for its median and a plain
+  "no patient" cell in the completeness matrix (not the hatch of "does not apply").
 - **Page**: a note that the data is observational and synthetic; five figures (patients,
   cancers, median follow-up by reverse Kaplan–Meier, recorded deaths, two or more treatment
   lines); rwOS by cancer with the numbers at risk and the medians' table; patients by cancer and
@@ -584,6 +591,49 @@ overview (`RwdOverviewPage.tsx`); the module row lists only the pages that exist
   the specification), any comparison of the cancers.
 - Every tile keeps its height from the first paint (`RWD_RESERVE`, measured in the three
   languages; the figures' notes keep their room with their own text) (`e2e/rwd.spec.ts`).
+
+**Search page** (`RwdExplorePage.tsx`, Step 44c).
+
+- **Builder**: the explore page's `Builder` with a `BuilderHost` of the cohort's: its fields
+  (`rwd/fields.ts`, `spec/rwd-fields.json` through `explore/fieldset.ts`; ids such as
+  `ADSL.AGE` exist in both registries, so nothing is looked up across them), its names
+  (`rwd.fields`, `rwd.values`, never the trial's `fields` / `values`), its own draft store
+  (`exploreStore.ts`, `explore/draftUi.ts`), no population choice and no `exists` (the cohort
+  registers no record dataset), its example (lung cancer, EGFR positive). The count card is the
+  trial's markup: all of the cohort → this group, Apply, Discard, Back to every patient, the
+  example. No saved groups in this version. Treatment lines, metastasis sites and outcomes are not
+  conditions (`spec/rwd-fields.json` `notRegistered`): with the overview's rwOS following the
+  group they would give survival by lines received (immortal time) or by sites; a sentence under
+  the builder's caption says so in plain words. A group the engine refuses (it is checked when
+  read, so this should not happen) shows an error on both pages, never every patient.
+- **Views** of the current (applied) group, each with its table view: age at the advanced
+  diagnosis in five-year bands stacked by cancer (the first band open below, ≤ 34, the last open
+  above, ≥ 90: an age from a birth year alone can be one year off); stage and ECOG as each cancer's shares, "not
+  recorded" a level of its own (ECOG 4: the neutral ramp with a texture); the markers, every
+  marker of the cohort in a fixed row (its cancer named), each result's share then "not tested"
+  (or "not recorded" for the two assessments), in-bar names where they fit; the share tested
+  by index year (EGFR/ALK, PD-L1, receptor, HRR). Builders: `exploreBuild.ts` (pure).
+- **Treatment-line flow**: one cancer at a time (a switch; each has its own regimen classes; it
+  opens on the group's largest cancer),
+  the charts' Sankey builder (`build/flow.ts`, a `FlowInput` and the page's node colours: classes
+  in the cancer's colour, the ends neutral). The note and the table view name the patients
+  without any line (not drawn) and the ends' rule. The chart keeps 720 px and scrolls sideways
+  below that. A node's name is drawn only where it cannot touch another (`flowLabelPlan`: the
+  Sankey's node layout recomputed; a name at least 22 px below the last one shown in its column,
+  cut with an ellipsis at the next column); the others are named on hover and in the table view,
+  whose rows carry their step (`e2e`: no two names' boxes meet, three languages, 1440 / 1024 /
+  390 px, every cancer).
+- **Patient timeline** (`CohortTimeline.tsx`): a patient of the group (a list of id, cancer and
+  number of lines, previous / next,
+  "next with a long gap"; a group starts with its first patient with two lines or more and a
+  long gap). The lane model of `timeline/` (`cohortLane`: day 1 the index date, a bar per ADLOT
+  line, odd filled and even hatched, the end a recorded death or the last record), a tick per CDM
+  visit by kind, a bracket over every stretch of more than 180 days between visits. The axis
+  starts 90 days before the index date; earlier visits (a first diagnosis long before) are
+  counted under the chart, not drawn. The visit dates come from the worker as three typed arrays
+  (`pipeline/rwd/visits.ts`, 54,525 visits, about 270 kB, transferred) with each person's source
+  id, by which a patient's visits are found (ADSL `SUBJID`, never the row order): the only part of
+  the CDM that reaches the page.
 
 ## Pipeline page (`pipeline/`)
 

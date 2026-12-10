@@ -82,6 +82,7 @@ export function startRwd(expected: RwdHashes): void {
       detail: null,
       seed: m.seed,
       anl: m.anl,
+      visits: m.visits,
       conformance: {
         errors: m.conformance.ERROR,
         warnings: m.conformance.WARNING,

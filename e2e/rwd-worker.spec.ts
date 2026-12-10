@@ -8,7 +8,7 @@ import { expect, test } from './fixtures';
  * the worker file itself, the way the site's bundler would, starts it from a Blob URL on a page
  * of the site, and requires the three layer fingerprints of spec/golden/rwd-*.json (the ones Node
  * computes), a clean conformance report, and the analysis datasets only in its message (Step
- * 44a). The cohort's pages start it themselves (`e2e/rwd.spec.ts`).
+ * 44a), with the CDM's visit dates as typed arrays (Step 44c). The cohort's pages start it themselves (`e2e/rwd.spec.ts`).
  */
 const WORKER = fileURLToPath(new URL('../src/ui/data/rwd.worker.ts', import.meta.url));
 const golden = (layer: string) =>
@@ -49,6 +49,7 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
         conformance: Record<string, number>;
         records: Record<string, number>;
         keys: string[];
+        visits: { persons: number; visits: number; typed: boolean };
       }>((resolve, reject) => {
         const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
         const w = new Worker(url, { type: 'module' });
@@ -60,6 +61,12 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
             hashes: Record<string, string>;
             conformance: Record<string, number>;
             anl: { datasets: Record<string, unknown[]> };
+            visits: {
+              persons: string[];
+              offsets: Int32Array;
+              days: Int32Array;
+              kinds: Uint8Array;
+            };
           };
           if (m.type === 'error') reject(new Error(m.message));
           if (m.type !== 'ready') return;
@@ -73,6 +80,14 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
               Object.entries(m.anl.datasets).map(([k, v]) => [k, v.length]),
             ),
             keys: Object.keys(m).sort(),
+            visits: {
+              persons: new Set(m.visits.persons).size,
+              visits: m.visits.days.length,
+              typed:
+                m.visits.offsets instanceof Int32Array &&
+                m.visits.days instanceof Int32Array &&
+                m.visits.kinds instanceof Uint8Array,
+            },
           });
         };
         w.onerror = (e) => reject(new Error(e.message));
@@ -86,7 +101,8 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
   expect(r.hashes).toEqual({ src: golden('src'), cdm: golden('cdm'), anl: golden('anl') });
   expect(r.records).toEqual(anl.records);
   expect(r.conformance).toMatchObject({ ERROR: 0, WARNING: 0 });
-  // the source and CDM layers stay in the worker
+  // the source and CDM layers stay in the worker; only the CDM's visit dates travel, as three
+  // typed arrays (Step 44c: the patient timeline)
   expect(r.keys).toEqual([
     'anl',
     'conformance',
@@ -96,5 +112,7 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
     'seed',
     'timing',
     'type',
+    'visits',
   ]);
+  expect(r.visits).toEqual({ persons: anl.records['ADSL'], visits: 54525, typed: true });
 });

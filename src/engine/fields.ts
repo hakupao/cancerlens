@@ -6,8 +6,10 @@ export type { Value };
 
 export type Kind = 'category' | 'ordinal' | 'flag' | 'number' | 'date';
 
-/** Where a values list (and its order) comes from. Exactly one of ct / lookup / parameters / study. */
+/** Where a values list (and its order) comes from. Exactly one of ct / lookup / parameters / study
+ * (the trial's registry) or rwd / study (the cohort's, spec/rwd-fields.json). */
 export interface ValuesSource {
+  rwd?: 'cancers' | 'histology';
   ct?: string;
   lookup?: string;
   part?: 'keys' | 'values' | 'decod' | 'bodsys';

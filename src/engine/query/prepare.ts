@@ -7,7 +7,7 @@ import type { Row } from '../../pipeline/adam/types.ts';
 import { FIELDS, type DerivedDef, type Registry, type Value } from '../fields.ts';
 import { catalogOf, type Catalog, type FieldInfo } from './catalog.ts';
 import { evalNode, type Columns, type Table } from './mask.ts';
-import { POPULATIONS, type Population } from './types.ts';
+import type { Population } from './types.ts';
 import { compileCondition } from './validate.ts';
 
 /** Tables linked by the subject key: `AdamData` has this shape. */
@@ -115,7 +115,8 @@ export function prepare(data: TableSet, registry: Registry = FIELDS): Prepared {
   }
 
   const populations = new Map<Population, Uint8Array>();
-  for (const p of POPULATIONS) {
+  // the registry's populations (the trial's four; another registry's own)
+  for (const p of Object.keys(registry.populations) as Population[]) {
     const compiled = compileCondition(registry.populations[p], cat, null, `populations.${p}`);
     if (!compiled.node)
       throw new Error(`field registry: population ${p}: ${JSON.stringify(compiled.errors)}`);

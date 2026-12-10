@@ -15,7 +15,7 @@
  *   them is not offered (`canAdd`, `canWrap`).
  */
 import { LIMITS, OPS, type Group, type Op, type Population } from '../../engine/query/index.ts';
-import { pickField, type PickField } from './fields.ts';
+import type { FieldLookup, PickField } from './fieldset.ts';
 
 export type Connective = 'and' | 'or';
 
@@ -283,9 +283,10 @@ export const setConnective = (d: Draft, key: string, t: Connective) =>
 
 export const setPopulation = (d: Draft, population: Population): Draft => ({ ...d, population });
 
-/** Choose a leaf's field: the first operator of its kind and that operator's start value. */
-export function setField(d: Draft, key: string, field: string): Draft {
-  const f = pickField(field);
+/** Choose a leaf's field: the first operator of its kind and that operator's start value.
+ * `pick` is the page's field set (the trial's or the cohort's). */
+export function setField(d: Draft, key: string, field: string, pick: FieldLookup): Draft {
+  const f = pick(field);
   if (!f) return d;
   const op = opsFor(f)[0]!;
   return rewrite(d, key, (n) => (n.t === 'leaf' ? { ...n, field, op, value: startValue(op) } : n));
@@ -313,10 +314,10 @@ export const setAtLeast = (d: Draft, key: string, atLeast: unknown) =>
 
 /** Change an `exists`' dataset. Conditions on another dataset's fields lose their field (and
  * must be chosen again): a field of another dataset would be rejected. */
-export function setDataset(d: Draft, key: string, dataset: string): Draft {
+export function setDataset(d: Draft, key: string, dataset: string, pick: FieldLookup): Draft {
   const clear = (n: DNode): DNode => {
     if (n.t === 'leaf')
-      return n.field !== null && pickField(n.field)?.dataset !== dataset
+      return n.field !== null && pick(n.field)?.dataset !== dataset
         ? { ...n, field: null, op: null, value: undefined }
         : n;
     if (n.t === 'and' || n.t === 'or') return { ...n, kids: n.kids.map(clear) };
@@ -374,15 +375,15 @@ const hasRaw = (n: DNode): boolean => n.t === 'raw' || kidsOf(n).some(hasRaw);
 
 /** Whether an `exists` can be taken away: its condition must use no record field (it would be
  * rejected outside the `exists`). */
-export function canUnwrapExists(n: DNode): boolean {
+export function canUnwrapExists(n: DNode, pick: FieldLookup): boolean {
   return (
     n.t === 'exists' &&
     !hasRaw(n.where) &&
-    [...fieldsIn(n.where)].every((f) => pickField(f)?.table === null)
+    [...fieldsIn(n.where)].every((f) => pick(f)?.table === null)
   );
 }
 
 /** The field and value list of a leaf, typed for the inputs. */
-export function leafField(n: DNode): PickField | null {
-  return n.t === 'leaf' && n.field !== null ? pickField(n.field) : null;
+export function leafField(n: DNode, pick: FieldLookup): PickField | null {
+  return n.t === 'leaf' && n.field !== null ? pick(n.field) : null;
 }

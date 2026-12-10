@@ -11,7 +11,7 @@
 import { useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { searchFields, type FieldSection, type PickField } from '../explore/fields.ts';
+import { searchFields, type FieldSection, type PickField } from '../explore/fieldset.ts';
 
 const invalid = (errId?: string) =>
   errId ? { 'aria-invalid': true as const, 'aria-describedby': errId } : {};
@@ -24,6 +24,7 @@ export function FieldPicker({
   errId,
   label,
   nameOf,
+  sectionName,
 }: {
   field: PickField | null;
   /** The fields offered, in sections (`fieldSections`). */
@@ -33,6 +34,9 @@ export function FieldPicker({
   label: string;
   /** The field's name as the page writes it. */
   nameOf?: (id: string) => string;
+  /** A section's heading, when the page names its sections itself (the cohort's builder);
+   * otherwise `explore.builder.sections.<id>`. */
+  sectionName?: (id: string) => string;
 } & { errId?: string }) {
   const t = useTranslations('explore.builder');
   const [open, setOpen] = useState(false);
@@ -163,7 +167,7 @@ export function FieldPicker({
             {sections.map((s) => (
               <div role="group" key={s.id} aria-labelledby={`${listId}-h-${s.id}`}>
                 <div className="cl-xpick__head" id={`${listId}-h-${s.id}`} role="presentation">
-                  {t(`sections.${s.id}`)}
+                  {sectionName ? sectionName(s.id) : t(`sections.${s.id}`)}
                 </div>
                 {s.fields.map((f) => {
                   index++;

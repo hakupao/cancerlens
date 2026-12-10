@@ -218,17 +218,20 @@ export function kmView(m: RwdOverview, t: RwdT, ctx: Ctx): RwdView {
     : { columns: [], rows: [] };
   const summary = t('km.summary', {
     list: joinList(
-      m.survival.map((s) =>
-        ctx.labels.t('summary.kmCurve', {
-          label: cancerName(t, s.cancer),
-          n: f.int(s.n),
-          events: f.int(s.events),
-          median:
-            s.median.t === null
-              ? ctx.labels.t('km.medianNotReached')
-              : ctx.labels.t('km.medianValue', { m: f.months(s.median.t) }),
-        }),
-      ),
+      // the cancers with patients in the group (a curve of no patient is not drawn)
+      m.survival
+        .filter((s) => s.n > 0)
+        .map((s) =>
+          ctx.labels.t('summary.kmCurve', {
+            label: cancerName(t, s.cancer),
+            n: f.int(s.n),
+            events: f.int(s.events),
+            median:
+              s.median.t === null
+                ? ctx.labels.t('km.medianNotReached')
+                : ctx.labels.t('km.medianValue', { m: f.months(s.median.t) }),
+          }),
+        ),
       ctx,
     ),
   });
@@ -261,12 +264,20 @@ export function survivalTable(m: RwdOverview, t: RwdT, ctx: Pick<Ctx, 'labels'>)
     ],
     rows: m.survival.map((s) => ({
       head: cancerName(t, s.cancer),
-      cells: [
-        cell(f.int(s.n), s.n),
-        cell(f.int(s.events), s.events),
-        cell(f.months(s.median.t), s.median.t),
-        rangeCell(f.monthsRange(s.median.lower, s.median.upper), s.median.lower, s.median.upper),
-      ],
+      // a cancer without patients in the group: no estimate (not "not reached")
+      cells:
+        s.n === 0
+          ? [cell(f.int(0), 0), cell(f.int(0), 0), cell('–'), cell('–')]
+          : [
+              cell(f.int(s.n), s.n),
+              cell(f.int(s.events), s.events),
+              cell(f.months(s.median.t), s.median.t),
+              rangeCell(
+                f.monthsRange(s.median.lower, s.median.upper),
+                s.median.lower,
+                s.median.upper,
+              ),
+            ],
     })),
   };
 }
@@ -279,6 +290,8 @@ export const heatLevel = (s: number | null): number | null =>
 
 export interface HeatCell {
   text: string;
+  /** No patient of this cancer in the group: nothing to measure (not "does not apply"). */
+  empty?: boolean;
   /** For screen readers and the table view: the share, the patients and the variable. */
   label: string;
   share: number | null;
@@ -303,6 +316,16 @@ export function completenessView(m: RwdOverview, t: RwdT, ctx: Pick<Ctx, 'labels
           recorded: null,
           of: null,
         };
+      if (c.of === 0)
+        return {
+          text: '–',
+          label: `${cancerName(t, CANCERS[i]!)}: ${t('completeness.noPatients')}`,
+          empty: true,
+          share: null,
+          level: null,
+          recorded: 0,
+          of: 0,
+        };
       const s = share(c.recorded, c.of);
       const pct = f.pct(s);
       return {
@@ -323,17 +346,19 @@ export function completenessView(m: RwdOverview, t: RwdT, ctx: Pick<Ctx, 'labels
     rows: rows.map((r) => ({
       head: r.head,
       cells: r.cells.map((c) =>
-        c.share === null
-          ? cell(t('completeness.notApplicable'))
-          : {
-              text: t('completeness.cell', {
-                pct: c.text,
-                n: f.int(c.recorded!),
-                of: f.int(c.of!),
-              }),
-              value: c.recorded,
-              share: c.share,
-            },
+        c.empty
+          ? cell(t('completeness.noPatients'))
+          : c.share === null
+            ? cell(t('completeness.notApplicable'))
+            : {
+                text: t('completeness.cell', {
+                  pct: c.text,
+                  n: f.int(c.recorded!),
+                  of: f.int(c.of!),
+                }),
+                value: c.recorded,
+                share: c.share,
+              },
       ),
     })),
   };

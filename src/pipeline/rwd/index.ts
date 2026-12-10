@@ -34,3 +34,4 @@ export {
   type RwdRule,
 } from './conformance.ts';
 export { RWD_PUBLISHED_SEED } from './published.ts';
+export { visitIndex, visitsOf, VISIT_KINDS, type RwdVisits } from './visits.ts';

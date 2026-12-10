@@ -62,7 +62,7 @@ for (const locale of LOCALES) {
       const nav = page.getByRole('navigation', { name: NAV[locale] });
       // the section's pages only (the trial's seven modules are not in its row), and the way back
       await expect(nav.locator('[aria-current="page"]')).toHaveText(P.nav[locale]);
-      await expect(nav.getByRole('link')).toHaveCount(2);
+      await expect(nav.getByRole('link')).toHaveCount(3);
       await expect(nav.getByTestId('section-switch')).toHaveText(TO_TRIAL[locale]);
       await expect(nav.getByTestId('section-switch')).toHaveAttribute('href', `/${locale}/`);
       await expect(page.locator('.cl-strip__id .cl-study')).toHaveText('OSKELAN-RW');

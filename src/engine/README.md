@@ -15,6 +15,9 @@ error codes are specified in [`docs/request-protocol.md`](../../docs/request-pro
 - `fields.ts` reads the field registry `spec/fields.json`: the only list of searchable fields,
   their kind and allowed values. The evaluator knows no ADaM variable by name: it sees tables
   linked by a subject key, and the registry (subject dataset, key, populations, derived fields).
+  `rwd-fields.ts` reads the OSKELAN-RW cohort's own registry `spec/rwd-fields.json` (same
+  grammar, one population `ALL`, no record dataset): every function below takes the registry as
+  an argument, and the populations are the registry's keys (`prepare`, `validate`).
 - `query/catalog.ts` indexes the registry (`Map` lookups, so `"constructor"` is just an unknown
   field).
 - `query/validate.ts` validates and compiles a group in one pass and never throws: every problem
@@ -22,7 +25,7 @@ error codes are specified in [`docs/request-protocol.md`](../../docs/request-pro
 - `query/canonical.ts`: `canonicalize(group)`, one string per group (key and list order,
   duplicates, `atLeast: 1`; nothing logical is rewritten).
 - `query/prepare.ts`: `prepare(adam)` indexes once (columns by field, records by subject, the
-  derived fields, the four population masks).
+  derived fields, a mask per population of the registry: the trial's four, the cohort's one).
 - `query/mask.ts` / `query/evaluate.ts`: `evaluate(prepared, group)` returns population ∩
   condition (USUBJIDs in ADSL order) and the count of every node.
 - `query/records.ts`: the masks for the layers above, through the same evaluator: the group's
@@ -142,6 +145,19 @@ numbers at risk every 12 months (each curve cut where fewer than 10 patients are
 `KM_MIN_AT_RISK`), and the share of each cancer's patients with each variable
 recorded (a marker of another cancer: not applicable, never 0%). Tests:
 `src/ui/rwd/overview.test.ts` (the published cohort against plain counts and the KM functions).
+Each curve carries the cancers' fixed order (`levels`), so its colour and line type are its
+cancer's in every group (Step 44c).
+
+`analysis/rwd-explore.ts` (`explore`, `lineFlow`) is not a request either: the cohort search
+page's numbers for a set of patients (Step 44c). The distributions: age in five-year bins, stage
+and ECOG with "not recorded" as a level, each cancer's markers (applicability from the cancer,
+never from an empty value; "NOT TESTED" is never a result; the prostate hormone status and the
+kidney prognostic group are assessments, "not recorded"), the share tested by index year. The
+treatment-line flow of one cancer, in the shape of a `flow` result: line 1 → 2 → 3 by regimen
+class (ADLOT), and after each line the next line or one end, in this order: a recorded death;
+records stopped (the last record more than `RECORDS_END_DAYS` = 180 days before the cut-off);
+no next line yet; after line 3, a fourth line. Every line node's patients leave it (flow
+conservation). Tests: `src/ui/rwd/explore.test.ts`.
 
 `analysis/difference.ts` (`rateDifference`) is not a request: the difference of two rates whose
 counts an aggregate result holds (the analysis page's adverse event rates by arm), with the Wald

@@ -40,8 +40,10 @@ be included.
 
 All values are design choices.
 
-**Age at index**: median 68 (NSCLC), 60 (breast), 72 (prostate), 64 (kidney); normal, SD 10,
-limited to 30–89. **Sex**: male 60% (NSCLC), 1% (breast), 100% (prostate), 65% (kidney).
+**Age at index**: median 68 (NSCLC), 60 (breast), 72 (prostate), 64 (kidney); normal, SD 10;
+the true age is limited to 30–89. System A exports the birth year only, set to 1 July for the
+age (ADSL `AGEIMPFL = Y`, §9), so the derived `AGE` can differ from the true age by one year
+either way (30–90 on the published seed). **Sex**: male 60% (NSCLC), 1% (breast), 100% (prostate), 65% (kidney).
 **Birth date**: system A gives the birth year only, system B the full date.
 
 **Smoking history**: NSCLC current 25%, former 50%, never 15%, not recorded 10%; the other cancers
@@ -245,6 +247,16 @@ chemotherapy → taxane chemotherapy. Every reachable line-to-line transition is
 **Known limit.** R4 counts any lasting de-escalation as a new line. The generator does not model
 maintenance therapy (continuing part of a regimen after induction), which many real-world
 algorithms keep in the same line; with this rule it would become a new line.
+
+**Where a patient goes after a line** (the treatment-line flow of the cohort's search page). After
+line _n_ a patient goes on to line _n_ + 1, or else to one end, decided in this order, so the ends
+exclude each other: a recorded death; records that stopped (the last record more than 180 days
+before the data cut-off, with no recorded death: a transfer, a loss to follow-up and a death that
+never reached a record look the same, so none of these is named); still followed without a next
+line. After line 3 a fourth line is an end of its own. The 180 days: visits off treatment come
+every 60 to 120 days (§5), and on the published seed the alive patients' last records fall either
+within about 150 days of the cut-off or well beyond 180 days (7 patients between 150 and 180 days,
+471 beyond 180). Every patient with a line reaches exactly one end, so the flow is conserved.
 
 **Derived versus generated lines.** On the published seed, about 96% of patients get exactly
 the lines the generator planned. The rest fall into three named cases, all consequences of what the

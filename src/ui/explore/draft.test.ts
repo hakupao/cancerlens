@@ -144,7 +144,7 @@ describe('edits', () => {
     const leaf = newLeaf();
     let d = addNode(base, base.where.key, leaf);
     expect(codes(toGroup(d))).toEqual(['NODE_SHAPE where.and[3]']);
-    d = setField(d, leaf.key, 'ADSL.RASSTAT');
+    d = setField(d, leaf.key, 'ADSL.RASSTAT', pickField);
     expect(codes(toGroup(d))).toEqual(['EMPTY where.and[3].value']);
     d = setValue(d, leaf.key, ['MUTANT']);
     expect(validate(toGroup(d))).toEqual([]);
@@ -198,17 +198,17 @@ describe('edits', () => {
       g({ and: [SEX, { exists: 'ADAE', where: { field: 'ADAE.ATOXGRN', op: 'in', value: [3] } }] }),
     );
     const ex = indexDraft(rec).node.get(at(rec, 'where.and[1]'))!;
-    expect(canUnwrapExists(ex)).toBe(false);
+    expect(canUnwrapExists(ex, pickField)).toBe(false);
     const empty = fromGroup(g({ exists: 'ADAE', where: { and: [] } }));
-    expect(canUnwrapExists(empty.where)).toBe(true);
+    expect(canUnwrapExists(empty.where, pickField)).toBe(true);
     expect(toGroup(unwrapNode(empty, empty.where.key))).toEqual(g({ and: [] }));
   });
 
   it('change an exists dataset: fields of the old one must be chosen again', () => {
     const d0 = fromGroup(g(GRADE3));
-    const d = setDataset(d0, d0.where.key, 'ADRS');
+    const d = setDataset(d0, d0.where.key, 'ADRS', pickField);
     expect(codes(toGroup(d))).toEqual(['NODE_SHAPE where.where']);
-    expect(validate(toGroup(setDataset(d0, d0.where.key, 'ADAE')))).toEqual([]);
+    expect(validate(toGroup(setDataset(d0, d0.where.key, 'ADAE', pickField)))).toEqual([]);
   });
 
   it('atLeast: a count out of range is the expected error', () => {
@@ -250,7 +250,7 @@ describe('edits', () => {
     const d0 = addNode(empty, empty.where.key, fresh);
     const k = fresh.key;
     for (const f of PICK_FIELDS.filter((x) => x.table === null)) {
-      const d = setField(d0, k, f.id);
+      const d = setField(d0, k, f.id, pickField);
       const leaf = indexDraft(d).node.get(k) as Extract<DNode, { t: 'leaf' }>;
       expect(leaf.op).toBe(opsFor(f)[0]);
       const errs = validate(toGroup(d)).map((e) => e.code);
