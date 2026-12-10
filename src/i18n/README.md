@@ -4,11 +4,13 @@ Locale config (`routing.ts`, `request.ts`) and the dictionaries `en.json`, `ja.j
 Leaf layer: it imports no other `src/` layer. All three dictionaries must have exactly the same
 keys and no empty values; `scripts/verify-i18n-keys.ts` enforces that.
 
-Which namespaces reach the browser (`scopes.ts`, D49): a namespace that only one page uses
-(`home` and `hashes`: the overview; `plain`: the analysis page; `pipeline`: the pipeline page) is
-sent only with that page (`src/app/[locale]/scoped.tsx`); every other namespace is shared and sent
-by the layout. A key rendered without its namespace is a console error, which fails the
-end-to-end tests (`e2e/messages.spec.ts` walks every page, language and panel).
+Which parts of the dictionary reach the browser (`scopes.ts`, D49): the layout sends what the
+shell and the inspector drawer read (`SHELL_MESSAGES`); each page sends, in a provider of its own
+(`src/app/[locale]/scoped.tsx`), what its components read (`PAGE_MESSAGES`), down to parts of a
+namespace such as `grid.groupBar`. `scopes.test.ts` walks each page's imports and requires each
+list to be exactly the namespaces its components name in `useTranslations` / `requireNamespaces`.
+A key rendered without its part is also a console error, which fails the end-to-end tests
+(`e2e/messages.spec.ts` walks every page, language and panel).
 
 Language detection on the root page (`detect.ts`): a saved choice (`localStorage` `cl-lang`; an
 invalid value is removed), then the browser's languages in order, first `en*` / `ja*` / `zh*` wins,

@@ -1,0 +1,128 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import en from './en.json';
+import { PAGE_MESSAGES, pickMessages, SHELL_MESSAGES } from './scopes';
+
+/**
+ * Each provider's list in `scopes.ts` is exactly what its components name (Step 33). From the
+ * layout and from each page, the walk follows every import (dynamic ones too) through `src/` and
+ * collects the namespaces named in `useTranslations('…')` and `requireNamespaces(…, ['…'])`. It
+ * reads source text, so it sees branches no browser test reaches (an error message, a timeout).
+ * It fails closed: a `useTranslations` it cannot read, or a component that reads the dictionary
+ * from its root without being listed below, is an error.
+ */
+const ROOT = resolve(import.meta.dirname, '../..');
+
+/** Components that read from the root of the dictionary (`useTranslations()` with keys such as
+ * `pages.${key}`, or `useMessages()` handed to a helper), with the namespaces they read. */
+const ROOT_READERS: Record<string, readonly string[]> = {
+  'src/ui/pages/PageHead.tsx': ['pages', 'intro'],
+  'src/ui/shell/Strip.tsx': ['common', 'shell'],
+  'src/ui/shell/ModuleNav.tsx': ['shell', 'pages'],
+  'src/ui/shell/InspectorDrawer.tsx': ['inspector', 'pages'],
+  // useMessages() handed to readoutLabels (results.ts names `values`) and plainMessages (`plain`)
+  'src/ui/home/Readout.tsx': ['values'],
+  'src/ui/pages/AnalysisPage.tsx': ['plain'],
+};
+
+function resolveImport(from: string, spec: string): string | null {
+  let base: string;
+  if (spec.startsWith('@/')) base = resolve(ROOT, 'src', spec.slice(2));
+  else if (spec.startsWith('.')) base = resolve(dirname(from), spec);
+  else return null; // a package
+  for (const c of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`])
+    if (existsSync(c) && statSync(c).isFile()) return c;
+  throw new Error(`cannot resolve ${spec} from ${relative(ROOT, from)}`);
+}
+
+/** Source without comments (a comment that shows a call is not one). */
+const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+/**
+ * The namespaces named under `entry`. `skip`: files not walked into (the page walks leave out the
+ * shell's components: the layout renders them, under its own provider).
+ */
+function named(entry: string, skip: (file: string) => boolean = () => false): Set<string> {
+  const found = new Set<string>();
+  const seen = new Set<string>();
+  const stack = [resolve(ROOT, entry)];
+  while (stack.length > 0) {
+    const file = stack.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
+    const rel = relative(ROOT, file);
+    const src = code(readFileSync(file, 'utf8'));
+    if (/\bimport\(\s*[^'\s]/.test(src))
+      throw new Error(`${rel}: an import() the walk cannot follow`);
+    for (const m of src.matchAll(
+      /^\s*(?:import|export)\s+(?!type\b)[^;]*?from\s+'([^']+)'|import\(\s*'([^']+)'\s*\)/gm,
+    )) {
+      const to = resolveImport(file, (m[1] ?? m[2])!);
+      if (to && !skip(relative(ROOT, to))) stack.push(to);
+    }
+    // the mechanism itself (requireNamespaces' own signature)
+    if (rel.startsWith('src/i18n/')) continue;
+    for (const m of src.matchAll(/useTranslations\(([^)]*)\)/g)) {
+      const arg = m[1]!.trim();
+      if (arg === '') {
+        if (!ROOT_READERS[rel]) throw new Error(`${rel}: useTranslations() not in ROOT_READERS`);
+      } else if (/^'[\w.]+'$/.test(arg)) found.add(arg.slice(1, -1));
+      else throw new Error(`${rel}: cannot read useTranslations(${arg})`);
+    }
+    if (/\bgetTranslations\(/.test(src) && !rel.startsWith('src/app/'))
+      throw new Error(`${rel}: getTranslations outside the server pages`);
+    const required = [...src.matchAll(/requireNamespaces\([^,]+,\s*\[([^\]]*)\]\)/g)];
+    for (const m of required) for (const n of m[1]!.matchAll(/'([\w.]+)'/g)) found.add(n[1]!);
+    if (/\buseMessages\(\)/.test(src) && required.length === 0 && !ROOT_READERS[rel])
+      throw new Error(`${rel}: useMessages() without requireNamespaces, not in ROOT_READERS`);
+    for (const n of ROOT_READERS[rel] ?? []) found.add(n);
+  }
+  return found;
+}
+
+/** The smallest list that covers `paths`: a part whose namespace is listed whole is dropped. */
+function cover(paths: Set<string>): string[] {
+  return [...paths].filter((p) => ![...paths].some((q) => p.startsWith(`${q}.`))).sort();
+}
+
+const PAGE_ENTRY: Record<keyof typeof PAGE_MESSAGES, string> = {
+  home: 'src/app/[locale]/page.tsx',
+  data: 'src/app/[locale]/data/page.tsx',
+  explore: 'src/app/[locale]/explore/page.tsx',
+  charts: 'src/app/[locale]/charts/page.tsx',
+  analysis: 'src/app/[locale]/analysis/page.tsx',
+  dashboard: 'src/app/[locale]/dashboard/page.tsx',
+  pipeline: 'src/app/[locale]/pipeline/page.tsx',
+};
+
+describe('dictionary scopes', () => {
+  it('the layout carries exactly what the shell and the inspector name', () => {
+    expect([...SHELL_MESSAGES].sort()).toEqual(cover(named('src/app/[locale]/layout.tsx')));
+  });
+
+  for (const [page, entry] of Object.entries(PAGE_ENTRY)) {
+    it(`${page}: wrapped in its own provider, which carries exactly what the page names`, () => {
+      expect(readFileSync(resolve(ROOT, entry), 'utf8')).toContain(`<Scoped page="${page}">`);
+      const used = named(entry, (f) => /^src\/ui\/shell\/.*\.tsx$/.test(f));
+      expect([...PAGE_MESSAGES[page as keyof typeof PAGE_MESSAGES]].sort()).toEqual(cover(used));
+    });
+  }
+
+  it('every listed part exists in the dictionary', () => {
+    for (const path of [...SHELL_MESSAGES, ...Object.values(PAGE_MESSAGES).flat()])
+      expect(
+        path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], en),
+        path,
+      ).toBeDefined();
+  });
+
+  it('pickMessages keeps the listed parts by reference and nothing else', () => {
+    const all = { a: { x: { deep: 1 }, y: 2 }, b: { z: 3 }, c: 4 };
+    const picked = pickMessages(all, ['a.x', 'c', 'b', 'b.z']);
+    expect(picked).toEqual({ a: { x: { deep: 1 } }, b: { z: 3 }, c: 4 });
+    expect((picked.a as typeof all.a).x).toBe(all.a.x);
+    expect(picked.b).toBe(all.b);
+  });
+});

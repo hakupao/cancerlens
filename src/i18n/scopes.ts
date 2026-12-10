@@ -1,34 +1,134 @@
 /**
- * Which dictionary namespaces go to which page's client (D49). A namespace that only one page
- * uses goes only to that page; every other namespace (the shell, the inspector drawer, the chart
- * texts and the rest that several pages share) goes to every page. The layout passes the shared
- * part, and a page that owns namespaces wraps itself in a provider with the shared part plus its
- * own. The server side (metadata, the layout's own texts) still reads the whole dictionary.
+ * Which parts of the dictionary go to which client (D49, Step 33). The layout's provider carries
+ * what the shell (header, module row, footer, data status) and the inspector drawer read; every
+ * page wraps itself in a provider of its own with what the page reads (`src/app/[locale]/scoped.tsx`).
+ * A page's provider replaces the layout's for the page, so a page lists everything its components
+ * read, the ones it shares with other pages included. The server side (metadata, the layout's own
+ * texts) still reads the whole dictionary.
  *
- * Kept honest by the end-to-end tests: next-intl reports a key that is not in its provider's
- * messages as a console error, and every e2e test fails on a console error
+ * An entry is a namespace or a part of one (`grid.groupBar`): what a component names in
+ * `useTranslations('…')`, or in `requireNamespaces` when it reads the message object itself. Kept
+ * honest twice: `scopes.test.ts` walks each page's imports and requires each list to be exactly
+ * the parts its components name (nothing missing, nothing extra); and next-intl reports a key
+ * that is not in its provider's messages as a console error, which fails every e2e test
  * (`e2e/messages.spec.ts` walks every page, language and panel for that).
  */
-export const PAGE_ONLY = {
-  home: ['home', 'hashes'],
-  analysis: ['plain'],
-  pipeline: ['pipeline'],
+export const SHELL_MESSAGES = [
+  'chart.populations',
+  'common',
+  'data',
+  'inspector',
+  'pages',
+  'shell',
+] as const;
+
+export const PAGE_MESSAGES = {
+  home: [
+    'analysis.ep',
+    'chart',
+    'fields',
+    'hashes',
+    'home',
+    'intro',
+    'pages',
+    'term',
+    'timeline',
+    'values',
+    'views',
+  ],
+  data: [
+    'chart.populations',
+    'chart.populationsShort',
+    'explore.builder',
+    'fields',
+    'grid',
+    'groupText',
+    'inspector.lineage',
+    'intro',
+    'pages',
+    'timeline',
+    'values',
+  ],
+  explore: [
+    'builder',
+    'chart.populations',
+    'chart.populationsShort',
+    'explore',
+    'fields',
+    'intro',
+    'pages',
+    'values',
+  ],
+  charts: [
+    'builder',
+    'chart',
+    'dashboard',
+    'explore.builder',
+    'fields',
+    'grid.groupBar',
+    'groupNotice',
+    'groupText',
+    'intro',
+    'pages',
+    'term',
+    'values',
+    'views',
+  ],
+  analysis: [
+    'analysis',
+    'chart',
+    'explore.builder',
+    'fields',
+    'grid.groupBar',
+    'groupNotice',
+    'groupText',
+    'intro',
+    'pages',
+    'plain',
+    'term',
+    'timeline',
+    'values',
+    'views',
+  ],
+  dashboard: [
+    'analysis',
+    'builder',
+    'chart',
+    'dashboard',
+    'fields',
+    'grid.groupBar',
+    'groupNotice',
+    'groupText',
+    'intro',
+    'pages',
+    'term',
+    'values',
+    'views',
+  ],
+  pipeline: ['intro', 'pages', 'pipeline'],
 } as const satisfies Record<string, readonly string[]>;
 
-export type ScopedPage = keyof typeof PAGE_ONLY;
+export type ScopedPage = keyof typeof PAGE_MESSAGES;
 type Messages = Record<string, unknown>;
 
-const OWNED = new Set<string>(Object.values(PAGE_ONLY).flat());
-
-/** Every namespace that no single page owns. */
-export function sharedMessages(all: Messages): Messages {
-  return Object.fromEntries(Object.entries(all).filter(([k]) => !OWNED.has(k)));
-}
-
-/** The shared namespaces plus the page's own. */
-export function pageMessages(all: Messages, page: ScopedPage): Messages {
-  const own = new Set<string>(PAGE_ONLY[page]);
-  return Object.fromEntries(Object.entries(all).filter(([k]) => !OWNED.has(k) || own.has(k)));
+/** The listed parts of the dictionary, each shared by reference (so the server payload writes a
+ * part that both the layout and the page carry only once). */
+export function pickMessages(all: Messages, paths: readonly string[]): Messages {
+  const out: Messages = {};
+  for (const path of [...paths].sort()) {
+    const keys = path.split('.');
+    let from: unknown = all;
+    let to = out;
+    for (const [i, k] of keys.entries()) {
+      from = (from as Messages | undefined)?.[k];
+      if (from === undefined) break;
+      if (i === keys.length - 1) to[k] = from;
+      else if (to[k] === from)
+        break; // a shorter path already took the whole part
+      else to = (to[k] ??= {}) as Messages;
+    }
+  }
+  return out;
 }
 
 /**

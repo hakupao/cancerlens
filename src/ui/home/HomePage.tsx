@@ -77,7 +77,7 @@ function useAfterFirstPaint(): boolean {
 
 export function HomePage() {
   const t = useTranslations('views');
-  const ta = useTranslations('analysis');
+  const ta = useTranslations('analysis.ep');
   const tc = useTranslations('chart');
   const th = useTranslations('home');
   const [ep, setEp] = useState<HomeEndpoint>('PFS');
@@ -134,7 +134,7 @@ export function HomePage() {
           title={t(`km.${p === 'PFS' ? 'pfs' : 'os'}.title`)}
           onClick={() => setEp(p)}
         >
-          {ta(`ep.${p}`)}
+          {ta(p)}
         </button>
       ))}
     </div>

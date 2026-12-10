@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
-import { sharedMessages } from '@/i18n/scopes';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { preload } from 'react-dom';
 import { htmlLang, routing } from '@/i18n/routing';
+import { pickMessages, SHELL_MESSAGES } from '@/i18n/scopes';
 import { GROUP_BOOT_SCRIPT, Shell, THEME_BOOT_SCRIPT } from '@/ui';
 import cdashGolden from '../../../spec/golden/cdash.json';
 import sdtmGolden from '../../../spec/golden/sdtm.json';
@@ -57,7 +57,9 @@ export default async function LocaleLayout({
           <p className="cl-noscript">{t('noscript')}</p>
         </noscript>
         <NextIntlClientProvider
-          messages={sharedMessages((await getMessages()) as Record<string, unknown>) as never}
+          messages={
+            pickMessages((await getMessages()) as Record<string, unknown>, SHELL_MESSAGES) as never
+          }
         >
           <Shell expected={EXPECTED}>{children}</Shell>
         </NextIntlClientProvider>
