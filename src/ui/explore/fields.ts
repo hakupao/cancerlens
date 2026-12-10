@@ -99,7 +99,7 @@ export const COMMON_IDS: readonly string[] = [
   'DTHFL',
 ]
   .map((v) => `${SUBJECTS}.${v}`)
-  .concat(FIELDS.derived.map((d) => d.id));
+  .concat(['BOR', 'CBOR', 'AEWORST', 'PFSEVFL', 'OSEVFL'].map((v) => `DERIVED.${v}`));
 
 /** The datasets whose records `exists` can ask about. */
 export const RECORD_DATASETS: readonly string[] = FIELDS.datasets.filter((d) => d !== SUBJECTS);

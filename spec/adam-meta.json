@@ -7,7 +7,7 @@
     "SDTMIG": "variable carried unchanged from SDTM: label of spec/sdtmig-meta.json (SDTMIG v3.4)"
   },
   "coreVerified": false,
-  "datasetOrder": ["ADSL", "ADTTE", "ADRS", "ADTR", "ADAE"],
+  "datasetOrder": ["ADSL", "ADTTE", "ADRS", "ADTR", "ADAE", "ADGF"],
   "variables": [
     {
       "dataset": "ADSL",
@@ -748,6 +748,17 @@
       "variable": "DCUTDT",
       "order": 67,
       "label": "Data Cut-off Date",
+      "type": "Num",
+      "core": "Perm",
+      "mark": "S",
+      "labelChecked": [],
+      "typeChecked": []
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "ORVBM1BL",
+      "order": 68,
+      "label": "Baseline ORV-BM1 (U/mL)",
       "type": "Num",
       "core": "Perm",
       "mark": "S",
@@ -1600,6 +1611,138 @@
       "mark": "S",
       "labelChecked": [],
       "typeChecked": []
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "mark": "✓2",
+      "labelChecked": ["PA", "PD"],
+      "typeChecked": ["PD"]
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "USUBJID",
+      "order": 2,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "mark": "✓2",
+      "labelChecked": ["PA", "PD"],
+      "typeChecked": ["PD"]
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "TRTP",
+      "order": 3,
+      "label": "Planned Treatment",
+      "type": "Char",
+      "core": "Cond",
+      "mark": "✓2",
+      "labelChecked": ["PA", "PD"],
+      "typeChecked": ["PD"]
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "PARAMCD",
+      "order": 4,
+      "label": "Parameter Code",
+      "type": "Char",
+      "core": "Req",
+      "mark": "✓2",
+      "labelChecked": ["PA", "PD"],
+      "typeChecked": ["PD"]
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "PARAM",
+      "order": 5,
+      "label": "Parameter",
+      "type": "Char",
+      "core": "Req",
+      "mark": "✓2",
+      "labelChecked": ["PA", "PD"],
+      "typeChecked": ["PD"]
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "PARAMN",
+      "order": 6,
+      "label": "Parameter (N)",
+      "type": "Num",
+      "core": "Perm",
+      "mark": "✓2",
+      "labelChecked": ["PA", "PD"],
+      "typeChecked": ["PD"]
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "AVALC",
+      "order": 7,
+      "label": "Analysis Value (C)",
+      "type": "Char",
+      "core": "Cond",
+      "mark": "✓2",
+      "labelChecked": ["PA"],
+      "typeChecked": []
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "AACHG",
+      "order": 8,
+      "label": "Amino Acid Change",
+      "type": "Char",
+      "core": "Perm",
+      "mark": "S",
+      "labelChecked": [],
+      "typeChecked": []
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "AAPOS",
+      "order": 9,
+      "label": "Amino Acid Position",
+      "type": "Num",
+      "core": "Perm",
+      "mark": "S",
+      "labelChecked": [],
+      "typeChecked": []
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "SRCDOM",
+      "order": 10,
+      "label": "Source Data",
+      "type": "Char",
+      "core": "Perm",
+      "mark": "✓2",
+      "labelChecked": ["PA"],
+      "typeChecked": ["PD"]
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "SRCVAR",
+      "order": 11,
+      "label": "Source Variable",
+      "type": "Char",
+      "core": "Perm",
+      "mark": "✓2",
+      "labelChecked": ["PA", "PD"],
+      "typeChecked": ["PD"]
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "SRCSEQ",
+      "order": 12,
+      "label": "Source Sequence Number",
+      "type": "Num",
+      "core": "Perm",
+      "mark": "✓2",
+      "labelChecked": ["PA", "PD"],
+      "typeChecked": ["PD"]
     }
   ]
 }

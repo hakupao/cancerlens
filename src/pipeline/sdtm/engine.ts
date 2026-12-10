@@ -40,6 +40,9 @@ const cmp = (a: Value, b: Value): number => {
   return a < b ? -1 : 1;
 };
 
+/** Pseudo sort key of a seq rule: the position of the record's form in records.forms. */
+const FORM_KEY = '@form';
+
 const formsOf = (s: Source | undefined): string[] | null =>
   s && 'field' in s && s.form !== undefined ? (Array.isArray(s.form) ? s.form : [s.form]) : null;
 
@@ -349,6 +352,10 @@ function mapDomain(d: DomainSpec, spec: SdtmSpec, cdash: CdashInput, subjects: S
   }
   const seqRule = rules.find((r) => r.op === 'seq');
   const sortBy = seqRule ? (seqRule.params?.['sortBy'] as string[]) : (d.order ?? []);
+  // "@form" sorts by the source form's position in records.forms (not an output variable).
+  const formOrder = d.records.kind === 'rows' ? d.records.forms.map((f) => f.form) : [];
+  const key = (b: Built, k: string): Value =>
+    k === FORM_KEY ? formOrder.indexOf(b.form) : (b.out[k] ?? null);
   const result: Row[] = [];
   for (const [subject, recs] of bySubject) {
     for (const rule of rules) {
@@ -362,7 +369,7 @@ function mapDomain(d: DomainSpec, spec: SdtmSpec, cdash: CdashInput, subjects: S
       .map((r, i) => ({ r, i }))
       .sort((a, b) => {
         for (const k of sortBy) {
-          const c = cmp(a.r.out[k] ?? null, b.r.out[k] ?? null);
+          const c = cmp(key(a.r, k), key(b.r, k));
           if (c !== 0) return c;
         }
         return a.i - b.i; // ties keep CRF order

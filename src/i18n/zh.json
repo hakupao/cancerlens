@@ -613,6 +613,15 @@
     "DERIVED_AEWORST": "不良事件的最高分级",
     "DERIVED_PFSEVFL": "进展或死亡（PFS 事件）",
     "DERIVED_OSEVFL": "死亡（OS 事件）",
+    "DERIVED_GFKRAS": "KRAS 变异",
+    "DERIVED_GFNRAS": "NRAS 变异",
+    "DERIVED_GFBRAF": "BRAF 变异",
+    "DERIVED_GFAPC": "APC 变异",
+    "DERIVED_GFTP53": "TP53 变异",
+    "DERIVED_GFPIK3CA": "PIK3CA 变异",
+    "DERIVED_GFSMAD4": "SMAD4 变异",
+    "DERIVED_GFFBXW7": "FBXW7 变异",
+    "DERIVED_GFERBB2": "ERBB2 变异",
     "ADSL_USUBJID": "患者编号",
     "ADSL_SUBJID": "中心内患者编号",
     "ADSL_SITEID": "研究中心",
@@ -681,10 +690,14 @@
     "ADAE_AOCCPIFL": "按事件名称的首次最高分级事件",
     "ADAE_AOCCSIFL": "按器官系统分组的首次最高分级事件",
     "ADSL_METORGN__text": "转移器官个数",
+    "ADSL_ORVBM1BL": "基线 ORV-BM1（U/mL）",
+    "ADSL_ORVBM1BL__text": "基线 ORV-BM1",
     "ADRS_ADY__text": "评估时间",
     "ADTR_ADY__text": "影像检查时间",
     "ADAE_ASTDY__text": "发生时间",
-    "ADAE_AENDY__text": "结束时间"
+    "ADAE_AENDY__text": "结束时间",
+    "ADGF_PARAMCD": "基因",
+    "ADGF_AVALC": "变异类型"
   },
   "values": {
     "ADSL_TRT01P": {
@@ -1100,6 +1113,62 @@
       "NOT RECOVERED/NOT RESOLVED": "未痊愈",
       "RECOVERED/RESOLVED WITH SEQUELAE": "痊愈但有后遗症",
       "FATAL": "死亡"
+    },
+    "ADGF_PARAMCD": {
+      "KRAS": "KRAS",
+      "NRAS": "NRAS",
+      "BRAF": "BRAF",
+      "APC": "APC",
+      "TP53": "TP53",
+      "PIK3CA": "PIK3CA",
+      "SMAD4": "SMAD4",
+      "FBXW7": "FBXW7",
+      "ERBB2": "ERBB2"
+    },
+    "ADGF_AVALC": {
+      "MISSENSE": "错义（一个氨基酸改变）",
+      "TRUNCATING": "截短（终止或移码）",
+      "AMPLIFICATION": "扩增（拷贝数增加）",
+      "NONE": "未检出"
+    },
+    "DERIVED_GFKRAS": {
+      "MISSENSE": "错义（一个氨基酸改变）",
+      "NONE": "未检出"
+    },
+    "DERIVED_GFNRAS": {
+      "MISSENSE": "错义（一个氨基酸改变）",
+      "NONE": "未检出"
+    },
+    "DERIVED_GFBRAF": {
+      "MISSENSE": "错义（一个氨基酸改变）",
+      "NONE": "未检出"
+    },
+    "DERIVED_GFAPC": {
+      "MISSENSE": "错义（一个氨基酸改变）",
+      "TRUNCATING": "截短（终止或移码）",
+      "NONE": "未检出"
+    },
+    "DERIVED_GFTP53": {
+      "MISSENSE": "错义（一个氨基酸改变）",
+      "TRUNCATING": "截短（终止或移码）",
+      "NONE": "未检出"
+    },
+    "DERIVED_GFPIK3CA": {
+      "MISSENSE": "错义（一个氨基酸改变）",
+      "NONE": "未检出"
+    },
+    "DERIVED_GFSMAD4": {
+      "MISSENSE": "错义（一个氨基酸改变）",
+      "TRUNCATING": "截短（终止或移码）",
+      "NONE": "未检出"
+    },
+    "DERIVED_GFFBXW7": {
+      "MISSENSE": "错义（一个氨基酸改变）",
+      "NONE": "未检出"
+    },
+    "DERIVED_GFERBB2": {
+      "AMPLIFICATION": "扩增（拷贝数增加）",
+      "NONE": "未检出"
     }
   },
   "grid": {
@@ -1146,6 +1215,8 @@
       "droppedGroup": "已关闭 {name}，分组已取消。"
     },
     "adamColumns": {
+      "AACHG": "蛋白质改变",
+      "AAPOS": "蛋白质中的位置（密码子）",
       "STUDYID": "研究编号",
       "AGEU": "年龄单位",
       "AGEGR1N": "年龄组（数字代码）",
@@ -1275,6 +1346,8 @@
       "F17": "每名退出研究的患者一行：时间与原因。",
       "F18": "治疗后每次生存随访一行：患者是否存活。",
       "F19": "每例死亡一行：日期与主要死因。",
+      "F20": "中心基因检测组合 ORV-Seq9 的每个检测结果一行：是否检出及蛋白质改变（已随机化的患者）。",
+      "F21": "每位已随机化的患者一行：探索性血清标志物 ORV-BM1 的筛选期结果。",
       "DM": "每名筛选患者一行：标识、参考日期、人口学信息与治疗组。",
       "SV": "每次实际发生的访视一行；两次已做扫描之间漏掉的计划扫描也各一行。",
       "CM": "每个既往或后续抗癌治疗一行。",
@@ -1285,6 +1358,7 @@
       "DD": "每例死亡一行：主要死因。",
       "GF": "每个基因检测结果一行。",
       "IE": "患者未满足的每条入选或排除标准一行。",
+      "LB": "每位已随机化的患者一行：ORV-BM1 的数值（U/mL），或未做检测的说明。",
       "RS": "每次评估一行：诊断时分期、筛选时 ECOG，以及每次扫描的肿瘤疗效。",
       "SS": "每次生存随访一行。",
       "TR": "每个病灶每次扫描一行：直径与病灶状态。",
@@ -1295,7 +1369,8 @@
       "ADTTE": "每名患者每个至事件时间终点一行：无进展生存期、总生存期、缓解持续时间。",
       "ADRS": "每条疗效记录一行：每次扫描的疗效与推导出的最佳疗效。",
       "ADTR": "每次扫描一行：靶病灶直径之和及其变化，另加一行最佳变化。",
-      "ADAE": "每个不良事件一行，带分析用的标志（治疗期出现、最严重级别）。"
+      "ADAE": "每个不良事件一行，带分析用的标志（治疗期出现、最严重级别）。",
+      "ADGF": "每位患者（ITT）每个检测基因一行：变异类型与蛋白质改变。"
     },
     "emptyGroupNone": "当前组里没有受试者，所以没有一张表有可显示的行。",
     "groupError": "当前组无法求值，因此不能显示它选出的行。",
@@ -1509,7 +1584,8 @@
         "ADTTE": "事件时间记录（ADTTE）",
         "ADRS": "疗效评估记录（ADRS）",
         "ADTR": "肿瘤测量记录（ADTR）",
-        "ADAE": "不良事件记录（ADAE）"
+        "ADAE": "不良事件记录（ADAE）",
+        "ADGF": "基因检测记录（ADGF）"
       },
       "op": "运算符",
       "ops": {

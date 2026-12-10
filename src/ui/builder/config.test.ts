@@ -83,6 +83,7 @@ describe('fields and metrics', () => {
       'ADSL.TRTDURD',
       'ADSL.METORGN',
       'ADSL.BSLD',
+      'ADSL.ORVBM1BL',
     ]);
     expect(summaryFields('ADAE')).toEqual(['ADAE.ASTDY', 'ADAE.AENDY', 'ADAE.ADURN']);
     expect(summaryFields('ADTTE')).toEqual(['ADTTE.AVAL']);

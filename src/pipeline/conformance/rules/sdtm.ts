@@ -388,8 +388,16 @@ export const SDTM_RULES: RuleDef[] = [
     ['A18'],
     (_, ctx) =>
       perSubject(ctx.sdtmSubjects(), (s, out) => {
+        // the detection result, not the protein change of the same SNV (F20)
         const row = (g: string | null, cd: string) =>
-          s.rows('GF').find((r) => r['GFSYM'] === g && r['GFTESTCD'] === cd);
+          s
+            .rows('GF')
+            .find(
+              (r) =>
+                r['GFSYM'] === g &&
+                r['GFTESTCD'] === cd &&
+                (cd !== 'SNV' || r['GFTSTDTL'] === 'DETECTION'),
+            );
         const res = (g: string | null, cd: string) => row(g, cd)?.['GFSTRESC'];
         const braf = row('BRAF', 'SNV');
         if (
@@ -732,5 +740,77 @@ export const SDTM_RULES: RuleDef[] = [
       }
       return out;
     },
+  ),
+  rule(
+    'CL-S029',
+    'ERROR',
+    'GF holds the panel of every randomized subject: one detection record for each gene the panel tests itself, and one protein change exactly for each detected sequence variant (SNV or SHRTVAR); the local-test records (SNV detection, MSI) keep the first sequence numbers, before every panel record.',
+    ['data-spec §4 GF', 'data-spec §5.1 M-GF', 'data-spec §5.5 A36'],
+    ['A36'],
+    (_, ctx) =>
+      perSubject(ctx.sdtmSubjects(), (s, out) => {
+        const gf = s.rows('GF');
+        const panel = gf.filter(
+          (r) =>
+            r['GFTESTCD'] !== 'MICRISTB' &&
+            !(r['GFTESTCD'] === 'SNV' && r['GFTSTDTL'] === 'DETECTION'),
+        );
+        const local = gf.filter((r) => !panel.includes(r));
+        if (s.rand === null) {
+          for (const r of panel)
+            out.push(at('GF', r, 'GFSYM', 'panel record for a subject not randomized'));
+          return;
+        }
+        const maxLocal = Math.max(0, ...local.map((r) => Number(r['GFSEQ'])));
+        for (const r of panel)
+          if (Number(r['GFSEQ']) <= maxLocal)
+            out.push(at('GF', r, 'GFSEQ', 'panel record numbered before a local-test record'));
+        for (const g of S.panel.genes) {
+          const mine = gf.filter((r) => r['GFSYM'] === g.symbol);
+          const det = mine.filter((r) => r['GFTESTCD'] === g.test && r['GFTSTDTL'] === 'DETECTION');
+          const chg = mine.filter((r) => r['GFTSTDTL'] === 'PREDICTED AMINO ACID CHANGE');
+          if (det.length !== 1)
+            out.push(
+              on('GF', s.u, 'GFSYM', g.symbol, `${g.symbol}: ${det.length} detection records`),
+            );
+          const want = det[0]?.['GFSTRESC'] === 'DETECTED' && g.test !== 'CPNUMAMP' ? 1 : 0;
+          if (chg.length !== want)
+            out.push(
+              on(
+                'GF',
+                s.u,
+                'GFSYM',
+                g.symbol,
+                `${g.symbol}: ${chg.length} protein changes, ${want} expected`,
+              ),
+            );
+        }
+      }),
+  ),
+  rule(
+    'CL-S030',
+    'ERROR',
+    'LB holds one ORV-BM1 record (LBTESTCD ORVBM1) for every randomized subject and none for anyone else: a result above 0 in U/mL (LBSTRESN, LBSTRESU), or no result and LBSTAT = NOT DONE.',
+    ['data-spec §4 LB', 'data-spec §5.5 A36'],
+    ['A36'],
+    (_, ctx) =>
+      perSubject(ctx.sdtmSubjects(), (s, out) => {
+        const lb = s.rows('LB').filter((r) => r['LBTESTCD'] === 'ORVBM1');
+        if (s.rand === null) {
+          for (const r of lb)
+            out.push(at('LB', r, 'LBTESTCD', 'ORV-BM1 for a subject not randomized'));
+          return;
+        }
+        if (lb.length !== 1)
+          out.push(on('LB', s.u, 'LBTESTCD', lb.length, `${lb.length} ORV-BM1 records`));
+        for (const r of lb) {
+          const v = r['LBSTRESN'];
+          const valued =
+            typeof v === 'number' && v > 0 && r['LBSTRESU'] === 'U/mL' && r['LBSTAT'] === null;
+          const notDone = v === null && r['LBSTRESC'] === null && r['LBSTAT'] === 'NOT DONE';
+          if (!valued && !notDone)
+            out.push(at('LB', r, 'LBSTRESN', `ORV-BM1 ${String(v)} / ${String(r['LBSTAT'])}`));
+        }
+      }),
   ),
 ];

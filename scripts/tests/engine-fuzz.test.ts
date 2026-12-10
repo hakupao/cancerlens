@@ -91,7 +91,7 @@ function node(rng: Rng, depth: number, inExists: string | null): unknown {
     return { or: Array.from({ length: rng.int(0, 3) }, () => node(rng, depth + 1, inExists)) };
   if (r < 0.8) return { not: node(rng, depth + 1, inExists) };
   if (r < 0.95) {
-    const ds = ['ADAE', 'ADRS', 'ADTR', 'ADTTE', 'ADSL', 'NOPE'][rng.int(0, 5)]!;
+    const ds = ['ADAE', 'ADRS', 'ADTR', 'ADTTE', 'ADGF', 'ADSL', 'NOPE'][rng.int(0, 6)]!;
     const e: Record<string, unknown> = { exists: ds, where: node(rng, depth + 1, ds) };
     if (rng.next() < 0.3) e['atLeast'] = [1, 2, 0, 1.5, '2', 3][rng.int(0, 5)];
     return e;
@@ -129,8 +129,9 @@ describe('fuzz: no input throws; valid groups round-trip through their canonical
       expect(r.nodes.every((n) => n.subjects <= r.base)).toBe(true);
       expect(r.nodes.every((n) => n.records === undefined || n.records >= n.subjects)).toBe(true);
     }
-    // the generator must produce enough valid groups for the round-trip to mean something
-    expect(valid).toBeGreaterThan(300);
+    // the generator must produce enough valid groups for the round-trip to mean something (about
+    // one in ten: 278-310 on seeds 1-5 and this one with the registry of generator version 3)
+    expect(valid).toBeGreaterThan(250);
   });
 });
 

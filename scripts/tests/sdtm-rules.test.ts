@@ -349,6 +349,99 @@ const RULE_TESTS: Record<string, () => void> = {
     expect(rows('GF').every((r) => r['GFSPEC'] === 'DNA')).toBe(true);
     expect(rows('GF').every((r) => r['GFMETHOD'] === 'TARGETED GENOME SEQUENCING')).toBe(true);
     expect(rows('GF')).toHaveLength(12);
+    // The panel (F20) of A: KRAS detected on F07 with its protein change, APC with a stop, ERBB2
+    // not amplified. The F07 records keep GFSEQ 1-4; the F20 records follow, by GFTESTCD, GFSYM,
+    // GFTSTDTL.
+    const P = run((c) => {
+      for (const r of c.forms['F07']!)
+        if (r['SITEID'] === '101' && r['GFSYM'] === 'KRAS') r['GFORRES'] = 'DETECTED';
+      const v = { SITEID: '101', SUBJID: '0001', VISIT: 'SCREENING', VISDAT: '02-MAR-2023' };
+      const gf = (GFSYM: string, GFTEST: string, GFTSTDTL: string, GFORRES: string) => ({
+        ...v,
+        GFSYM,
+        GFTEST,
+        GFTSTDTL,
+        GFORRES,
+        GFDAT: '02-MAR-2023',
+      });
+      c.forms['F20'] = [
+        gf('KRAS', 'Single Nucleotide Variation', 'PREDICTED AMINO ACID CHANGE', 'p.G12D'),
+        gf('APC', 'Short Variation', 'DETECTION', 'DETECTED'),
+        gf('APC', 'Short Variation', 'PREDICTED AMINO ACID CHANGE', 'p.R1450*'),
+        gf('ERBB2', 'Copy Number Amplification', 'DETECTION', 'NOT DETECTED'),
+      ];
+    });
+    expect(
+      rows('GF', A, P).map((r) => [
+        r['GFSEQ'],
+        r['GFTESTCD'],
+        r['GFTSTDTL'],
+        r['GFSYM'],
+        r['GFSTRESC'],
+        r['GFGENSR'],
+      ]),
+    ).toEqual([
+      [1, 'MICRISTB', 'MICROSATELLITE INSTABILITY OVERALL STATUS', null, 'MSI-Stable', null],
+      [2, 'SNV', 'DETECTION', 'BRAF', 'NOT DETECTED', 'V600'],
+      [3, 'SNV', 'DETECTION', 'KRAS', 'DETECTED', 'EXONS 2-4'],
+      [4, 'SNV', 'DETECTION', 'NRAS', 'NOT DETECTED', 'EXONS 2-4'],
+      [5, 'CPNUMAMP', 'DETECTION', 'ERBB2', 'NOT DETECTED', 'WHOLE GENE'],
+      [6, 'SHRTVAR', 'DETECTION', 'APC', 'DETECTED', 'CODING REGION'],
+      [7, 'SHRTVAR', 'PREDICTED AMINO ACID CHANGE', 'APC', 'p.R1450*', 'CODING REGION'],
+      [8, 'SNV', 'PREDICTED AMINO ACID CHANGE', 'KRAS', 'p.G12D', 'EXONS 2-4'],
+    ]);
+  },
+  'M-LB': () => {
+    // F21 of A (a result) and B (not done), at their screening visits.
+    const L = run((c) => {
+      const lb = (SITEID: string, VISDAT: string, LBORRES: string | null) => ({
+        SITEID,
+        SUBJID: '0001',
+        VISIT: 'SCREENING',
+        VISDAT,
+        LBTEST: 'ORV-BM1 Serum Level',
+        LBORRES,
+        LBORRESU: LBORRES === null ? null : 'U/mL',
+        LBSTAT: LBORRES === null ? 'NOT DONE' : null,
+        LBDAT: VISDAT,
+      });
+      c.forms['F21'] = [lb('101', '02-MAR-2023', '87.3'), lb('102', '06-APR-2023', null)];
+    });
+    const a = one('LB', A, {}, L);
+    expect([a['LBSEQ'], a['LBTESTCD'], a['LBCAT'], a['LBSPEC'], a['LBMETHOD']]).toEqual([
+      1,
+      'ORVBM1',
+      'EXPLORATORY BIOMARKER',
+      'SERUM',
+      'ELISA',
+    ]);
+    expect([a['LBORRES'], a['LBSTRESC'], a['LBSTRESN'], a['LBORRESU'], a['LBSTRESU']]).toEqual([
+      '87.3',
+      '87.3',
+      87.3,
+      'U/mL',
+      'U/mL',
+    ]);
+    // screening 2023-03-02 is before RFSTDTC 2023-03-12: the baseline result, study day -10
+    expect([a['LBLOBXFL'], a['VISITNUM'], a['LBDTC'], a['LBDY'], a['LBSTAT']]).toEqual([
+      'Y',
+      10,
+      '2023-03-02',
+      -10,
+      null,
+    ]);
+    for (const v of ['LBORNRLO', 'LBORNRHI', 'LBSTNRLO', 'LBSTNRHI', 'LBNRIND'])
+      expect(a[v], v).toBeNull();
+    // not done: no result, no baseline flag; never dosed, so no study day
+    const b = one('LB', B, {}, L);
+    expect([b['LBSTAT'], b['LBSTRESN'], b['LBSTRESC'], b['LBLOBXFL'], b['LBDY']]).toEqual([
+      'NOT DONE',
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(rows('LB', C, L)).toEqual([]);
   },
   'M-TRLNK': () => {
     expect(col('TR', A, 'TRLNKGRP')).toEqual(['A1', 'A1', 'A2', 'A2', 'A3', 'A3', 'A3']);

@@ -588,6 +588,7 @@ export const ADAM_RULES: RuleDef[] = [
         },
         ADRS: { AVALC: ['CR', 'PR', 'SD', 'PD', 'NE', 'NON-CR/NON-PD'] },
         ADTR: { DTYPE: ['MINIMUM', null] },
+        ADGF: { AVALC: ['MISSENSE', 'TRUNCATING', 'AMPLIFICATION', 'NONE'] },
         ADTTE: {
           EVNTDESC: [
             'DISEASE PROGRESSION',
@@ -621,6 +622,45 @@ export const ADAM_RULES: RuleDef[] = [
         }
       }
       return out;
+    },
+  ),
+  rule(
+    'CL-A031',
+    'ERROR',
+    'ADGF has exactly one record per panel gene for every ITT subject and none for anyone else, and agrees with ADSL: a KRAS or NRAS alteration exactly when RASSTAT = MUTANT, a BRAF alteration exactly when BRAFSTAT = MUTANT.',
+    ['data-spec §5.0 ADGF', 'data-spec §5.5 A37'],
+    ['A37'],
+    (_, ctx) => {
+      const genes = (A.datasets.find((d) => d.dataset === 'ADGF')?.parameters ?? []).map(
+        (p) => p.PARAMCD,
+      );
+      return perSubject(ctx.adamSubjects(), (x, out) => {
+        const rows = x.ds('ADGF');
+        if (x.adsl['ITTFL'] !== 'Y') {
+          if (rows.length > 0)
+            out.push(adsl(x, 'ITTFL', `${rows.length} ADGF records outside ITT`));
+          return;
+        }
+        for (const g of genes) {
+          const n = rows.filter((r) => r['PARAMCD'] === g).length;
+          if (n !== 1) out.push(on('ADGF', x.u, 'PARAMCD', g, `${g}: ${n} ADGF records`));
+        }
+        const altered = (g: string) =>
+          rows.some((r) => r['PARAMCD'] === g && r['AVALC'] !== 'NONE' && r['AVALC'] !== null);
+        const ras = altered('KRAS') || altered('NRAS');
+        if ((x.adsl['RASSTAT'] === 'MUTANT') !== ras)
+          out.push(
+            adsl(x, 'RASSTAT', `RASSTAT ${String(x.adsl['RASSTAT'])}, ADGF RAS altered ${ras}`),
+          );
+        if ((x.adsl['BRAFSTAT'] === 'MUTANT') !== altered('BRAF'))
+          out.push(
+            adsl(
+              x,
+              'BRAFSTAT',
+              `BRAFSTAT ${String(x.adsl['BRAFSTAT'])}, ADGF BRAF altered ${altered('BRAF')}`,
+            ),
+          );
+      });
     },
   ),
 ];

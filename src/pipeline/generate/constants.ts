@@ -8,8 +8,9 @@ export const FIRST_RANDOMIZATION = daysFromCivil(2022, 9, 12);
 export const DCUTDT = daysFromCivil(2024, 12, 5);
 export const PLANNED_N = 460;
 export const MONTH = 30.4375; // days per month (data-spec §1)
-// Bump on every intended change to the generated data (2: DCUTDT moved to 2024-12-05).
-export const GENERATOR_VERSION = 2;
+// Bump on every intended change to the generated data (2: DCUTDT moved to 2024-12-05;
+// 3: genomic panel F20, biomarker F21, dose delays).
+export const GENERATOR_VERSION = 3;
 
 /** Sites 101-148 in 10 countries and 3 regions (study-design §5.1; design choice). */
 const COUNTRY_SITES: readonly (readonly [country: string, region: string, sites: number])[] = [

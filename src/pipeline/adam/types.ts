@@ -75,6 +75,8 @@ export interface AdamSpec {
     window: number;
     unscheduled: number;
   };
+  /** Cut-offs of the data-maturity replay (the last is constants.DCUTDT). */
+  replay: { description: string; cutoffs: string[] };
   ops: Record<string, string>;
   lookups: Record<string, Lookup>;
   datasets: DatasetSpec[];

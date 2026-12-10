@@ -2,7 +2,7 @@
   "$schema": "./sdtm.schema.json",
   "title": "ORVANTA-301 mapping specification: CDASH -> SDTM",
   "standard": "SDTM v2.0 / SDTMIG v3.4",
-  "specVersion": 3,
+  "specVersion": 4,
   "source": "docs/data-spec.md §4 (domains) and §5.1 (rules)",
   "notes": [
     "Synthetic data for a fictional trial. Every rule names the data-spec rule it implements (rule) and says in one sentence what it does (description).",
@@ -48,7 +48,7 @@
     "epoch": "Epoch of a date (M-EPOCH).",
     "visitnum": "Visit number from the visit name (table \"visits\").",
     "num": "The value as a number when it is a decimal number, otherwise null.",
-    "seq": "Sequence number 1..n within the subject after sorting (params.sortBy, nulls last, ties in CRF order).",
+    "seq": "Sequence number 1..n within the subject after sorting (params.sortBy, nulls last, ties in CRF order). The key \"@form\" is the position of the record's source form in records.forms, so the records of an earlier form keep their numbers when a later form adds records; it is not an output variable.",
     "derive": "A named, pure function in src/pipeline/sdtm/derive.ts (derive:<name>); the description says what it does."
   },
   "visits": {
@@ -113,7 +113,9 @@
       "codelist": "C181178",
       "map": {
         "Single Nucleotide Variation": "SNV",
-        "Microsatellite Instability": "MICRISTB"
+        "Microsatellite Instability": "MICRISTB",
+        "Short Variation": "SHRTVAR",
+        "Copy Number Amplification": "CPNUMAMP"
       }
     },
     "gfTestDetail": {
@@ -129,7 +131,13 @@
       "map": {
         "KRAS": "EXONS 2-4",
         "NRAS": "EXONS 2-4",
-        "BRAF": "V600"
+        "BRAF": "V600",
+        "APC": "CODING REGION",
+        "TP53": "CODING REGION",
+        "PIK3CA": "CODING REGION",
+        "SMAD4": "CODING REGION",
+        "FBXW7": "CODING REGION",
+        "ERBB2": "WHOLE GENE"
       }
     },
     "rsTestcd": {
@@ -372,6 +380,13 @@
           "bodsys": "Whole body"
         }
       }
+    },
+    "lbTestcd": {
+      "description": "Lab test name to test code (sponsor value in the extensible codelist C65047).",
+      "codelist": "C65047",
+      "map": {
+        "ORV-BM1 Serum Level": "ORVBM1"
+      }
     }
   },
   "ct": {
@@ -564,7 +579,7 @@
     "C85492": {
       "name": "Method",
       "sponsor": false,
-      "values": ["CT SCAN", "MRI", "TARGETED GENOME SEQUENCING"]
+      "values": ["CT SCAN", "MRI", "TARGETED GENOME SEQUENCING", "ELISA"]
     },
     "C78735": {
       "name": "Evaluator",
@@ -574,17 +589,26 @@
     "C181178": {
       "name": "Genomic Findings Test Code",
       "sponsor": false,
-      "values": ["SNV", "MICRISTB"]
+      "values": ["SNV", "MICRISTB", "SHRTVAR", "CPNUMAMP"]
     },
     "C181179": {
       "name": "Genomic Findings Test Name",
       "sponsor": false,
-      "values": ["Single Nucleotide Variation", "Microsatellite Instability"]
+      "values": [
+        "Single Nucleotide Variation",
+        "Microsatellite Instability",
+        "Short Variation",
+        "Copy Number Amplification"
+      ]
     },
     "C181180": {
       "name": "Genomic Findings Test Detail",
       "sponsor": false,
-      "values": ["DETECTION", "MICROSATELLITE INSTABILITY OVERALL STATUS"]
+      "values": [
+        "DETECTION",
+        "MICROSATELLITE INSTABILITY OVERALL STATUS",
+        "PREDICTED AMINO ACID CHANGE"
+      ]
     },
     "C111114": {
       "name": "Genetic Sample Type",
@@ -594,7 +618,7 @@
     "C71620": {
       "name": "Unit",
       "sponsor": false,
-      "values": ["mm", "mg/kg", "mg/m2", "%"]
+      "values": ["mm", "mg/kg", "mg/m2", "%", "U/mL"]
     },
     "C66726": {
       "name": "Pharmaceutical Dosage Form",
@@ -693,9 +717,71 @@
       "values": ["1", "2", "3", "4", "5"]
     },
     "S-GFRES": {
-      "name": "Sponsor-defined genomic results (data-spec F07)",
+      "name": "Sponsor-defined genomic results (data-spec F07 and F20; the protein changes of the ORV-Seq9 panel in a one-letter short form)",
       "sponsor": true,
-      "values": ["DETECTED", "NOT DETECTED", "MSI-High", "MSI-Stable"]
+      "values": [
+        "DETECTED",
+        "NOT DETECTED",
+        "MSI-High",
+        "MSI-Stable",
+        "p.G12D",
+        "p.G12V",
+        "p.G13D",
+        "p.G12C",
+        "p.G12A",
+        "p.Q61H",
+        "p.A146T",
+        "p.Q61K",
+        "p.Q61R",
+        "p.Q61L",
+        "p.G13R",
+        "p.V600E",
+        "p.E1309fs",
+        "p.R1450*",
+        "p.Q1367*",
+        "p.S1465fs",
+        "p.Q1378*",
+        "p.E1306*",
+        "p.K1462fs",
+        "p.R876*",
+        "p.R564*",
+        "p.R213*",
+        "p.R232*",
+        "p.Q1045*",
+        "p.R302*",
+        "p.R1114K",
+        "p.T1556A",
+        "p.R175H",
+        "p.R248W",
+        "p.R248Q",
+        "p.R273H",
+        "p.R273C",
+        "p.R282W",
+        "p.G245S",
+        "p.Y220C",
+        "p.C176F",
+        "p.V157F",
+        "p.R196*",
+        "p.R306*",
+        "p.R342*",
+        "p.E545K",
+        "p.E542K",
+        "p.H1047R",
+        "p.Q546K",
+        "p.C420R",
+        "p.H1047L",
+        "p.R361H",
+        "p.R361C",
+        "p.D351H",
+        "p.R497H",
+        "p.Q311*",
+        "p.R135*",
+        "p.R465C",
+        "p.R465H",
+        "p.R505C",
+        "p.R479Q",
+        "p.S582L"
+      ]
     },
     "S-AJCC8TC": {
       "name": "Sponsor extension: AJCC 8th edition stage test code (data-spec F05)",
@@ -722,7 +808,148 @@
         "STAGE IVB",
         "STAGE IVC"
       ]
+    },
+    "S-LBTESTCD": {
+      "name": "Sponsor-defined lab test code in the extensible codelist C65047 (data-spec F21)",
+      "sponsor": true,
+      "values": ["ORVBM1"]
+    },
+    "S-LBTEST": {
+      "name": "Sponsor-defined lab test name in the extensible codelist C67154 (data-spec F21)",
+      "sponsor": true,
+      "values": ["ORV-BM1 Serum Level"]
+    },
+    "C78734": {
+      "name": "Specimen Type",
+      "sponsor": false,
+      "values": ["SERUM"]
     }
+  },
+  "panel": {
+    "name": "ORV-Seq9",
+    "description": "The central tumour genomic panel of F20 (data-spec F20): the nine genes in panel order, the test that reports each, the length of the reference protein and the reference residue at every position a candidate protein change names. Lengths and residues were checked against the UniProtKB canonical sequences (CC BY 4.0); the candidate changes are the protein-change values of S-GFRES.",
+    "genes": [
+      {
+        "symbol": "KRAS",
+        "test": "SNV",
+        "uniprot": "P01116",
+        "length": 189,
+        "residues": {
+          "12": "G",
+          "13": "G",
+          "61": "Q",
+          "146": "A"
+        }
+      },
+      {
+        "symbol": "NRAS",
+        "test": "SNV",
+        "uniprot": "P01111",
+        "length": 189,
+        "residues": {
+          "12": "G",
+          "13": "G",
+          "61": "Q"
+        }
+      },
+      {
+        "symbol": "BRAF",
+        "test": "SNV",
+        "uniprot": "P15056",
+        "length": 766,
+        "residues": {
+          "600": "V"
+        }
+      },
+      {
+        "symbol": "APC",
+        "test": "SHRTVAR",
+        "uniprot": "P25054",
+        "length": 2843,
+        "residues": {
+          "213": "R",
+          "232": "R",
+          "302": "R",
+          "564": "R",
+          "876": "R",
+          "1045": "Q",
+          "1114": "R",
+          "1306": "E",
+          "1309": "E",
+          "1367": "Q",
+          "1378": "Q",
+          "1450": "R",
+          "1462": "K",
+          "1465": "S",
+          "1556": "T"
+        }
+      },
+      {
+        "symbol": "TP53",
+        "test": "SHRTVAR",
+        "uniprot": "P04637",
+        "length": 393,
+        "residues": {
+          "157": "V",
+          "175": "R",
+          "176": "C",
+          "196": "R",
+          "213": "R",
+          "220": "Y",
+          "245": "G",
+          "248": "R",
+          "273": "R",
+          "282": "R",
+          "306": "R",
+          "342": "R"
+        }
+      },
+      {
+        "symbol": "PIK3CA",
+        "test": "SHRTVAR",
+        "uniprot": "P42336",
+        "length": 1068,
+        "residues": {
+          "420": "C",
+          "542": "E",
+          "545": "E",
+          "546": "Q",
+          "1047": "H"
+        }
+      },
+      {
+        "symbol": "SMAD4",
+        "test": "SHRTVAR",
+        "uniprot": "Q13485",
+        "length": 552,
+        "residues": {
+          "135": "R",
+          "311": "Q",
+          "351": "D",
+          "361": "R",
+          "497": "R"
+        }
+      },
+      {
+        "symbol": "FBXW7",
+        "test": "SHRTVAR",
+        "uniprot": "Q969H0",
+        "length": 707,
+        "residues": {
+          "465": "R",
+          "479": "R",
+          "505": "R",
+          "582": "S"
+        }
+      },
+      {
+        "symbol": "ERBB2",
+        "test": "CPNUMAMP",
+        "uniprot": "P04626",
+        "length": 1255,
+        "residues": {}
+      }
+    ]
   },
   "unmapped": [
     {
@@ -914,12 +1141,15 @@
       "domain": "GF",
       "label": "Genomics Findings",
       "class": "Findings",
-      "structure": "One record per gene per test",
+      "structure": "One record per gene per test and test detail",
       "records": {
         "kind": "rows",
         "forms": [
           {
             "form": "F07"
+          },
+          {
+            "form": "F20"
           }
         ]
       },
@@ -943,6 +1173,21 @@
         ]
       },
       "keys": ["USUBJID", "IESEQ"]
+    },
+    {
+      "domain": "LB",
+      "label": "Laboratory Test Results",
+      "class": "Findings",
+      "structure": "One record per randomized subject: the screening ORV-BM1 result",
+      "records": {
+        "kind": "rows",
+        "forms": [
+          {
+            "form": "F21"
+          }
+        ]
+      },
+      "keys": ["USUBJID", "LBSEQ"]
     },
     {
       "domain": "RS",
@@ -2971,11 +3216,11 @@
       "core": "Req",
       "op": "seq",
       "params": {
-        "sortBy": ["GFDTC", "GFTESTCD", "GFSYM"]
+        "sortBy": ["@form", "GFDTC", "GFTESTCD", "GFSYM", "GFTSTDTL"]
       },
       "ct": null,
       "rule": "M-SEQ",
-      "description": "Sequence number 1..n within the subject after sorting by GFDTC, GFTESTCD, GFSYM. GFSYM orders KRAS, NRAS, BRAF within the SNV test."
+      "description": "Sequence number 1..n within the subject after sorting by source form (F07 before F20), GFDTC, GFTESTCD, GFSYM, GFTSTDTL: the F07 records keep numbers 1-4 and the panel records follow."
     },
     {
       "domain": "GF",
@@ -3037,7 +3282,15 @@
       },
       "ct": ["C181180"],
       "rule": "M-GF",
-      "description": "Test detail: DETECTION for variants, MICROSATELLITE INSTABILITY OVERALL STATUS for MSI."
+      "description": "Test detail: looked up from the test name on F07 (DETECTION; MICROSATELLITE INSTABILITY OVERALL STATUS); collected on F20 (DETECTION; PREDICTED AMINO ACID CHANGE).",
+      "byForm": {
+        "F20": {
+          "op": "copy",
+          "source": {
+            "field": "GFTSTDTL"
+          }
+        }
+      }
     },
     {
       "domain": "GF",
@@ -3051,7 +3304,7 @@
       },
       "ct": ["S-GFRES"],
       "rule": null,
-      "description": "Result as reported (DETECTED / NOT DETECTED; MSI-High / MSI-Stable)."
+      "description": "Result as reported (DETECTED / NOT DETECTED; MSI-High / MSI-Stable; a protein change such as p.G12D)."
     },
     {
       "domain": "GF",
@@ -3079,7 +3332,7 @@
       },
       "ct": null,
       "rule": "M-GF",
-      "description": "Gene symbol (KRAS, NRAS, BRAF); null for MSI."
+      "description": "Gene symbol (HGNC): KRAS, NRAS, BRAF on F07; the nine panel genes on F20; null for MSI."
     },
     {
       "domain": "GF",
@@ -3096,7 +3349,7 @@
       },
       "ct": null,
       "rule": "M-GF",
-      "description": "Gene sub-region tested: EXONS 2-4 for RAS, V600 for BRAF."
+      "description": "Gene sub-region tested: EXONS 2-4 for RAS, V600 for BRAF, CODING REGION for the other sequenced genes, WHOLE GENE for the ERBB2 copy number."
     },
     {
       "domain": "GF",
@@ -3374,6 +3627,359 @@
       "ct": null,
       "rule": "M-DY",
       "description": "Study day of IEDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null for a partial date."
+    },
+    {
+      "domain": "LB",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "ORVANTA-301"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The study identifier, the same on every record."
+    },
+    {
+      "domain": "LB",
+      "variable": "DOMAIN",
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req",
+      "op": "const",
+      "params": {
+        "value": "LB"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "The two-letter domain code \"LB\"."
+    },
+    {
+      "domain": "LB",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "usubjid",
+      "ct": null,
+      "rule": "M-USUBJID",
+      "description": "Unique subject ID: STUDYID, site and subject number joined by hyphens."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSEQ",
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req",
+      "op": "seq",
+      "params": {
+        "sortBy": ["LBDTC", "LBTESTCD"]
+      },
+      "ct": null,
+      "rule": "M-SEQ",
+      "description": "Sequence number 1..n within the subject after sorting by LBDTC, LBTESTCD."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBTESTCD",
+      "label": "Lab Test or Examination Short Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "ct_map",
+      "source": {
+        "field": "LBTEST"
+      },
+      "params": {
+        "lookup": "lbTestcd"
+      },
+      "ct": ["S-LBTESTCD"],
+      "rule": "M-TESTCD",
+      "description": "Test code looked up from the collected test name (ORVBM1)."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBTEST",
+      "label": "Lab Test or Examination Name",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": {
+        "field": "LBTEST"
+      },
+      "ct": ["S-LBTEST"],
+      "rule": null,
+      "description": "Test name as collected."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBCAT",
+      "label": "Category for Lab Test",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": "EXPLORATORY BIOMARKER"
+      },
+      "ct": null,
+      "rule": "M-LB",
+      "description": "Category: EXPLORATORY BIOMARKER (sponsor-defined)."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBORRES",
+      "label": "Result or Finding in Original Units",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "LBORRES"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Result as collected, in U/mL with one decimal; null when the test was not done."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBORRESU",
+      "label": "Original Units",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "LBORRESU"
+      },
+      "ct": ["C71620"],
+      "rule": null,
+      "description": "Unit as collected (U/mL); null when the test was not done."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBORNRLO",
+      "label": "Reference Range Lower Limit in Orig Unit",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Reference range: none for this exploratory marker. Null column."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBORNRHI",
+      "label": "Reference Range Upper Limit in Orig Unit",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Reference range: none for this exploratory marker. Null column."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTRESC",
+      "label": "Character Result/Finding in Std Format",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "LBORRES"
+      },
+      "ct": null,
+      "rule": "M-STRES",
+      "description": "Standardized result: the same text (the standard unit is the collected one)."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTRESN",
+      "label": "Numeric Result/Finding in Standard Units",
+      "type": "Num",
+      "core": "Exp",
+      "op": "num",
+      "source": {
+        "field": "LBORRES"
+      },
+      "ct": null,
+      "rule": "M-STRES",
+      "description": "The result in U/mL as a number; null when the test was not done."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTRESU",
+      "label": "Standard Units",
+      "type": "Char",
+      "core": "Exp",
+      "op": "copy",
+      "source": {
+        "field": "LBORRESU"
+      },
+      "ct": ["C71620"],
+      "rule": "M-STRES",
+      "description": "Standard unit: U/mL, the collected unit."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTNRLO",
+      "label": "Reference Range Lower Limit-Std Units",
+      "type": "Num",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Reference range: none for this exploratory marker. Null column."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTNRHI",
+      "label": "Reference Range Upper Limit-Std Units",
+      "type": "Num",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Reference range: none for this exploratory marker. Null column."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBNRIND",
+      "label": "Reference Range Indicator",
+      "type": "Char",
+      "core": "Exp",
+      "op": "const",
+      "params": {
+        "value": null
+      },
+      "ct": null,
+      "rule": null,
+      "description": "No reference range, so no indicator. Null column."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTAT",
+      "label": "Completion Status",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "LBSTAT"
+      },
+      "ct": ["C66789"],
+      "rule": null,
+      "description": "NOT DONE when the sample gave no result."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSPEC",
+      "label": "Specimen Type",
+      "type": "Char",
+      "core": "Perm",
+      "op": "const",
+      "params": {
+        "value": "SERUM"
+      },
+      "ct": ["C78734"],
+      "rule": "M-LB",
+      "description": "Specimen: serum."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBMETHOD",
+      "label": "Method of Test or Examination",
+      "type": "Char",
+      "core": "Perm",
+      "op": "const",
+      "params": {
+        "value": "ELISA"
+      },
+      "ct": ["C85492"],
+      "rule": "M-LB",
+      "description": "Method: ELISA."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBLOBXFL",
+      "label": "Last Observation Before Exposure Flag",
+      "type": "Char",
+      "core": "Exp",
+      "op": "derive:lastBeforeExposure",
+      "params": {
+        "lesion": "LBSPEC",
+        "test": "LBTESTCD",
+        "date": "LBDTC",
+        "result": "LBORRES"
+      },
+      "ct": ["C66742"],
+      "rule": "M-LB",
+      "description": "\"Y\" on the last non-missing result per test on or before the first dose (randomization if never dosed)."
+    },
+    {
+      "domain": "LB",
+      "variable": "VISITNUM",
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp",
+      "op": "visitnum",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": "§4 VISITNUM",
+      "description": "Visit number from the visit name (visit numbering table)."
+    },
+    {
+      "domain": "LB",
+      "variable": "VISIT",
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm",
+      "op": "copy",
+      "source": {
+        "field": "VISIT"
+      },
+      "ct": null,
+      "rule": null,
+      "description": "Visit name as collected."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBDTC",
+      "label": "Date/Time of Specimen Collection",
+      "type": "Char",
+      "core": "Exp",
+      "op": "dtc",
+      "source": {
+        "field": "LBDAT"
+      },
+      "ct": null,
+      "rule": "M-DTC",
+      "description": "Collection date: the CRF date DD-MON-YYYY written as ISO 8601."
+    },
+    {
+      "domain": "LB",
+      "variable": "LBDY",
+      "label": "Study Day of Specimen Collection",
+      "type": "Num",
+      "core": "Perm",
+      "op": "dy",
+      "source": {
+        "variable": "LBDTC"
+      },
+      "ct": null,
+      "rule": "M-DY",
+      "description": "Study day of LBDTC: day 1 is RFSTDTC, the day before is -1 (no day 0). Null when RFSTDTC is null."
     },
     {
       "domain": "RS",

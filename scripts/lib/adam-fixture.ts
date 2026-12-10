@@ -44,6 +44,10 @@ export interface Options {
   eos?: [number, string];
   mh?: { site: string; initial: string; metastatic: string };
   genes?: { KRAS?: string; NRAS?: string; BRAF?: string; MSI?: string };
+  /** Panel records (F20) after the local test: [gene, GFTESTCD, GFTSTDTL, GFSTRESC]. */
+  panel?: [string, string, string, string][];
+  /** ORV-BM1 (LB): a value in U/mL, or NOT DONE. */
+  orvbm1?: number | 'NOT DONE';
   country?: string;
   age?: number;
   sites?: string[];
@@ -106,9 +110,26 @@ export function subject(n: number, o: Options = {}): Record<string, Row[]> {
   const g = o.genes ?? {};
   let gs = 0;
   for (const gene of ['KRAS', 'NRAS', 'BRAF'] as const) {
-    add('GF', { GFSEQ: ++gs, GFTESTCD: 'SNV', GFSYM: gene, GFSTRESC: g[gene] ?? 'NOT DETECTED' });
+    add('GF', {
+      GFSEQ: ++gs,
+      GFTESTCD: 'SNV',
+      GFTSTDTL: 'DETECTION',
+      GFSYM: gene,
+      GFSTRESC: g[gene] ?? 'NOT DETECTED',
+    });
   }
   add('GF', { GFSEQ: ++gs, GFTESTCD: 'MICRISTB', GFSYM: null, GFSTRESC: g.MSI ?? 'MSI-Stable' });
+  for (const [GFSYM, GFTESTCD, GFTSTDTL, GFSTRESC] of o.panel ?? [])
+    add('GF', { GFSEQ: ++gs, GFTESTCD, GFTSTDTL, GFSYM, GFSTRESC });
+  if (o.orvbm1 !== undefined) {
+    const nd = o.orvbm1 === 'NOT DONE';
+    add('LB', {
+      LBSEQ: 1,
+      LBTESTCD: 'ORVBM1',
+      LBSTRESN: nd ? null : o.orvbm1,
+      LBSTAT: nd ? 'NOT DONE' : null,
+    });
+  }
   if (!rand) return out;
   const mh = o.mh ?? { site: 'COLON, SIGMOID', initial: '2022-11', metastatic: '2022-12-01' };
   add('MH', { MHSEQ: 1, MHEVDTYP: 'INITIAL DIAGNOSIS', MHLOC: mh.site, MHSTDTC: mh.initial });
@@ -259,6 +280,7 @@ export function sdtmOf(...subjects: Record<string, Row[]>[]): SdtmData {
     'DD',
     'GF',
     'IE',
+    'LB',
     'RS',
     'SS',
     'TR',

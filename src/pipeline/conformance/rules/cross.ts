@@ -120,4 +120,25 @@ export const CROSS_RULES: RuleDef[] = [
           out.push(at('ADSL', x.adsl, 'DTHDT', 'DTHDT vs DD record'));
       }),
   ),
+  rule(
+    'CL-X005',
+    'ERROR',
+    'ADSL.ORVBM1BL equals the LB ORV-BM1 result (LBSTRESN), and is null when the test was not done or there is no LB record.',
+    ['data-spec §5.0 ORVBM1BL', 'data-spec §5.5 A38'],
+    ['A38'],
+    (_, ctx) =>
+      perSubject(ctx.adamSubjects(), (x, out) => {
+        const lb = x.sd('LB').find((r) => r['LBTESTCD'] === 'ORVBM1');
+        const want = lb && lb['LBSTAT'] !== 'NOT DONE' ? (lb['LBSTRESN'] ?? null) : null;
+        if ((x.adsl['ORVBM1BL'] ?? null) !== want)
+          out.push(
+            at(
+              'ADSL',
+              x.adsl,
+              'ORVBM1BL',
+              `ORVBM1BL ${String(x.adsl['ORVBM1BL'])}, LB ${String(want)}`,
+            ),
+          );
+      }),
+  ),
 ];

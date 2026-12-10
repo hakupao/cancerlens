@@ -163,9 +163,9 @@ test.describe('none by default; shown when ticked; CSV and cells', () => {
     expect(await headerCols(page)).toEqual(own);
     const before = await download(page);
     expect(before.equals(csv('adam', joinedRows('ADAE', []), own))).toBe(true);
-    // none of the 58 is shown, all are offered
+    // none of the 59 is shown, all are offered
     await page.getByTestId('columns-button').click();
-    await expect(page.locator('[data-testid=columns-joined] input')).toHaveCount(58);
+    await expect(page.locator('[data-testid=columns-joined] input')).toHaveCount(59);
     await expect(page.locator('[data-testid=columns-joined] input:checked')).toHaveCount(0);
     await page.keyboard.press('Escape');
 

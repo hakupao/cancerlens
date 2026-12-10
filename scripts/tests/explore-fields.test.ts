@@ -18,9 +18,9 @@ describe('field names on the explore page equal those of the data page', () => {
       if (c.registered) dataPage.set(c.registered, c.label.replace(/ \(N\)$/, ''));
   for (const d of FIELDS.derived) dataPage.set(d.id, d.label);
 
-  it('all 107 fields', () => {
+  it('all 119 fields', () => {
     expect(PICK_FIELDS).toHaveLength(FIELDS.fields.length + FIELDS.derived.length);
-    expect(PICK_FIELDS).toHaveLength(107);
+    expect(PICK_FIELDS).toHaveLength(119);
     for (const f of PICK_FIELDS) expect(f.label, f.id).toBe(dataPage.get(f.id));
   });
 

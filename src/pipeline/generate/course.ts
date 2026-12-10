@@ -50,6 +50,10 @@ export interface Course {
     lost: number;
     newTherapy: number | null;
     deathBeforeProgression: boolean;
+    /** Latent progression time P in months, with the Weibull scale and shape it was drawn from. */
+    progressionMonths: number;
+    progressionScale: number;
+    progressionShape: number;
   };
 }
 
@@ -193,6 +197,9 @@ export function drawCourse(root: Rng, s: Randomized): Course {
       lost: lostLatent,
       newTherapy: newTherapyBeforePd ? nactDate : null,
       deathBeforeProgression: deathBeforeP,
+      progressionMonths: P,
+      progressionScale: pScale,
+      progressionShape: PFS_SHAPE,
     },
   };
 

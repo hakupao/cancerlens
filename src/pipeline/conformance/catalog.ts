@@ -21,9 +21,9 @@ export const NOT_A_RULE: Readonly<Record<string, string>> = {
   A30: 'The PFS gap rule is checked against the worked examples A-D of data-spec §5.2 in the derivation tests; the output alone cannot tell a correct gap from a wrong one.',
 };
 
-/** The §5.5 assertion ids, A01-A32. */
+/** The §5.5 assertion ids, A01-A38. */
 export const ASSERTIONS: readonly string[] = Array.from(
-  { length: 32 },
+  { length: 38 },
   (_, i) => `A${String(i + 1).padStart(2, '0')}`,
 );
 

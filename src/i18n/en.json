@@ -613,6 +613,15 @@
     "DERIVED_AEWORST": "Worst adverse event grade",
     "DERIVED_PFSEVFL": "Progression or death (PFS event)",
     "DERIVED_OSEVFL": "Died (OS event)",
+    "DERIVED_GFKRAS": "KRAS alteration",
+    "DERIVED_GFNRAS": "NRAS alteration",
+    "DERIVED_GFBRAF": "BRAF alteration",
+    "DERIVED_GFAPC": "APC alteration",
+    "DERIVED_GFTP53": "TP53 alteration",
+    "DERIVED_GFPIK3CA": "PIK3CA alteration",
+    "DERIVED_GFSMAD4": "SMAD4 alteration",
+    "DERIVED_GFFBXW7": "FBXW7 alteration",
+    "DERIVED_GFERBB2": "ERBB2 alteration",
     "ADSL_USUBJID": "Patient ID",
     "ADSL_SUBJID": "Patient number within the site",
     "ADSL_SITEID": "Study site",
@@ -681,10 +690,14 @@
     "ADAE_AOCCPIFL": "First event at the worst grade, per term",
     "ADAE_AOCCSIFL": "First event at the worst grade, per group",
     "ADSL_METORGN__text": "Number of organs with metastases",
+    "ADSL_ORVBM1BL": "ORV-BM1 at baseline, U/mL",
+    "ADSL_ORVBM1BL__text": "ORV-BM1 at baseline",
     "ADRS_ADY__text": "Assessment time",
     "ADTR_ADY__text": "Scan time",
     "ADAE_ASTDY__text": "Onset time",
-    "ADAE_AENDY__text": "End time"
+    "ADAE_AENDY__text": "End time",
+    "ADGF_PARAMCD": "Gene",
+    "ADGF_AVALC": "Alteration"
   },
   "values": {
     "ADSL_TRT01P": {
@@ -1100,6 +1113,62 @@
       "NOT RECOVERED/NOT RESOLVED": "Not recovered",
       "RECOVERED/RESOLVED WITH SEQUELAE": "Recovered with lasting effects",
       "FATAL": "Fatal"
+    },
+    "ADGF_PARAMCD": {
+      "KRAS": "KRAS",
+      "NRAS": "NRAS",
+      "BRAF": "BRAF",
+      "APC": "APC",
+      "TP53": "TP53",
+      "PIK3CA": "PIK3CA",
+      "SMAD4": "SMAD4",
+      "FBXW7": "FBXW7",
+      "ERBB2": "ERBB2"
+    },
+    "ADGF_AVALC": {
+      "MISSENSE": "Missense (one amino acid changed)",
+      "TRUNCATING": "Truncating (stop or frameshift)",
+      "AMPLIFICATION": "Amplification (extra copies)",
+      "NONE": "Not detected"
+    },
+    "DERIVED_GFKRAS": {
+      "MISSENSE": "Missense (one amino acid changed)",
+      "NONE": "Not detected"
+    },
+    "DERIVED_GFNRAS": {
+      "MISSENSE": "Missense (one amino acid changed)",
+      "NONE": "Not detected"
+    },
+    "DERIVED_GFBRAF": {
+      "MISSENSE": "Missense (one amino acid changed)",
+      "NONE": "Not detected"
+    },
+    "DERIVED_GFAPC": {
+      "MISSENSE": "Missense (one amino acid changed)",
+      "TRUNCATING": "Truncating (stop or frameshift)",
+      "NONE": "Not detected"
+    },
+    "DERIVED_GFTP53": {
+      "MISSENSE": "Missense (one amino acid changed)",
+      "TRUNCATING": "Truncating (stop or frameshift)",
+      "NONE": "Not detected"
+    },
+    "DERIVED_GFPIK3CA": {
+      "MISSENSE": "Missense (one amino acid changed)",
+      "NONE": "Not detected"
+    },
+    "DERIVED_GFSMAD4": {
+      "MISSENSE": "Missense (one amino acid changed)",
+      "TRUNCATING": "Truncating (stop or frameshift)",
+      "NONE": "Not detected"
+    },
+    "DERIVED_GFFBXW7": {
+      "MISSENSE": "Missense (one amino acid changed)",
+      "NONE": "Not detected"
+    },
+    "DERIVED_GFERBB2": {
+      "AMPLIFICATION": "Amplification (extra copies)",
+      "NONE": "Not detected"
     }
   },
   "grid": {
@@ -1146,6 +1215,8 @@
       "droppedGroup": "Removed {name}: the grouping is cancelled."
     },
     "adamColumns": {
+      "AACHG": "Protein change",
+      "AAPOS": "Position in the protein (codon)",
       "STUDYID": "Study ID",
       "AGEU": "Age unit",
       "AGEGR1N": "Age group (numeric code)",
@@ -1275,6 +1346,8 @@
       "F17": "One row per patient who left the study: when and why.",
       "F18": "One row per survival contact after treatment: whether the patient was alive.",
       "F19": "One row per death: the date and the primary cause.",
+      "F20": "One row per test result of the central gene panel ORV-Seq9: detection results and protein changes (randomized patients).",
+      "F21": "One row per randomized patient: the screening result of the exploratory serum marker ORV-BM1.",
       "DM": "One row per screened patient: identifiers, reference dates, demographics and the arm.",
       "SV": "One row per visit that took place, and per planned scan skipped between two that did.",
       "CM": "One row per earlier or later anticancer therapy.",
@@ -1285,6 +1358,7 @@
       "DD": "One row per death: the primary cause.",
       "GF": "One row per gene test result.",
       "IE": "One row per eligibility criterion a patient did not meet.",
+      "LB": "One row per randomized patient: the ORV-BM1 result in U/mL, or a note that the test was not done.",
       "RS": "One row per assessment: stage at diagnosis, ECOG at screening, and the tumour response at every scan.",
       "SS": "One row per survival contact.",
       "TR": "One row per lesion per scan: diameters and lesion states.",
@@ -1295,7 +1369,8 @@
       "ADTTE": "One row per patient per time-to-event endpoint: progression-free survival, overall survival, duration of response.",
       "ADRS": "One row per response record: the response at each scan and the derived best responses.",
       "ADTR": "One row per scan: the sum of the target lesion diameters and its change, plus one best-change row.",
-      "ADAE": "One row per adverse event, with the analysis flags (treatment-emergent, worst grade)."
+      "ADAE": "One row per adverse event, with the analysis flags (treatment-emergent, worst grade).",
+      "ADGF": "One row per patient (ITT) per gene of the panel: the kind of alteration and the protein change."
     },
     "emptyGroupNone": "The current group has no subjects, so no table has rows to show.",
     "groupError": "The current group could not be evaluated, so the rows it selects cannot be shown.",
@@ -1509,7 +1584,8 @@
         "ADTTE": "Time-to-event records (ADTTE)",
         "ADRS": "Response records (ADRS)",
         "ADTR": "Tumour measurement records (ADTR)",
-        "ADAE": "Adverse event records (ADAE)"
+        "ADAE": "Adverse event records (ADAE)",
+        "ADGF": "Gene panel records (ADGF)"
       },
       "op": "Operator",
       "ops": {

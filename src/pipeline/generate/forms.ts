@@ -3,6 +3,8 @@ import type { Course } from './course.ts';
 import { civilFromDays, crfDate, crfDateNoDay } from './dates.ts';
 import { fixedText } from './fixed.ts';
 import type { Candidate, Randomized } from './population.ts';
+import type { Biomarker } from './biomarker.ts';
+import type { PanelResult } from './genomics.ts';
 import type { AdverseEvent } from './safety.ts';
 import type { ScanResult } from './tumor.ts';
 
@@ -29,6 +31,8 @@ export const FORM_NAMES = {
   F17: 'End of study (DS)',
   F18: 'Survival follow-up (SS)',
   F19: 'Death (DD)',
+  F20: 'Tumour genomic panel (GF)',
+  F21: 'Exploratory serum biomarker (LB)',
 } as const;
 export type FormKey = keyof typeof FORM_NAMES;
 export type Forms = Record<FormKey, Row[]>;
@@ -99,6 +103,64 @@ export function renderScreening(forms: Forms, c: Candidate): void {
     const reason = c.fail === 'WITHDREW' ? 'WITHDRAWAL BY SUBJECT' : 'SCREEN FAILURE';
     forms.F17.push(disposition(id, 'STUDY PARTICIPATION', reason, c.failDate));
   }
+}
+
+const SNV = 'Single Nucleotide Variation';
+/** Test name per panel gene: KRAS, NRAS and BRAF as on F07; the new genes by variant class. */
+const PANEL_TEST: Readonly<Record<string, string>> = {
+  KRAS: SNV,
+  NRAS: SNV,
+  BRAF: SNV,
+  APC: 'Short Variation',
+  TP53: 'Short Variation',
+  PIK3CA: 'Short Variation',
+  SMAD4: 'Short Variation',
+  FBXW7: 'Short Variation',
+  ERBB2: 'Copy Number Amplification',
+};
+
+/**
+ * F20, the central panel ORV-Seq9 (randomized subjects): the same specimen and screening visit as
+ * F07. KRAS / NRAS / BRAF already have their detection row on F07, so F20 adds only the protein
+ * change of a detected variant; every other gene has a detection row, plus the protein change
+ * when a short variant was detected.
+ */
+export function renderPanel(forms: Forms, s: Randomized, panel: readonly PanelResult[]): void {
+  const visit = {
+    SITEID: s.site.SITEID,
+    SUBJID: s.subjid,
+    VISIT: SCREENING,
+    VISDAT: crfDate(s.screen),
+  };
+  const row = (gene: string, detail: string, res: string) =>
+    forms.F20.push({
+      ...visit,
+      GFSYM: gene,
+      GFTEST: PANEL_TEST[gene] as string,
+      GFTSTDTL: detail,
+      GFORRES: res,
+      GFDAT: crfDate(s.gfDate),
+    });
+  for (const p of panel) {
+    if (PANEL_TEST[p.gene] !== SNV)
+      row(p.gene, 'DETECTION', p.detected ? 'DETECTED' : 'NOT DETECTED');
+    if (p.protein !== null) row(p.gene, 'PREDICTED AMINO ACID CHANGE', p.protein);
+  }
+}
+
+/** F21, the screening ORV-BM1 result (randomized subjects), at the screening visit of F07. */
+export function renderBiomarker(forms: Forms, s: Randomized, bm: Biomarker): void {
+  forms.F21.push({
+    SITEID: s.site.SITEID,
+    SUBJID: s.subjid,
+    VISIT: SCREENING,
+    VISDAT: crfDate(s.screen),
+    LBTEST: 'ORV-BM1 Serum Level',
+    LBORRES: bm.value === null ? null : fixedText('LBORRES_UML', bm.value),
+    LBORRESU: bm.value === null ? null : 'U/mL',
+    LBSTAT: bm.value === null ? 'NOT DONE' : null,
+    LBDAT: crfDate(s.screen),
+  });
 }
 
 function birthYearMonth(days: number): { y: number; m: number } {

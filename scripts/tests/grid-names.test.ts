@@ -33,8 +33,8 @@ const col = (table: string, name: string) =>
   grid.byKey.get(tableKey('adam', table))!.meta.columns.find((c) => c.name === name)!;
 
 describe('the Data page in "Labels" mode, zh', () => {
-  it('every PARAM stands for one PARAMCD (ADTTE, ADRS, ADTR)', () => {
-    expect([...codes.keys()].sort()).toEqual(['ADRS', 'ADTR', 'ADTTE']);
+  it('every PARAM stands for one PARAMCD (ADTTE, ADRS, ADTR, ADGF)', () => {
+    expect([...codes.keys()].sort()).toEqual(['ADGF', 'ADRS', 'ADTR', 'ADTTE']);
     for (const [t, m] of codes) for (const [p, s] of m) expect(s.size, `${t} ${p}`).toBe(1);
   });
   it('ARM and ACTARM take the arm names; TRT01P keeps its heading', () => {

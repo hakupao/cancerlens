@@ -49,6 +49,11 @@ const param = (p: P, u: string, cd: string) =>
   );
 const visitRows = (p: P, form: string, visit: string) =>
   Fs(p, form, '101').filter((r) => r['VISIT'] === visit);
+const panelRow = (p: P, site: string, gene: string, detail: string) =>
+  one(
+    Fs(p, 'F20', site).filter((r) => r['GFSYM'] === gene && r['GFTSTDTL'] === detail),
+    `F20 ${site} ${gene} ${detail}`,
+  );
 
 const BREAK: Record<string, (p: P) => void> = {
   // CDASH
@@ -112,6 +117,21 @@ const BREAK: Record<string, (p: P) => void> = {
   },
   'CL-C028': (p) => void F(p, 'F08').push({ ...one(Fs(p, 'F08', '101'), 'F08') }),
   'CL-C029': (p) => void (one(Fs(p, 'F01', '101'), 'F01')['SEX'] = 'X'),
+  'CL-C030': (p) => {
+    const f = p.cdash.forms as unknown as Record<string, Row[]>;
+    f['F20'] = F(p, 'F20').filter(
+      (r) => !(r['GFSYM'] === 'TP53' && r['GFTSTDTL'] === 'PREDICTED AMINO ACID CHANGE'),
+    );
+  },
+  'CL-C031': (p) =>
+    void (panelRow(p, '101', 'APC', 'PREDICTED AMINO ACID CHANGE')['GFORRES'] = 'p.Q1450*'),
+  'CL-C032': (p) => {
+    for (const r of Fs(p, 'F07', '102')) if (r['GFSYM'] === 'KRAS') r['GFORRES'] = 'DETECTED';
+  },
+  'CL-C033': (p) => {
+    const f = p.cdash.forms as unknown as Record<string, Row[]>;
+    f['F21'] = F(p, 'F21').filter((r) => r['SITEID'] !== '102');
+  },
   // SDTM
   'CL-S001': (p) => void (one(S(p, 'AE'), 'AE')['USUBJID'] = 'ORVANTA-301-999-0001'),
   'CL-S002': (p) => void S(p, 'AE').push({ ...one(S(p, 'AE'), 'AE') }),
@@ -174,6 +194,13 @@ const BREAK: Record<string, (p: P) => void> = {
     for (const r of Ss(p, 'SV', A)) if (r['VISITNUM'] === 1008) r['SVOCCUR'] = 'N';
   },
   // ADaM
+  'CL-S029': (p) => {
+    const d = p.sdtm.domains as Record<string, Row[]>;
+    d['GF'] = S(p, 'GF').filter(
+      (r) => !(r['GFSYM'] === 'TP53' && r['GFTSTDTL'] === 'PREDICTED AMINO ACID CHANGE'),
+    );
+  },
+  'CL-S030': (p) => void (one(Ss(p, 'LB', B), 'LB')['LBSTAT'] = null),
   'CL-A001': (p) => void (one(D(p, 'ADAE'), 'ADAE')['USUBJID'] = 'ORVANTA-301-999-0001'),
   'CL-A002': (p) => void D(p, 'ADTTE').push({ ...one(D(p, 'ADTTE'), 'ADTTE') }),
   'CL-A003': (p) => void (adsl(p, A)['TRTSDT'] = null),
@@ -221,7 +248,12 @@ const BREAK: Record<string, (p: P) => void> = {
   'CL-A028': (p) => void (param(p, A, 'PFS')['PARAMCD'] = null),
   'CL-A029': (p) => void (adsl(p, A)['TRT01P'] = null),
   'CL-A030': (p) => void (param(p, A, 'OS')['EVNTDESC'] = 'ALIVE'),
+  'CL-A031': (p) => {
+    const d = p.adam.datasets as Record<string, Row[]>;
+    d['ADGF'] = D(p, 'ADGF').filter((r) => !(r['USUBJID'] === A && r['PARAMCD'] === 'ERBB2'));
+  },
   'CL-X004': (p) => void (adsl(p, B)['DTHDT'] = 19468),
+  'CL-X005': (p) => void (adsl(p, A)['ORVBM1BL'] = 120.4),
 };
 
 /** A second break per rule, on another branch or at a boundary (value / one beyond it). */
@@ -316,6 +348,23 @@ const BREAK2: Record<string, (p: P) => void> = {
   },
   'CL-C028': (p) => void F(p, 'F10').push({ ...one(Fs(p, 'F10', '101'), 'TR') }),
   'CL-C029': (p) => void (one(Fs(p, 'F12', '101'), 'EX')['VISIT'] = 'CYCLE ONE'),
+  'CL-C030': (p) =>
+    void F(p, 'F20').push({
+      ...panelRow(p, '102', 'ERBB2', 'DETECTION'),
+      GFSYM: 'KRAS',
+      GFTEST: 'Single Nucleotide Variation',
+      GFTSTDTL: 'PREDICTED AMINO ACID CHANGE',
+      GFORRES: 'p.G12D',
+    }),
+  // TP53 has 393 amino acids
+  'CL-C031': (p) =>
+    void (panelRow(p, '101', 'TP53', 'PREDICTED AMINO ACID CHANGE')['GFORRES'] = 'p.R475H'),
+  'CL-C032': (p) => {
+    for (const r of Fs(p, 'F07', '101')) if (r['GFSYM'] === 'BRAF') r['GFORRES'] = 'DETECTED';
+    panelRow(p, '101', 'ERBB2', 'DETECTION')['GFORRES'] = 'DETECTED';
+  },
+  'CL-C033': (p) =>
+    void F(p, 'F20').push({ ...panelRow(p, '101', 'APC', 'DETECTION'), SITEID: '103' }),
   // SDTM
   'CL-S001': (p) => void (one(Ss(p, 'TR', A), 'TR')['USUBJID'] = 'ORVANTA-301-999-0002'),
   'CL-S002': (p) => void S(p, 'SV').push({ ...one(Ss(p, 'SV', A), 'SV') }),
@@ -391,6 +440,14 @@ const BREAK2: Record<string, (p: P) => void> = {
   'CL-S024': (p) => void (one(Ss(p, 'EX', A), 'EX')['EXTRT'] = 'PANITUMUMAB'),
   'CL-S025': (p) => void S(p, 'TU').push({ ...one(Ss(p, 'TU', A), 'TU'), TUSEQ: 9 }),
   'CL-S026': (p) => void (one(Ss(p, 'SV', A), 'SV')['SVPRESP'] = null),
+  'CL-S029': (p) => {
+    const r = one(
+      Ss(p, 'GF', B).filter((x) => x['GFSYM'] === 'ERBB2'),
+      'GF ERBB2',
+    );
+    r['GFSEQ'] = 1;
+  },
+  'CL-S030': (p) => void S(p, 'LB').push({ ...one(Ss(p, 'LB', A), 'LB'), USUBJID: C }),
   // ADaM
   'CL-A001': (p) => void (one(D(p, 'ADTR'), 'ADTR')['USUBJID'] = 'ORVANTA-301-999-0002'),
   'CL-A002': (p) =>
@@ -457,6 +514,13 @@ const BREAK2: Record<string, (p: P) => void> = {
   'CL-A028': (p) => void (adsl(p, C)['SITEID'] = null),
   'CL-A029': (p) => void (adsl(p, B)['ACTARM'] = 'Chemotherapy + Biologic'),
   'CL-A030': (p) => void (adsl(p, A)['SAFFL'] = 'YES'),
+  'CL-A031': (p) => {
+    const r = one(
+      Ds(p, 'ADGF', A).filter((x) => x['PARAMCD'] === 'KRAS'),
+      'ADGF KRAS',
+    );
+    r['AVALC'] = 'MISSENSE';
+  },
   // across layers
   'CL-X001': (p) => void D(p, 'ADSL').push({ ...adsl(p, A), USUBJID: 'ORVANTA-301-999-0003' }),
   'CL-X002': (p) => void (adsl(p, A)['LSTALVDT'] = 19624), // the date of SS = UNKNOWN only
@@ -466,6 +530,7 @@ const BREAK2: Record<string, (p: P) => void> = {
       'BL',
     )['ADT'] = 19417),
   'CL-X004': (p) => void (adsl(p, A)['DTHFL'] = 'Y'),
+  'CL-X005': (p) => void (adsl(p, B)['ORVBM1BL'] = 50),
 };
 
 /** Where an issue points: dataset | subject (without the study prefix) | record key | variable. */
@@ -718,6 +783,30 @@ const AT: Record<string, string[]> = {
   'CL-X003#2': ['ADTR | 101-0001 | PARAMCD=SUMDIAM, ADT=19417, DTYPE=null | ADT'],
   'CL-X004#1': ['ADSL | 102-0001 | null | DTHDT'],
   'CL-X004#2': ['ADSL | 101-0001 | null | DTHFL'],
+  'CL-C030#1': ['F20 | 101-0001 | null | GFSYM'],
+  'CL-C030#2': ['F20 | 102-0001 | null | GFSYM'],
+  'CL-C031#1': [
+    'F20 | 101-0001 | GFSYM=APC, GFTEST=Short Variation, GFTSTDTL=PREDICTED AMINO ACID CHANGE | GFORRES',
+  ],
+  'CL-C031#2': [
+    'F20 | 101-0001 | GFSYM=TP53, GFTEST=Short Variation, GFTSTDTL=PREDICTED AMINO ACID CHANGE | GFORRES',
+  ],
+  'CL-C032#1': [
+    'F20 | 102-0001 | GFSYM=ERBB2, GFTEST=Copy Number Amplification, GFTSTDTL=DETECTION | GFORRES',
+  ],
+  'CL-C032#2': [
+    'F20 | 101-0001 | GFSYM=ERBB2, GFTEST=Copy Number Amplification, GFTSTDTL=DETECTION | GFORRES',
+  ],
+  'CL-C033#1': ['F21 | 102-0001 | null | null'],
+  'CL-C033#2': ['F20 | 103-0001 | null | null'],
+  'CL-S029#1': ['GF | 101-0001 | null | GFSYM'],
+  'CL-S029#2': ['GF | 102-0001 | GFSEQ=1 | GFSEQ'],
+  'CL-S030#1': ['LB | 102-0001 | LBSEQ=1 | LBSTRESN'],
+  'CL-S030#2': ['LB | 103-0001 | LBSEQ=1 | LBTESTCD'],
+  'CL-A031#1': ['ADGF | 101-0001 | null | PARAMCD'],
+  'CL-A031#2': ['ADSL | 101-0001 | null | RASSTAT'],
+  'CL-X005#1': ['ADSL | 101-0001 | null | ORVBM1BL'],
+  'CL-X005#2': ['ADSL | 102-0001 | null | ORVBM1BL'],
 };
 
 /**
@@ -834,6 +923,116 @@ const firstOf = (rows: Row[], where: (r: Row) => boolean, what: string) =>
   one(rows.filter(where), what);
 
 const BRANCHES: Record<string, { name: string; brk: (p: P) => void; at: string[] }[]> = {
+  // the genomic panel and ORV-BM1: every finding branch of the new rules
+  'CL-C030': [
+    {
+      name: 'a detected BRAF whose change is not p.V600E',
+      brk: (p) => {
+        for (const r of Fs(p, 'F07', '101')) if (r['GFSYM'] === 'BRAF') r['GFORRES'] = 'DETECTED';
+        F(p, 'F20').push({
+          ...panelRow(p, '101', 'TP53', 'PREDICTED AMINO ACID CHANGE'),
+          GFSYM: 'BRAF',
+          GFTEST: 'Single Nucleotide Variation',
+          GFORRES: 'p.V600K',
+        });
+      },
+      at: [
+        'F20 | 101-0001 | GFSYM=BRAF, GFTEST=Single Nucleotide Variation, GFTSTDTL=PREDICTED AMINO ACID CHANGE | GFORRES',
+      ],
+    },
+    {
+      name: 'a detected KRAS whose change is not at codon 12, 13, 61 or 146',
+      brk: (p) => {
+        for (const r of Fs(p, 'F07', '101')) if (r['GFSYM'] === 'KRAS') r['GFORRES'] = 'DETECTED';
+        F(p, 'F20').push({
+          ...panelRow(p, '101', 'TP53', 'PREDICTED AMINO ACID CHANGE'),
+          GFSYM: 'KRAS',
+          GFTEST: 'Single Nucleotide Variation',
+          GFORRES: 'p.G14D',
+        });
+      },
+      at: [
+        'F20 | 101-0001 | GFSYM=KRAS, GFTEST=Single Nucleotide Variation, GFTSTDTL=PREDICTED AMINO ACID CHANGE | GFORRES',
+      ],
+    },
+  ],
+  'CL-C031': [
+    {
+      name: 'a result that is not a protein change',
+      brk: (p) =>
+        void (panelRow(p, '101', 'APC', 'PREDICTED AMINO ACID CHANGE')['GFORRES'] = 'R1450*'),
+      at: [
+        'F20 | 101-0001 | GFSYM=APC, GFTEST=Short Variation, GFTSTDTL=PREDICTED AMINO ACID CHANGE | GFORRES',
+      ],
+    },
+  ],
+  'CL-C033': [
+    {
+      name: 'an ORV-BM1 result of 0',
+      brk: (p) => void (one(Fs(p, 'F21', '101'), 'F21')['LBORRES'] = '0.0'),
+      at: ['F21 | 101-0001 | LBTEST=ORV-BM1 Serum Level | LBORRES'],
+    },
+    {
+      name: 'ORV-BM1 for a subject not randomized',
+      brk: (p) => void F(p, 'F21').push({ ...one(Fs(p, 'F21', '101'), 'F21'), SITEID: '103' }),
+      at: ['F21 | 103-0001 | null | null'],
+    },
+    {
+      name: 'a missing detection record',
+      brk: (p) => {
+        const f = p.cdash.forms as unknown as Record<string, Row[]>;
+        f['F20'] = F(p, 'F20').filter((r) => !(r['SITEID'] === '102' && r['GFSYM'] === 'SMAD4'));
+      },
+      at: ['F20 | 102-0001 | null | GFSYM'],
+    },
+  ],
+  'CL-S029': [
+    {
+      name: 'a panel record for a subject not randomized',
+      brk: (p) =>
+        void S(p, 'GF').push({
+          ...one(
+            Ss(p, 'GF', A).filter((r) => r['GFSYM'] === 'APC' && r['GFTSTDTL'] === 'DETECTION'),
+            'GF APC',
+          ),
+          USUBJID: C,
+        }),
+      at: ['GF | 103-0001 | GFSEQ=6 | GFSYM'],
+    },
+    {
+      name: 'a missing detection record',
+      brk: (p) => {
+        const d = p.sdtm.domains as Record<string, Row[]>;
+        d['GF'] = S(p, 'GF').filter((r) => !(r['USUBJID'] === B && r['GFSYM'] === 'ERBB2'));
+      },
+      at: ['GF | 102-0001 | null | GFSYM'],
+    },
+  ],
+  'CL-S030': [
+    {
+      name: 'two ORV-BM1 records',
+      brk: (p) => void S(p, 'LB').push({ ...one(Ss(p, 'LB', A), 'LB'), LBSEQ: 2 }),
+      at: ['LB | 101-0001 | null | LBTESTCD'],
+    },
+  ],
+  'CL-A031': [
+    {
+      name: 'an ADGF record outside ITT',
+      brk: (p) => void D(p, 'ADGF').push({ ...one(Ds(p, 'ADGF', A), 'ADGF'), USUBJID: C }),
+      at: ['ADSL | 103-0001 | null | ITTFL'],
+    },
+    {
+      name: 'a BRAF alteration with BRAFSTAT = WILD-TYPE',
+      brk: (p) => {
+        const r = one(
+          Ds(p, 'ADGF', A).filter((x) => x['PARAMCD'] === 'BRAF'),
+          'ADGF BRAF',
+        );
+        r['AVALC'] = 'MISSENSE';
+      },
+      at: ['ADSL | 101-0001 | null | BRAFSTAT'],
+    },
+  ],
   // ADaM
   'CL-A003': [
     { name: 'RANDDT = TRTSDT passes', brk: (p) => void (adsl(p, A)['RANDDT'] = 19428), at: [] },
@@ -1470,6 +1669,33 @@ const BRANCHES: Record<string, { name: string; brk: (p: P) => void; at: string[]
       brk: (p) => void (one(Fs(p, 'F11', '101'), 'RS')['RSORRES'] = 'GOOD'),
       at: ['F11 | 101-0001 | VISIT=WEEK 8 TUMOR ASSESSMENT, RSTEST=Target Response | RSORRES'],
     },
+    {
+      name: 'an F20 detection result outside the list',
+      brk: (p) => void (panelRow(p, '101', 'APC', 'DETECTION')['GFORRES'] = 'POSITIVE'),
+      at: ['F20 | 101-0001 | GFSYM=APC, GFTEST=Short Variation, GFTSTDTL=DETECTION | GFORRES'],
+    },
+    {
+      name: 'an F20 protein change in the short form passes',
+      brk: (p) =>
+        void (panelRow(p, '101', 'APC', 'PREDICTED AMINO ACID CHANGE')['GFORRES'] = 'p.E1309fs'),
+      at: [],
+    },
+    {
+      name: 'an F20 result that is neither a detection result nor a protein change',
+      brk: (p) =>
+        void (panelRow(p, '101', 'APC', 'PREDICTED AMINO ACID CHANGE')['GFORRES'] = 'R1450*'),
+      at: [
+        'F20 | 101-0001 | GFSYM=APC, GFTEST=Short Variation, GFTSTDTL=PREDICTED AMINO ACID CHANGE | GFORRES',
+      ],
+    },
+    {
+      name: 'an F07 result keeps its own list (a protein change is not allowed there)',
+      brk: (p) => {
+        const r = Fs(p, 'F07', '101').find((x) => x['GFSYM'] === 'KRAS')!;
+        r['GFORRES'] = 'p.G12D';
+      },
+      at: ['F07 | 101-0001 | GFSYM=KRAS, GFTEST=Single Nucleotide Variation | GFORRES'],
+    },
   ],
   // SDTM
   'CL-S003': [
@@ -1992,6 +2218,26 @@ describe('boundaries: the value itself passes, one step beyond it is reported', 
     };
     expect(count('CL-S017', death('2023-03-26'))).toBe(0);
     expect(count('CL-S017', death('2023-03-25'))).toBe(1);
+  });
+  it('CL-C009: after an interruption, whole skipped cycles pass (28, 42 days); 21 and 35 do not', () => {
+    // cycle 1 on 12-MAR-2023; the interruption starts on `start`; cycle 2 on `next`
+    const delayed = (start: string, next: string) => (p: P) => {
+      const ae = Fs(p, 'F13', '101').find((r) => r['AETERM'] === 'Nausea')!;
+      ae['AEACN'] = 'DRUG INTERRUPTED';
+      ae['AESTDAT'] = start;
+      for (const r of visitRows(p, 'F12', 'CYCLE 2 DAY 1')) r['EXSTDAT'] = r['EXENDAT'] = next;
+    };
+    expect(
+      [
+        ['20-MAR-2023', '09-APR-2023'], // 28 days: one skipped cycle, 14 left
+        ['20-MAR-2023', '23-APR-2023'], // 42 days: two skipped cycles, 14 left
+        ['20-MAR-2023', '02-APR-2023'], // 21 days: 7 left after one cycle
+        ['20-MAR-2023', '16-APR-2023'], // 35 days: 21 or 7 left
+        ['12-MAR-2023', '09-APR-2023'], // the interruption on the earlier dose day counts
+        ['09-APR-2023', '09-APR-2023'], // on the later dose day it does not
+        ['11-MAR-2023', '09-APR-2023'], // nor before the earlier dose
+      ].map(([s, n]) => count('CL-C009', delayed(s!, n!))),
+    ).toEqual([0, 0, 1, 1, 0, 1, 1]);
   });
   it('CL-C009: 8 and 20 days between doses pass, 7 and 21 do not', () => {
     const gap = (d: string) => (p: P) => {

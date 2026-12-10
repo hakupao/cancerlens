@@ -1,3 +1,5 @@
+import SPEC from '../../../../spec/sdtm.json' with { type: 'json' };
+import type { SdtmSpec } from '../../sdtm/types.ts';
 import { cdashKey } from '../context.ts';
 import { crfDays, daysOf } from '../dates.ts';
 import { at, define, on, perSubject } from '../finding.ts';
@@ -15,6 +17,8 @@ const rule = define('CDASH', ['cdash']);
 // Data cut-off, written here independently of the generator (study-design §4.2, revision v5).
 const DCUT_ISO = '2024-12-05';
 const DCUT = daysOf(2024, 12, 5) as number;
+/** The genomic panel of F20 (spec/sdtm.json "panel"): genes, protein lengths, reference residues. */
+const PANEL = (SPEC as unknown as SdtmSpec).panel.genes;
 const RIGHT = new Set(['CECUM', 'COLON, ASCENDING', 'COLON, HEPATIC FLEXURE', 'COLON, TRANSVERSE']);
 const formsOf = (c: Required<ConformanceInput>['cdash']) =>
   c.forms as unknown as Record<string, Row[]>;
@@ -92,8 +96,11 @@ const UNIQUE_KEYS: Record<string, string[]> = {
   F12: ['VISIT', 'EXTRT'],
   F15: ['CMSCAT'],
   F18: ['VISIT'],
+  F20: ['GFSYM', 'GFTEST', 'GFTSTDTL'],
+  F21: ['LBTEST'],
 };
 
+/** Allowed values by field name, or by "form.field" where one form differs (that key wins). */
 const ALLOWED: Readonly<Record<string, readonly (string | null)[]>> = {
   SEX: ['M', 'F'],
   RACE: ['ASIAN', 'BLACK OR AFRICAN AMERICAN', 'WHITE', 'OTHER', 'NOT REPORTED'],
@@ -171,9 +178,19 @@ const ALLOWED: Readonly<Record<string, readonly (string | null)[]>> = {
   STRATRAS: ['RAS WILD-TYPE', 'RAS MUTANT'],
   STRATSID: ['LEFT', 'RIGHT'],
   STRATECO: ['0', '1'],
-  GFSYM: ['KRAS', 'NRAS', 'BRAF', null],
-  GFORRES: ['DETECTED', 'NOT DETECTED', 'MSI-High', 'MSI-Stable'],
+  'F07.GFSYM': ['KRAS', 'NRAS', 'BRAF', null],
+  'F07.GFORRES': ['DETECTED', 'NOT DETECTED', 'MSI-High', 'MSI-Stable'],
+  'F20.GFSYM': PANEL.map((g) => g.symbol),
+  'F20.GFTEST': ['Single Nucleotide Variation', 'Short Variation', 'Copy Number Amplification'],
+  'F20.GFTSTDTL': ['DETECTION', 'PREDICTED AMINO ACID CHANGE'],
+  // a detection result; a protein change is checked against PROTEIN_CHANGE below
+  'F20.GFORRES': ['DETECTED', 'NOT DETECTED'],
+  'F21.LBTEST': ['ORV-BM1 Serum Level'],
+  'F21.LBORRESU': ['U/mL', null],
+  'F21.LBSTAT': ['NOT DONE', null],
 };
+/** F20.GFORRES: a detection result, or a protein change in the one-letter short form. */
+const PROTEIN_CHANGE = /^p\.([A-Z])(\d+)([A-Z]|\*|fs)$/;
 const RS_RESULTS = ['CR', 'PR', 'SD', 'PD', 'NE', 'NON-CR/NON-PD', 'Y', 'N'];
 const VISIT =
   /^(SCREENING|CYCLE [1-9]\d* DAY 1|WEEK [1-9]\d* TUMOR ASSESSMENT|END OF TREATMENT|SAFETY FOLLOW-UP|SURVIVAL FOLLOW-UP [1-9]\d*)$/;
@@ -376,15 +393,27 @@ export const CDASH_RULES: RuleDef[] = [
   rule(
     'CL-C009',
     'WARNING',
-    'Cycles are 14 days apart, within the allowed delay (8-20 days between doses).',
-    ['study-design §1.2'],
+    'Cycles are 14 days apart, within the allowed delay (8-20 days between doses); a longer gap is a delay of whole cycles after an interruption: an AE with action DRUG INTERRUPTED starts on or after the earlier dose and before the later one, and the gap less 14 days per skipped cycle is 8-20 days.',
+    ['study-design §1.2', 'data-spec §3 F12'],
     [],
     (_, ctx) =>
       perSubject(ctx.cdashSubjects(), (s, out) => {
         const days = [...new Set(s.doses)];
+        const interruptions = s
+          .rows('F13')
+          .filter((r) => r['AEACN'] === 'DRUG INTERRUPTED')
+          .map((r) => crfDays(r['AESTDAT']))
+          .filter((d): d is number => d !== null);
         for (let i = 1; i < days.length; i += 1) {
-          const gap = (days[i] as number) - (days[i - 1] as number);
-          if (gap < 8 || gap > 20) out.push(onc(s, 'F12', 'EXSTDAT', gap, `cycle gap ${gap}`));
+          const prev = days[i - 1] as number;
+          const next = days[i] as number;
+          const gap = next - prev;
+          if (gap >= 8 && gap <= 20) continue;
+          // m >= 1 skipped cycles of 14 days leave 8-20 days
+          let wholeCycles = false;
+          for (let m = 1; gap - 14 * m >= 8; m += 1) if (gap - 14 * m <= 20) wholeCycles = true;
+          const delayed = wholeCycles && interruptions.some((d) => d >= prev && d < next);
+          if (!delayed) out.push(onc(s, 'F12', 'EXSTDAT', gap, `cycle gap ${gap}`));
         }
       }),
   ),
@@ -962,8 +991,9 @@ export const CDASH_RULES: RuleDef[] = [
         for (const r of rows) {
           const u = `${study}-${cdashKey(r)}`;
           for (const [k, v] of Object.entries(r)) {
-            const allowed = ALLOWED[k];
-            if (allowed && !allowed.includes(v as string | null))
+            const allowed = ALLOWED[`${form}.${k}`] ?? ALLOWED[k];
+            const change = form === 'F20' && k === 'GFORRES' && PROTEIN_CHANGE.test(String(v));
+            if (allowed && !change && !allowed.includes(v as string | null))
               out.push({ ...at(form, r, k, `${form}.${k} = ${String(v)}`), usubjid: u });
             if (k === 'VISIT' && !VISIT.test(String(v)))
               out.push({ ...at(form, r, k, `${form}.VISIT = ${String(v)}`), usubjid: u });
@@ -976,5 +1006,155 @@ export const CDASH_RULES: RuleDef[] = [
         }
       return out;
     },
+  ),
+  rule(
+    'CL-C030',
+    'ERROR',
+    'The genomic panel (F20) agrees with the local test (F07): a KRAS, NRAS or BRAF variant DETECTED on F07 has exactly one protein change on F20 and a NOT DETECTED one has none; BRAF is p.V600E and KRAS / NRAS changes are at codon 12, 13, 61 or 146. Every other sequenced gene has one protein change exactly when it is DETECTED.',
+    ['data-spec §3 F20', 'data-spec §5.5 A33'],
+    ['A33'],
+    (_, ctx) =>
+      perSubject(ctx.cdashSubjects(), (s, out) => {
+        const panel = s.rows('F20');
+        if (panel.length === 0) return; // CL-C033
+        const changes = (g: string) =>
+          panel.filter((r) => r['GFSYM'] === g && r['GFTSTDTL'] === 'PREDICTED AMINO ACID CHANGE');
+        for (const g of PANEL) {
+          if (g.test === 'CPNUMAMP') continue;
+          const det =
+            g.test === 'SNV'
+              ? s.rows('F07').find((r) => r['GFSYM'] === g.symbol)
+              : panel.find((r) => r['GFSYM'] === g.symbol && r['GFTSTDTL'] === 'DETECTION');
+          const want = det?.['GFORRES'] === 'DETECTED' ? 1 : 0;
+          const got = changes(g.symbol);
+          if (got.length !== want)
+            out.push(
+              onc(
+                s,
+                'F20',
+                'GFSYM',
+                g.symbol,
+                `${g.symbol}: ${got.length} protein changes, ${want} expected`,
+              ),
+            );
+          for (const r of got) {
+            const m = PROTEIN_CHANGE.exec(String(r['GFORRES']));
+            const codon = m ? Number(m[2]) : null;
+            if (g.symbol === 'BRAF' && r['GFORRES'] !== 'p.V600E')
+              out.push(atc(s, 'F20', r, 'GFORRES', `BRAF ${String(r['GFORRES'])} is not p.V600E`));
+            if (
+              (g.symbol === 'KRAS' || g.symbol === 'NRAS') &&
+              ![12, 13, 61, 146].includes(codon ?? 0)
+            )
+              out.push(
+                atc(
+                  s,
+                  'F20',
+                  r,
+                  'GFORRES',
+                  `${g.symbol} ${String(r['GFORRES'])} not at codon 12, 13, 61 or 146`,
+                ),
+              );
+          }
+        }
+      }),
+  ),
+  rule(
+    'CL-C031',
+    'ERROR',
+    "Every protein change on F20 is written p.<reference residue><position><new residue, * or fs>; the position is within the gene's protein and the reference residue is the one of the panel table (spec/sdtm.json panel).",
+    ['data-spec §3 F20', 'data-spec §5.5 A34'],
+    ['A34'],
+    (_, ctx) =>
+      perSubject(ctx.cdashSubjects(), (s, out) => {
+        for (const r of s.rows('F20')) {
+          if (r['GFTSTDTL'] !== 'PREDICTED AMINO ACID CHANGE') continue;
+          const v = String(r['GFORRES']);
+          const m = PROTEIN_CHANGE.exec(v);
+          const g = PANEL.find((x) => x.symbol === r['GFSYM']);
+          if (!m || !g) {
+            out.push(
+              atc(s, 'F20', r, 'GFORRES', `${String(r['GFSYM'])} ${v}: not a protein change`),
+            );
+            continue;
+          }
+          const pos = Number(m[2]);
+          if (pos < 1 || pos > g.length)
+            out.push(atc(s, 'F20', r, 'GFORRES', `${g.symbol} ${v}: position beyond ${g.length}`));
+          else if (g.residues[String(pos)] !== m[1])
+            out.push(
+              atc(
+                s,
+                'F20',
+                r,
+                'GFORRES',
+                `${g.symbol} ${v}: reference residue is ${g.residues[String(pos)] ?? 'not in the panel table'}`,
+              ),
+            );
+        }
+      }),
+  ),
+  rule(
+    'CL-C032',
+    'WARNING',
+    'An ERBB2 amplification occurs only in a tumour with KRAS, NRAS and BRAF all NOT DETECTED (F07).',
+    ['data-spec §3 F20', 'data-spec §5.5 A35'],
+    ['A35'],
+    (_, ctx) =>
+      perSubject(ctx.cdashSubjects(), (s, out) => {
+        const amp = s
+          .rows('F20')
+          .find((r) => r['GFSYM'] === 'ERBB2' && r['GFORRES'] === 'DETECTED');
+        if (!amp) return;
+        const mutant = s
+          .rows('F07')
+          .filter((r) => r['GFORRES'] === 'DETECTED' && r['GFSYM'] !== null);
+        if (mutant.length > 0)
+          out.push(
+            atc(
+              s,
+              'F20',
+              amp,
+              'GFORRES',
+              `ERBB2 amplified with ${mutant.map((r) => String(r['GFSYM'])).join(', ')}`,
+            ),
+          );
+      }),
+  ),
+  rule(
+    'CL-C033',
+    'ERROR',
+    'Every randomized subject, and only a randomized one, has one F20 detection record for each gene the panel tests itself (the short-variant genes and the ERBB2 copy number) and one F21 record; the F21 result is a number above 0 in U/mL, or empty with LBSTAT = NOT DONE.',
+    ['data-spec §3 F20', 'data-spec §3 F21', 'data-spec §5.5 A36'],
+    ['A36'],
+    (_, ctx) =>
+      perSubject(ctx.cdashSubjects(), (s, out) => {
+        const panel = s.rows('F20');
+        const lb = s.rows('F21');
+        if (s.rand === null) {
+          if (panel.length > 0)
+            out.push(onc(s, 'F20', null, null, 'panel for a subject not randomized'));
+          if (lb.length > 0)
+            out.push(onc(s, 'F21', null, null, 'ORV-BM1 for a subject not randomized'));
+          return;
+        }
+        for (const g of PANEL) {
+          if (g.test === 'SNV') continue;
+          const n = panel.filter(
+            (r) => r['GFSYM'] === g.symbol && r['GFTSTDTL'] === 'DETECTION',
+          ).length;
+          if (n !== 1)
+            out.push(onc(s, 'F20', 'GFSYM', g.symbol, `${g.symbol}: ${n} detection records`));
+        }
+        if (lb.length !== 1)
+          out.push(onc(s, 'F21', null, lb.length, `${lb.length} ORV-BM1 records`));
+        for (const r of lb) {
+          const v = r['LBORRES'];
+          const valued = typeof v === 'string' && /^\d+(\.\d+)?$/.test(v) && Number(v) > 0;
+          const notDone = v === null && r['LBSTAT'] === 'NOT DONE';
+          if (!(valued && r['LBSTAT'] === null && r['LBORRESU'] === 'U/mL') && !notDone)
+            out.push(atc(s, 'F21', r, 'LBORRES', `ORV-BM1 ${String(v)} / ${String(r['LBSTAT'])}`));
+        }
+      }),
   ),
 ];

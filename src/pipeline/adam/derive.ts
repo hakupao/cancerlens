@@ -314,6 +314,26 @@ export const BUILDERS: Record<string, (c: BuilderContext) => AdamRecord[]> = {
   /** ADAE: one record per AE record. */
   adverseEvents: ({ subject }) =>
     subject.rows('AE').map((src) => ({ kind: 'AE', base: 'AE', src, subject })),
+
+  /** ADGF: one record per parameter (gene) for the subjects whose ADSL params.variable is in
+   * params.in, built on the gene's GF record: the protein change when there is one, else the
+   * detection result of params.detail (SNV / SHRTVAR) or of the amplification test. A gene
+   * without any GF record gets no record. */
+  genes: ({ engine, subject, dataset, params }) => {
+    const adsl = engine.adsl.get(subject.USUBJID);
+    if (!adsl || !(params['in'] as Value[]).includes(adsl[str(params, 'variable')] ?? null))
+      return [];
+    const gf = subject.rows('GF');
+    const out: AdamRecord[] = [];
+    for (const p of dataset.parameters ?? []) {
+      const mine = gf.filter((r) => r['GFSYM'] === p.PARAMCD);
+      const src =
+        mine.find((r) => r['GFTSTDTL'] === str(params, 'change')) ??
+        mine.find((r) => r['GFTSTDTL'] === str(params, 'detection'));
+      if (src) out.push({ kind: p.kind, base: 'GF', src, subject });
+    }
+    return out;
+  },
 };
 
 export const DERIVES: Record<string, Derive> = {
@@ -364,16 +384,42 @@ export const DERIVES: Record<string, Derive> = {
     },
   },
 
-  /** MUTANT if any of params.genes is DETECTED (GF SNV), WILD-TYPE if all were tested and none
-   * is; null if not tested. */
+  /** MUTANT if any of params.genes is DETECTED (the GF records of params.where: the SNV
+   * detection results), WILD-TYPE if all were tested and none is; null if not tested. */
   geneStatus: {
     scope: 'record',
     fn: (c) => {
       const genes = strs(c.params, 'genes');
-      const gf = select(c.record.subject, 'GF', { GFTESTCD: 'SNV' });
+      const gf = select(c.record.subject, 'GF', whereOf(c.params));
       const res = genes.map((g) => gf.find((r) => r['GFSYM'] === g)?.['GFSTRESC'] ?? null);
       if (res.some((v) => v === 'DETECTED')) return 'MUTANT';
       return res.every((v) => v === 'NOT DETECTED') ? 'WILD-TYPE' : null;
+    },
+  },
+
+  /** The gene's alteration from its GF record (inputs GFSTRESC, GFTSTDTL, GFTESTCD), by
+   * params.part: "class" MISSENSE (p.X123Y), TRUNCATING (ends in * or fs), AMPLIFICATION (test
+   * params.amplification DETECTED) or NONE (NOT DETECTED); "change" the protein change; "position"
+   * its codon number. A protein change is a record whose GFTSTDTL is params.change. */
+  alteration: {
+    scope: 'record',
+    fn: (c) => {
+      const [res, detail, testcd] = c.inputs;
+      const part = str(c.params, 'part');
+      const change = detail === str(c.params, 'change') && typeof res === 'string' ? res : null;
+      if (part === 'change') return change;
+      if (part === 'position') {
+        const m = change === null ? null : /^p\.[A-Z](\d+)/.exec(change);
+        return m ? Number(m[1]) : null;
+      }
+      if (change !== null) {
+        if (/^p\.[A-Z]\d+[A-Z]$/.test(change)) return 'MISSENSE';
+        if (/^p\.[A-Z]\d+(\*|fs)$/.test(change)) return 'TRUNCATING';
+        throw new Error(`${c.where}: unrecognised protein change ${change}`);
+      }
+      if (res === 'NOT DETECTED') return 'NONE';
+      if (res === 'DETECTED' && testcd === str(c.params, 'amplification')) return 'AMPLIFICATION';
+      return null;
     },
   },
 

@@ -216,4 +216,6 @@ export const CDASH_KEYS: Readonly<Record<string, readonly string[]>> = {
   F13: ['AETERM', 'AESTDAT'],
   F15: ['CMSCAT'],
   F18: ['VISIT'],
+  F20: ['GFSYM', 'GFTEST', 'GFTSTDTL'],
+  F21: ['LBTEST'],
 };

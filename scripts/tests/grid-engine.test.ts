@@ -58,7 +58,13 @@ describe('grid model = engine aggregate (published seed)', () => {
     (f) => f.dataset === 'ADSL' && ['category', 'ordinal', 'flag'].includes(f.kind),
   );
   it('covers the fields', () => {
-    expect(numbers.map((f) => f.variable)).toEqual(['AGE', 'TRTDURD', 'METORGN', 'BSLD']);
+    expect(numbers.map((f) => f.variable)).toEqual([
+      'AGE',
+      'TRTDURD',
+      'METORGN',
+      'BSLD',
+      'ORVBM1BL',
+    ]);
     expect(classes.length).toBeGreaterThan(40);
   });
   for (const [gname, group] of Object.entries(GROUPS))

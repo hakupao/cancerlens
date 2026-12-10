@@ -65,4 +65,10 @@ describe('repoFacts', () => {
         (JSON.parse(readFileSync(`spec/golden/${l}.json`, 'utf8')) as { sha256: string }).sha256,
       );
   });
+  it('golden record counts are the committed ones (the pipeline page sizes its placeholders by them)', () => {
+    for (const l of ['cdash', 'sdtm', 'adam'] as const)
+      expect(f.goldenRecords[l]).toEqual(
+        (JSON.parse(readFileSync(`spec/golden/${l}.json`, 'utf8')) as { records: object }).records,
+      );
+  });
 });

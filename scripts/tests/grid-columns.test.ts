@@ -7,14 +7,14 @@ import { buildGridData, layerData, tableKey } from '../../src/ui/grid/dataset.ts
 import { groupRows, selectRows, sortRows } from '../../src/ui/grid/model.ts';
 import { COLUMN_SPECS } from '../../src/ui/grid/specs.ts';
 
-/** Column metadata of the 40 tables of the published seed, and the grid model's time on the
+/** Column metadata of the 44 tables of the published seed, and the grid model's time on the
  * largest table. */
 const data = runPipeline(PUBLISHED_SEED);
 const layers = layerData(data);
 const tables = buildTables(COLUMN_SPECS, layers);
 
 describe('column metadata', () => {
-  it('40 tables: 19 forms, 16 domains, 5 datasets, in the specifications order', () => {
+  it('44 tables: 21 forms, 17 domains, 6 datasets, in the specifications order', () => {
     expect(tables.filter((t) => t.layer === 'cdash').map((t) => t.table)).toEqual(
       Object.keys(layers.cdash),
     );
@@ -24,7 +24,7 @@ describe('column metadata', () => {
     expect(tables.filter((t) => t.layer === 'adam').map((t) => t.table)).toEqual(
       COLUMN_SPECS.adamMeta.datasetOrder,
     );
-    expect(tables.map((t) => t.layer).join('')).toMatch(/^(cdash){19}(sdtm){16}(adam){5}$/);
+    expect(tables.map((t) => t.layer).join('')).toMatch(/^(cdash){21}(sdtm){17}(adam){6}$/);
   });
 
   it('every column of the data has metadata, and the metadata lists no column the data lacks', () => {
@@ -82,7 +82,7 @@ describe('column metadata', () => {
       2,
     );
     const all = tables.flatMap((t) => t.columns).filter((c) => c.render === 'quantity');
-    expect(all.length).toBe(14);
+    expect(all.length).toBe(15);
   });
 
   it('render kinds follow the registry and the naming rules', () => {
@@ -152,14 +152,14 @@ describe('column metadata', () => {
   });
 });
 
-describe('grid model time on the largest table (EX, 22,929 rows)', () => {
+describe('grid model time on the largest table (EX, 21,847 rows)', () => {
   it('build, select, sort and group', () => {
     const t0 = performance.now();
     const g = buildGridData(COLUMN_SPECS, data);
     const t1 = performance.now();
     const ex = g.byKey.get(tableKey('sdtm', 'EX'))!;
     const f12 = g.byKey.get(tableKey('cdash', 'F12'))!;
-    expect(ex.index.rows.length).toBe(22929);
+    expect(ex.index.rows.length).toBe(21847);
     const med = (f: () => void) => {
       const xs: number[] = [];
       for (let i = 0; i < 21; i++) {

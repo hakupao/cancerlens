@@ -144,7 +144,7 @@ The rules match names, not meaning, so these are rejected too:
 
 ## The CDASH generator (`generate/`)
 
-`generate(seed, options?)` returns plain JSON: `{ meta, forms }`, with `forms.F01` ... `forms.F19`
+`generate(seed, options?)` returns plain JSON: `{ meta, forms }`, with `forms.F01` ... `forms.F21`
 as in data-spec §3. Every record carries `SITEID` and `SUBJID`; visit-based forms also carry
 `VISIT` and `VISDAT`. Log forms (F08 randomization, F13 AE, F15 subsequent therapy, F17 end of
 study, F19 death) have no visit. Dates are CRF text, `DD-MON-YYYY` (`UN-MON-YYYY` when the day is
@@ -153,7 +153,8 @@ unknown), as data-spec §1 requires; SDTM mapping (rule M-DTC) turns them into I
 Order (study-design §5): screening and accrual -> baseline -> stratified block randomization ->
 biologic by rule -> per subject, the whole latent course first (progression, death, loss to
 follow-up, treatment stop, end of treatment, follow-up contacts, later lines; everything after
-DCUTDT is cut here) -> tumour scans -> AEs -> forms. Drawing the course before writing any form
+DCUTDT is cut here) -> tumour scans -> AEs -> dose delays -> forms (with the genomic panel F20 and
+the ORV-BM1 result F21). Drawing the course before writing any form
 keeps the coupled forms consistent (a fatal AE and the death date, an AE discontinuation and its
 DRUG WITHDRAWN action, doses and the end-of-treatment date).
 
@@ -173,6 +174,9 @@ the label only, never from how many numbers were drawn. Streams (`i` = screening
 | `tumour/i`                | depth of response, trajectory, measurement noise, how PD shows                       |
 | `ae/i/<term>`             | one stream per subject and AE term (plus `ae/i/discontinuation`, `ae/i/fatal`)       |
 | `ae/i/<term>@<start>`     | duration, seriousness, relation, action and outcome of one AE episode                |
+| `dosedelay/i`             | whole-cycle delays after an AE with action DRUG INTERRUPTED                          |
+| `genomics/i/<gene>`       | one stream per subject and panel gene: alteration and protein change (F20)           |
+| `biomarker/i`             | ORV-BM1: uniform, normal and not-done draws (F21)                                    |
 
 So adding a draw to the AE model shifts nothing in the tumour or survival data, and a change for
 one subject leaves other subjects' streams alone. Three exact caveats:
@@ -231,7 +235,7 @@ make it fail), `sdtm-determinism.test.ts` (the trap over generate -> toSdtm) and
 
 ## The ADaM derivation (`adam/`)
 
-`toAdam(sdtm)` derives ADSL, ADRS, ADTR, ADTTE and ADAE (data-spec §5.0) by the rules of
+`toAdam(sdtm)` derives ADSL, ADRS, ADTR, ADTTE, ADAE and ADGF (data-spec §5.0) by the rules of
 §5.2-§5.4. The rules are data: `spec/adam.json` (shape: `spec/adam.schema.json`). Each rule is one
 ADaM variable: `{ dataset, variable, label, type, core, op, source, params, when, byKind, rule,
 description }`. `source` lists where the value comes from, as SDTM variables (`{ domain,
@@ -262,7 +266,7 @@ the whole chain) and `adam-golden.test.ts`.
 
 ## Conformance rules (`conformance/`)
 
-`runConformance(input)` runs a catalog of rules (`RULES`, 91 of them) on the output of
+`runConformance(input)` runs a catalog of rules (`RULES`, 99 of them) on the output of
 `runPipeline()` and returns, per rule, whether it ran and how many issues it found, then the
 issues. `input` may hold all three layers or only some (`{ sdtm }`): a rule runs when every layer
 it reads is there. It is synchronous, pure and has no Node or DOM dependency, so it runs as is in
@@ -337,6 +341,12 @@ to be covered or listed in `NOT_A_RULE`):
 | A30       | — The PFS gap rule is checked against the worked examples A-D of data-spec §5.2 in the derivation tests; the output alone cannot tell a correct gap from a wrong one. |
 | A31       | CL-C022, CL-A024                                                                                                                                                      |
 | A32       | CL-C008, CL-C010, CL-S024, CL-A025                                                                                                                                    |
+| A33       | CL-C030                                                                                                                                                               |
+| A34       | CL-C031                                                                                                                                                               |
+| A35       | CL-C032                                                                                                                                                               |
+| A36       | CL-C033, CL-S029, CL-S030                                                                                                                                             |
+| A37       | CL-A031                                                                                                                                                               |
+| A38       | CL-X005                                                                                                                                                               |
 
 Rules beyond §5.5: identifier format (`CL-C005`), dosing and follow-up windows (`CL-C009`,
 `CL-C026`, `CL-C027`), history (`CL-C025`), Required variables (`CL-S007`, `CL-A028`), arms by

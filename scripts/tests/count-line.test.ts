@@ -11,7 +11,7 @@ import { COLUMN_SPECS } from '../../src/ui/grid/specs.ts';
 
 /**
  * The data page's count line ends with whose rows a table's total is (Step 21 U7, fix round 1):
- * every one of the 40 tables, under the default group and a smaller one, checked against the
+ * every one of the 44 tables, under the default group and a smaller one, checked against the
  * data written out here, and the sentence in three languages never says "outside the current
  * group" when nobody is outside it.
  */
@@ -48,8 +48,8 @@ const line = (locale: keyof typeof MESSAGES, key: string, whose: string) =>
   );
 
 describe('the count line of every table', () => {
-  it('40 tables, two groups: the ending is true of the data', () => {
-    expect(grid.tables).toHaveLength(40);
+  it('44 tables, two groups: the ending is true of the data', () => {
+    expect(grid.tables).toHaveLength(44);
     const seen = new Map<string, number>();
     for (const [name, group] of Object.entries(GROUPS))
       for (const t of grid.tables) {

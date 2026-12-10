@@ -6,10 +6,21 @@ import {
   SITES,
   STUDYID,
 } from './constants.ts';
+import { drawBiomarker } from './biomarker.ts';
 import { drawCourse } from './course.ts';
 import { isoDate } from './dates.ts';
+import { applyDoseDelays } from './dosing.ts';
 import { applyFixedPoint } from './fixed.ts';
-import { emptyForms, FORM_NAMES, renderRandomized, renderScreening, type Forms } from './forms.ts';
+import {
+  emptyForms,
+  FORM_NAMES,
+  renderBiomarker,
+  renderPanel,
+  renderRandomized,
+  renderScreening,
+  type Forms,
+} from './forms.ts';
+import { drawPanel } from './genomics.ts';
 import { screenAndRandomize } from './population.ts';
 import { Rng } from './rng.ts';
 import { drawAdverseEvents } from './safety.ts';
@@ -36,7 +47,7 @@ export interface CdashData {
 }
 
 /**
- * The CDASH layer of ORVANTA-301: every form F01-F19 of data-spec §3, generated in the
+ * The CDASH layer of ORVANTA-301: every form F01-F21 of data-spec §3, generated in the
  * dependency order of study-design §5 from one integer seed. Pure and synchronous, no clock,
  * no Date objects, no Node APIs: the same seed gives the same JSON in Node and in a browser.
  * Records are grouped by form, in screening order of the subjects.
@@ -54,7 +65,10 @@ export function generate(seed: number, options: GenerateOptions = {}): CdashData
     const course = drawCourse(root, s);
     const scans = drawTumour(root, s, course);
     const aes = drawAdverseEvents(root, s, course);
+    applyDoseDelays(root, s, course, aes);
     renderRandomized(forms, s, course, scans, aes);
+    renderPanel(forms, s, drawPanel(root, s));
+    renderBiomarker(forms, s, drawBiomarker(root, s, course));
   }
   applyFixedPoint(forms);
   return {

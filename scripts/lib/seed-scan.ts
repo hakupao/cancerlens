@@ -92,8 +92,12 @@ export const SOURCE_EXTRA = [
   'scripts/lib/determinism-trap.ts',
 ] as const;
 
-/** Every source file under `dirs` (code .ts without tests, data .json) and the `extra` files,
- * relative to root with forward slashes, sorted by code point. */
+/** The scan record itself: under spec/ but not hashed, because writing the record would
+ * otherwise change the hash it records. */
+export const RECORD_FILE = 'spec/seed-scan.json';
+
+/** Every source file under `dirs` (code .ts without tests, data .json, but not the scan record)
+ * and the `extra` files, relative to root with forward slashes, sorted by code point. */
 export function sourceFiles(
   root: string = ROOT,
   dirs: readonly string[] = SOURCE_DIRS,
@@ -108,6 +112,7 @@ export function sourceFiles(
         .split('\\')
         .join('/')
         .replace(/^\//, '');
+      if (rel === RECORD_FILE) continue;
       if ((/\.ts$/.test(rel) && !/\.test\.ts$/.test(rel)) || /\.json$/.test(rel)) out.push(rel);
     }
   return out.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));

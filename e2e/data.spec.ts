@@ -16,7 +16,7 @@ test('the overview shows the three fingerprints, equal to the committed ones; N 
   await expectReproduced(page);
   await expect(page.getByTestId('group-all')).toHaveText('467');
   await expect(page.getByTestId('group-current')).toHaveText('467');
-  await expect(page.getByTestId('conformance')).toHaveText('91 checks passed');
+  await expect(page.getByTestId('conformance')).toHaveText('99 checks passed');
   await expect(page.getByTestId('ro-total')).toHaveAttribute('data-value', '467');
 });
 

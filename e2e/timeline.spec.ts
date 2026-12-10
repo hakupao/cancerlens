@@ -1090,9 +1090,9 @@ for (const width of [1440, 375])
     const u = 'ORVANTA-301-102-0002';
     await openPanel(page, u, width);
     const { names } = panelExpected(u);
-    expect(names).toHaveLength(68);
+    expect(names).toHaveLength(67);
     const ticks = page.locator('[data-testid=panel-visits] g[role=button]');
-    await expect(ticks).toHaveCount(68);
+    await expect(ticks).toHaveCount(67);
     // the ticks in view (the panel's head names the populations in words since Step 21, so at
     // 375 px it takes more lines)
     await page.locator('[data-testid=panel-visits]').scrollIntoViewIfNeeded();
@@ -1150,7 +1150,7 @@ test('R-M1: the visit rows of the event table open their visit', async ({ page }
   await page.getByTestId('panel-events-toggle').click();
   const buttons = page.getByTestId('panel-event-visit');
   const n = await buttons.count();
-  expect(n).toBe(68);
+  expect(n).toBe(67);
   for (const i of [0, Math.floor(n / 2), n - 1]) {
     const b = buttons.nth(i);
     const name = (await b.getAttribute('data-for-visit'))!;

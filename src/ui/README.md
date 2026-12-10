@@ -934,14 +934,14 @@ that hides content, and the focus scrolls what it reaches into view.
 
 ## Data table (`grid/`)
 
-The Data page shows the 40 tables of the three layers (19 CDASH forms, 16 SDTM domains, 5 ADaM
+The Data page shows the 44 tables of the three layers (21 CDASH forms, 17 SDTM domains, 6 ADaM
 datasets) in one grid, with a subject panel in the right column. The panel's head names its
 facts from the dictionary (arm, age, sex, country, the end-of-treatment and end-of-study status
 with their reasons, the screen-failure reason), each population by name without its flag's code
 ("Safety population", D58 ⑧) and, for a randomized patient, the best overall response from the
 loaded ADRS rows ("Best overall response: Partial response (PR) · confirmed: Stable disease
 (SD)", D58 ⑤); the forms below keep the values as stored. The count line ends
-with whose rows the table's total is (`model.ts` `whoseRows`, checked on all 40 tables under two
+with whose rows the table's total is (`model.ts` `whoseRows`, checked on all 44 tables under two
 groups in `scripts/tests/count-line.test.ts`): "from all screened patients, randomized or not"
 when the table has records of patients never randomized (ADSL's 591 against the current group's
 467); "in all, including patients outside the current group" when it has records of patients

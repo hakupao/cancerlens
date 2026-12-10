@@ -1842,14 +1842,14 @@ test.describe('gaps found by the review (mutations S6 T1 T3 T6 B5 A1 A2 A5 A6, M
     await expect(items.nth(1).getByTestId('x-saved-editing')).toBeVisible();
   });
 
-  test('an exists offers the four record datasets only (B5); a new one takes the focus there (A5)', async ({
+  test('an exists offers the five record datasets only (B5); a new one takes the focus there (A5)', async ({
     page,
   }) => {
     await openExplore(page);
     await addBar(page, 'where').getByTestId('x-add-exists').click();
     const ds = head(page, 'where.and[0]').getByTestId('x-dataset');
     await expect(ds).toBeFocused();
-    await expect(ds.locator('option')).toHaveText(['ADTTE', 'ADRS', 'ADTR', 'ADAE']);
+    await expect(ds.locator('option')).toHaveText(['ADTTE', 'ADRS', 'ADTR', 'ADAE', 'ADGF']);
   });
 
   test('a checklist in error carries aria-invalid and aria-describedby itself (A1)', async ({

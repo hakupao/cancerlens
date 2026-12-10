@@ -124,6 +124,17 @@ export interface SdtmSpec {
       retired?: string;
     }
   >;
+  panel: {
+    name: string;
+    description: string;
+    genes: {
+      symbol: string;
+      test: 'SNV' | 'SHRTVAR' | 'CPNUMAMP';
+      uniprot: string;
+      length: number;
+      residues: Record<string, string>;
+    }[];
+  };
   unmapped: { form: string; field: string; why: string }[];
   domains: DomainSpec[];
   rules: Rule[];

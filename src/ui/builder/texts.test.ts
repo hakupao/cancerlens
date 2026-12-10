@@ -380,7 +380,7 @@ describe('announce', () => {
 });
 
 describe('units of the registry in three languages', () => {
-  it('the five units, and one without a name', () => {
+  it('the six units, and one without a name', () => {
     const units = [
       ...new Set(
         [...new Set(SOURCES.flatMap((src) => [...dimFields(src), ...summaryFields(src)]))]
@@ -388,13 +388,14 @@ describe('units of the registry in three languages', () => {
           .filter((u): u is string => !!u),
       ),
     ].sort();
-    expect(units).toEqual(['%', 'days', 'mm', 'organ sites', 'years']);
+    expect(units).toEqual(['%', 'U/mL', 'days', 'mm', 'organ sites', 'years']);
     const want: Record<string, string[]> = {
       years: ['years', '歳', '岁'],
       days: ['days', '日', '天'],
       'organ sites': ['organ sites', '臓器', '器官部位'],
       mm: ['mm', 'mm', 'mm'],
       '%': ['%', '%', '%'],
+      'U/mL': ['U/mL', 'U/mL', 'U/mL'],
     };
     for (const u of units)
       expect(

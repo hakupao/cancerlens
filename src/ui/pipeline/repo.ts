@@ -19,6 +19,9 @@ export interface ScanRecord {
   }[];
 }
 
+/** Record counts per layer and table (form, domain, dataset). */
+export type GoldenRecords = Record<'cdash' | 'sdtm' | 'adam', Readonly<Record<string, number>>>;
+
 export interface RepoFacts {
   packages: {
     runtime: [string, string][];
@@ -45,6 +48,8 @@ export interface RepoFacts {
   verify: string[];
   /** The committed fingerprints of the published seed (spec/golden/). */
   golden: Hashes;
+  /** The committed record counts of the published seed per layer and table (spec/golden/). */
+  goldenRecords: GoldenRecords;
   pipeline: {
     rules: number;
     aeTerms: number;

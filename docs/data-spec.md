@@ -106,8 +106,10 @@ General conventions:
 
 No trial-design domains (TA, TE, TV, TS) are generated. EPOCH is assigned by rule M-EPOCH: by date, with CRF-structure exceptions for the randomization and end-of-treatment DS records. RELREC carries only dataset-level relationships (TU – TR – RS link variables; rule M-RELREC).
 
+**Generated, not yet in an analytical view.** The central tumour genomic panel ORV-Seq9 (F20, the GF records it adds, ADGF) and the exploratory serum marker ORV-BM1 (F21, LB, ADSL `ORVBM1BL`) are part of the data (§3, §4, §5.0). The generic views show them like every other record: the data table (V16), the subject drawer (V18), the pipeline page (V19) and the Explore fields (ORV-BM1 and one alteration field per gene). No analytical view (V1–V15) reads them yet, so the tables above have no row or column for them.
+
 Not generated, because no view needs them:
-- vital signs (VS), labs (LB), ECG (EG), questionnaires (QS);
+- vital signs (VS), ECG (EG), questionnaires (QS), and laboratory tests (LB) other than ORV-BM1;
 - concomitant non-cancer medication;
 - procedures (PR), protocol deviations (DV);
 - per-component chemotherapy doses.
@@ -268,6 +270,13 @@ Each record is one administration on cycle day 1. Biologic doses are the usual 2
 
 Recording the doublet at regimen level is a **documented simplification**.
 
+**Dose delays.** The planned cycles fall every 14 days (± 3) from the first dose. After an adverse event with action DRUG INTERRUPTED, the first planned cycle after its onset is skipped, and every later cycle moves with it; a grade 3–4 interruption skips two cycles with probability 0.3. Interruptions that follow each other add up. The last planned cycle is never skipped, so the first and the last dose are those of the plan without delays. `VISIT` counts the doses actually given: CYCLE 1 … CYCLE n. Documented simplifications:
+- a delay is always a whole number of cycles (14 days); there is no 7-day delay;
+- an interruption whose next planned cycle is the last one delays nothing (the last dose is fixed), and neither does the second skip of a two-cycle delay that would reach it;
+- the delay does not depend on when the adverse event ends: a dose may be given while the interrupting event is still ongoing (as when it has eased to grade 1).
+
+The conformance check of the cycle gap (8–20 days) accepts a longer gap when an interruption started on or after the earlier dose and before the later one, and the gap less 14 days per skipped cycle is 8–20 days.
+
 ### F13 Adverse events (AE)
 
 | Field | Label | Type | CT / values | ✓ | Used by |
@@ -333,6 +342,32 @@ There is no F16/F17 record for a subject still on treatment, or still in the stu
 | DDTEST | Death detail | Char | C116107: Primary Cause of Death | ✓ | V1 V3 |
 | DDORRES | Result | Char | S: PROGRESSIVE DISEASE; ADVERSE EVENT; OTHER | ✓ | V3 (`DTHCAUS`) |
 
+### F20 Tumour genomic panel (GF) — sponsor form in CDASH style
+
+The central panel **ORV-Seq9** (a fictional name) sequences nine genes from the specimen of F07: same screening visit, same result date. Only randomized subjects are tested. KRAS, NRAS and BRAF keep their F07 detection result; F20 adds the protein change of a detected variant. The other six genes have one detection record each (F20 writes NOT DETECTED explicitly), plus the protein change when a short variant is detected. A gene has at most one alteration (documented simplification). An ERBB2 amplification occurs only when KRAS, NRAS and BRAF are all not detected (a textbook-level exclusivity). Gene symbols are HGNC symbols. The panel carries no planted prognostic or predictive effect: survival is drawn without it.
+
+| Field | Label | Type | CT / values | Used by |
+|---|---|---|---|---|
+| GFSYM (S) | Gene | Char | KRAS, NRAS, BRAF, APC, TP53, PIK3CA, SMAD4, FBXW7, ERBB2 | V16 V18 |
+| GFTEST (S) | Test | Char | C181179: Single Nucleotide Variation (KRAS, NRAS, BRAF); Short Variation (APC, TP53, PIK3CA, SMAD4, FBXW7); Copy Number Amplification (ERBB2) | V16 V18 |
+| GFTSTDTL (S) | Test detail | Char | C181180: DETECTION; PREDICTED AMINO ACID CHANGE | V16 V18 |
+| GFORRES (S) | Result | Char | DETECTED / NOT DETECTED (detection); a protein change (S: the candidate list in `spec/sdtm.json`, codelist S-GFRES) | V16 V18 |
+| GFDAT (S) | Result date | Date | the GFDAT of F07 | V18 |
+
+**Protein changes (sponsor convention).** A protein change is written in a one-letter short form: `p.` + reference residue + codon + new residue for a missense change (p.G12D), `*` for a stop (p.R1450*), `fs` for a frameshift (p.E1309fs). This **departs from the HGVS recommendation**, which puts a predicted consequence in parentheses and shows three-letter amino-acid codes; the short form is this demo's sponsor convention. Codons and reference residues are those of the UniProtKB canonical sequences (§6.3); `spec/sdtm.json` (`panel`) lists the protein length of each gene and the reference residue at every codon a candidate change names, and the conformance rules check F20 against it. Short Variation is used for the six new sequenced genes because the codelist defines it as a variation of up to about 50 base pairs, which covers stops and frameshifts; Single Nucleotide Variation is kept for KRAS, NRAS and BRAF as on F07.
+
+### F21 Exploratory serum biomarker (LB) — sponsor form in CDASH style
+
+**ORV-BM1** ("ORVANTA exploratory biomarker 1") is a fictional serum protein; it does not stand for any real analyte. Each randomized subject has one result, from the screening visit of F07, in U/mL with one decimal. About 4% of samples give no result (LBSTAT = NOT DONE). There is no reference range. Field names follow CDASH conventions and map to SDTMIG v3.4 LB; this form was not compared with the CDASHIG v2.1 laboratory form, so its names are marked S.
+
+| Field | Label | Type | CT / values | Used by |
+|---|---|---|---|---|
+| LBTEST (S) | Lab test | Char | S: ORV-BM1 Serum Level | V16 V18 |
+| LBORRES (S) | Result | Char | a number with one decimal; null when not done | V16 V18 |
+| LBORRESU (S) | Unit | Char | C71620: U/mL; null when not done | V16 V18 |
+| LBSTAT (S) | Completion status | Char | C66789: NOT DONE; null when there is a result | V16 V18 |
+| LBDAT (S) | Sample date | Date | the screening visit date | V18 |
+
 **Screen failures** receive only F01, F02, F03, F07 (where tested) and F17.
 
 ---
@@ -349,7 +384,8 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 | **DS** | 1 record / milestone or disposition event | DSSEQ (Req), DSTERM (Req), DSDECOD (Req), DSCAT (Exp), DSSCAT (Perm), EPOCH (Perm), DSSTDTC (Exp), DSSTDY (Exp) | DSDECOD C66727 / C114118; DSCAT C74558; DSSCAT C170443; EPOCH C99079 | — |
 | **MH** | 2 records / subject | MHSEQ (Req), MHTERM (Req), MHCAT (Perm), MHEVDTYP (Perm), MHLOC (added Events-class qualifier, permitted by SDTMIG §2.5; placed after MHCAT, before the timing variables, by the SDTM v2.0 Events order of --LOC; on both records it is the primary tumour site), MHSTDTC (Perm) | MHEVDTYP C124301 (INITIAL DIAGNOSIS; DIAGNOSIS); MHLOC C74456 | — |
 | **RS** | 1 record / assessment / time point | RSSEQ (Req), RSLNKGRP (Perm), RSTESTCD (Req), RSTEST (Req), RSCAT (Exp), RSORRES (Exp), RSSTRESC (Exp), RSSTRESN (Perm, ECOG only), RSEVAL (Perm), VISITNUM (Exp), VISIT (Perm), EPOCH (Perm), RSDTC (Exp), RSDY (Perm) | RSTESTCD C96782 (TRGRESP, NTRGRESP, NEWLIND, OVRLRESP) / ECOG101 (ECOG1TC) / AJCC8STG (sponsor-defined, see F05); RSCAT C124298 (RECIST 1.1) / C118971 (ECOG, AJCC V8); RSSTRESC C96785 / C179944 | — |
-| **GF** | 1 record / gene / test | GFSEQ (Req), GFTESTCD (Req), GFTEST (Req), GFTSTDTL (Perm), GFORRES (Exp), GFSTRESC (Exp), GFSYM (Perm), GFGENSR (Perm), GFSPEC (Perm), GFMETHOD (Exp), VISITNUM (Exp), VISIT (Perm), GFDTC (Exp), GFDY (Perm) | GFTESTCD C181178 (SNV, MICRISTB); GFTSTDTL C181180 (DETECTION; MICROSATELLITE INSTABILITY OVERALL STATUS); GFSPEC C111114 Genetic Sample Type (DNA); GFMETHOD C85492 | GFREFID |
+| **GF** | 1 record / gene / test / test detail: the local test of F07 (KRAS, NRAS, BRAF, MSI), then the panel of F20 | GFSEQ (Req), GFTESTCD (Req), GFTEST (Req), GFTSTDTL (Perm), GFORRES (Exp), GFSTRESC (Exp), GFSYM (Perm), GFGENSR (Perm), GFSPEC (Perm), GFMETHOD (Exp), VISITNUM (Exp), VISIT (Perm), GFDTC (Exp), GFDY (Perm) | GFTESTCD C181178 (SNV, SHRTVAR, CPNUMAMP, MICRISTB); GFTSTDTL C181180 (DETECTION; PREDICTED AMINO ACID CHANGE; MICROSATELLITE INSTABILITY OVERALL STATUS); GFORRES / GFSTRESC sponsor list S-GFRES (F07, F20); GFSPEC C111114 Genetic Sample Type (DNA); GFMETHOD C85492 | GFREFID |
+| **LB** | 1 record / randomized subject (the screening ORV-BM1 result) | LBSEQ (Req), LBTESTCD (Req), LBTEST (Req), LBCAT (Exp), LBORRES (Exp), LBORRESU (Exp), LBSTRESC (Exp), LBSTRESN (Exp), LBSTRESU (Exp), LBSTAT (Perm), LBSPEC (Perm), LBMETHOD (Perm), LBLOBXFL (Exp), VISITNUM (Exp), VISIT (Perm), LBDTC (Exp), LBDY (Perm) | LBTESTCD ORVBM1 / LBTEST ORV-BM1 Serum Level (sponsor values; C65047 / C67154 are extensible); LBCAT EXPLORATORY BIOMARKER (S); units C71620 (U/mL); LBSTAT C66789; LBSPEC C78734 (SERUM); LBMETHOD C85492 (ELISA); LBLOBXFL C66742 | LBORNRLO, LBORNRHI, LBSTNRLO, LBSTNRHI, LBNRIND |
 | **TU** | 1 record / lesion | TUSEQ (Req), TULNKID (Exp), TUTESTCD (Req), TUTEST (Req), TUORRES (Exp), TUSTRESC (Exp), TULOC (Exp), TUMETHOD (Exp), TULOBXFL (Exp), TUEVAL (Exp), VISITNUM (Exp), VISIT (Perm), EPOCH (Perm), TUDTC (Exp), TUDY (Perm) | TUTESTCD C96784 (TUMIDENT); TUSTRESC C123650; TULOC C74456; TUMETHOD C85492; TUEVAL C78735 | — |
 | **TR** | 1 record / lesion / scan | TRSEQ (Req), TRLNKID (Exp), TRLNKGRP (Perm), TRTESTCD (Req), TRTEST (Req), TRORRES (Exp), TRORRESU (Exp), TRSTRESC (Exp), TRSTRESN (Exp), TRSTRESU (Exp), TRSTAT (Perm), TRMETHOD (Exp), TRLOBXFL (Exp), TREVAL (Exp), VISITNUM (Exp), VISIT (Perm), EPOCH (Perm), TRDTC (Exp), TRDY (Perm) | TRTESTCD C96779 (LDIAM, TUMSTATE); TRSTRESC C124309; units C71620 (mm) | — |
 | **EX** | 1 record / treatment / cycle | EXSEQ (Req), EXTRT (Req), EXDOSE (Exp), EXDOSTXT (Perm), EXDOSU (Exp), EXDOSFRM (Exp), EXROUTE (Perm), EXADJ (Perm), EPOCH (Perm), EXSTDTC (Exp), EXENDTC (Exp), EXSTDY (Perm), EXENDY (Perm) | EXDOSU C71620; EXDOSFRM C66726; EXROUTE C66729 | — |
@@ -399,7 +435,7 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 | TRTDURD | Total Treatment Duration (Days) | TRTEDT − TRTSDT + 1 | ✓2 |
 | STRAT1R / STRAT2R / STRAT3R | Strat factor 1/2/3 value used for randomization | SUPPDM STRATRAS / STRATSID / STRATECO | ✓2 (naming pattern `STRATwR`) |
 | ECOGBL | Baseline ECOG | RS ECOG101 RSSTRESN at screening | S |
-| RASSTAT | RAS status | MUTANT if KRAS or NRAS DETECTED, else WILD-TYPE | S |
+| RASSTAT | RAS status | MUTANT if KRAS or NRAS DETECTED, else WILD-TYPE (the GF SNV detection results; the F20 protein changes are not read) | S |
 | BRAFSTAT | BRAF V600E status | MUTANT / WILD-TYPE | S |
 | MSISTAT | MSI status | MSI-H / MSS from GF MICRISTB (MSI-High / MSI-Stable); null if not tested | S |
 | PRIMSITE | Primary tumour site | MH MHLOC (initial diagnosis record) | S |
@@ -422,6 +458,7 @@ Core values are taken from SDTMIG v3.4: Req = Required, Exp = Expected, Perm = P
 | SUBL2C / SUBL3C | Line-2 / line-3 regimen class | CM LINE 2 / LINE 3 → class lookup (§5.4); "NONE" if that line is absent and the subject has a PD (RS OVRLRESP = PD); null otherwise | S |
 | SUBL2SDT / SUBL2EDT / SUBL3SDT / SUBL3EDT | Line-2 / line-3 start and end dates | CM LINE 2 / LINE 3 CMSTDTC / CMENDTC; end date null when CMENRTPT = ONGOING (the swimmer bar then runs to DTHDT or, without one, LSTALVDT; to its own start date when that is later). LSTALVDT does not use CM dates, so a line can start or end after it: the bars keep the recorded dates | S |
 | DCUTDT | Data cut-off date | Constant 2024-12-05 | S. Defined for this demo (it was not found in public ADaMIG material). It is needed because every censoring rule, the LSTALVDT cap and the A04 check refer to the cut-off, and the pipeline page shows it as a data attribute rather than a hidden constant |
+| ORVBM1BL | Baseline ORV-BM1 (U/mL) | LB LBSTRESN of LBTESTCD ORVBM1 (screening); null when the test was not done or the subject was not randomized | S |
 
 **ADTTE** (BDS-TTE): 1 record per subject per parameter.
 
@@ -471,26 +508,41 @@ Variables:
 - `ATOXGR` (✓2) and `ATOXGRN` (S). **ATOXGRN** is defined for this demo: the numeric form of ATOXGR. It is needed because the AE table filters "grade ≥ 3" and picks the worst grade with a numeric comparison, and a character grade would sort wrongly if a grade ever had two digits or a text value.
 - `AOCCPIFL` and `AOCCSIFL` (S). These are defined for this demo, following the flag pattern seen in public admiral examples; no public normative source was found. They mark the first maximum-grade occurrence within an event term / organ-system group. They are needed so that the AE table counts each subject **once per term and once per group at the worst grade**. Without them every row would have to recompute the subject-level maximum, and the counts could not be traced to a single ADAE record in the Inspector. Both flags are set among TEAEs only; ties on the maximum grade take the earliest start date, then the lowest AESEQ.
 
+**ADGF** (BDS): 1 record per ITT subject per gene of the panel F20, built on the gene's GF record: the protein change when there is one, else the detection result.
+
+| PARAMCD | PARAM | PARAMN |
+|---|---|---|
+| KRAS, NRAS, BRAF, APC, TP53, PIK3CA, SMAD4, FBXW7, ERBB2 | "<gene> Alteration" | 1–9 (panel order) |
+
+Variables:
+- `STUDYID`, `USUBJID`, `PARAMCD`, `PARAM`, `PARAMN`, `TRTP` (= TRT01P): ✓2.
+- `AVALC` (✓2; the values are S): MISSENSE (a protein change p.X123Y), TRUNCATING (a change that ends in `*` or `fs`), AMPLIFICATION (the ERBB2 copy number DETECTED) or NONE (not detected). CT has no such classes, so the classification exists only in ADaM.
+- `AACHG` (S, Amino Acid Change): the protein change, e.g. p.G12D; null for NONE and AMPLIFICATION.
+- `AAPOS` (S, Amino Acid Position): the codon of that change (p.G12D: 12); null when there is no protein change.
+- `SRCDOM` (GF), `SRCVAR` (the standardized result variable of GF), `SRCSEQ` (the GF sequence number of the record behind the value): ✓2.
+- Subgroups are joined from ADSL at run time, as for the other datasets. The field registry offers each gene's AVALC as a subject-level field (`spec/fields.json`: derived fields GFKRAS … GFERBB2).
+
 ### 5.1 CDASH → SDTM rules
 
 | Rule | Applies to | Specification |
 |---|---|---|
 | M-DTC | All `--DAT` → `--DTC` | `DD-MON-YYYY` → ISO 8601 `YYYY-MM-DD`. Partial: `UN-MON-YYYY` → `YYYY-MM`; `UN-UNK-YYYY` → `YYYY`; `DD-UNK-YYYY` → `YYYY---DD` (SDTMIG §4.4.2); `UN-UNK-UNKN` → null. **No imputation in SDTM.** Invalid dates are a conformance failure, not silently fixed: the collected text is kept, so the ISO 8601 rule (A04, CL-S004) reports it. |
 | M-USUBJID | All | `STUDYID-SITEID-SUBJID` |
-| M-SEQ | All general-observation domains | `--SEQ` = 1..n within USUBJID after sorting by the domain key: DS (DSSTDTC, DSCAT; end of treatment before end of study on the same day); EX (EXSTDTC, EXTRT); AE (AESTDTC, AETERM); TR (VISITNUM, TRLNKID, TRTESTCD); RS (VISITNUM, RSLNKGRP, RSTESTCD); GF (GFDTC, GFTESTCD, GFSYM); TU (TUDTC, TULNKID); others (date, test code or topic). Nulls sort last; remaining ties keep CRF order. Contiguous, no gaps. |
+| M-SEQ | All general-observation domains | `--SEQ` = 1..n within USUBJID after sorting by the domain key: DS (DSSTDTC, DSCAT; end of treatment before end of study on the same day); EX (EXSTDTC, EXTRT); AE (AESTDTC, AETERM); TR (VISITNUM, TRLNKID, TRTESTCD); RS (VISITNUM, RSLNKGRP, RSTESTCD); GF (source form F07 before F20, then GFDTC, GFTESTCD, GFSYM, GFTSTDTL: the F07 records keep their numbers); LB (LBDTC, LBTESTCD); TU (TUDTC, TULNKID); others (date, test code or topic). Nulls sort last; remaining ties keep CRF order. Contiguous, no gaps. |
 | M-DY | All `--DY`, `--STDY`, `--ENDY` | SDTMIG §4.4.4: date − RFSTDTC + 1 if on or after RFSTDTC, else date − RFSTDTC. No day 0. Null if the date is partial or RFSTDTC is null. |
 | M-RFSTDTC | DM | RFSTDTC = RFXSTDTC (first dose). Null for subjects never dosed, randomized or not (SDTMIG DM assumption 9); their `--DY` values are therefore null as well. |
 | M-RF other | DM | RFXSTDTC / RFXENDTC = min / max EX dates. RFICDTC = consent date. RFENDTC = end-of-study DS date, or the last contact date ≤ cut-off if ongoing (the latest of all CDASH dates on or before the cut-off); a contact attempt with SS = UNKNOWN is not a contact. RFENDTC is null for screen failures (SDTMIG DM). RFPENDTC = max of all subject dates. DTHDTC / DTHFL from DD / F19. |
 | M-ARM | DM | ARMCD / ARM from IRT. ACTARMCD: KVR if any KVR-3318 EX record, SOC if EX contains chemotherapy + biologic records but no KVR-3318 record, null with ARMNRS = "ASSIGNED, NOT TREATED" if no EX. Screen failures: ARM and ACTARM null, ARMNRS = "SCREEN FAILURE". |
 | M-AGE | DM | AGE = floor of (consent date − birth date), with the birth day imputed to the 1st for this calculation only. BRTHDTC = `YYYY-MM`. |
 | M-EPOCH | All with EPOCH | Based on `--DTC` (Findings) or `--STDTC` (Events / Interventions), per SDTMIG §4.1.3.1. **SCREENING**: consent ≤ date < RFXSTDTC (for not-treated subjects: < randomization). **TREATMENT**: RFXSTDTC ≤ date ≤ RFXENDTC. **FOLLOW-UP**: date > RFXENDTC (or > randomization for not treated). Screen failures: **SCREENING** for every date ≥ consent. By CRF structure (SDTMIG DS example 1): the DS RANDOMIZED record is always SCREENING and the end-of-treatment DS record (F16) is TREATMENT. Null before consent (prior CM), for a partial date, and for any record dated on the randomization day of a subject never dosed, except the two DS records fixed by CRF structure (RANDOMIZED, end of treatment). |
-| M-TESTCD | TU, TR, RS, GF, SS, DD, IE | `--TESTCD` is looked up from the collected `--TEST` through the CT pair (e.g. "Longest Diameter" → LDIAM). CDASH collects `--TEST`, not `--TESTCD`. |
-| M-STRES | TR, RS, GF, SS, DD | `--STRESC` = standardized value; for TR LDIAM, `--STRESN` = numeric mm. RS ECOG: RSSTRESC "0"–"4" via C179944; RSSTRESN numeric. |
+| M-TESTCD | TU, TR, RS, GF, LB, SS, DD, IE | `--TESTCD` is looked up from the collected `--TEST` through the CT pair (e.g. "Longest Diameter" → LDIAM). CDASH collects `--TEST`, not `--TESTCD`. |
+| M-STRES | TR, RS, GF, LB, SS, DD | `--STRESC` = standardized value; for TR LDIAM, `--STRESN` = numeric mm; for LB, `--STRESN` = the ORV-BM1 result in U/mL. RS ECOG: RSSTRESC "0"–"4" via C179944; RSSTRESN numeric. |
 | M-EX | EX | EXDOSE = numeric(EXDSTXT) when numeric, else EXDOSTXT. EXSTDTC = EXENDTC (single-day infusion; the fluorouracil infusion pump of the doublet is not modelled). One record per agent for KVR-3318 and the biologic; one record per cycle for the doublet. |
 | M-AE | AE | AEDECOD / AEBODSYS by exact lookup of AETERM in the demo dictionary (§6.2). AEONGO = Y → AEENDTC null, AEENRTPT = "ONGOING", AEENTPT = DCUTDT (ISO). |
 | M-CM | CM | CMSCAT from line (F15). CMONGO = Y → CMENRTPT = "ONGOING", CMENTPT = DCUTDT. |
 | M-MH | MH | MHEVDTYP = INITIAL DIAGNOSIS (primary) / DIAGNOSIS (metastatic). |
-| M-GF | GF | Variant tests: GFTESTCD = SNV, GFTSTDTL = DETECTION, GFSYM = gene, GFGENSR = "EXONS 2-4" (RAS) or "V600" (BRAF). MSI: GFTESTCD = MICRISTB, GFTSTDTL = MICROSATELLITE INSTABILITY OVERALL STATUS. GFSPEC = DNA; GFMETHOD = TARGETED GENOME SEQUENCING. |
+| M-GF | GF | Local test (F07): GFTESTCD = SNV, GFTSTDTL = DETECTION, GFSYM = gene, GFGENSR = "EXONS 2-4" (RAS) or "V600" (BRAF). MSI: GFTESTCD = MICRISTB, GFTSTDTL = MICROSATELLITE INSTABILITY OVERALL STATUS. Panel (F20): GFTESTCD from the test name (SNV, SHRTVAR, CPNUMAMP), GFTSTDTL as collected (DETECTION, PREDICTED AMINO ACID CHANGE), GFGENSR = "EXONS 2-4" / "V600" as above, "CODING REGION" for APC, TP53, PIK3CA, SMAD4, FBXW7 and "WHOLE GENE" for the ERBB2 copy number. GFSPEC = DNA; GFMETHOD = TARGETED GENOME SEQUENCING. |
+| M-LB | LB | One record per F21 row: LBTESTCD = ORVBM1 from the test name, LBCAT = EXPLORATORY BIOMARKER, LBSPEC = SERUM, LBMETHOD = ELISA. LBSTRESC = LBORRES, LBSTRESN its number, LBSTRESU = LBORRESU (the standard unit is the collected U/mL); all null when LBSTAT = NOT DONE. LBLOBXFL = "Y" on the screening result (on or before RFXSTDTC; randomization for not-treated subjects). No reference range: the range and indicator variables are null columns. |
 | M-TRLNK | TR, RS | TRLNKGRP = RSLNKGRP = "A" + scan index (A1 = screening). This links each scan's measurements to its responses (SDTMIG RS assumption 4); the relationship itself is declared in RELREC (M-RELREC). |
 | M-SV | SV | One record per distinct (VISITNUM, VISDAT) across all forms, with SVPRESP = SVOCCUR = "Y". SVSTDTC = SVENDTC = VISDAT. A survival follow-up whose only record is SS = UNKNOWN (contact attempted, not reached) creates no SV record. A planned tumour assessment (WEEK w, w = 8, 16, …, 48, then 60, 72, …) that is missing between two post-baseline (WEEK w) assessments that took place (the screening scan does not count as the earlier one) gets one record with SVPRESP = "Y", SVOCCUR = "N" and null dates; a miss after the last assessment cannot be told apart from the end of follow-up and is not recorded. |
 | M-SUPP | SUPPDM | IDVAR null (subject level); QORIG = "Collected" (strata and planned regimen are entered in the IRT at randomization); QEVAL null. |
@@ -652,6 +704,12 @@ Each assertion is implemented by one or more conformance rules (ids CL-<layer><n
 | A30 | Gap rule | PFS rule 2 reproduces worked examples A–D in §5.2 |
 | A31 | First subsequent line | NACTDT = SUBL2SDT. This holds by construction: study treatment is line 1, so the earliest subsequent therapy is always LINE 2, including for the "new therapy before PD" subjects |
 | A32 | Biologic rule | BIOLCAT = ANTI-EGFR ⇔ RASSTAT = WILD-TYPE and BRAFSTAT = WILD-TYPE and PRIMSIDE = LEFT (source data, not the IRT entry); EX biologic records match BIOLOGIC |
+| A33 | Panel agrees with the local test | F07 KRAS / NRAS / BRAF DETECTED ⇔ exactly one F20 protein change for that gene; BRAF = p.V600E; KRAS / NRAS at codon 12, 13, 61 or 146; for the other sequenced genes, DETECTED ⇔ exactly one protein change |
+| A34 | Protein change well formed | every F20 protein change matches p.<residue><codon><residue, * or fs>; the codon is within the protein and the reference residue is the one in `spec/sdtm.json` (`panel`) |
+| A35 | ERBB2 exclusivity | ERBB2 amplified ⇒ KRAS, NRAS and BRAF NOT DETECTED |
+| A36 | Panel and ORV-BM1 complete | randomized ⇔ one detection record per panel-tested gene (5 short-variation genes and the ERBB2 copy number) and one ORV-BM1 record, in F20 / F21 and in GF / LB; ORV-BM1 > 0 in U/mL, or no result with LBSTAT = NOT DONE; the F07 records keep GFSEQ before the panel records |
+| A37 | ADGF structure | one ADGF record per ITT subject per panel gene, none outside ITT; KRAS or NRAS AVALC ≠ NONE ⇔ RASSTAT = MUTANT; BRAF AVALC ≠ NONE ⇔ BRAFSTAT = MUTANT |
+| A38 | ORV-BM1 in ADSL | ORVBM1BL = LB LBSTRESN of ORVBM1; null when LBSTAT = NOT DONE or there is no LB record |
 
 ---
 
@@ -750,6 +808,18 @@ How the table meets the safety targets in `study-design.md` §6 (control arm, we
 
 Base rates and grade shares are design choices. The three-language names above are the source for the i18n keys `values.ADAE_AEDECOD.<term>` and `values.ADAE_AEBODSYS.<group>` (keyed by the English name).
 
+### 6.3 Gene symbols, variant names and protein sequences
+
+The genomic panel (F20) uses public naming systems only; none of them is a licensed dictionary.
+
+| Source | Used for | Licence |
+|---|---|---|
+| HGNC gene symbols (genenames.org) | the nine gene symbols of F20 | "all data is released under the Creative Commons Public Domain (CC0) License" (genenames.org/about/license) |
+| HGVS nomenclature (hgvs-nomenclature.org) | the form of a protein change (`p.` + residue + codon + new residue, `*`, `fs`), in this demo's one-letter short form (F20) | the text describing the nomenclature is released under CC0 1.0 Universal |
+| UniProtKB (UniProt Consortium) | checking the protein length and the reference residue of every candidate change, against the canonical sequences of P01116 (KRAS), P01111 (NRAS), P15056 (BRAF), P25054 (APC), P04637 (TP53), P42336 (PIK3CA), Q13485 (SMAD4), Q969H0 (FBXW7) and P04626 (ERBB2) | Creative Commons Attribution 4.0 International (CC BY 4.0) (rest.uniprot.org/help/license). Attribution: UniProt Consortium, UniProt: the Universal Protein Knowledgebase, uniprot.org |
+
+The candidate changes were written by hand from textbook-level knowledge of colorectal cancer genes; none was exported from a variant database, and no frequency comes from a study, registry or database. Variant databases with usage restrictions are not used.
+
 ---
 
 ## 7. Controlled-terminology subset used
@@ -781,12 +851,14 @@ Base rates and grade shares are design choices. The three-language names above a
 | Tumor or Lesion Identification Test Results | C123650 | TARGET, NON-TARGET, NEW |
 | Tumor or Lesion Properties Test Code / Name | C96779 / C96778 | LDIAM, TUMSTATE |
 | Tumor or Lesion Properties Test Result | C124309 | PRESENT, ABSENT, UNEQUIVOCAL |
-| Method | C85492 | CT SCAN, MRI, TARGETED GENOME SEQUENCING |
+| Method | C85492 | CT SCAN, MRI, TARGETED GENOME SEQUENCING, ELISA |
 | Evaluator | C78735 | INVESTIGATOR |
-| Genomic Findings Test Code | C181178 | SNV, MICRISTB |
-| Genomic Findings Test Detail | C181180 | DETECTION, MICROSATELLITE INSTABILITY OVERALL STATUS |
+| Genomic Findings Test Code / Name | C181178 / C181179 | SNV, SHRTVAR, CPNUMAMP, MICRISTB / Single Nucleotide Variation, Short Variation, Copy Number Amplification, Microsatellite Instability |
+| Genomic Findings Test Detail | C181180 | DETECTION, PREDICTED AMINO ACID CHANGE, MICROSATELLITE INSTABILITY OVERALL STATUS |
 | Genetic Sample Type | C111114 | DNA |
-| Unit | C71620 | mm, mg/kg, mg/m2, % |
+| Unit | C71620 | mm, mg/kg, mg/m2, %, U/mL |
+| Specimen Type | C78734 | SERUM |
+| Laboratory Test Code / Name | C65047 / C67154 (extensible) | sponsor values ORVBM1 / ORV-BM1 Serum Level (F21) |
 | Pharmaceutical Dosage Form | C66726 | INJECTION, SOLUTION |
 | Route of Administration | C66729 | INTRAVENOUS |
 | Action Taken with Study Treatment | C66767 | DOSE NOT CHANGED, DOSE REDUCED, DRUG INTERRUPTED, DRUG WITHDRAWN, NOT APPLICABLE |
@@ -921,6 +993,6 @@ The UI dictionary keys are `term.<key>`. One-line hover definitions are written 
 - ORR targets as a design choice.
 
 **Still open:**
-1. **CDASH version.** CDASHIG v2.1 is the latest publicly verifiable version. If a CDISC account becomes available, re-check the forms against v2.3. GF and SS have no CDASH form in v2.1, so F07 and F18 are sponsor forms.
+1. **CDASH version.** CDASHIG v2.1 is the latest publicly verifiable version. If a CDISC account becomes available, re-check the forms against v2.3. GF and SS have no CDASH form in v2.1, so F07, F18 and F20 are sponsor forms. F21 (LB) is written in CDASH style but was not compared with the CDASHIG v2.1 laboratory form; its field names are marked S.
 2. **ADaM verification.** ADaMIG v1.3, OCCDS v1.1 and ADTTE v1.0 were verified only through public secondary sources (✓2). `DCUTDT`, `ATOXGRN`, `AOCCPIFL` / `AOCCSIFL` and the ADSL handling of screen failures remain sponsor choices, marked S. No public source states the ADaMIG Core (Req / Cond / Perm) of a variable; the Core values in `spec/adam-meta.json` are unverified readings. Labels not found verbatim in public sources: RANDFL, STRAT1R–STRAT3R, EOTSTT, DCTREAS, DCSREAS. NADIR and PCHGNAD are sponsor variables whose labels follow pharmaverseadam adtr_onco (NADIR; Percent Change from NADIR).
 3. **AJCC stage result values.** The STAGE I … STAGE IVC strings and the AJCC8STG test code are sponsor values. Replace them if CDISC publishes 8th-edition codelists.

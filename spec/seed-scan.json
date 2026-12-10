@@ -6,20 +6,20 @@
   "seed": 1016,
   "tried": 16,
   "versions": {
-    "generator": 2,
-    "sdtmSpec": 3,
-    "adamSpec": 1,
+    "generator": 3,
+    "sdtmSpec": 4,
+    "adamSpec": 2,
     "targets": 2,
-    "studyDesignRevision": 6,
-    "targetsSha256": "58f9a9fbd879a73c8c065d59be414e5607848f34dac0c70cc31daf0c4e777310",
-    "sourceSha256": "b2936d94e1cf4cdde4235f34e2a5d571bc9e0a2fd4ea22424e727709f919d098",
-    "sourceFiles": 97
+    "studyDesignRevision": 7,
+    "targetsSha256": "a3f46a3f3d54621b4d285bc27603255e9b3f3d52595edb4ac9d04667bc429e82",
+    "sourceSha256": "8acead347e74d4276dec95013ea5e1a118e5555b5372effd0eb76864864f3ec4",
+    "sourceFiles": 109
   },
   "comparison": "raw",
   "ambiguityScope": "inexact",
   "columns": ["T1", "T2", "T3", "T4", "T5", "T6", "T7.range", "T7.order", "T8", "T9", "T10", "T11", "T12.soc", "T12.kvr", "T12.difference", "T13.crossesOne", "T13.extreme", "T13.spread", "T14", "T15", "T16.anySoc", "T16.anyKvr", "T16.common", "T16.rare", "T17.soc", "T17.kvr", "T17.order", "T18.screened", "T18.screenFailRate", "T18.screenFailKinds", "T18.msiScreenFailShare", "T18.randomized", "T18.armSplit", "T18.neverTreated", "T18.ageMedian", "T18.ageMin", "T18.ageMax", "T18.age65", "T18.male", "T18.ecog0", "T18.ecog1", "T18.rasMutant", "T18.rasBySide", "T18.braf", "T18.brafExclusive", "T18.brafBySide", "T18.mss", "T18.rightSided", "T18.sides", "T18.rectum", "T18.synchronous", "T18.priorAdjuvant", "T18.liver", "T18.liverOnly", "T18.multiSite", "T18.folfox", "T18.folfiri", "T18.antiEgfr", "T18.bevacizumab", "T18.antiEgfrRule", "T18.cetuximabShare", "T18.regionNorthAmerica", "T18.regionEurope", "T18.regionAsiaPacific", "T18.countries", "T18.sites"],
   "included": ["T1", "T2", "T3", "T4", "T5", "T6", "T7.range", "T7.order", "T8", "T9", "T10", "T11", "T12.soc", "T12.kvr", "T12.difference", "T13.crossesOne", "T13.extreme", "T13.spread", "T14", "T15", "T16.anySoc", "T16.anyKvr", "T16.common", "T16.rare", "T17.soc", "T17.kvr", "T17.order", "T18.screened", "T18.screenFailKinds", "T18.randomized", "T18.armSplit", "T18.neverTreated", "T18.ageMedian", "T18.ageMin", "T18.ageMax", "T18.age65", "T18.male", "T18.ecog0", "T18.ecog1", "T18.rasMutant", "T18.rasBySide", "T18.braf", "T18.brafExclusive", "T18.brafBySide", "T18.mss", "T18.rightSided", "T18.sides", "T18.rectum", "T18.synchronous", "T18.priorAdjuvant", "T18.liver", "T18.liverOnly", "T18.multiSite", "T18.folfox", "T18.folfiri", "T18.antiEgfr", "T18.bevacizumab", "T18.antiEgfrRule", "T18.regionNorthAmerica", "T18.regionEurope", "T18.regionAsiaPacific", "T18.countries", "T18.sites"],
-  "adamSha256": "23716e5e7f3149765a17438383e453246a8a67faa2e25516cceb411560d09839",
+  "adamSha256": "bd4e55a06991bbbe30cd2289c69920751ffa8a204d2d18f4052fff8335d275f1",
   "seeds": [
     {"seed":1001,"decision":"fail","failed":["T4","T5","T9","T12.difference"],"ambiguous":[],"values":[465,3,283,0.814779301746368,0.09026760409129542,9.429158110882957,11.137577002053389,11.137577002053389,91,1.0531250294581906,0.8082744102593715,23.68788501026694,61.53846153846154,64.5021645021645,2.963702963702964,19,0,22,2.795698924731183,14.784394250513348,100,100,7,44.73684210526316,77.3913043478261,83.70044052863436,83.70044052863436,601,22.628951747088188,6,4.658901830282862,465,3,1.7204301075268817,63,36,85,43.225806451612904,60.215053763440864,58.924731182795696,41.075268817204304,39.354838709677416,49.57983193277311,8.387096774193548,0,18.48739495798319,100,25.591397849462364,0,29.892473118279568,63.87096774193548,68.45238095238095,66.45161290322581,23.870967741935484,53.763440860215056,68.60215053763442,31.397849462365592,44.086021505376344,55.913978494623656,0,57.073170731707314,36.98924731182796,34.83870967741935,28.172043010752688,10,48],"conformance":[0,0]},
     {"seed":1002,"decision":"fail","failed":["T3","T4","T5","T12.kvr","T12.difference","T13.extreme","T18.rasBySide"],"ambiguous":[],"values":[469,3,309,0.8834839535799076,0.2836288475358004,9.363449691991786,11.203285420944558,11.203285420944558,106,0.8223873606350063,0.3193478661592566,23.227926078028748,57.6271186440678,57.93991416309013,0.3127955190223304,23,1,16,3.624733475479744,14.291581108829568,99.14163090128756,100,8,44.73684210526316,70.81545064377683,83.91304347826087,83.91304347826087,597,21.440536013400337,6,5.025125628140704,469,3,1.279317697228145,62,27,86,37.953091684434966,54.79744136460555,59.06183368869936,40.93816631130064,40.93816631130064,39.83050847457627,8.528784648187633,0,14.40677966101695,100,25.15991471215352,0,31.13006396588486,60.55437100213219,67.56756756756756,66.52452025586354,26.865671641791046,52.45202558635395,72.92110874200426,27.078891257995735,39.01918976545842,60.98081023454158,0,43.169398907103826,31.982942430703623,29.211087420042645,38.80597014925373,10,48],"conformance":[0,0]},

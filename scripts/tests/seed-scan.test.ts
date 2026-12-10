@@ -26,7 +26,7 @@ describe('scanSeeds', () => {
     expect(r.seeds[0]!.failed).toContain('T2');
     expect(r.seeds[0]!.values).toHaveLength(r.columns.length);
     expect(r.included.every((id) => r.columns.includes(id))).toBe(true);
-    expect(r.versions.studyDesignRevision).toBe(6);
+    expect(r.versions.studyDesignRevision).toBe(7);
     expect(r.seeds[0]!.conformance).toEqual([0, 0]);
   });
   it('the formatted record is JSON, one line per seed, reproducible, without paths or dates', () => {
@@ -86,6 +86,8 @@ describe('the source hash in the scan record', () => {
     ])
       expect(files).toContain(f);
     expect(files.some((f) => f.endsWith('.test.ts') || f.startsWith('src/ui/'))).toBe(false);
+    // the record is not hashed: writing it must not change the hash it records
+    expect(files).not.toContain('spec/seed-scan.json');
     expect(new Set(files).size).toBe(files.length);
     expect([...files].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))).toEqual(files);
     expect(scanSeeds(1, 1).versions.sourceSha256).toBe(sourceHash());

@@ -22,8 +22,13 @@ import { CHART_CODE } from './home';
 const HOME_FIRST_PAINT_JS_MAX = 232_721 + 4_096;
 /** Everything after network idle: the first paint, then the chart code (ViewTile and the
  * builders, about 31 KB) and the ECharts runtime (217,134 bytes). Measured at Step 19a:
- * 482,287 bytes in each language (Step 19a part B and its fix rounds 1 and 2); plus 4 KiB. */
-const HOME_JS_MAX = 482_287 + 4_096;
+ * 482,287 bytes in each language (Step 19a part B and its fix rounds 1 and 2); plus 4 KiB.
+ * Step 37 (trial data v2): 487,017 bytes in each language, plus the same 4 KiB. The 1,272 bytes
+ * more are the field registry (spec/fields.json: ORV-BM1, the ADGF fields and the nine gene
+ * alteration fields, about 480 bytes compressed) and the variable metadata the page's field
+ * names read (cdash-meta, sdtmig-meta, adam-meta: F20, F21, LB, ADGF, about 480 bytes); both
+ * were already on the overview, which needs them for its groups. */
+const HOME_JS_MAX = 487_017 + 4_096;
 
 for (const locale of LOCALES) {
   test(`home page bytes, ${locale}`, async ({ page }) => {

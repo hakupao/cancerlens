@@ -966,6 +966,110 @@
           "type": "Char"
         }
       ]
+    },
+    {
+      "form": "F20",
+      "name": "Tumour genomic panel (GF)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "GFSYM",
+          "label": "Gene",
+          "type": "Char"
+        },
+        {
+          "name": "GFTEST",
+          "label": "Test",
+          "type": "Char"
+        },
+        {
+          "name": "GFTSTDTL",
+          "label": "Test detail",
+          "type": "Char"
+        },
+        {
+          "name": "GFORRES",
+          "label": "Result",
+          "type": "Char"
+        },
+        {
+          "name": "GFDAT",
+          "label": "Result date",
+          "type": "Date"
+        }
+      ]
+    },
+    {
+      "form": "F21",
+      "name": "Exploratory serum biomarker (LB)",
+      "byVisit": true,
+      "fields": [
+        {
+          "name": "SITEID",
+          "label": "Study Site Identifier",
+          "type": "Char"
+        },
+        {
+          "name": "SUBJID",
+          "label": "Subject Identifier for the Study",
+          "type": "Char"
+        },
+        {
+          "name": "VISIT",
+          "label": "Visit name",
+          "type": "Char"
+        },
+        {
+          "name": "VISDAT",
+          "label": "Visit date",
+          "type": "Date"
+        },
+        {
+          "name": "LBTEST",
+          "label": "Lab test",
+          "type": "Char"
+        },
+        {
+          "name": "LBORRES",
+          "label": "Result",
+          "type": "Char"
+        },
+        {
+          "name": "LBORRESU",
+          "label": "Unit",
+          "type": "Char"
+        },
+        {
+          "name": "LBSTAT",
+          "label": "Completion status",
+          "type": "Char"
+        },
+        {
+          "name": "LBDAT",
+          "label": "Sample date",
+          "type": "Date"
+        }
+      ]
     }
   ]
 }

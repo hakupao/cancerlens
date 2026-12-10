@@ -9,7 +9,7 @@
     "SAF": { "field": "ADSL.SAFFL", "op": "is", "value": "Y" },
     "RSEVAL": { "field": "ADSL.RSEVALFL", "op": "is", "value": "Y" }
   },
-  "datasets": ["ADSL", "ADTTE", "ADRS", "ADTR", "ADAE"],
+  "datasets": ["ADSL", "ADTTE", "ADRS", "ADTR", "ADAE", "ADGF"],
   "fields": [
     {
       "id": "ADSL.USUBJID",
@@ -408,6 +408,13 @@
       "values": ["PFS", "OS", "DOR"],
       "source": { "parameters": "ADTTE" }
     },
+    {
+      "id": "ADSL.ORVBM1BL",
+      "dataset": "ADSL",
+      "variable": "ORVBM1BL",
+      "kind": "number",
+      "unit": "U/mL"
+    },
     { "id": "ADTTE.STARTDT", "dataset": "ADTTE", "variable": "STARTDT", "kind": "date" },
     { "id": "ADTTE.ADT", "dataset": "ADTTE", "variable": "ADT", "kind": "date" },
     {
@@ -696,7 +703,33 @@
       "kind": "flag",
       "no": null
     },
-    { "id": "ADAE.AOCCSIFL", "dataset": "ADAE", "variable": "AOCCSIFL", "kind": "flag", "no": null }
+    {
+      "id": "ADAE.AOCCSIFL",
+      "dataset": "ADAE",
+      "variable": "AOCCSIFL",
+      "kind": "flag",
+      "no": null
+    },
+    {
+      "id": "ADGF.PARAMCD",
+      "dataset": "ADGF",
+      "variable": "PARAMCD",
+      "kind": "category",
+      "values": ["KRAS", "NRAS", "BRAF", "APC", "TP53", "PIK3CA", "SMAD4", "FBXW7", "ERBB2"],
+      "source": {
+        "parameters": "ADGF"
+      }
+    },
+    {
+      "id": "ADGF.AVALC",
+      "dataset": "ADGF",
+      "variable": "AVALC",
+      "kind": "category",
+      "values": ["MISSENSE", "TRUNCATING", "AMPLIFICATION", "NONE"],
+      "source": {
+        "study": "data-spec §5.0 ADGF: AVALC, the alteration classes"
+      }
+    }
   ],
   "derived": [
     {
@@ -768,6 +801,186 @@
         "map": { "0": "Y", "1": "N" }
       },
       "description": "Y when the subject's OS record is an event (death, CNSR = 0), N when it is censored (CNSR = 1). Missing when there is no OS record (subjects outside ITT)."
+    },
+    {
+      "id": "DERIVED.GFKRAS",
+      "label": "KRAS Alteration",
+      "kind": "category",
+      "values": ["MISSENSE", "NONE"],
+      "source": {
+        "study": "data-spec §3 F20: the alteration classes the panel gives this gene"
+      },
+      "from": {
+        "dataset": "ADGF",
+        "where": {
+          "field": "ADGF.PARAMCD",
+          "op": "in",
+          "value": ["KRAS"]
+        },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADGF record with PARAMCD = KRAS. Missing when there is none (subjects outside ITT)."
+    },
+    {
+      "id": "DERIVED.GFNRAS",
+      "label": "NRAS Alteration",
+      "kind": "category",
+      "values": ["MISSENSE", "NONE"],
+      "source": {
+        "study": "data-spec §3 F20: the alteration classes the panel gives this gene"
+      },
+      "from": {
+        "dataset": "ADGF",
+        "where": {
+          "field": "ADGF.PARAMCD",
+          "op": "in",
+          "value": ["NRAS"]
+        },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADGF record with PARAMCD = NRAS. Missing when there is none (subjects outside ITT)."
+    },
+    {
+      "id": "DERIVED.GFBRAF",
+      "label": "BRAF Alteration",
+      "kind": "category",
+      "values": ["MISSENSE", "NONE"],
+      "source": {
+        "study": "data-spec §3 F20: the alteration classes the panel gives this gene"
+      },
+      "from": {
+        "dataset": "ADGF",
+        "where": {
+          "field": "ADGF.PARAMCD",
+          "op": "in",
+          "value": ["BRAF"]
+        },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADGF record with PARAMCD = BRAF. Missing when there is none (subjects outside ITT)."
+    },
+    {
+      "id": "DERIVED.GFAPC",
+      "label": "APC Alteration",
+      "kind": "category",
+      "values": ["MISSENSE", "TRUNCATING", "NONE"],
+      "source": {
+        "study": "data-spec §3 F20: the alteration classes the panel gives this gene"
+      },
+      "from": {
+        "dataset": "ADGF",
+        "where": {
+          "field": "ADGF.PARAMCD",
+          "op": "in",
+          "value": ["APC"]
+        },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADGF record with PARAMCD = APC. Missing when there is none (subjects outside ITT)."
+    },
+    {
+      "id": "DERIVED.GFTP53",
+      "label": "TP53 Alteration",
+      "kind": "category",
+      "values": ["MISSENSE", "TRUNCATING", "NONE"],
+      "source": {
+        "study": "data-spec §3 F20: the alteration classes the panel gives this gene"
+      },
+      "from": {
+        "dataset": "ADGF",
+        "where": {
+          "field": "ADGF.PARAMCD",
+          "op": "in",
+          "value": ["TP53"]
+        },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADGF record with PARAMCD = TP53. Missing when there is none (subjects outside ITT)."
+    },
+    {
+      "id": "DERIVED.GFPIK3CA",
+      "label": "PIK3CA Alteration",
+      "kind": "category",
+      "values": ["MISSENSE", "NONE"],
+      "source": {
+        "study": "data-spec §3 F20: the alteration classes the panel gives this gene"
+      },
+      "from": {
+        "dataset": "ADGF",
+        "where": {
+          "field": "ADGF.PARAMCD",
+          "op": "in",
+          "value": ["PIK3CA"]
+        },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADGF record with PARAMCD = PIK3CA. Missing when there is none (subjects outside ITT)."
+    },
+    {
+      "id": "DERIVED.GFSMAD4",
+      "label": "SMAD4 Alteration",
+      "kind": "category",
+      "values": ["MISSENSE", "TRUNCATING", "NONE"],
+      "source": {
+        "study": "data-spec §3 F20: the alteration classes the panel gives this gene"
+      },
+      "from": {
+        "dataset": "ADGF",
+        "where": {
+          "field": "ADGF.PARAMCD",
+          "op": "in",
+          "value": ["SMAD4"]
+        },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADGF record with PARAMCD = SMAD4. Missing when there is none (subjects outside ITT)."
+    },
+    {
+      "id": "DERIVED.GFFBXW7",
+      "label": "FBXW7 Alteration",
+      "kind": "category",
+      "values": ["MISSENSE", "NONE"],
+      "source": {
+        "study": "data-spec §3 F20: the alteration classes the panel gives this gene"
+      },
+      "from": {
+        "dataset": "ADGF",
+        "where": {
+          "field": "ADGF.PARAMCD",
+          "op": "in",
+          "value": ["FBXW7"]
+        },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADGF record with PARAMCD = FBXW7. Missing when there is none (subjects outside ITT)."
+    },
+    {
+      "id": "DERIVED.GFERBB2",
+      "label": "ERBB2 Alteration",
+      "kind": "category",
+      "values": ["AMPLIFICATION", "NONE"],
+      "source": {
+        "study": "data-spec §3 F20: the alteration classes the panel gives this gene"
+      },
+      "from": {
+        "dataset": "ADGF",
+        "where": {
+          "field": "ADGF.PARAMCD",
+          "op": "in",
+          "value": ["ERBB2"]
+        },
+        "variable": "AVALC",
+        "reduce": "first"
+      },
+      "description": "AVALC of the subject's ADGF record with PARAMCD = ERBB2. Missing when there is none (subjects outside ITT)."
     }
   ],
   "notRegistered": [
@@ -777,7 +990,8 @@
         "ADTTE.STUDYID",
         "ADRS.STUDYID",
         "ADTR.STUDYID",
-        "ADAE.STUDYID"
+        "ADAE.STUDYID",
+        "ADGF.STUDYID"
       ],
       "reason": "one study: the same value on every record"
     },
@@ -786,7 +1000,13 @@
       "reason": "a constant (unit or data cut-off date): the same value on every record"
     },
     {
-      "variables": ["ADTTE.USUBJID", "ADRS.USUBJID", "ADTR.USUBJID", "ADAE.USUBJID"],
+      "variables": [
+        "ADTTE.USUBJID",
+        "ADRS.USUBJID",
+        "ADTR.USUBJID",
+        "ADAE.USUBJID",
+        "ADGF.USUBJID"
+      ],
       "reason": "the key that links a record to its subject; subjects are searched with ADSL.USUBJID"
     },
     {
@@ -798,12 +1018,13 @@
         "ADRS.PARAMN",
         "ADRS.AVISITN",
         "ADRS.AVAL",
-        "ADTR.AVISITN"
+        "ADTR.AVISITN",
+        "ADGF.PARAMN"
       ],
       "reason": "the numeric code of a registered character variable (AGEGR1, TRT01P, TRT01A, PARAMCD, AVISIT, AVALC): the same condition, written twice"
     },
     {
-      "variables": ["ADTTE.PARAM", "ADRS.PARAM", "ADTR.PARAM"],
+      "variables": ["ADTTE.PARAM", "ADRS.PARAM", "ADTR.PARAM", "ADGF.PARAM"],
       "reason": "the text of PARAMCD, one to one"
     },
     {
@@ -818,7 +1039,8 @@
         "ADAE.TRTA",
         "ADTTE.STRAT1R",
         "ADTTE.STRAT2R",
-        "ADTTE.STRAT3R"
+        "ADTTE.STRAT3R",
+        "ADGF.TRTP"
       ],
       "reason": "a copy of an ADSL variable; subject-level variables are searched in ADSL (data-spec §5.0: joined from ADSL at run time)"
     },
@@ -838,9 +1060,16 @@
         "ADTTE.SRCSEQ",
         "ADRS.SRCDOM",
         "ADRS.SRCVAR",
-        "ADRS.SRCSEQ"
+        "ADRS.SRCSEQ",
+        "ADGF.SRCDOM",
+        "ADGF.SRCVAR",
+        "ADGF.SRCSEQ"
       ],
       "reason": "record keys and provenance (which SDTM record a value came from), shown by the Inspector, not searched"
+    },
+    {
+      "variables": ["ADGF.AACHG", "ADGF.AAPOS"],
+      "reason": "the protein change and its codon: drawn by the genomic views from ADGF; the alteration class (AVALC) is the search dimension"
     }
   ]
 }

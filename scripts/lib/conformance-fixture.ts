@@ -30,6 +30,40 @@ export function miniPipeline(): PipelineResult {
   // 102-0001 (B): randomized, never dosed, died: same rule, and no survival contact form.
   for (const r of of('F08', '102')) r['BIOLOGIC'] = 'PANITUMUMAB';
   f['F18'] = (f['F18'] ?? []).filter((r) => r['SITEID'] !== '102');
+  // The genomic panel (F20) and ORV-BM1 (F21) of the two randomized subjects, at the F07 visit.
+  // A: APC truncated, TP53 missense, the rest not detected, ORV-BM1 120.5 U/mL. B: only an ERBB2
+  // amplification (RAS and BRAF wild-type), ORV-BM1 not done.
+  const visit = (site: string): Row => {
+    const r = of('F07', site)[0]!;
+    return { SITEID: site, SUBJID: '0001', VISIT: r['VISIT'] ?? null, VISDAT: r['VISDAT'] ?? null };
+  };
+  const panel = (site: string, changes: Record<string, string>, amplified: boolean) => {
+    const v = visit(site);
+    const date = of('F07', site)[0]!['GFDAT'] ?? null;
+    const rows: Row[] = [];
+    const row = (sym: string, test: string, detail: string, res: string) =>
+      rows.push({ ...v, GFSYM: sym, GFTEST: test, GFTSTDTL: detail, GFORRES: res, GFDAT: date });
+    for (const g of ['APC', 'TP53', 'PIK3CA', 'SMAD4', 'FBXW7']) {
+      const c = changes[g];
+      row(g, 'Short Variation', 'DETECTION', c ? 'DETECTED' : 'NOT DETECTED');
+      if (c) row(g, 'Short Variation', 'PREDICTED AMINO ACID CHANGE', c);
+    }
+    row('ERBB2', 'Copy Number Amplification', 'DETECTION', amplified ? 'DETECTED' : 'NOT DETECTED');
+    return rows;
+  };
+  f['F20'] = [
+    ...panel('101', { APC: 'p.R1450*', TP53: 'p.R175H' }, false),
+    ...panel('102', {}, true),
+  ];
+  const lb = (site: string, value: string | null) => ({
+    ...visit(site),
+    LBTEST: 'ORV-BM1 Serum Level',
+    LBORRES: value,
+    LBORRESU: value === null ? null : 'U/mL',
+    LBSTAT: value === null ? 'NOT DONE' : null,
+    LBDAT: visit(site)['VISDAT'] ?? null,
+  });
+  f['F21'] = [lb('101', '120.5'), lb('102', null)];
   const cdash = c as unknown as CdashData;
   const sdtm = toSdtm(cdash);
   return { cdash, sdtm, adam: toAdam(sdtm) };

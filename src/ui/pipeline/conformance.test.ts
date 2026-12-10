@@ -39,11 +39,11 @@ describe('grouping the live result by layer', () => {
       layerGroups(live.rules, l).flatMap((g) => g.rules.map((r) => r.id)),
     );
     expect(shown).toEqual(RULES.map((r) => r.id));
-    expect(layerGroups(live.rules, 'cdash').map((g) => g.rules.length)).toEqual([29]);
-    expect(layerGroups(live.rules, 'sdtm').map((g) => g.rules.length)).toEqual([28]);
+    expect(layerGroups(live.rules, 'cdash').map((g) => g.rules.length)).toEqual([33]);
+    expect(layerGroups(live.rules, 'sdtm').map((g) => g.rules.length)).toEqual([30]);
     expect(layerGroups(live.rules, 'adam').map((g) => [g.layer, g.rules.length])).toEqual([
-      ['ADaM', 30],
-      ['CROSS', 4],
+      ['ADaM', 31],
+      ['CROSS', 5],
     ]);
   });
   it('the counts are the runner totals: 0 errors, 0 warnings, 6 for information', () => {
@@ -57,7 +57,7 @@ describe('grouping the live result by layer', () => {
   it('by severity: error, warning, information; empty groups left out', () => {
     const g = bySeverity(layerGroups(live.rules, 'sdtm')[0]!.rules);
     expect(g.map((x) => [x.severity, x.rules.length])).toEqual([
-      ['ERROR', 25],
+      ['ERROR', 27],
       ['WARNING', 1],
       ['INFO', 2],
     ]);

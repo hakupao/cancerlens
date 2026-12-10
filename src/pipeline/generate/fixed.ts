@@ -9,6 +9,8 @@ export const FIELD_DECIMALS: Readonly<Record<string, number>> = {
   BRTHMO: 0,
   // TRORRES is character data on the CRF; target diameters are written as whole millimetres.
   TRORRES_MM: 0,
+  // LBORRES is character data on the CRF; ORV-BM1 is written in U/mL with one decimal.
+  LBORRES_UML: 1,
 };
 
 export function fixedPoint(value: number, decimals: number): number {

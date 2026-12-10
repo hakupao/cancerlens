@@ -14,6 +14,7 @@
     "constants",
     "dates",
     "schedule",
+    "replay",
     "ops",
     "lookups",
     "datasets",
@@ -50,6 +51,21 @@
         "thenEvery": { "type": "integer", "minimum": 1 },
         "window": { "type": "integer", "minimum": 0 },
         "unscheduled": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "replay": {
+      "description": "Cut-off dates of the data-maturity replay, in increasing order; the last is constants.DCUTDT.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "cutoffs"],
+      "properties": {
+        "description": { "$ref": "#/definitions/text" },
+        "cutoffs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\d$" }
+        }
       }
     },
     "ops": {

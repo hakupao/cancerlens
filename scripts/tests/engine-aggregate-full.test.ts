@@ -248,7 +248,7 @@ for (const seed of [PUBLISHED_SEED, 2])
           checked++;
         }
       expect(checked).toBe(POPULATIONS.length * dims.length);
-      expect(dims.length).toBe(51); // 46 closed categories, ordinals and flags, and 5 more
+      expect(dims.length).toBe(60); // 55 closed categories, ordinals and flags, and 5 more
     });
 
     it('two dimensions: each margin equals the one-dimensional request; ADSL rows and columns sum to it', () => {
@@ -374,6 +374,7 @@ function randomRequest(rng: Rng): Req {
     ADRS: [{ field: 'ADRS.PARAMCD', op: 'in', value: ['OVR'] }],
     ADTR: [{ field: 'ADTR.ANL01FL', op: 'is', value: 'Y' }],
     ADTTE: [{ field: 'ADTTE.PARAMCD', op: 'in', value: ['PFS', 'OS'] }],
+    ADGF: [{ field: 'ADGF.AVALC', op: 'in', value: ['MISSENSE', 'TRUNCATING'] }],
   };
   const numbers = usable.filter((f) => f.kind === 'number' && f.table === table);
   const req = agg(G(pick(POPULATIONS), pick(groups)), Array.from({ length: rng.int(0, 2) }, dim), {

@@ -21,7 +21,10 @@ import { DCUT, dt, sdtmOf, subject } from '../lib/adam-fixture.ts';
 const SD = (...d: number[]): [number, string][] => d.map((x) => [x, 'SD']);
 const FIXTURE = sdtmOf(
   // 1-4: data-spec §5.2 worked examples A-D
-  subject(1, { ovr: [...SD(56, 112, 168, 224, 280), [420, 'PD']] }),
+  subject(1, {
+    ovr: [...SD(56, 112, 168, 224, 280), [420, 'PD']],
+    panel: [['ERBB2', 'CPNUMAMP', 'DETECTION', 'DETECTED']],
+  }),
   subject(2, { arm: 'SOC', ovr: [...SD(56, 112, 168, 224, 280, 336), [504, 'PD']] }),
   subject(3, { ovr: [...SD(56, 112, 168, 224, 280), [504, 'PD']] }),
   subject(4, { ovr: SD(56, 112), deathDay: 230 }),
@@ -32,6 +35,12 @@ const FIXTURE = sdtmOf(
   subject(7, { ovr: [...SD(56, 112), [168, 'PD']], lines: [[2, 'REGORAFENIB', 150, null]] }),
   // 8: responder, confirmed CR, still alive; a failed contact after the last ALIVE one
   subject(8, {
+    panel: [
+      ['APC', 'SHRTVAR', 'DETECTION', 'DETECTED'],
+      ['APC', 'SHRTVAR', 'PREDICTED AMINO ACID CHANGE', 'p.R1450*'],
+      ['ERBB2', 'CPNUMAMP', 'DETECTION', 'NOT DETECTED'],
+    ],
+    orvbm1: 87.3,
     ovr: [
       [56, 'PR'],
       [112, 'PR'],
@@ -79,6 +88,12 @@ const FIXTURE = sdtmOf(
     country: 'USA',
     age: 65,
     genes: { KRAS: 'DETECTED' },
+    panel: [
+      ['KRAS', 'SNV', 'PREDICTED AMINO ACID CHANGE', 'p.G12D'],
+      ['TP53', 'SHRTVAR', 'DETECTION', 'DETECTED'],
+      ['TP53', 'SHRTVAR', 'PREDICTED AMINO ACID CHANGE', 'p.R175H'],
+    ],
+    orvbm1: 'NOT DONE',
     mh: { site: 'CECUM', initial: '2021-05-10', metastatic: '2022-12-01' },
     priorAdjuvant: true,
     biologic: 'CETUXIMAB',
@@ -239,6 +254,10 @@ const RULE_TESTS: Record<string, () => void> = {
       BIOLCAT: 'ANTI-EGFR',
     });
     expect(pick(adsl(1), 'PRADJFL', 'BIOLCAT')).toEqual({ PRADJFL: 'N', BIOLCAT: 'ANTI-VEGF' });
+    // ORV-BM1 from LB: a value, not done, no record
+    expect([adsl(8), adsl(15), adsl(1)].map((r) => r['ORVBM1BL'])).toEqual([87.3, null, null]);
+    // a protein change of an SNV (KRAS p.G12D, after the detection record) leaves RASSTAT alone
+    expect(adsl(15)['RASSTAT']).toBe('MUTANT');
     expect(pick(adsl(12), 'PRADJFL', 'MSISTAT', 'RASSTAT', 'PRIMSITE', 'LIVMETFL')).toEqual({
       PRADJFL: null,
       MSISTAT: 'MSI-H',
@@ -299,6 +318,43 @@ const RULE_TESTS: Record<string, () => void> = {
   'ADSL-DCUT': () => {
     expect(adsl(1)['DCUTDT']).toBe(Date.UTC(2024, 11, 5) / 864e5);
     expect(DCUT).toBe(ADAM_SPEC.constants.DCUTDT);
+  },
+  'GF-PANEL': () => {
+    const view = (n: number) =>
+      rows('ADGF', n).map((r) => [
+        r['PARAMCD'],
+        r['PARAMN'],
+        r['AVALC'],
+        r['AACHG'],
+        r['AAPOS'],
+        r['SRCSEQ'],
+      ]);
+    // 8: local test 1-3 (KRAS, NRAS, BRAF), MSI 4, then APC 5-6 and ERBB2 7
+    expect(view(8)).toEqual([
+      ['KRAS', 1, 'NONE', null, null, 1],
+      ['NRAS', 2, 'NONE', null, null, 2],
+      ['BRAF', 3, 'NONE', null, null, 3],
+      ['APC', 4, 'TRUNCATING', 'p.R1450*', 1450, 6],
+      ['ERBB2', 9, 'NONE', null, null, 7],
+    ]);
+    // 15: KRAS detected (1) with its change (5); TP53 detected (6) with a missense change (7)
+    expect(view(15)).toEqual([
+      ['KRAS', 1, 'MISSENSE', 'p.G12D', 12, 5],
+      ['NRAS', 2, 'NONE', null, null, 2],
+      ['BRAF', 3, 'NONE', null, null, 3],
+      ['TP53', 5, 'MISSENSE', 'p.R175H', 175, 7],
+    ]);
+    expect(one('ADGF', 1, { PARAMCD: 'ERBB2' })['AVALC']).toBe('AMPLIFICATION');
+    const r = one('ADGF', 8, { PARAMCD: 'APC' });
+    expect([r['PARAM'], r['TRTP'], r['SRCDOM'], r['SRCVAR']]).toEqual([
+      'APC Alteration',
+      'KVR-3318 + Chemotherapy + Biologic',
+      'GF',
+      'GFSTRESC',
+    ]);
+    // outside ITT (screen failure 12): no record, although GF has its local test
+    expect(rows('ADGF', 12)).toEqual([]);
+    expect(rows('ADGF', 13)).toHaveLength(3);
   },
   'TTE-PFS': () => {
     const r = (n: number) => pick(tte(n, 'PFS'), 'AVAL', 'CNSR', 'EVNTDESC');
@@ -552,6 +608,15 @@ const DERIVE_TESTS: Record<string, () => void> = {
   exists: () => expect([adsl(1)['SAFFL'], adsl(13)['SAFFL']]).toEqual(['Y', 'N']),
   minDate: () => expect(adsl(1)['TRTSDT']).toBe(dt(3)),
   maxDate: () => expect(adsl(1)['TRTEDT']).toBe(dt(17)),
+  alteration: () =>
+    expect(
+      [
+        one('ADGF', 8, { PARAMCD: 'APC' }),
+        one('ADGF', 15, { PARAMCD: 'TP53' }),
+        one('ADGF', 1, { PARAMCD: 'ERBB2' }),
+        one('ADGF', 1, { PARAMCD: 'KRAS' }),
+      ].map((r) => r['AVALC']),
+    ).toEqual(['TRUNCATING', 'MISSENSE', 'AMPLIFICATION', 'NONE']),
   geneStatus: () =>
     expect([adsl(15)['RASSTAT'], adsl(1)['RASSTAT']]).toEqual(['MUTANT', 'WILD-TYPE']),
   imputedDate: () => expect(adsl(1)['DIAGDTF']).toBe('D'),
@@ -579,6 +644,8 @@ const DERIVE_TESTS: Record<string, () => void> = {
 
 const BUILDER_TESTS: Record<string, () => void> = {
   subjects: () => expect(adam.datasets['ADSL']).toHaveLength(16),
+  genes: () =>
+    expect(rows('ADGF', 1).map((x) => x['PARAMCD'])).toEqual(['KRAS', 'NRAS', 'BRAF', 'ERBB2']),
   responses: () =>
     expect(rows('ADRS', 8).map((x) => x['PARAMCD'])).toEqual([
       'OVR',
@@ -680,6 +747,23 @@ const FULL: Record<string, () => [Row, Row]> = {
       SUBL3SDT: null,
       SUBL3EDT: null,
       DCUTDT: Date.UTC(2024, 11, 5) / 864e5,
+      ORVBM1BL: 87.3,
+    },
+  ],
+  'ADGF (subject 8, APC)': () => [
+    one('ADGF', 8, { PARAMCD: 'APC' }),
+    {
+      ...ID8,
+      TRTP: K,
+      PARAMCD: 'APC',
+      PARAM: 'APC Alteration',
+      PARAMN: 4,
+      AVALC: 'TRUNCATING',
+      AACHG: 'p.R1450*',
+      AAPOS: 1450,
+      SRCDOM: 'GF',
+      SRCVAR: 'GFSTRESC',
+      SRCSEQ: 6,
     },
   ],
   'ADRS OVR (subject 8, week 8)': () => [

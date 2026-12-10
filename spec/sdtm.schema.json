@@ -16,6 +16,7 @@
     "visits",
     "lookups",
     "ct",
+    "panel",
     "unmapped",
     "domains",
     "rules"
@@ -247,6 +248,36 @@
           "retired": {
             "type": "string",
             "pattern": "^CT \\d{4}-\\d\\d-\\d\\d$"
+          }
+        }
+      }
+    },
+    "panel": {
+      "description": "The genomic panel of F20: genes in panel order with the test that reports each, the reference protein length and the reference residue at each position a candidate change names (the conformance rules check F20 against it).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description", "genes"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "$ref": "#/definitions/text" },
+        "genes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["symbol", "test", "uniprot", "length", "residues"],
+            "properties": {
+              "symbol": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*$" },
+              "test": { "enum": ["SNV", "SHRTVAR", "CPNUMAMP"] },
+              "uniprot": { "type": "string", "pattern": "^[A-Z0-9]{6,10}$" },
+              "length": { "type": "integer", "minimum": 1 },
+              "residues": {
+                "type": "object",
+                "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+                "additionalProperties": { "type": "string", "pattern": "^[A-Z]$" }
+              }
+            }
           }
         }
       }

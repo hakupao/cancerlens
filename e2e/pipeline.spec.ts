@@ -224,13 +224,13 @@ test('conformance: every rule count is the one the rules give here; INFO finding
     expect(rows.sort(), layer).toEqual(want.sort());
   }
   await expect(page.getByTestId('flow-cdash-conformance')).toHaveText(
-    '29 rules · 0 errors · 0 warnings · 0 notes',
+    '33 rules · 0 errors · 0 warnings · 0 notes',
   );
   await expect(page.getByTestId('flow-sdtm-conformance')).toHaveText(
-    '28 rules · 0 errors · 0 warnings · 6 notes',
+    '30 rules · 0 errors · 0 warnings · 6 notes',
   );
   await expect(page.getByTestId('flow-adam-conformance')).toHaveText(
-    '34 rules · 0 errors · 0 warnings · 0 notes',
+    '36 rules · 0 errors · 0 warnings · 0 notes',
   );
   // the flow: rule counts from the files, record counts from the data, the versions agree
   await expect(page.getByTestId('flow-arrow-sdtm')).toHaveText(
@@ -240,13 +240,13 @@ test('conformance: every rule count is the one the rules give here; INFO finding
     `→↓${ADAM.rules.length} derivation rules`,
   );
   await expect(page.getByTestId('flow-cdash-records')).toHaveText(
-    `19 forms · ${records(DATA.cdash.forms).toLocaleString('en-US')} records`,
+    `21 forms · ${records(DATA.cdash.forms).toLocaleString('en-US')} records`,
   );
   await expect(page.getByTestId('flow-sdtm-records')).toHaveText(
-    `16 datasets · ${records(DATA.sdtm.domains).toLocaleString('en-US')} records`,
+    `17 datasets · ${records(DATA.sdtm.domains).toLocaleString('en-US')} records`,
   );
   await expect(page.getByTestId('flow-adam-records')).toHaveText(
-    `5 datasets · ${records(DATA.adam.datasets).toLocaleString('en-US')} records`,
+    `6 datasets · ${records(DATA.adam.datasets).toLocaleString('en-US')} records`,
   );
   await expect(page.getByTestId('flow-sdtm-version')).toHaveText(
     `${String(SDTM['standard'])} · specification version ${String(SDTM['specVersion'])}`,
@@ -259,7 +259,7 @@ test('conformance: every rule count is the one the rules give here; INFO finding
   const msgs = result.issues.filter((i) => i.rule === 'CL-S028').map((i) => i.message);
   await expect(s028.getByTestId('finding')).toHaveCount(msgs.length);
   for (const m of msgs) await expect(s028.getByTestId('findings')).toContainText(m);
-  await expect(page.getByTestId('conformance')).toHaveText('91 checks passed');
+  await expect(page.getByTestId('conformance')).toHaveText('99 checks passed');
 });
 
 test('inject dirty data: every kind found, in its own worker; the rest of the site unchanged', async ({
@@ -289,9 +289,9 @@ test('inject dirty data: every kind found, in its own worker; the rest of the si
   }
   await expect(page.getByTestId('demo-summary')).toContainText('24 errors · 0 warnings · 6 notes');
   // nothing else moved: the badge, the live checks, the group, the address, storage
-  await expect(page.getByTestId('conformance')).toHaveText('91 checks passed');
+  await expect(page.getByTestId('conformance')).toHaveText('99 checks passed');
   await expect(page.getByTestId('flow-sdtm-conformance')).toHaveText(
-    '28 rules · 0 errors · 0 warnings · 6 notes',
+    '30 rules · 0 errors · 0 warnings · 6 notes',
   );
   await expect(page.locator('tbody[data-rule=CL-S006]')).toHaveAttribute('data-issues', '0');
   await expect(page.getByTestId('group-current')).toHaveText('467');
@@ -313,7 +313,7 @@ test('inject dirty data: every kind found, in its own worker; the rest of the si
     await expect(page.getByTestId(`hash-${layer}`)).toHaveText(GOLDEN[layer]);
   await expect(page.getByTestId('group-all')).toHaveText('467');
   await expect(page.getByTestId('group-current')).toHaveText('467');
-  await expect(page.getByTestId('conformance')).toHaveText('91 checks passed');
+  await expect(page.getByTestId('conformance')).toHaveText('99 checks passed');
   // coming back: the demonstration starts over (its result was never stored)
   await page.goBack();
   await expect(page.getByTestId('layer-panel')).toHaveAttribute('data-layer', 'sdtm');
@@ -345,5 +345,5 @@ test('inject dirty data when no worker can start: the reason, the focus kept, a 
   await inject.click();
   await expect(page.getByTestId('demo-result')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('demo-error')).toHaveCount(0);
-  await expect(page.getByTestId('conformance')).toHaveText('91 条规则全部通过');
+  await expect(page.getByTestId('conformance')).toHaveText('99 条规则全部通过');
 });

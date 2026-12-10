@@ -6457,6 +6457,14 @@
     color: var(--cl-ink-2);
     font-variant-numeric: tabular-nums;
   }
+  /* the placeholder of a count: the number itself, invisible, gives the skeleton its width */
+  .cl-flow__ghost {
+    display: inline-block;
+    height: 1em;
+    line-height: 1em;
+    overflow: hidden;
+    visibility: hidden;
+  }
   .cl-flow__set code {
     font-family: var(--cl-font-mono);
     color: var(--cl-ink-1);

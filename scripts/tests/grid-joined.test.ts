@@ -67,12 +67,12 @@ function bucketOf(col: ColumnMeta, buckets: readonly DistBucket[], v: Value): Di
 }
 
 describe('every record-level ADaM table can join the same ADSL fields', () => {
-  it('ADTTE, ADRS, ADTR and ADAE: the 58 registered ADSL fields but USUBJID, in registry order', () => {
-    expect(TABLES.map((t) => t.meta.table)).toEqual(['ADTTE', 'ADRS', 'ADTR', 'ADAE']);
+  it('ADTTE, ADRS, ADTR, ADAE and ADGF: the 59 registered ADSL fields but USUBJID, in registry order', () => {
+    expect(TABLES.map((t) => t.meta.table)).toEqual(['ADTTE', 'ADRS', 'ADTR', 'ADAE', 'ADGF']);
     const ids = COLUMN_SPECS.registry.fields
       .filter((f) => f.dataset === 'ADSL' && f.id !== 'ADSL.USUBJID')
       .map((f) => f.id);
-    expect(ids).toHaveLength(58);
+    expect(ids).toHaveLength(59);
     for (const t of TABLES) {
       expect(t.meta.joinable.map((c) => c.name)).toEqual(ids);
       for (const c of t.meta.joinable) {
@@ -91,7 +91,7 @@ for (const [gname, group] of Object.entries(GROUPS))
   describe(`joined distributions and filters, group ${gname}`, () => {
     const inGroup = subjectsOf(group);
     for (const t of TABLES)
-      it(`${t.meta.table} × 58`, () => {
+      it(`${t.meta.table} × 59`, () => {
         const ix = joinColumns(t.index, adsl.index, t.meta.joinable);
         let buckets = 0;
         for (const col of t.meta.joinable) {

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The Data page: the 40 tables of the three layers in one grid, with a subject panel in the
+ * The Data page: the 44 tables of the three layers in one grid, with a subject panel in the
  * right column. Its state is in the address (./params.ts); column preferences are kept in memory
  * (./prefs.ts). Rows follow the site's current group. The page writes the current group in three
  * ways only: a filter's "Apply", the removal of a condition's tag, and "Restore the default

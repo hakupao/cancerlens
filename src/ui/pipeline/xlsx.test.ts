@@ -136,7 +136,7 @@ describe('xlsx writer', () => {
   it('a cell that starts like a formula keeps its text and carries the quote prefix', () => {
     const real = sheets.flatMap((s) => s.rows.flat()).filter(looksLikeFormula);
     // the specification has such cells (descriptions that start with "= ADSL....")
-    expect(real.length).toBe(8);
+    expect(real.length).toBe(9);
     const xml = text(
       `xl/worksheets/sheet${sheets.findIndex((s) => s.name === 'ADaM variables') + 1}.xml`,
     );
@@ -148,7 +148,7 @@ describe('xlsx writer', () => {
         if (r > 0 && v !== '') expect(s === '2', v).toBe(looksLikeFormula(v));
         if (s === '2') quoted++;
       }
-    expect(quoted).toBe(8);
+    expect(quoted).toBe(9);
     expect(text('xl/styles.xml')).toContain('quotePrefix="1"');
   });
 
@@ -214,5 +214,5 @@ describe('xlsx writer', () => {
 
 /** The workbook of the committed specifications. A change to the specifications or the writer
  * changes it: update both values together, after checking the file opens. */
-const WORKBOOK_SHA256 = '6f0e575bbe109a35930387a87300132246dacc8fa853247119c451b79af6c2b8';
-const WORKBOOK_BYTES = 520_782;
+const WORKBOOK_SHA256 = 'be44cc64c163212f82e179f295364999a2eab92dd532d7985c595af6fd085f20';
+const WORKBOOK_BYTES = 566_438;

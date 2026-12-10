@@ -61,6 +61,11 @@ export function repoFacts(root = process.cwd()): RepoFacts {
       .map((s) => s.trim().replace(/^pnpm\s+/, ''))
       .filter(Boolean),
     golden: { cdash: CDASH_GOLDEN.sha256, sdtm: SDTM_GOLDEN.sha256, adam: ADAM_GOLDEN.sha256 },
+    goldenRecords: {
+      cdash: CDASH_GOLDEN.records,
+      sdtm: SDTM_GOLDEN.records,
+      adam: ADAM_GOLDEN.records,
+    },
     pipeline: {
       rules: RULES.length,
       aeTerms: Object.keys(SDTM_SPEC.lookups['aeDictionary']?.map ?? {}).length,

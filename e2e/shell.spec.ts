@@ -75,7 +75,7 @@ test('the I shortcut does nothing while typing', async ({ page }) => {
 test('the conformance badge leads to the Pipeline page', async ({ page }) => {
   await page.goto('/ja/');
   await waitForData(page);
-  await expect(page.getByTestId('conformance')).toHaveText('全 91 ルール通過');
+  await expect(page.getByTestId('conformance')).toHaveText('全 99 ルール通過');
   await page.getByTestId('conformance').click();
   await page.waitForURL('**/ja/pipeline/');
   await expect(page.locator('h1')).toHaveText('パイプライン');
@@ -87,14 +87,14 @@ test('the conformance badge says what it counts: rules passed, explained on hove
   for (const [locale, text, tip] of [
     [
       'en',
-      '91 checks passed',
-      /^91 rules across the three layers \(CDASH, SDTM, ADaM\).*Notes are not problems/,
+      '99 checks passed',
+      /^99 rules across the three layers \(CDASH, SDTM, ADaM\).*Notes are not problems/,
     ],
-    ['zh', '91 条规则全部通过', /^CDASH、SDTM、ADaM 三层共 91 条规则.*“提示”不算问题/],
+    ['zh', '99 条规则全部通过', /^CDASH、SDTM、ADaM 三层共 99 条规则.*“提示”不算问题/],
     [
       'ja',
-      '全 91 ルール通過',
-      /^CDASH・SDTM・ADaM の 3 層で計 91 件のルール.*「情報」は問題に数えません/,
+      '全 99 ルール通過',
+      /^CDASH・SDTM・ADaM の 3 層で計 99 件のルール.*「情報」は問題に数えません/,
     ],
   ] as const) {
     await page.goto(`/${locale}/`);

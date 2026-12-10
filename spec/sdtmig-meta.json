@@ -11,6 +11,7 @@
     "DD",
     "GF",
     "IE",
+    "LB",
     "RS",
     "SS",
     "TR",
@@ -1290,6 +1291,206 @@
       "variable": "IEDY",
       "order": 18,
       "label": "Study Day of Collection",
+      "type": "Num",
+      "core": "Perm"
+    },
+    {
+      "domain": "LB",
+      "variable": "STUDYID",
+      "order": 1,
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "LB",
+      "variable": "DOMAIN",
+      "order": 2,
+      "label": "Domain Abbreviation",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "LB",
+      "variable": "USUBJID",
+      "order": 3,
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSEQ",
+      "order": 4,
+      "label": "Sequence Number",
+      "type": "Num",
+      "core": "Req"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBTESTCD",
+      "order": 8,
+      "label": "Lab Test or Examination Short Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBTEST",
+      "order": 9,
+      "label": "Lab Test or Examination Name",
+      "type": "Char",
+      "core": "Req"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBCAT",
+      "order": 13,
+      "label": "Category for Lab Test",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBORRES",
+      "order": 15,
+      "label": "Result or Finding in Original Units",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBORRESU",
+      "order": 16,
+      "label": "Original Units",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBORNRLO",
+      "order": 20,
+      "label": "Reference Range Lower Limit in Orig Unit",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBORNRHI",
+      "order": 21,
+      "label": "Reference Range Upper Limit in Orig Unit",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTRESC",
+      "order": 23,
+      "label": "Character Result/Finding in Std Format",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTRESN",
+      "order": 24,
+      "label": "Numeric Result/Finding in Standard Units",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTRESU",
+      "order": 25,
+      "label": "Standard Units",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTNRLO",
+      "order": 26,
+      "label": "Reference Range Lower Limit-Std Units",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTNRHI",
+      "order": 27,
+      "label": "Reference Range Upper Limit-Std Units",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBNRIND",
+      "order": 29,
+      "label": "Reference Range Indicator",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSTAT",
+      "order": 30,
+      "label": "Completion Status",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBSPEC",
+      "order": 34,
+      "label": "Specimen Type",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBMETHOD",
+      "order": 37,
+      "label": "Method of Test or Examination",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBLOBXFL",
+      "order": 40,
+      "label": "Last Observation Before Exposure Flag",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "VISITNUM",
+      "order": 47,
+      "label": "Visit Number",
+      "type": "Num",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "VISIT",
+      "order": 48,
+      "label": "Visit Name",
+      "type": "Char",
+      "core": "Perm"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBDTC",
+      "order": 52,
+      "label": "Date/Time of Specimen Collection",
+      "type": "Char",
+      "core": "Exp"
+    },
+    {
+      "domain": "LB",
+      "variable": "LBDY",
+      "order": 54,
+      "label": "Study Day of Specimen Collection",
       "type": "Num",
       "core": "Perm"
     },

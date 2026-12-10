@@ -2,7 +2,7 @@
   "$schema": "./adam.schema.json",
   "title": "ORVANTA-301 derivation specification: SDTM -> ADaM",
   "standard": "ADaMIG v1.3 / ADaM OCCDS v1.1 / ADaM BDS for Time-to-Event v1.0",
-  "specVersion": 1,
+  "specVersion": 2,
   "source": "docs/data-spec.md §5.0 (datasets and variables), §5.2 (time to event), §5.3 (response), §5.4 (safety, baseline and other)",
   "notes": [
     "Synthetic data for a fictional trial. Every rule names the data-spec rule group it implements (rule), says in one sentence what it does (description), and lists where its value comes from (source): SDTM variables ({domain, variable}) or ADaM variables ({dataset, variable}: the same record, or the subject's ADSL record).",
@@ -21,6 +21,18 @@
     "thenEvery": 84,
     "window": 7,
     "unscheduled": 14
+  },
+  "replay": {
+    "description": "Earlier data cut-offs for the data-maturity replay (study-design §1): the published CDASH data filtered to each date and run through the same SDTM and ADaM specifications, with constants.DCUTDT replaced by the cut-off. Quarterly, on the 5th like DCUTDT; the last frame is the published cut-off itself.",
+    "cutoffs": [
+      "2023-06-05",
+      "2023-09-05",
+      "2023-12-05",
+      "2024-03-05",
+      "2024-06-05",
+      "2024-09-05",
+      "2024-12-05"
+    ]
   },
   "ops": {
     "const": "A fixed value (params.value).",
@@ -300,6 +312,103 @@
       },
       "keys": ["USUBJID", "AESEQ"],
       "sortBy": ["USUBJID", "AESEQ"]
+    },
+    {
+      "dataset": "ADGF",
+      "label": "Genomic Findings Analysis Dataset",
+      "class": "BASIC DATA STRUCTURE",
+      "structure": "One record per ITT subject per panel gene",
+      "records": {
+        "builder": "genes",
+        "description": "One record per gene of the ORV-Seq9 panel (parameters) for each ITT subject (ADSL.ITTFL = Y), built on the gene's GF record: the protein change when there is one, else the detection result.",
+        "source": [
+          {
+            "dataset": "ADSL",
+            "variable": "ITTFL"
+          },
+          {
+            "domain": "GF",
+            "variable": "GFSYM"
+          },
+          {
+            "domain": "GF",
+            "variable": "GFTSTDTL"
+          }
+        ],
+        "params": {
+          "variable": "ITTFL",
+          "in": ["Y"],
+          "change": "PREDICTED AMINO ACID CHANGE",
+          "detection": "DETECTION"
+        }
+      },
+      "parameters": [
+        {
+          "PARAMCD": "KRAS",
+          "PARAM": "KRAS Alteration",
+          "PARAMN": 1,
+          "kind": "KRAS",
+          "records": "ITT"
+        },
+        {
+          "PARAMCD": "NRAS",
+          "PARAM": "NRAS Alteration",
+          "PARAMN": 2,
+          "kind": "NRAS",
+          "records": "ITT"
+        },
+        {
+          "PARAMCD": "BRAF",
+          "PARAM": "BRAF Alteration",
+          "PARAMN": 3,
+          "kind": "BRAF",
+          "records": "ITT"
+        },
+        {
+          "PARAMCD": "APC",
+          "PARAM": "APC Alteration",
+          "PARAMN": 4,
+          "kind": "APC",
+          "records": "ITT"
+        },
+        {
+          "PARAMCD": "TP53",
+          "PARAM": "TP53 Alteration",
+          "PARAMN": 5,
+          "kind": "TP53",
+          "records": "ITT"
+        },
+        {
+          "PARAMCD": "PIK3CA",
+          "PARAM": "PIK3CA Alteration",
+          "PARAMN": 6,
+          "kind": "PIK3CA",
+          "records": "ITT"
+        },
+        {
+          "PARAMCD": "SMAD4",
+          "PARAM": "SMAD4 Alteration",
+          "PARAMN": 7,
+          "kind": "SMAD4",
+          "records": "ITT"
+        },
+        {
+          "PARAMCD": "FBXW7",
+          "PARAM": "FBXW7 Alteration",
+          "PARAMN": 8,
+          "kind": "FBXW7",
+          "records": "ITT"
+        },
+        {
+          "PARAMCD": "ERBB2",
+          "PARAM": "ERBB2 Alteration",
+          "PARAMN": 9,
+          "kind": "ERBB2",
+          "records": "ITT"
+        }
+      ],
+      "keys": ["USUBJID", "PARAMCD"],
+      "sortBy": ["USUBJID", "PARAMN"]
     }
   ],
   "rules": [
@@ -950,13 +1059,21 @@
         {
           "domain": "GF",
           "variable": "GFSYM"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFTSTDTL"
         }
       ],
       "params": {
-        "genes": ["KRAS", "NRAS"]
+        "genes": ["KRAS", "NRAS"],
+        "where": {
+          "GFTESTCD": "SNV",
+          "GFTSTDTL": "DETECTION"
+        }
       },
       "rule": "ADSL-BASE",
-      "description": "MUTANT if KRAS or NRAS is DETECTED (GF SNV), WILD-TYPE if both were tested NOT DETECTED."
+      "description": "MUTANT if KRAS or NRAS is DETECTED (GF SNV detection result), WILD-TYPE if both were tested NOT DETECTED."
     },
     {
       "dataset": "ADSL",
@@ -973,13 +1090,21 @@
         {
           "domain": "GF",
           "variable": "GFSYM"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFTSTDTL"
         }
       ],
       "params": {
-        "genes": ["BRAF"]
+        "genes": ["BRAF"],
+        "where": {
+          "GFTESTCD": "SNV",
+          "GFTSTDTL": "DETECTION"
+        }
       },
       "rule": "ADSL-BASE",
-      "description": "MUTANT if BRAF V600E is DETECTED (GF SNV), WILD-TYPE if tested NOT DETECTED."
+      "description": "MUTANT if BRAF V600E is DETECTED (GF SNV detection result), WILD-TYPE if tested NOT DETECTED."
     },
     {
       "dataset": "ADSL",
@@ -1893,6 +2018,33 @@
       "source": [],
       "rule": "ADSL-DCUT",
       "description": "The data cut-off date, a constant of the study (constants.DCUTDT)."
+    },
+    {
+      "dataset": "ADSL",
+      "variable": "ORVBM1BL",
+      "label": "Baseline ORV-BM1 (U/mL)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:pick",
+      "source": [
+        {
+          "domain": "LB",
+          "variable": "LBSTRESN"
+        },
+        {
+          "domain": "LB",
+          "variable": "LBTESTCD"
+        }
+      ],
+      "params": {
+        "domain": "LB",
+        "where": {
+          "LBTESTCD": "ORVBM1"
+        },
+        "variable": "LBSTRESN"
+      },
+      "rule": "ADSL-BASE",
+      "description": "Screening ORV-BM1 in U/mL (LB LBSTRESN of LBTESTCD ORVBM1); null when the test was not done or the subject was not randomized."
     },
     {
       "dataset": "ADRS",
@@ -3863,6 +4015,227 @@
       },
       "rule": "AE-OCC",
       "description": "The same per organ-system group (AEBODSYS)."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "STUDYID",
+      "label": "Study Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "STUDYID"
+        }
+      ],
+      "rule": "GF-PANEL",
+      "description": "From ADSL."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "type": "Char",
+      "core": "Req",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "USUBJID"
+        }
+      ],
+      "rule": "GF-PANEL",
+      "description": "From ADSL."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "TRTP",
+      "label": "Planned Treatment",
+      "type": "Char",
+      "core": "Cond",
+      "op": "copy",
+      "source": [
+        {
+          "dataset": "ADSL",
+          "variable": "TRT01P"
+        }
+      ],
+      "rule": "GF-PANEL",
+      "description": "= ADSL.TRT01P."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "PARAMCD",
+      "label": "Parameter Code",
+      "type": "Char",
+      "core": "Req",
+      "op": "param",
+      "source": [],
+      "params": {
+        "field": "PARAMCD"
+      },
+      "rule": "GF-PANEL",
+      "description": "The gene symbol (HGNC), KRAS ... ERBB2 (table \"parameters\")."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "PARAM",
+      "label": "Parameter",
+      "type": "Char",
+      "core": "Req",
+      "op": "param",
+      "source": [],
+      "params": {
+        "field": "PARAM"
+      },
+      "rule": "GF-PANEL",
+      "description": "Parameter name, e.g. \"KRAS Alteration\" (table \"parameters\")."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "PARAMN",
+      "label": "Parameter (N)",
+      "type": "Num",
+      "core": "Perm",
+      "op": "param",
+      "source": [],
+      "params": {
+        "field": "PARAMN"
+      },
+      "rule": "GF-PANEL",
+      "description": "Panel order 1-9 (table \"parameters\")."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "AVALC",
+      "label": "Analysis Value (C)",
+      "type": "Char",
+      "core": "Cond",
+      "op": "derive:alteration",
+      "source": [
+        {
+          "domain": "GF",
+          "variable": "GFSTRESC"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFTSTDTL"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFTESTCD"
+        }
+      ],
+      "params": {
+        "part": "class",
+        "change": "PREDICTED AMINO ACID CHANGE",
+        "amplification": "CPNUMAMP"
+      },
+      "rule": "GF-PANEL",
+      "description": "MISSENSE (one amino acid replaced), TRUNCATING (stop codon * or frameshift fs), AMPLIFICATION (ERBB2 copy number) or NONE (not detected)."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "AACHG",
+      "label": "Amino Acid Change",
+      "type": "Char",
+      "core": "Perm",
+      "op": "derive:alteration",
+      "source": [
+        {
+          "domain": "GF",
+          "variable": "GFSTRESC"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFTSTDTL"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFTESTCD"
+        }
+      ],
+      "params": {
+        "part": "change",
+        "change": "PREDICTED AMINO ACID CHANGE",
+        "amplification": "CPNUMAMP"
+      },
+      "rule": "GF-PANEL",
+      "description": "The protein change, e.g. p.G12D; null for NONE and AMPLIFICATION."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "AAPOS",
+      "label": "Amino Acid Position",
+      "type": "Num",
+      "core": "Perm",
+      "op": "derive:alteration",
+      "source": [
+        {
+          "domain": "GF",
+          "variable": "GFSTRESC"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFTSTDTL"
+        },
+        {
+          "domain": "GF",
+          "variable": "GFTESTCD"
+        }
+      ],
+      "params": {
+        "part": "position",
+        "change": "PREDICTED AMINO ACID CHANGE",
+        "amplification": "CPNUMAMP"
+      },
+      "rule": "GF-PANEL",
+      "description": "The codon number of the protein change (p.G12D: 12); null when there is no protein change."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "SRCDOM",
+      "label": "Source Data",
+      "type": "Char",
+      "core": "Perm",
+      "op": "const",
+      "source": [],
+      "params": {
+        "value": "GF"
+      },
+      "rule": "GF-PANEL",
+      "description": "GF, the domain of the record behind the value."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "SRCVAR",
+      "label": "Source Variable",
+      "type": "Char",
+      "core": "Perm",
+      "op": "const",
+      "source": [],
+      "params": {
+        "value": "GFSTRESC"
+      },
+      "rule": "GF-PANEL",
+      "description": "GFSTRESC, the variable behind the value."
+    },
+    {
+      "dataset": "ADGF",
+      "variable": "SRCSEQ",
+      "label": "Source Sequence Number",
+      "type": "Num",
+      "core": "Perm",
+      "op": "copy",
+      "source": [
+        {
+          "domain": "GF",
+          "variable": "GFSEQ"
+        }
+      ],
+      "rule": "GF-PANEL",
+      "description": "GFSEQ of that GF record: the protein change when there is one, else the detection result."
     }
   ]
 }

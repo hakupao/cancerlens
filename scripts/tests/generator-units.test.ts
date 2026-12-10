@@ -8,6 +8,9 @@ import {
   parseCrfDate,
 } from '../../src/pipeline/generate/dates.ts';
 import { applyFixedPoint, fixedPoint, fixedText } from '../../src/pipeline/generate/fixed.ts';
+import type { Course } from '../../src/pipeline/generate/course.ts';
+import { applyDoseDelays } from '../../src/pipeline/generate/dosing.ts';
+import type { Randomized } from '../../src/pipeline/generate/population.ts';
 import { Rng } from '../../src/pipeline/generate/rng.ts';
 
 describe('Rng (mulberry32)', () => {
@@ -120,5 +123,41 @@ describe('fixed-point output', () => {
     const forms = { F01: [{ BRTHYY: 1960.4 as number | string | null }] };
     applyFixedPoint(forms);
     expect(forms.F01[0]?.BRTHYY).toBe(1960);
+  });
+});
+
+describe('dose delays: whole cycles, first and last dose fixed (data-spec F12)', () => {
+  type Ae = Parameters<typeof applyDoseDelays>[3][number];
+  const ae = (start: number, grade: number, action: Ae['action'] = 'DRUG INTERRUPTED'): Ae =>
+    ({ start, grade, action }) as Ae;
+  const delayed = (cycles: number[], aes: Ae[], index = 1) => {
+    const course = { cycles: [...cycles] } as Course;
+    applyDoseDelays(new Rng(7), { index } as Randomized, course, aes);
+    return course.cycles;
+  };
+  const grid = [0, 14, 29, 41, 56, 70];
+  it('skips the first slot after the onset; later doses keep their dates', () => {
+    expect(delayed(grid, [ae(5, 2)])).toEqual([0, 29, 41, 56, 70]);
+    // onset on a dose day: the next slot is skipped
+    expect(delayed(grid, [ae(14, 1)])).toEqual([0, 14, 41, 56, 70]);
+  });
+  it('interruptions add up; other actions delay nothing', () => {
+    expect(delayed(grid, [ae(5, 2), ae(6, 1)])).toEqual([0, 41, 56, 70]);
+    expect(delayed(grid, [ae(5, 2, 'DOSE REDUCED'), ae(6, 2, 'DRUG WITHDRAWN')])).toEqual(grid);
+  });
+  it('the last slot is never skipped: an interruption before it delays nothing', () => {
+    expect(delayed(grid, [ae(60, 2)])).toEqual(grid);
+    expect(delayed([0, 14], [ae(3, 2)])).toEqual([0, 14]);
+  });
+  it('a grade 3-4 interruption skips one or two slots, never the last; first and last dose stay', () => {
+    const seen = new Set<number>();
+    for (let index = 0; index < 200; index += 1) {
+      const out = delayed(grid, [ae(5, 3)], index);
+      seen.add(grid.length - out.length);
+      expect(out[0]).toBe(0);
+      expect(out.at(-1)).toBe(70);
+      for (const d of out) expect(grid).toContain(d);
+    }
+    expect([...seen].sort()).toEqual([1, 2]);
   });
 });

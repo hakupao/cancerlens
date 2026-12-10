@@ -43,7 +43,7 @@ import { COLUMNS, searchRows, SPECS, specDatasets } from './spec';
 import { workbookName, workbookSheets } from './workbook';
 import { RefCell, RefProvider, RefSection } from './RefLinks';
 import { RealPanel, StackPanel } from './AboutPanels';
-import type { RepoFacts } from './repo';
+import type { GoldenRecords, RepoFacts } from './repo';
 import { ScanPanel } from './ScanPanel';
 import { SeedPanel } from './SeedPanel';
 import { ScrollBox } from '../components/ScrollBox';
@@ -59,8 +59,10 @@ export function PipelinePage({ facts }: { facts: RepoFacts }) {
     <>
       <PageHead pageKey="pipeline" />
       <div className="cl-stack cl-pipe-page">
-        <Suspense fallback={<Pipeline layer={null} onLayer={() => {}} />}>
-          <PipelineFromAddress />
+        <Suspense
+          fallback={<Pipeline layer={null} onLayer={() => {}} records={facts.goldenRecords} />}
+        >
+          <PipelineFromAddress records={facts.goldenRecords} />
         </Suspense>
         <DemoPanel kinds={facts.pipeline.defectKinds} perKind={facts.pipeline.perKind} />
         <SeedPanel golden={facts.golden} published={facts.pipeline.seed} />
@@ -72,7 +74,7 @@ export function PipelinePage({ facts }: { facts: RepoFacts }) {
   );
 }
 
-function PipelineFromAddress() {
+function PipelineFromAddress({ records }: { records: GoldenRecords }) {
   const query = useSearchParams().toString();
   const parsed = readLayer(new URLSearchParams(query));
   // a click shows its layer at once, until the router has read the address it wrote
@@ -93,16 +95,18 @@ function PipelineFromAddress() {
     else window.history.pushState(null, '', url);
     setOptimistic({ from: query, layer: next });
   };
-  return <Pipeline layer={layer} onLayer={choose} />;
+  return <Pipeline layer={layer} onLayer={choose} records={records} />;
 }
 
 /** The flow and the chosen layer's panel. `layer` is null before the address is read. */
 function Pipeline({
   layer,
   onLayer,
+  records,
 }: {
   layer: LayerId | null;
   onLayer: (l: LayerId, replace?: boolean) => void;
+  records: GoldenRecords;
 }) {
   const t = useTranslations('pipeline');
   const panelId = 'cl-pipe-layer';
@@ -116,7 +120,7 @@ function Pipeline({
   }, [layer]);
   return (
     <div className="cl-stack cl-pipe">
-      <Flow layer={layer} onLayer={onLayer} panelId={panelId} />
+      <Flow layer={layer} onLayer={onLayer} panelId={panelId} records={records} />
       <section
         id={panelId}
         className="cl-panel cl-pipe__panel"
@@ -156,10 +160,13 @@ function Flow({
   layer,
   onLayer,
   panelId,
+  records,
 }: {
   layer: LayerId | null;
   onLayer: (l: LayerId, replace?: boolean) => void;
   panelId: string;
+  /** Record counts of the published seed: the width each count will take (T-3). */
+  records: GoldenRecords;
 }) {
   const t = useTranslations('pipeline');
   const format = useFormatter();
@@ -292,12 +299,23 @@ function Flow({
                         </span>
                       ))
                     : // the names come from the specification: the row keeps its room while the
-                      // counts load (the layers below do not move, T-3)
-                      DATASETS[l].map((d) => (
-                        <span key={d.id} className="cl-flow__set">
-                          <code>{d.id}</code> <Pending width="4ch" failed={failed} />
-                        </span>
-                      ))}
+                      // counts load (the layers below do not move, T-3); each placeholder is as wide
+                      // as the published seed's count, so the row wraps as it will with the data
+                      DATASETS[l].map((d) => {
+                        const n = records[l][d.id];
+                        return (
+                          <span key={d.id} className="cl-flow__set">
+                            <code>{d.id}</code>{' '}
+                            {n === undefined || failed ? (
+                              <Pending width="4ch" failed={failed} />
+                            ) : (
+                              <span className="cl-skeleton" aria-hidden="true">
+                                <span className="cl-flow__ghost">{format.number(n)}</span>
+                              </span>
+                            )}
+                          </span>
+                        );
+                      })}
                 </span>
                 <span
                   className="cl-flow__conf"

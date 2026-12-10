@@ -62,7 +62,7 @@ These criteria are condensed from the generic structure used across phase III on
 | Period | Visit | Timing | Key assessments |
 |---|---|---|---|
 | Screening | SCREENING | Day −28 to −1 | Consent, eligibility, demographics, primary diagnosis, biomarkers, ECOG, baseline tumour imaging (TU / TR) |
-| Treatment | CYCLE n DAY 1 | Every 14 days (±3 d) on a grid counted from cycle 1 day 1; the schedule is not shifted by dose interruptions (a simplification). Cycle 1 day 1 (first dose) is 0–3 days after randomization | Dosing (EX), AEs (continuous) |
+| Treatment | CYCLE n DAY 1 | Every 14 days (±3 d) on a grid counted from cycle 1 day 1. After a dose interruption the next planned cycle is skipped and later cycles move with it, by whole cycles of 14 days; the first and the last dose stay on the grid (a simplification, `data-spec.md` F12). Cycle 1 day 1 (first dose) is 0–3 days after randomization | Dosing (EX), AEs (continuous) |
 | Treatment / follow-up | WEEK w TUMOR ASSESSMENT | Every 8 weeks (±7 d) from randomization up to week 48, then every 12 weeks, until PD, **regardless of treatment delays or discontinuation** | TR / RS (RECIST 1.1) |
 | End of treatment | END OF TREATMENT | Within 7 days after the decision to stop | Disposition (treatment) |
 | Safety follow-up | SAFETY FOLLOW-UP | 30 days (+7) after last dose | AEs; end of TEAE window |
@@ -210,7 +210,7 @@ The screening scan is therefore the baseline whether it is anchored to randomiza
 
 | Component | Distribution | Parameters |
 |---|---|---|
-| Latent progression time P | **Weibull**, shape k = 1.3 | Control median 9.5 months. KVR scale chosen so that the true HR = 0.74, i.e. median × (1/0.74)^(1/1.3) ≈ 12.0 months. The same HR is used for both biologic groups (no planted interaction). Observed medians are ≈ 0.5–1 month later, because PD is only seen at the next scan |
+| Latent progression time P | **Weibull**, shape k = 1.3 | Control median 9.5 months. KVR scale chosen so that the true HR = 0.74, i.e. median × (1/0.74)^(1/1.3) ≈ 12.0 months. The same HR is used for both biologic groups and in every baseline subgroup. The one planted interaction of the study is with the fictional serum marker ORV-BM1 (`data-spec.md` F21): in the KVR-3318 arm its value is partly linked to the subject's own P; P itself is drawn as above and is not changed by the marker. Observed medians are ≈ 0.5–1 month later, because PD is only seen at the next scan |
 | Death before progression | Exponential | Median 150 months, so 4–8% of PFS events are deaths without prior PD |
 | Post-progression survival | **Weibull**, shape k = 1.2 | Median 20 months; KVR effect on post-progression survival HR 0.95 (almost none) |
 | OS | min(death before progression, P + post-progression survival) | Guarantees PFS ≤ OS by construction |
@@ -322,7 +322,7 @@ A seed is accepted only if **every** row holds and the conformance checks (§7) 
 | T17 | Grade ≥ 3 TEAE incidence | 64–84% SOC; 70–88% KVR, and KVR > SOC |
 | T18 | Baseline marginals | All rows of §5.1 inside their intervals |
 
-**Revision record of the targets** (all changes made before the selection scan):
+**Revision record of the targets** (versions 1–6 were made before the selection scan; version 7 changes the generator only, and the scan was run again):
 
 | Version | Date | Change | Reason |
 |---|---|---|---|
@@ -332,6 +332,7 @@ A seed is accepted only if **every** row holds and the conformance checks (§7) 
 | 4 | 2026-11-26 | Planned N 450 → 460 (T1 460–472); DCUTDT moved to 2025-01-02 so that the event target is unchanged; biologic rule adds BRAF wild-type; T13 simulated with the biologic subgroup | Design decisions; T13 now covers the collinear biologic subgroup |
 | 5 | 2026-11-27 | PFS events are counted as `data-spec.md` §5.2 rule 4 specifies (a death after latent progression and before the next scan is an event), and the sizing simulation now does the same. DCUTDT moved from 2025-01-02 to 2024-12-05 so that the expected number of PFS events stays ≈ 283; T3 unchanged. §5.5 "still on treatment at the cut-off" widened from 8–20% to 15–30%; §5.5 disposition shares are calibration references, not seed-selection targets | Found while building the generator: the first simulation censored deaths between latent progression and the next scan (≈ 6–7 fewer events per trial). Together with the generator's other differences, the expected count at the old cut-off was ≈ 294 |
 | 6 | 2026-11-27 | Acceptance now also requires a clean conformance report (no error, no warning). "10 countries, 48 sites" is counted over screened subjects. §6.1 said "ORR difference 8–20 points" while T12 said 8–18: §6.1 corrected, T12 unchanged. The comparison rule (no rounding) and the scan start (1001) are written down. No interval of T1–T18 changed. | Found in dry runs on seeds 1–200, before the selection scan: about one dataset in ten exceeds 3% mis-stratification and raises a conformance warning (§7, item 14); the site count had no stated counting rule; the two ORR figures contradicted each other. |
+| 7 | 2026-12-10 | Generator only: T1–T18, their intervals and the acceptance rule are unchanged, and the selection scan of seeds 1001–1016 was run again with the same values for every seed. New in the data: dose delays by whole cycles after an interruption, with the first and the last dose fixed (`data-spec.md` F12); the central genomic panel ORV-Seq9 (F20, GF, ADGF), which carries no planted effect; the fictional serum marker ORV-BM1 (F21, LB, ADSL `ORVBM1BL`). ORV-BM1 is the one planted interaction of the study: in the KVR-3318 arm its value shares a Gaussian copula (ρ = 0.2) with the subject's own latent progression time; in the control arm it is unrelated to the outcome; no survival draw changed. ρ was chosen on development seeds 1–40 (median subgroup hazard ratios across cut-points); the cut-point results of the published seed 1016 were also looked at when ρ was chosen. They are reported descriptively, not as a selection target | Data for new views (an oncoprint and lollipop plot of the panel, a cut-point analysis of a continuous marker) and a more realistic dosing schedule, added so that every existing analysis value of the published seed stays as it was (ADSL gains one column, `ORVBM1BL`, and ADGF is a new dataset; the other ADaM datasets are unchanged) |
 
 ### 6.1 Anti-fake rules (why the data should not look fabricated)
 
@@ -339,7 +340,7 @@ A seed is accepted only if **every** row holds and the conformance checks (§7) 
 |---|---|
 | Effect too large | HR targets 0.68–0.80; ORR difference 8–18 points; OS effect weaker than PFS |
 | KM curves too smooth | Weibull shapes 1.3 / 1.2 (≠ 1); staggered accrual; administrative + LTFU censoring; scan-grid jitter |
-| Subgroups identical | Natural sampling noise only; no planted interactions; T13 requires ≥ 1 CI crossing 1 |
+| Subgroups identical | Natural sampling noise only in the baseline subgroups; the one planted interaction is ORV-BM1 × treatment (§5.2), which is not a T13 subgroup; T13 requires ≥ 1 CI crossing 1 |
 | Waterfall unnatural | Mixture of depths; PD bars exist; −100% only for CR (or PR with persisting non-target disease); BOR derived from measurements |
 | Internal inconsistency | Dependency-ordered generation plus the assertions in §7 |
 | AE rates flat or inverted | Long-tailed base rates (18 of 38 terms < 5%); RR ≥ 1.2 for common AEs; biologic-specific events; label-anchored grade ≥ 3 shares |

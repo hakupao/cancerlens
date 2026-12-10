@@ -62,7 +62,7 @@ describe('a valid group loaded into the draft and not edited stays the same grou
     expect([...seen.roots].sort()).toEqual(['and', 'exists', 'leaf', 'not', 'or']);
     const kindOps = PICK_FIELDS.flatMap((f) => opsFor(f).map((o) => `${f.kind}:${o}`));
     expect([...seen.kindOps].sort()).toEqual([...new Set(kindOps)].sort());
-    expect([...seen.datasets].sort()).toEqual(['ADAE', 'ADRS', 'ADTR', 'ADTTE']);
+    expect([...seen.datasets].sort()).toEqual(['ADAE', 'ADGF', 'ADRS', 'ADTR', 'ADTTE']);
     expect([...seen.atLeast].sort()).toEqual(['absent', 'present']);
     expect(seen.nullFlags).toBeGreaterThan(50);
     expect(seen.open).toBeGreaterThan(50);
