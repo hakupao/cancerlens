@@ -20,6 +20,7 @@ import { Tooltip } from '../components/Tooltip';
 import { InspectorIcon } from '../components/icons';
 import { Pending } from '../components/Skeleton';
 import type { Population } from '../../engine/query/index.ts';
+import type { PageKey } from '../shell/pages.ts';
 import { inspectView } from './inspect';
 import { useViews } from './registry';
 import { MethodPopover, reserveStyle, type Reserve } from './ViewTile';
@@ -42,8 +43,18 @@ export interface DataTileProps {
   rows: number;
   /** The current group: its population and size (ⓘ). */
   population: { pop: Population; n: number } | null;
-  reserve: Reserve;
+  /** The reserved height (none: the tile's own, as in a dashboard grid cell). */
+  reserve?: Reserve;
   controls?: ReactNode;
+  /** Actions at the end of the title bar ("Add to dashboard", "Remove", ...). */
+  actions?: ReactNode;
+  /** With actions, the chart / table switch in the title bar after them (the Analysis page, as
+   * the Charts page); false: at the caption's right (the dashboard, as its other tiles). */
+  switchInHead?: boolean;
+  /** The page the tile is on (the Inspector's registry): the Analysis page unless said. */
+  page?: PageKey;
+  /** The title's heading level (3, inside a section of the Analysis page; 2 on the dashboard). */
+  level?: 2 | 3;
   /** One line on how to read the view (plain language), under the caption. */
   howTo?: string;
   under?: ReactNode;
@@ -59,16 +70,17 @@ export function DataTile(p: DataTileProps) {
   const register = useViews((s) => s.register);
   const unregister = useViews((s) => s.unregister);
   const [asTable, setAsTable] = useState(false);
-  const { id, title, fields, rows } = p;
+  const { id, title, fields, rows, page = 'analysis', level = 3, switchInHead: head = true } = p;
+  const Heading = level === 2 ? 'h2' : 'h3';
 
   useEffect(() => {
-    register({ id, page: 'analysis', kind: 'data', title, original: {}, data: { fields, rows } });
-  }, [id, title, fields, rows, register]);
+    register({ id, page, kind: 'data', title, original: {}, data: { fields, rows } });
+  }, [id, page, title, fields, rows, register]);
   useEffect(() => () => unregister(id), [id, unregister]);
 
   const v = p.view;
   const drawn = v.state === 'ready' && !asTable;
-  const reserve = v.state === 'loading' || drawn ? p.reserve : null;
+  const reserve = (v.state === 'loading' || drawn) && p.reserve ? p.reserve : null;
   let body: ReactNode;
   if (v.state === 'loading') body = <div className="cl-tile__skeleton" aria-hidden="true" />;
   else if (v.state === 'error')
@@ -91,6 +103,21 @@ export function DataTile(p: DataTileProps) {
   else if (asTable) body = <DataTable table={v.table} caption={title} testId="tile-table" />;
   else body = p.body;
 
+  const viewSwitch = (
+    <div className="cl-seg" role="group" aria-label={t('viewAs')}>
+      <button type="button" aria-pressed={!asTable} onClick={() => setAsTable(false)}>
+        {t('asChart')}
+      </button>
+      <button
+        type="button"
+        aria-pressed={asTable}
+        onClick={() => setAsTable(true)}
+        data-testid="as-table"
+      >
+        {t('asTable')}
+      </button>
+    </div>
+  );
   const headingId = `${id}-title`;
   const terms = useTermEntries();
   const seen = new Set<string>();
@@ -104,9 +131,9 @@ export function DataTile(p: DataTileProps) {
     >
       <header className="cl-panel__head">
         <div className="cl-tile__title">
-          <h3 className="cl-panel__title" id={headingId}>
+          <Heading className="cl-panel__title" id={headingId}>
             <Termed text={title} entries={terms} seen={seen} />
-          </h3>
+          </Heading>
           <MethodPopover
             id={id}
             title={title}
@@ -123,6 +150,9 @@ export function DataTile(p: DataTileProps) {
           />
         </div>
         <div className="cl-tile__tools">
+          {p.actions}
+          {/* with actions, the view switch follows them in the title bar (as the Charts page) */}
+          {p.actions && head ? viewSwitch : null}
           {/* the name shown on hover and focus, not only as a native hint (D71 A-2) */}
           <Tooltip label={t('inspect')}>
             <IconButton
@@ -136,31 +166,30 @@ export function DataTile(p: DataTileProps) {
           </Tooltip>
         </div>
       </header>
-      <p className="cl-panel__cap">
-        <Termed text={p.caption} entries={terms} seen={seen} />
-      </p>
+      {p.actions && !head ? (
+        <div className="cl-tile__caprow">
+          <p className="cl-panel__cap">
+            <Termed text={p.caption} entries={terms} seen={seen} />
+          </p>
+          {viewSwitch}
+        </div>
+      ) : (
+        <p className="cl-panel__cap">
+          <Termed text={p.caption} entries={terms} seen={seen} />
+        </p>
+      )}
       {p.howTo ? (
         <p className="cl-tile__howto" data-testid="tile-howto">
           {p.howTo}
         </p>
       ) : null}
       {p.under}
-      <div className="cl-tile__bar">
-        {p.controls}
-        <div className="cl-seg" role="group" aria-label={t('viewAs')}>
-          <button type="button" aria-pressed={!asTable} onClick={() => setAsTable(false)}>
-            {t('asChart')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={asTable}
-            onClick={() => setAsTable(true)}
-            data-testid="as-table"
-          >
-            {t('asTable')}
-          </button>
+      {p.actions && !p.controls ? null : (
+        <div className="cl-tile__bar">
+          {p.controls}
+          {p.actions ? null : viewSwitch}
         </div>
-      </div>
+      )}
       <div
         className={reserve ? 'cl-tile__main cl-tile__main--reserve' : 'cl-tile__main'}
         data-testid="tile-main"

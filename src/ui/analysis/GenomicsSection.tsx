@@ -17,7 +17,7 @@
  * data is there, so the rest of the page does not wait for them.
  */
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { evaluate } from '../../engine/query/index.ts';
 import type { Row } from '../../pipeline/adam/types.ts';
 import type { Ctx } from '../charts/build/types';
@@ -56,12 +56,27 @@ const LOLLI_FIELDS = [
 
 export interface GenomicsSectionProps {
   gene: Gene;
-  onGene: (g: Gene) => void;
+  /** The choice of gene (none: the gene and arm switches are left out, as on the dashboard). */
+  onGene?: (g: Gene) => void;
   /** The "how to read" line of a tile (plain language), or undefined. */
   howTo?: (tile: string) => string | undefined;
+  /** One of the two tiles only (a dashboard tile): the other is neither computed nor drawn. */
+  only?: 'oncoprint' | 'lollipop';
+  /** The tiles' actions in their title bars ("Add to dashboard", the dashboard's own). */
+  actions?: { oncoprint?: ReactNode; lollipop?: ReactNode };
+  /** A dashboard tile: its id, and its reserved height (none in a grid cell, where the tile
+   * takes its cell). */
+  board?: { id: string; reserve?: Reserve };
 }
 
-export function GenomicsSection({ gene, onGene, howTo }: GenomicsSectionProps) {
+export function GenomicsSection({
+  gene,
+  onGene,
+  howTo,
+  only,
+  actions,
+  board,
+}: GenomicsSectionProps) {
   const t = useTranslations('genomics');
   const tc = useTranslations('chart');
   const kit = useChartKit();
@@ -97,21 +112,21 @@ export function GenomicsSection({ gene, onGene, howTo }: GenomicsSectionProps) {
 
   // computed once per group (and gene); a failure is a failed tile, not a page
   const onco = useMemo((): OncoRun | 'failed' | null => {
-    if (!ready || !adgf || !subjects) return null;
+    if (!ready || !adgf || !subjects || only === 'lollipop') return null;
     try {
       return ready.oncoRun(adgf, subjects);
     } catch {
       return 'failed';
     }
-  }, [ready, adgf, subjects]);
+  }, [ready, adgf, subjects, only]);
   const lolli = useMemo((): LolliRun | 'failed' | null => {
-    if (!ready || !adgf || !subjects) return null;
+    if (!ready || !adgf || !subjects || only === 'oncoprint') return null;
     try {
       return ready.lollipopRun(adgf, subjects, gene);
     } catch {
       return 'failed';
     }
-  }, [ready, adgf, subjects, gene]);
+  }, [ready, adgf, subjects, gene, only]);
 
   const population = evaluated?.ok ? { pop: evaluated.population, n: evaluated.count } : null;
   const failed = status === 'error' || mod.state === 'failed';
@@ -173,138 +188,160 @@ export function GenomicsSection({ gene, onGene, howTo }: GenomicsSectionProps) {
                   legend: [],
                 };
 
+  const tile = (name: 'oncoprint' | 'lollipop') =>
+    board
+      ? {
+          id: board.id,
+          page: 'dashboard' as const,
+          level: 2 as const,
+          actions: actions?.[name],
+          switchInHead: false,
+        }
+      : { id: `analysis-${name}`, actions: actions?.[name] };
   return (
     <>
-      <DataTile
-        id="analysis-oncoprint"
-        howTo={howTo?.('oncoprint')}
-        title={t('onco.title')}
-        caption={t('onco.caption')}
-        method={t('onco.method')}
-        fields={ONCO_FIELDS}
-        rows={oncoR?.n ?? 0}
-        population={population}
-        reserve={GENOMICS_RESERVE.oncoprint}
-        view={oncoView}
-        under={
-          oncoR && oncoR.n > 0 && evaluated?.ok && oncoR.n < evaluated.count ? (
-            <p className="cl-tile__note" data-testid="onco-untested">
-              {t('untested', { n: evaluated.count - oncoR.n })}
-            </p>
-          ) : null
-        }
-        body={
-          oncoR && ctx ? (
-            <Oncoprint run={oncoR} labels={kit.labels} titleId="analysis-oncoprint-title" />
-          ) : null
-        }
-      />
-      <DataTile
-        id="analysis-lollipop"
-        howTo={howTo?.('lollipop')}
-        title={t('lolli.title', { gene })}
-        caption={t('lolli.caption')}
-        method={t('lolli.method')}
-        fields={LOLLI_FIELDS}
-        rows={lolliR?.changes.reduce((a, c) => a + c.n, 0) ?? 0}
-        population={population}
-        reserve={GENOMICS_RESERVE.lollipop}
-        view={lolliView}
-        controls={
-          <>
-            <div
-              className="cl-seg"
-              role="group"
-              aria-label={t('lolli.gene')}
-              data-testid="lolli-gene"
-            >
-              {LOLLIPOP_GENES.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  aria-pressed={g === gene}
-                  onClick={() => {
-                    if (g !== gene) onGene(g);
-                  }}
+      {only === 'lollipop' ? null : (
+        <DataTile
+          {...tile('oncoprint')}
+          howTo={howTo?.('oncoprint')}
+          title={t('onco.title')}
+          caption={t('onco.caption')}
+          method={t('onco.method')}
+          fields={ONCO_FIELDS}
+          rows={oncoR?.n ?? 0}
+          population={population}
+          reserve={board ? board.reserve : GENOMICS_RESERVE.oncoprint}
+          view={oncoView}
+          under={
+            oncoR && oncoR.n > 0 && evaluated?.ok && oncoR.n < evaluated.count ? (
+              <p className="cl-tile__note" data-testid="onco-untested">
+                {t('untested', { n: evaluated.count - oncoR.n })}
+              </p>
+            ) : null
+          }
+          body={
+            oncoR && ctx ? (
+              <Oncoprint
+                run={oncoR}
+                labels={kit.labels}
+                titleId={`${tile('oncoprint').id}-title`}
+              />
+            ) : null
+          }
+        />
+      )}
+      {only === 'oncoprint' ? null : (
+        <DataTile
+          {...tile('lollipop')}
+          howTo={howTo?.('lollipop')}
+          title={t('lolli.title', { gene })}
+          caption={t('lolli.caption')}
+          method={t('lolli.method')}
+          fields={LOLLI_FIELDS}
+          rows={lolliR?.changes.reduce((a, c) => a + c.n, 0) ?? 0}
+          population={population}
+          reserve={board ? board.reserve : GENOMICS_RESERVE.lollipop}
+          view={lolliView}
+          controls={
+            onGene ? (
+              <>
+                <div
+                  className="cl-seg"
+                  role="group"
+                  aria-label={t('lolli.gene')}
+                  data-testid="lolli-gene"
                 >
-                  {g}
-                </button>
-              ))}
-            </div>
-            <label className="cl-check">
-              <input
-                type="checkbox"
-                // with one arm there is nothing to split: the box says what the chart shows
-                checked={byArm && !!lolliR && lolliR.arms.length === 2}
-                disabled={!lolliR || lolliR.arms.length < 2}
-                onChange={(e) => setByArm(e.target.checked)}
-                data-testid="lolli-byarm"
-              />
-              {t('lolli.byArm')}
-            </label>
-          </>
-        }
-        body={
-          lolliBuilt && ctx && lolliR ? (
-            <div className="cl-tile__plot" data-testid="lolli-plot">
-              <ul className="cl-legend cl-lolli__legend" aria-hidden="true">
-                {drawnClasses.map((c) => (
-                  <li key={c}>
-                    <svg className="cl-lolli__head" viewBox="0 0 12 12">
-                      {c === 'TRUNCATING' ? (
-                        <path
-                          d="M6 0 12 6 6 12 0 6z"
-                          style={{ fill: `var(--cl-${CLASS_TOKEN[c]})` }}
-                        />
-                      ) : (
-                        <circle
-                          cx="6"
-                          cy="6"
-                          r="5"
-                          style={{ fill: `var(--cl-${CLASS_TOKEN[c]})` }}
-                        />
-                      )}
-                    </svg>
-                    {t(`class.${c}`)}
-                  </li>
-                ))}
-              </ul>
-              {split ? (
-                <p className="cl-lolli__dir" data-testid="lolli-dir">
-                  <span>
-                    <span aria-hidden="true">↑ </span>
-                    {t('lolli.up', { arm: kit.labels.value('ADSL.TRT01P', lolliR.arms[0]!.key) })}
-                  </span>
-                  <span>
-                    <span aria-hidden="true">↓ </span>
-                    {t('lolli.down', { arm: kit.labels.value('ADSL.TRT01P', lolliR.arms[1]!.key) })}
-                  </span>
-                </p>
-              ) : null}
-              <EChart
-                option={lolliBuilt.option}
-                mode={ctx.mode}
-                palette={ctx.palette}
-                height={ready!.LOLLI_HEIGHT}
-                label={lolliBuilt.summary}
-              />
-            </div>
-          ) : null
-        }
-        after={
-          lolliR ? (
-            <p className="cl-tile__note" data-testid="lolli-count">
-              {t('lolli.count', {
-                gene,
-                altered: lolliR.altered,
-                n: lolliR.n,
-                pct: f.pct(share(lolliR.altered, lolliR.n)),
-                codons: lolliR.positions.length,
-              })}
-            </p>
-          ) : null
-        }
-      />
+                  {LOLLIPOP_GENES.map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      aria-pressed={g === gene}
+                      onClick={() => {
+                        if (g !== gene) onGene(g);
+                      }}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+                <label className="cl-check">
+                  <input
+                    type="checkbox"
+                    // with one arm there is nothing to split: the box says what the chart shows
+                    checked={byArm && !!lolliR && lolliR.arms.length === 2}
+                    disabled={!lolliR || lolliR.arms.length < 2}
+                    onChange={(e) => setByArm(e.target.checked)}
+                    data-testid="lolli-byarm"
+                  />
+                  {t('lolli.byArm')}
+                </label>
+              </>
+            ) : undefined
+          }
+          body={
+            lolliBuilt && ctx && lolliR ? (
+              <div className="cl-tile__plot" data-testid="lolli-plot">
+                <ul className="cl-legend cl-lolli__legend" aria-hidden="true">
+                  {drawnClasses.map((c) => (
+                    <li key={c}>
+                      <svg className="cl-lolli__head" viewBox="0 0 12 12">
+                        {c === 'TRUNCATING' ? (
+                          <path
+                            d="M6 0 12 6 6 12 0 6z"
+                            style={{ fill: `var(--cl-${CLASS_TOKEN[c]})` }}
+                          />
+                        ) : (
+                          <circle
+                            cx="6"
+                            cy="6"
+                            r="5"
+                            style={{ fill: `var(--cl-${CLASS_TOKEN[c]})` }}
+                          />
+                        )}
+                      </svg>
+                      {t(`class.${c}`)}
+                    </li>
+                  ))}
+                </ul>
+                {split ? (
+                  <p className="cl-lolli__dir" data-testid="lolli-dir">
+                    <span>
+                      <span aria-hidden="true">↑ </span>
+                      {t('lolli.up', { arm: kit.labels.value('ADSL.TRT01P', lolliR.arms[0]!.key) })}
+                    </span>
+                    <span>
+                      <span aria-hidden="true">↓ </span>
+                      {t('lolli.down', {
+                        arm: kit.labels.value('ADSL.TRT01P', lolliR.arms[1]!.key),
+                      })}
+                    </span>
+                  </p>
+                ) : null}
+                <EChart
+                  option={lolliBuilt.option}
+                  mode={ctx.mode}
+                  palette={ctx.palette}
+                  height={ready!.LOLLI_HEIGHT}
+                  label={lolliBuilt.summary}
+                />
+              </div>
+            ) : null
+          }
+          after={
+            lolliR ? (
+              <p className="cl-tile__note" data-testid="lolli-count">
+                {t('lolli.count', {
+                  gene,
+                  altered: lolliR.altered,
+                  n: lolliR.n,
+                  pct: f.pct(share(lolliR.altered, lolliR.n)),
+                  codons: lolliR.positions.length,
+                })}
+              </p>
+            ) : null
+          }
+        />
+      )}
     </>
   );
 }

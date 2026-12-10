@@ -598,7 +598,7 @@ function Builder({ query }: { query: string }) {
           original={(shown ?? { body }).body}
           draw={(shown ?? { draw }).draw}
           controls={controls}
-          actions={<AddToDashboard body={body} draw={draw} block={block} />}
+          actions={<AddToDashboard spec={{ view: 'chart', body, draw }} block={block} />}
           switchInHead
           height={340}
           reserve={RESERVE}

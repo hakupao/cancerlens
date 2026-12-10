@@ -30,6 +30,7 @@ import { pickField } from '../explore/fields.ts';
 import { ARM, SUBGROUPS } from '../pages/requests.ts';
 import { LOLLIPOP_DEFAULT, LOLLIPOP_GENES, type Gene } from './genomics.ts';
 import { REPLAY_DATES, REPLAY_LAST, type ReplayEp } from './replay.ts';
+import { CUT_DEFAULT, CUT_MAX, CUT_MIN, CUT_STEP, type CifChoice } from './choices.ts';
 
 export type Endpoint = 'PFS' | 'OS' | 'DOR';
 
@@ -39,21 +40,15 @@ export interface Subgroup {
   key: Value | null;
 }
 
-/** What the competing-risk tile shows: progression (CIF-A), or death of one cause (CIF-B). */
-export type CifChoice = 'pfs' | 'pd' | 'ae' | 'other';
-export const CIF_CHOICES: readonly CifChoice[] = ['pfs', 'pd', 'ae', 'other'];
-/** CIF-B's causes of interest (ADSL.DTHCAUS). */
-export const CIF_CAUSE = {
-  pd: 'PROGRESSIVE DISEASE',
-  ae: 'ADVERSE EVENT',
-  other: 'OTHER',
-} as const satisfies Record<Exclude<CifChoice, 'pfs'>, string>;
-
-/** The ORV-BM1 cut-point slider: percentiles 20 to 80 in steps of 5 (D87), 50 by default. */
-export const CUT_MIN = 20;
-export const CUT_MAX = 80;
-export const CUT_STEP = 5;
-export const CUT_DEFAULT = 50;
+export {
+  CIF_CAUSE,
+  CIF_CHOICES,
+  CUT_DEFAULT,
+  CUT_MAX,
+  CUT_MIN,
+  CUT_STEP,
+  type CifChoice,
+} from './choices.ts';
 
 export interface AnalysisState {
   ep: Endpoint;

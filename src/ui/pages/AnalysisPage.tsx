@@ -26,6 +26,13 @@
  * The state is in the address (`analysis/address.ts`), read on the client under Suspense: the
  * exported page has no address, so a placeholder is shown and the default view is never drawn
  * before the one asked for.
+ *
+ * The charts the dashboard can keep (`builder/dashboard.ts` `ANALYSIS_VIEWS`) have "Add to
+ * dashboard" in their title bars, as on the Charts page: the KM curves, the comparison of the
+ * arms, the forest plot, best overall response, the response bar, subsequent therapy, the
+ * butterfly plot, competing risks, the cut-point, the OncoPrint and the lollipop plot. A state
+ * the dashboard does not keep (DoR, curves by another field or of a subgroup, treatment-related
+ * events, every term) leaves the button visible, unavailable, with the reason.
  */
 import { NextIntlClientProvider, useLocale, useMessages, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
@@ -82,8 +89,11 @@ import { useData } from '../data/store';
 import { fieldSections, pickField } from '../explore/fields.ts';
 import { compose, useViews, type Body, type ViewDef } from '../views/registry';
 import { reserveStyle, ViewTile } from '../views/ViewTile';
+import type { TileSpec } from '../builder/dashboard';
 import { RESERVE } from '../analysis/reserve';
 import { GroupNotice, useCustomGroup } from '../group/GroupNotice';
+import { AddView } from '../builder/AddToDashboard';
+import { useDashboardSync } from '../builder/store';
 import { PageHead } from './PageHead';
 import {
   aeBody,
@@ -129,6 +139,7 @@ function navigate(s: AnalysisState, replace = false): boolean {
 }
 
 export function AnalysisPage() {
+  useDashboardSync(false);
   return (
     <>
       <PageHead pageKey="analysis" />
@@ -476,6 +487,17 @@ function Analysis({ query }: { query: string }) {
     </div>
   );
 
+  // ---------- add to dashboard ----------
+  const tb = useTranslations('builder');
+  const kept = ep === 'DOR' ? 'PFS' : ep;
+  const whyDor = ep === 'DOR' ? tb('whyView.dor') : null;
+  const whyKm =
+    whyDor ?? (sub ? tb('whyView.subgroup') : kmBy !== ARM ? tb('whyView.byArm') : null);
+  const whyBfly = state.aeRel ? tb('whyView.related') : state.aeAll ? tb('whyView.allTerms') : null;
+  const add = (id: string, spec: TileSpec, why: string | null = null) => (
+    <AddView id={id} spec={spec} why={why} />
+  );
+
   /** The "how to read" line of a tile, in plain language only. */
   const howTo = (tile: string) => (state.plain ? tpl(`read.${tile}`) : undefined);
 
@@ -611,6 +633,8 @@ function Analysis({ query }: { query: string }) {
             original={km}
             scope={subScope}
             draw={{ band }}
+            actions={add('analysis-km', { view: 'km', params: { ep: kept } }, whyKm)}
+            switchInHead
             height={KM_HEIGHT}
             reserve={RESERVE.km}
             limitText={ta('km.tooMany')}
@@ -704,6 +728,12 @@ function Analysis({ query }: { query: string }) {
               }
               original={tte}
               scope={subScope}
+              actions={add(
+                'analysis-tte',
+                { view: 'tte', params: { ep: kept } },
+                whyDor ?? (sub ? tb('whyView.subgroup') : null),
+              )}
+              switchInHead
               height={300}
               reserve={RESERVE.tte}
             />
@@ -742,6 +772,8 @@ function Analysis({ query }: { query: string }) {
             }
             original={forest}
             draw={{ hideEmpty: !allLevels }}
+            actions={add('analysis-forest', { view: 'forest', params: { ep: kept } }, whyDor)}
+            switchInHead
             reserve={RESERVE.forest}
             overlay={({ result, ctx, chart, gen }) =>
               result.type === 'forest' ? (
@@ -778,6 +810,8 @@ function Analysis({ query }: { query: string }) {
             caption={t('response.caption')}
             method={t('response.method')}
             original={RESPONSE}
+            actions={add('analysis-response', { view: 'response', params: {} })}
+            switchInHead
             height={140}
             reserve={RESERVE.response}
           />
@@ -840,6 +874,8 @@ function Analysis({ query }: { query: string }) {
             caption={ta('borbar.caption')}
             method={(b) => ta(`orr.method.${respKey(b)}`)}
             original={resp}
+            actions={add('analysis-borbar', { view: 'borbar', params: { cbor: state.cbor } })}
+            switchInHead
             height={140}
             reserve={RESERVE.borbar}
           />
@@ -862,6 +898,8 @@ function Analysis({ query }: { query: string }) {
           caption={t('flow.caption')}
           method={t('flow.method')}
           original={SUBSEQUENT}
+          actions={add('analysis-flow', { view: 'flow', params: {} })}
+          switchInHead
           height={420}
           reserve={RESERVE.flow}
         />
@@ -938,6 +976,12 @@ function Analysis({ query }: { query: string }) {
           scope={safetyScope}
           related={aeBflyRelated}
           draw={bflyDraw}
+          actions={add(
+            'analysis-aebutterfly',
+            { view: 'aebutterfly', params: { g3: state.aeG3 } },
+            whyBfly,
+          )}
+          switchInHead
           // the default rows only: "treatment-related" (fewer rows) or "every term" (more) draws
           // the plot at its own height (the further analyses below it move with it)
           reserve={state.aeRel || state.aeAll ? undefined : RESERVE.aebutterfly}
@@ -968,6 +1012,10 @@ function Analysis({ query }: { query: string }) {
           onCif={(c) => update({ cif: c })}
           onCut={(p) => update({ cut: p }, true)}
           howTo={howTo}
+          actions={{
+            cif: add('analysis-cif', { view: 'cif', params: { cif: state.cif } }),
+            cutpoint: add('analysis-cutpoint', { view: 'cutpoint', params: { cut: state.cut } }),
+          }}
         />
       </section>
       <section className="cl-section" aria-labelledby="analysis-genomics">
@@ -975,7 +1023,15 @@ function Analysis({ query }: { query: string }) {
           {tgn('section.title')}
         </h2>
         <p className="cl-section__hint">{tgn('section.hint')}</p>
-        <GenomicsSection gene={state.gene} onGene={(g) => update({ gene: g })} howTo={howTo} />
+        <GenomicsSection
+          gene={state.gene}
+          onGene={(g) => update({ gene: g })}
+          howTo={howTo}
+          actions={{
+            oncoprint: add('analysis-oncoprint', { view: 'oncoprint', params: {} }),
+            lollipop: add('analysis-lollipop', { view: 'lollipop', params: { gene: state.gene } }),
+          }}
+        />
       </section>
       <section className="cl-section" aria-labelledby="analysis-maturity">
         <h2 className="cl-section__title" id="analysis-maturity">

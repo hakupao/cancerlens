@@ -7,9 +7,11 @@
  * the handle (keyboard); the place is kept when the reader lets go. Below 1024 px the tiles are
  * one column in the grid's reading order, without handles, and nothing is written. "Start from
  * a preset" replaces the dashboard, "Reset" puts the default preset back, "Remove" takes one
- * tile off; each says so with "Undo" for 10 s. Every tile is a `ViewTile` counted for the
- * current group; titles, captions and methods are written from each stored request in the
- * language shown. Nothing is shown before the dashboard has been read.
+ * tile off; each says so with "Undo" for 10 s. "Pin to top" (behind the handle) keeps a tile at
+ * the top of the grid. Every tile is counted for the current group; titles, captions and methods
+ * are written from each stored request or view in the language shown. Entries the stored value
+ * has that this version cannot show are kept and said, with a way to remove them. Nothing is
+ * shown before the dashboard has been read.
  */
 import { useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
@@ -31,14 +33,18 @@ import { useGroup } from '../data/group';
 import { compose } from '../views/registry';
 import {
   GRID_COLS,
+  pinnedIds,
   presetDash,
-  type AggTile,
+  type ChartTile,
   type Entry,
   type Place,
   type Tile,
+  type ViewRef,
 } from '../builder/dashboard.ts';
 import { DEFAULT_PRESET, PRESET_IDS, type PresetId } from '../builder/presets.ts';
 import {
+  dropHeldFromDashboard,
+  pinOnDashboard,
   placeOnDashboard,
   pruneDashboard,
   removeFromDashboard,
@@ -53,8 +59,11 @@ import { useChartKit } from '../charts/useChartKit';
 import { useTablet } from '../charts/useNarrow';
 import { DashboardGrid, GAP_PX, ROW_PX } from '../dashboard/DashboardGrid';
 import { FixedTile, useViewTitle } from '../dashboard/FixedTile';
-import { analysisHref } from '../dashboard/views';
+import { viewHref } from '../dashboard/views';
 import { RESERVE } from '../analysis/reserve';
+import { COMPETING_RESERVE } from '../analysis/CompetingSection';
+import { GENOMICS_RESERVE } from '../analysis/GenomicsSection';
+import type { Reserve } from '../views/ViewTile';
 import { KM_HEIGHT } from '../charts/layout';
 import {
   freeColumns,
@@ -80,6 +89,31 @@ const MoveIcon = () => (
     <path d="M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2" />
   </svg>
 );
+/** A pin: the handle of a tile pinned to the top. */
+const PinIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M6 2h4M7 2v5L4.5 9.5h7L9 7V2M8 9.5V14" />
+  </svg>
+);
+
+/** A fixed view drawn by the page's own component at its own height: in the one column of a
+ * narrow page it keeps that page's reserved height. The Charts page's examples are charts. */
+const LIST_RESERVE: Partial<Record<ViewRef['view'], Reserve>> = {
+  km: RESERVE.km,
+  tte: RESERVE.tte,
+  forest: RESERVE.forest,
+  response: RESERVE.response,
+  borbar: RESERVE.borbar,
+  flow: RESERVE.flow,
+  aebutterfly: RESERVE.aebutterfly,
+  cif: COMPETING_RESERVE.cif,
+  cutpoint: COMPETING_RESERVE.cutpoint,
+  oncoprint: GENOMICS_RESERVE.oncoprint,
+  lollipop: GENOMICS_RESERVE.lollipop,
+};
+/** Whether a tile is drawn as a chart of the builder (its height from its cell). */
+const isChart = (tile: Tile) =>
+  tile.view === 'chart' || tile.view === 'age' || tile.view === 'enrolment';
 
 const UNDO_MS = 10_000;
 /** A chart's height in the one column of a narrow page (at least), and the room kept there for a
@@ -96,10 +130,10 @@ type Undo =
       before: string | null;
       after: string | null;
     }
-  | { kind: 'replaced' | 'reset'; before: string | null; after: string | null };
+  | { kind: 'replaced' | 'reset' | 'held'; before: string | null; after: string | null };
 
 /** The Charts page's address of a stored chart (its request is always one the builder makes). */
-function chartsHref(tile: AggTile) {
+function chartsHref(tile: ChartTile) {
   const c = configOf(tile.body, tile.draw);
   const q = c ? writeParams(c) : '';
   return q ? { pathname: '/charts', query: Object.fromEntries(new URLSearchParams(q)) } : '/charts';
@@ -113,6 +147,7 @@ export function DashboardPage() {
   const dash = useDashboard((s) => s.dash);
   const loaded = useDashboard((s) => s.loaded);
   const unavailable = useDashboard((s) => s.unavailable);
+  const newer = useDashboard((s) => s.newer);
   const notice = useDashboard((s) => s.notice);
   const gen = useDashboard((s) => s.gen);
   const narrow = useTablet();
@@ -154,7 +189,7 @@ export function DashboardPage() {
   // data (the builder never adds one) is a tile that cannot be read
   useEffect(() => {
     if (prepared && loaded)
-      pruneDashboard((tile) => tile.kind === 'aggregate' && !binsFit(prepared, tile.body));
+      pruneDashboard((tile) => tile.view === 'chart' && !binsFit(prepared, tile.body));
   }, [prepared, loaded]);
   const focusTo = useRef<string | null>(null);
   const tileRefs = useRef(new Map<string, HTMLAnchorElement>());
@@ -198,6 +233,21 @@ export function DashboardPage() {
     say(t('removed'));
     focusTo.current = 'undo';
   };
+  const dropHeld = () => {
+    const r = dropHeldFromDashboard();
+    if (!r.ok) return failed(r.error);
+    setUndo({ kind: 'held', before: r.before, after: r.after });
+    say(t('heldRemoved'));
+    focusTo.current = 'undo';
+  };
+  const pin = (tile: Tile, on: boolean) => {
+    const r = pinOnDashboard(tile.id, on);
+    if (!r.ok) return failed(r.error);
+    // a later change of the reader's own ends the offer to undo the one before
+    if (r.after !== r.before) setUndo(null);
+    say(on ? t('pin.done') : t('pin.undone'));
+    if (on) keepInView(0);
+  };
   const replace = (id: PresetId, kind: 'replaced' | 'reset') => {
     const r = replaceDashboard(presetDash(id));
     if (!r.ok) {
@@ -225,7 +275,13 @@ export function DashboardPage() {
     }
     say(undo.kind === 'removed' ? t('restored') : t('undone'));
     focusTo.current =
-      undo.kind === 'removed' ? undo.tile.id : undo.kind === 'reset' ? 'reset' : 'presets';
+      undo.kind === 'removed'
+        ? undo.tile.id
+        : undo.kind === 'reset'
+          ? 'reset'
+          : undo.kind === 'held'
+            ? 'status'
+            : 'presets';
   };
   /** The tile's place once kept, or null (refused, or the tile is gone). */
   const placed = (layout: Entry[], id: string, s: Step | 'drag' | 'resize'): Entry | null => {
@@ -253,7 +309,8 @@ export function DashboardPage() {
     return e;
   };
   const arrange = (tile: Tile, s: Step) => {
-    const next = step(dash.layout, tile, s);
+    const next = step(dash.layout, tile, s, pinnedIds(dash.tiles));
+    if (next === 'pinned') return say(t('pin.inTheWay'));
     if (!next) return say(t(`arrange.no.${s}`));
     const e = placed(next, tile.id, s);
     if (e) keepInView(e.y);
@@ -265,6 +322,7 @@ export function DashboardPage() {
         ? t('discarded')
         : t('dropped', { n: notice.problem.count })
       : null;
+  const held = loaded ? dash.held.length : 0;
   const labels = {
     open: t('openInCharts'),
     remove: t('remove'),
@@ -288,6 +346,7 @@ export function DashboardPage() {
       }}
       onRemove={() => remove(x)}
       onStep={(s) => arrange(x, s)}
+      onPin={(on) => pin(x, on)}
       onGrip={(e) => {
         // a drag ends with a click on the handle: it does not open the buttons
         if (dragged.current) {
@@ -310,6 +369,24 @@ export function DashboardPage() {
         {readNote || unavailable ? (
           <p className="cl-dash__notice" role="status" data-testid="dash-notice">
             {unavailable ? t('unavailable') : readNote}
+          </p>
+        ) : null}
+        {loaded && newer ? (
+          <p className="cl-dash__notice" data-testid="dash-newer">
+            {t('newer')}
+          </p>
+        ) : null}
+        {held ? (
+          <p className="cl-dash__notice" data-testid="dash-held">
+            {t('held', { n: held })}{' '}
+            <button
+              type="button"
+              className="cl-textbtn"
+              onClick={dropHeld}
+              data-testid="dash-held-remove"
+            >
+              {t('heldRemove', { n: held })}
+            </button>
           </p>
         ) : null}
         {loaded ? (
@@ -505,9 +582,11 @@ function listHeight(rows: number, room: { top: number } | null) {
 /** A chart's height in a grid cell: the room left, but pies no taller than 0.8 × the width (their
  * radius follows the smaller side, so a tall narrow tile would cut them at the sides). */
 function chartHeight(tile: Tile, room: Room | null) {
-  if (!room) return tile.kind === 'view' ? KM_HEIGHT : LIST_HEIGHT;
-  if (tile.kind === 'view') return Math.max(200, room.h - room.extra);
-  const h = tile.draw.form === 'pie' ? Math.min(room.h, Math.floor(room.w * 0.8)) : room.h;
+  if (!room) return isChart(tile) ? LIST_HEIGHT : KM_HEIGHT;
+  // the response bar fills its cell from its own page height (P2-3); the other views from 200 px
+  if (!isChart(tile)) return Math.max(tile.view === 'borbar' ? 128 : 200, room.h - room.extra);
+  const pie = tile.view === 'chart' && tile.draw.form === 'pie';
+  const h = pie ? Math.min(room.h, Math.floor(room.w * 0.8)) : room.h;
   return Math.max(h, 1);
 }
 
@@ -542,6 +621,7 @@ function DashTile({
   linkRef,
   onRemove,
   onStep,
+  onPin,
   onGrip,
   onGripDown,
   labels,
@@ -553,6 +633,7 @@ function DashTile({
   linkRef: (el: HTMLAnchorElement | null) => void;
   onRemove: () => void;
   onStep: (s: Step) => void;
+  onPin: (on: boolean) => void;
   onGrip: (e: ReactMouseEvent) => void;
   onGripDown: () => void;
   labels: {
@@ -569,7 +650,7 @@ function DashTile({
   const group = useGroup((s) => s.group);
   // the tile runs its request first, as the builder does: a limit of the data in the current
   // group is said in words, with the way to change the chart, never as the engine's text
-  const body = tile.kind === 'aggregate' ? tile.body : null;
+  const body = tile.view === 'chart' ? tile.body : null;
   const problem = useMemo(() => {
     if (!prepared || !body) return null;
     const r = run(prepared, compose(body, group));
@@ -592,7 +673,9 @@ function DashTile({
     if (show && (menuOpen || performance.now() - closedAt.current < TIP_QUIET_MS)) return;
     setTip(show);
   };
-  const title = tile.kind === 'aggregate' ? labels.title(tile.body) : viewTitle(tile);
+  const title = tile.view === 'chart' ? labels.title(tile.body) : viewTitle(tile);
+  const pinned = !!tile.pinned;
+  const toCharts = tile.view === 'chart' || tile.view === 'age' || tile.view === 'enrolment';
   const actions = (
     <span className="cl-dash__actions">
       {grid ? (
@@ -604,21 +687,32 @@ function DashTile({
             onOpenChange={onTip}
             side="top"
             label={
-              <>
-                <strong>{t('arrange.tip')}</strong> {t('arrange.hint')}
-              </>
+              pinned ? (
+                <>
+                  <strong>{t('pin.tip')}</strong> {t('pin.hint')}
+                </>
+              ) : (
+                <>
+                  <strong>{t('arrange.tip')}</strong> {t('arrange.hint')}
+                </>
+              )
             }
           >
             <Popover.Trigger asChild>
               <button
                 type="button"
-                className="cl-icon-btn cl-dash__grip"
-                aria-label={t('arrange.label', { title })}
+                className={
+                  pinned
+                    ? 'cl-icon-btn cl-dash__grip cl-dash__grip--pinned'
+                    : 'cl-icon-btn cl-dash__grip'
+                }
+                aria-label={t(pinned ? 'pin.label' : 'arrange.label', { title })}
                 onClick={onGrip}
                 onMouseDown={onGripDown}
                 data-testid="dash-grip"
+                data-pinned={pinned || undefined}
               >
-                <MoveIcon />
+                {pinned ? <PinIcon /> : <MoveIcon />}
               </button>
             </Popover.Trigger>
           </Tooltip>
@@ -629,7 +723,7 @@ function DashTile({
               align="start"
               sideOffset={6}
               collisionPadding={8}
-              aria-label={t('arrange.label', { title })}
+              aria-label={t(pinned ? 'pin.label' : 'arrange.label', { title })}
               data-testid="dash-arrange"
               onOpenAutoFocus={(e) => {
                 // the first step takes the focus, not the close button before it
@@ -638,7 +732,7 @@ function DashTile({
               }}
             >
               <div className="cl-dash__menuhead">
-                <p>{t('arrange.help')}</p>
+                <p>{t(pinned ? 'pin.help' : 'arrange.help')}</p>
                 {/* the buttons stay open across steps; this, Escape or a click outside closes
                     them, and the focus goes back to the handle */}
                 <Popover.Close asChild>
@@ -647,30 +741,43 @@ function DashTile({
                   </IconButton>
                 </Popover.Close>
               </div>
-              <div className="cl-dash__steps">
-                {STEPS.map((s, i) => (
-                  <button
-                    key={s}
-                    ref={i === 0 ? firstStep : undefined}
-                    type="button"
-                    className="cl-add__btn"
-                    onClick={() => onStep(s)}
-                    data-testid={`dash-step-${s}`}
-                  >
-                    {t(`arrange.${s}`)}
-                  </button>
-                ))}
-              </div>
+              {pinned ? null : (
+                <div className="cl-dash__steps">
+                  {STEPS.map((s, i) => (
+                    <button
+                      key={s}
+                      ref={i === 0 ? firstStep : undefined}
+                      type="button"
+                      className="cl-add__btn"
+                      onClick={() => onStep(s)}
+                      data-testid={`dash-step-${s}`}
+                    >
+                      {t(`arrange.${s}`)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {/* after the steps, the same element pinned or not, so it keeps the focus when the
+                  steps go or come back */}
+              <button
+                ref={pinned ? firstStep : undefined}
+                type="button"
+                className="cl-add__btn cl-dash__pin"
+                onClick={() => onPin(!pinned)}
+                data-testid="dash-pin"
+              >
+                {t(pinned ? 'pin.off' : 'pin.on')}
+              </button>
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
       ) : null}
       <Link
-        href={tile.kind === 'aggregate' ? chartsHref(tile) : analysisHref(tile)}
+        href={tile.view === 'chart' ? chartsHref(tile) : viewHref(tile)}
         ref={linkRef}
         data-testid="dash-open"
       >
-        {tile.kind === 'aggregate' ? labels.open : t('openInAnalysis')}
+        {toCharts ? labels.open : t('openInAnalysis')}
         <DestIcon />
       </Link>
       <button type="button" className="cl-add__btn" onClick={onRemove} data-testid="dash-remove">
@@ -680,7 +787,7 @@ function DashTile({
   );
   const fill = (children: ReactNode) =>
     // a fixed view in the one column keeps its own height (the analysis page's reserved one)
-    !grid && tile.kind === 'view' ? (
+    !grid && !isChart(tile) ? (
       <div className="cl-dash__fill" ref={box} data-testid={`dash-cell-${tile.id}`}>
         {children}
       </div>
@@ -699,12 +806,12 @@ function DashTile({
         </div>
       </div>
     );
-  if (tile.kind === 'view')
+  if (tile.view !== 'chart')
     return fill(
       <FixedTile
         tile={tile}
-        height={grid ? chartHeight(tile, room) : KM_HEIGHT}
-        reserve={grid ? undefined : RESERVE[tile.view]}
+        height={grid || isChart(tile) ? chartHeight(tile, room) : KM_HEIGHT}
+        reserve={grid ? undefined : LIST_RESERVE[tile.view]}
         actions={actions}
       />,
     );

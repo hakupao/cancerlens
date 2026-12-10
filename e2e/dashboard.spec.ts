@@ -159,12 +159,16 @@ test('a narrow page derives one column in reading order and never writes; nor do
   page,
 }) => {
   // a layout with the second preset tile first in reading order, and a gap the grid closes
+  // (version 3: an earlier version is written back once, as version 3, when it is read)
   const ids = AGG;
   const value = JSON.stringify({
-    version: 2,
+    version: 3,
     tiles: PRESETS[DEFAULT_PRESET].filter((p) => p.kind === 'aggregate').map((p) => ({
-      ...p,
-      at: undefined,
+      id: p.id,
+      dataset: 'trial',
+      view: 'chart',
+      body: p.body,
+      draw: p.draw,
     })),
     layout: [
       { id: ids[0], x: 3, y: 12, w: 3, h: 11 },
@@ -310,7 +314,7 @@ test('remove and undo: the tile back at its place and size, the focus on it', as
   expect(before.find((r) => r.id === a)).toBeTruthy();
 });
 
-test('version 1 is migrated; a corrupt version 2 is cleared with one sentence', async ({
+test('version 1 is migrated and written back as version 3; a corrupt version 2 is cleared with one sentence', async ({
   page,
 }) => {
   const tile = (id: string, field: string) => ({
@@ -344,11 +348,19 @@ test('version 1 is migrated; a corrupt version 2 is cleared with one sentence', 
   expect(r[1]!.x).toBeGreaterThan(r[0]!.x);
   expect(r[2]!.y).toBeGreaterThan(r[0]!.y);
   expect(await page.getByTestId('dash-notice').count()).toBe(0);
-  // not written on reading; the first change writes version 2 with these places
-  expect(await stored(page)).toBe(v1);
+  // written back on reading as version 3, with these places (Step 43)
+  expect(JSON.parse((await stored(page))!)).toMatchObject({
+    version: 3,
+    tiles: [{ id: 'a', dataset: 'trial', view: 'chart' }, { id: 'b' }, { id: 'c' }],
+    layout: [
+      { id: 'a', x: 0, y: 0, w: 3, h: 11 },
+      { id: 'b', x: 3, y: 0, w: 3, h: 11 },
+      { id: 'c', x: 0, y: 11, w: 3, h: 11 },
+    ],
+  });
   await cell(page, 'c').getByTestId('dash-remove').click();
   expect(JSON.parse((await stored(page))!)).toMatchObject({
-    version: 2,
+    version: 3,
     layout: [
       { id: 'a', x: 0, y: 0, w: 3, h: 11 },
       { id: 'b', x: 3, y: 0, w: 3, h: 11 },

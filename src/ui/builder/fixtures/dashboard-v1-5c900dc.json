@@ -1,0 +1,171 @@
+{
+  "source": "5c900dc src/ui/builder/dashboard.ts (version 1)",
+  "errors": [],
+  "raw": "{\"version\":1,\"tiles\":[{\"id\":\"g-armbor\",\"kind\":\"aggregate\",\"body\":{\"v\":1,\"type\":\"aggregate\",\"source\":\"ADSL\",\"by\":[{\"field\":\"ADSL.TRT01P\",\"missing\":false},{\"field\":\"DERIVED.BOR\"}],\"metric\":{\"count\":\"subjects\"}},\"draw\":{\"form\":\"grouped\",\"orientation\":\"v\"}},{\"id\":\"g-age\",\"kind\":\"aggregate\",\"body\":{\"v\":1,\"type\":\"aggregate\",\"source\":\"ADSL\",\"by\":[{\"field\":\"ADSL.AGE\",\"bins\":{\"width\":5}}],\"metric\":{\"count\":\"subjects\"}},\"draw\":{\"form\":\"histogram\",\"orientation\":\"v\"}},{\"id\":\"g-enrol\",\"kind\":\"aggregate\",\"body\":{\"v\":1,\"type\":\"aggregate\",\"source\":\"ADSL\",\"by\":[{\"field\":\"ADSL.RANDDT\",\"interval\":\"month\"}],\"metric\":{\"count\":\"subjects\"}},\"draw\":{\"form\":\"line\",\"orientation\":\"v\"}},{\"id\":\"g-sex-pie\",\"kind\":\"aggregate\",\"body\":{\"v\":1,\"type\":\"aggregate\",\"source\":\"ADSL\",\"by\":[{\"field\":\"ADSL.SEX\"}],\"metric\":{\"count\":\"subjects\"}},\"draw\":{\"form\":\"pie\",\"orientation\":\"v\"}},{\"id\":\"g-stage-h\",\"kind\":\"aggregate\",\"body\":{\"v\":1,\"type\":\"aggregate\",\"source\":\"ADSL\",\"by\":[{\"field\":\"ADSL.TRT01P\",\"missing\":false},{\"field\":\"ADSL.STAGEDX\"}],\"metric\":{\"count\":\"subjects\"}},\"draw\":{\"form\":\"stacked100\",\"orientation\":\"h\"}},{\"id\":\"g-ae-grade\",\"kind\":\"aggregate\",\"body\":{\"v\":1,\"type\":\"aggregate\",\"source\":\"ADAE\",\"by\":[{\"field\":\"ADAE.ATOXGRN\"},{\"field\":\"ADSL.TRT01P\",\"missing\":false}],\"metric\":{\"count\":\"subjects\"}},\"draw\":{\"form\":\"grouped\",\"orientation\":\"v\"}},{\"id\":\"g-age-range\",\"kind\":\"aggregate\",\"body\":{\"v\":1,\"type\":\"aggregate\",\"source\":\"ADSL\",\"by\":[{\"field\":\"ADSL.TRT01P\",\"missing\":false}],\"metric\":{\"summary\":\"ADSL.AGE\"}},\"draw\":{\"form\":\"range\",\"orientation\":\"v\"}}]}",
+  "parsed": [
+    {
+      "id": "g-armbor",
+      "kind": "aggregate",
+      "body": {
+        "v": 1,
+        "type": "aggregate",
+        "source": "ADSL",
+        "by": [
+          {
+            "field": "ADSL.TRT01P",
+            "missing": false
+          },
+          {
+            "field": "DERIVED.BOR"
+          }
+        ],
+        "metric": {
+          "count": "subjects"
+        }
+      },
+      "draw": {
+        "form": "grouped",
+        "orientation": "v"
+      }
+    },
+    {
+      "id": "g-age",
+      "kind": "aggregate",
+      "body": {
+        "v": 1,
+        "type": "aggregate",
+        "source": "ADSL",
+        "by": [
+          {
+            "field": "ADSL.AGE",
+            "bins": {
+              "width": 5
+            }
+          }
+        ],
+        "metric": {
+          "count": "subjects"
+        }
+      },
+      "draw": {
+        "form": "histogram",
+        "orientation": "v"
+      }
+    },
+    {
+      "id": "g-enrol",
+      "kind": "aggregate",
+      "body": {
+        "v": 1,
+        "type": "aggregate",
+        "source": "ADSL",
+        "by": [
+          {
+            "field": "ADSL.RANDDT",
+            "interval": "month"
+          }
+        ],
+        "metric": {
+          "count": "subjects"
+        }
+      },
+      "draw": {
+        "form": "line",
+        "orientation": "v"
+      }
+    },
+    {
+      "id": "g-sex-pie",
+      "kind": "aggregate",
+      "body": {
+        "v": 1,
+        "type": "aggregate",
+        "source": "ADSL",
+        "by": [
+          {
+            "field": "ADSL.SEX"
+          }
+        ],
+        "metric": {
+          "count": "subjects"
+        }
+      },
+      "draw": {
+        "form": "pie",
+        "orientation": "v"
+      }
+    },
+    {
+      "id": "g-stage-h",
+      "kind": "aggregate",
+      "body": {
+        "v": 1,
+        "type": "aggregate",
+        "source": "ADSL",
+        "by": [
+          {
+            "field": "ADSL.TRT01P",
+            "missing": false
+          },
+          {
+            "field": "ADSL.STAGEDX"
+          }
+        ],
+        "metric": {
+          "count": "subjects"
+        }
+      },
+      "draw": {
+        "form": "stacked100",
+        "orientation": "h"
+      }
+    },
+    {
+      "id": "g-ae-grade",
+      "kind": "aggregate",
+      "body": {
+        "v": 1,
+        "type": "aggregate",
+        "source": "ADAE",
+        "by": [
+          {
+            "field": "ADAE.ATOXGRN"
+          },
+          {
+            "field": "ADSL.TRT01P",
+            "missing": false
+          }
+        ],
+        "metric": {
+          "count": "subjects"
+        }
+      },
+      "draw": {
+        "form": "grouped",
+        "orientation": "v"
+      }
+    },
+    {
+      "id": "g-age-range",
+      "kind": "aggregate",
+      "body": {
+        "v": 1,
+        "type": "aggregate",
+        "source": "ADSL",
+        "by": [
+          {
+            "field": "ADSL.TRT01P",
+            "missing": false
+          }
+        ],
+        "metric": {
+          "summary": "ADSL.AGE"
+        }
+      },
+      "draw": {
+        "form": "range",
+        "orientation": "v"
+      }
+    }
+  ]
+}

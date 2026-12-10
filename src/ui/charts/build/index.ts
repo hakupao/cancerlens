@@ -90,6 +90,9 @@ export interface Draw {
   ae?: { body: unknown; extra: AeExtra } | null;
   /** The butterfly plot: the event terms drawn, in order (null: every term of the result). */
   terms?: BflyRows | null;
+  /** The response bar fills the height its tile gives it (a dashboard grid cell, P2-3): its bars
+   * grow with it, up to a limit, instead of keeping the page's 22 px. */
+  fill?: boolean;
 }
 export const DEFAULT_DRAW: Draw = {
   form: 'grouped',
@@ -167,7 +170,7 @@ export function show(
       return { state: 'empty', reason: 'group', table, summary };
     return { state: 'dom', table, summary };
   }
-  if (kind === 'borbar') return borBarBuild(result as ResponseResult, ctx);
+  if (kind === 'borbar') return borBarBuild(result as ResponseResult, ctx, draw.fill === true);
   // the safety views count patients: a request counting records (an edit) is shown as its table
   const patients = (r: AggregateResult) => (r.metric as { count?: string }).count === 'subjects';
   if ((kind === 'aetable' || kind === 'aebutterfly') && !patients(result as AggregateResult))

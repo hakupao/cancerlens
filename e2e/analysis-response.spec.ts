@@ -246,7 +246,7 @@ test('the address: cbor=1 opens confirmed without drawing unconfirmed first; a b
     })();
 });
 
-test('edge groups: no patient, one arm, one patient; the method popover, no "Add to dashboard"', async ({
+test('edge groups: no patient, one arm, one patient; the method popover; "Add to dashboard" only on the bar', async ({
   page,
 }) => {
   await page.goto('/en/analysis/');
@@ -257,7 +257,8 @@ test('edge groups: no patient, one arm, one patient; the method popover, no "Add
     await expect(pop).toContainText('467 patients in the current group');
     await expect(pop).toContainText('Clopper–Pearson');
     await page.keyboard.press('Escape');
-    await expect(tile(page, id).locator('.cl-add')).toHaveCount(0);
+    // the response bar is a chart the dashboard keeps (Step 43); the rate table is a table
+    await expect(tile(page, id).locator('.cl-add')).toHaveCount(id === 'analysis-borbar' ? 1 : 0);
   }
   await setGroup(page, { v: 1, population: 'ITT', where: { or: [] } });
   await expect(page.getByTestId('group-current')).toHaveText('0');

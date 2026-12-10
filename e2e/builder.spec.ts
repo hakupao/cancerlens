@@ -702,11 +702,16 @@ test('add -> dashboard -> open in Charts -> remove -> undo; the same numbers on 
     `view-${dashId}`,
   );
   await expect((await dashboardTiles(page)).nth(0).getByTestId('dash-open')).toBeFocused();
+  // the Charts page's age example is kept as itself (Step 43, triage 16.1): its own title
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cl-dashboard')!));
-  expect(stored.tiles.map((t: { draw: unknown }) => t.draw)).toEqual([
+  expect(stored.version).toBe(3);
+  expect(stored.tiles.map((t: { view: string; draw?: unknown }) => t.draw ?? t.view)).toEqual([
     { form: 'stacked', orientation: 'v' },
-    { form: 'histogram', orientation: 'v' },
+    'age',
   ]);
+  await expect((await dashboardTiles(page)).nth(1).locator('.cl-panel__title')).toHaveText(
+    'Age at randomization',
+  );
 });
 
 test('undo lasts 10 s', async ({ page }) => {
@@ -1470,7 +1475,8 @@ for (const [name, raw, sentence] of [
           },
           draw: { form: 'pie', orientation: 'v' },
         },
-        { id: 'b', kind: 'km', body: {}, draw: {} },
+        // a chart of a known kind that is not valid (another kind is kept unread, Step 43)
+        { id: 'b', kind: 'aggregate', body: {}, draw: {} },
       ],
     }),
     '1 chart could not be read and was removed.',

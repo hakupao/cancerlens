@@ -1,39 +1,44 @@
 'use client';
 
 /**
- * "Add to dashboard" in a chart tile's title bar. Once the chart is on the dashboard (the same
- * canonical request and drawing), the button gives way to "On the dashboard · Open dashboard",
- * and after an add the focus moves to that link. When the chart cannot be added the button stays
- * visible, is marked unavailable and says why (`aria-describedby`); a failed write says so.
+ * "Add to dashboard" in a tile's title bar: a chart of the builder, one of the Charts page's
+ * examples or a view of the Analysis page (`TileSpec`). Once it is on the dashboard (the same
+ * canonical request and drawing, or the same view with the same parameters), the button gives way
+ * to "On the dashboard · Open dashboard", and after an add the focus moves to that link. When it
+ * cannot be added the button stays visible, is marked unavailable and says why
+ * (`aria-describedby`); a failed write says so.
  */
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from '../../i18n/navigation';
-import type { Body } from '../views/registry';
-import { sameChartKey, type Draw } from './config';
-import { DASHBOARD_MAX, find } from './dashboard';
+import { sameChartKey } from './config';
+import { DASHBOARD_MAX, findSpec, type TileSpec } from './dashboard';
+import { useData } from '../data/store';
+import { useViews } from '../views/registry';
 import { addToDashboard, useDashboard } from './store';
 
 export type AddBlock = 'loading' | 'edited' | 'error' | 'tooFine' | null;
 
 export function AddToDashboard({
-  body,
-  draw,
+  spec,
   block,
+  why: own,
 }: {
-  body: Body;
-  draw: Draw;
+  spec: TileSpec;
   /** Why the chart cannot be added now, beside the dashboard's own reasons. */
   block: AddBlock;
+  /** Why the view cannot be added in the state the page shows it (a sentence of its own). */
+  why?: string | null;
 }) {
   const t = useTranslations('builder');
   const td = useTranslations('dashboard');
   const list = useDashboard((s) => s.list);
   const loaded = useDashboard((s) => s.loaded);
   const unavailable = useDashboard((s) => s.unavailable);
+  const newer = useDashboard((s) => s.newer);
   const [message, setMessage] = useState<string | null>(null);
   // a message belongs to the chart it was said about: another chart starts without it
-  const chart = sameChartKey(body, draw);
+  const chart = spec.view === 'chart' ? sameChartKey(spec.body, spec.draw) : JSON.stringify(spec);
   const [messageFor, setMessageFor] = useState(chart);
   if (messageFor !== chart) {
     setMessageFor(chart);
@@ -50,7 +55,7 @@ export function AddToDashboard({
   const linkRef = useRef<HTMLAnchorElement>(null);
   const focusLink = useRef(false);
   const reasonId = useId();
-  const there = find(list, body, draw);
+  const there = own ? null : findSpec(list, spec);
 
   useEffect(() => {
     if (there && focusLink.current) {
@@ -87,18 +92,22 @@ export function AddToDashboard({
       ? t('whyLoading')
       : block === 'edited'
         ? t('whyEdited')
-        : block === 'error'
-          ? t('whyError')
-          : block === 'tooFine'
-            ? t('whyTooFine')
-            : unavailable
-              ? t('whyUnavailable')
-              : list.length >= DASHBOARD_MAX
-                ? t('whyFull', { max: DASHBOARD_MAX })
-                : null;
+        : own
+          ? own
+          : block === 'error'
+            ? t('whyError')
+            : block === 'tooFine'
+              ? t('whyTooFine')
+              : unavailable
+                ? t('whyUnavailable')
+                : newer
+                  ? t('whyNewer')
+                  : list.length >= DASHBOARD_MAX
+                    ? t('whyFull', { max: DASHBOARD_MAX })
+                    : null;
   const add = () => {
     if (why) return;
-    const r = addToDashboard(body, draw);
+    const r = addToDashboard(spec);
     setNote(
       r.problem?.kind === 'discarded'
         ? td('discarded')
@@ -139,5 +148,17 @@ export function AddToDashboard({
       </span>
       {noteEl}
     </span>
+  );
+}
+
+/** "Add to dashboard" for a fixed view of a page (the Charts page's examples, the Analysis page's
+ * views): the view as the page first shows it, with the parameters it keeps; unavailable while
+ * the data loads, while the Inspector has edited its request, or with `why`, a state of the page
+ * the dashboard does not keep. */
+export function AddView({ id, spec, why }: { id: string; spec: TileSpec; why?: string | null }) {
+  const edited = useViews((s) => s.edits[id] !== undefined);
+  const ready = useData((s) => s.prepared !== null);
+  return (
+    <AddToDashboard spec={spec} block={!ready ? 'loading' : edited ? 'edited' : null} why={why} />
   );
 }

@@ -163,7 +163,7 @@ const barGrid = (ctx: Ctx) => ({
   bottom: 28,
 });
 
-export function borBarBuild(r: ResponseResult, ctx: Ctx): Built {
+export function borBarBuild(r: ResponseResult, ctx: Ctx, fill = false): Built {
   const m = orrModel(r, ctx);
   const table = orrTable(m, ctx);
   const summary = orrSummary(m, ctx);
@@ -178,7 +178,8 @@ export function borBarBuild(r: ResponseResult, ctx: Ctx): Built {
     type: 'bar',
     name: catName(c, ctx),
     stack: 'all',
-    barWidth: 22,
+    // filling a taller tile: half of each row's band, at most 64 px
+    ...(fill ? { barWidth: '50%', barMaxWidth: 64 } : { barWidth: 22 }),
     emphasis: { disabled: true },
     itemStyle: { borderColor: p['surface-panel'], borderWidth: 1, ...fillStyle(c.token, ctx) },
     label: {
@@ -241,6 +242,7 @@ export function borBarBuild(r: ResponseResult, ctx: Ctx): Built {
     table,
     summary,
     legend,
-    height: m.rows.length * 44 + 40,
+    // filling: 0, the tile's height (the chart's room in its cell)
+    height: fill ? 0 : m.rows.length * 44 + 40,
   };
 }

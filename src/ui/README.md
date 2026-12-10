@@ -307,17 +307,31 @@ the request is the first one that can. Other parameters (`?theme=`) are kept.
   Suspense (a placeholder of the tile's size), so the default chart is never drawn first.
 
 **Dashboard** (`dashboard.ts`, `presets.ts`, `store.ts`, `pages/DashboardPage.tsx`,
-`dashboard/`). One dashboard per browser, `cl-dashboard`, version 2:
-`{ "version": 2, "tiles": [{ "id", "kind": "aggregate", "body", "draw": { "form", "orientation" } }],
-"layout": [{ "id", "x", "y", "w", "h" }] }`, strict (no other key at the top, in a tile or in a
-layout entry).
+`dashboard/`). One dashboard per browser, `cl-dashboard`, version 3 (Step 43):
+`{ "version": 3, "tiles": [...], "layout": [{ "id", "x", "y", "w", "h" }], "held": [...] }`,
+strict (no other key at the top, in a tile or in a layout entry; `held` only when not empty).
 
-- Tiles: at most 24. `body` is a request without group that the builder can make; on reading each
-  tile is checked (expressible, valid with the default group, a form `formsFor` allows in a
-  direction it has) and a bad one is dropped with one sentence. The same chart (canonical request
-  and normalized drawing) is kept once. `kind` says what a tile is: version 2 reads `aggregate`
-  (a chart of the builder) and `view` (a fixed view of the Analysis page, below); the second kind
-  came without a new version, since the layout refers to tiles by id.
+- Tiles: at most 24, each a **dataset and a view**, `{ "id", "dataset": "trial", "view", ... }`
+  (D85: `dataset` is the data the tile counts; `rwd`, the observational cohort, is added by Step
+  44b). `view` is `chart` (a chart of the builder, with `body`, a request without group that the
+  builder can make, and `draw`, `{ "form", "orientation" }`) or a fixed view with its `params`
+  (below). `"pinned": true` marks a tile pinned to the top (left out when not). On reading each
+  tile is checked (a chart: expressible, valid with the default group, a form `formsFor` allows in
+  a direction it has; a view: exactly its own parameters) and a bad one is dropped with one
+  sentence. The same chart (canonical request and normalized drawing), or the same view with the
+  same parameters, is kept once. Titles, captions and methods are never stored: a chart's are
+  written from its request, a view's are its page's, in the language shown.
+- The Charts page's two examples are views of their own, `age` and `enrolment` (no parameter), so
+  they keep their titles and captions on the dashboard (triage 16.1: they used to take the title
+  written from their request). A chart with the same canonical request and drawing as an example
+  is that example, whichever page added it (the builder's default age histogram and monthly
+  randomizations are the same charts): it is stored and read as the example, and the builder shows
+  it "On the dashboard".
+- Entries this version cannot read as any kind it knows (another dataset, another view: a later
+  version's) are not dropped: they are kept in `held` as they were, at most 24, never shown, and
+  written back with every change; a preset or a reset keeps them. The Dashboard page says how many
+  there are, with "Remove them" (undoable like a preset). A tile of a known kind that is not valid
+  is dropped with the sentence, as before.
 - Layout: one place per tile on a grid of 6 columns (column, row, width in columns, height in
   rows, whole numbers): the one layout of the widest grid, kept compacted upwards as the grid
   draws it. A place that is not valid (off the grid, under the tile's minimum size, over a place
@@ -333,29 +347,64 @@ layout entry).
   empty state, with the way to the Charts page and the presets). A whole value that cannot be read
   is cleared with one sentence, and the default preset shows. Storage that cannot be read at all
   shows the default preset and says changes cannot be kept.
-- Fixed views of the Analysis page (`kind: "view"`, `dashboard/FixedTile.tsx`):
-  `{ "id", "kind": "view", "view", "params" }` with a closed set of views and parameters, read
-  strictly (another view, parameter or value drops the tile with the same sentence):
-  `km` (`{ "ep": "PFS" | "OS" }`, the curves by planned arm), `forest` (`{ "ep": "PFS" | "OS" }`,
-  empty levels hidden), `borbar` (`{ "cbor": false | true }`, best overall response, unconfirmed
-  or confirmed) and `aebutterfly` (`{ "g3": false | true }`, every adverse event or grade 3 or
-  higher, the common terms). Each runs the analysis page's own request for the current group with
-  the page's rules (the butterfly plot in the safety population of the current group, D41 ①),
-  with the page's titles, captions and methods; the same view with the same parameters is kept
-  once. Left out on the dashboard: the KM crosshair, band and curves by another field, the forest
-  rows that pick a subgroup, "every level", "every term" and treatment-related events only. "Open
-  in Analysis" opens the view with the tile's parameters (`?ep=OS`, `?cbor=1`, `?aeg3=1`); the
-  Inspector shows the tile's request like any other. Minimum (and default) sizes: KM 4 columns ×
-  14 rows (the plot needs 560 px), forest 6 × 26, response bar 3 × 10, butterfly 6 × 17 (the
-  forest and butterfly plots draw their rows at their own heights; in a group with more rows the
-  plot scrolls inside its tile). In the one column below 1024 px they keep the analysis page's
-  reserved heights (`analysis/reserve.ts`), and the KM and forest plots scroll sideways inside
-  their tiles as on that page.
-- Version 1 (`{ "version": 1, "tiles": [...] }`, Step 16) is read as version 2, its tiles placed in
-  their stored order two to a row; reading does not write it, the next change writes version 2.
+- Fixed views (`dashboard/FixedTile.tsx`, `dashboard/views.ts`), each with a closed set of
+  parameters mirroring the page's address keys, read strictly (another parameter or value drops
+  the tile with the same sentence):
+
+  | View          | Params                                        | From the page's                               | Min. size |
+  | ------------- | --------------------------------------------- | --------------------------------------------- | --------- |
+  | `age`         | `{}`                                          | Charts: age at randomization (5-year bins)    | 3 × 11    |
+  | `enrolment`   | `{}`                                          | Charts: randomizations per month              | 3 × 11    |
+  | `km`          | `{ "ep": "PFS" \| "OS" }`                     | KM curves by planned arm                      | 4 × 14    |
+  | `tte`         | `{ "ep": "PFS" \| "OS" }`                     | comparison of the arms (stratified)           | 3 × 12    |
+  | `forest`      | `{ "ep": "PFS" \| "OS" }`                     | subgroup forest plot, empty levels hidden     | 6 × 26    |
+  | `response`    | `{}`                                          | best overall response                         | 3 × 18    |
+  | `borbar`      | `{ "cbor": false \| true }`                   | response bar, unconfirmed or confirmed        | 3 × 10    |
+  | `flow`        | `{}`                                          | subsequent therapy                            | 6 × 12    |
+  | `aebutterfly` | `{ "g3": false \| true }`                     | butterfly plot, every event, the common terms | 6 × 17    |
+  | `cif`         | `{ "cif": "pfs" \| "pd" \| "ae" \| "other" }` | competing risks                               | 3 × 18    |
+  | `cutpoint`    | `{ "cut": 20 \| 25 \| … \| 80 }`              | the ORV-BM1 cut-point at that percentile      | 4 × 19    |
+  | `oncoprint`   | `{}`                                          | OncoPrint                                     | 6 × 9     |
+  | `lollipop`    | `{ "gene": a panel gene but ERBB2 }`          | lollipop plot of that gene                    | 4 × 13    |
+
+  Each runs its page's own request or computation for the current group with the page's rules
+  (the butterfly plot in the safety population of the current group, D41 ①; competing risks, the
+  cut-point, the OncoPrint and the lollipop plot are the analysis page's own `CompetingSection` and
+  `GenomicsSection`, one tile each, `only` and `board`), with the page's titles, captions and
+  methods. Left out on the dashboard: the KM crosshair, band and curves by another field, the
+  forest rows that pick a subgroup, "every level", "every term", treatment-related events only,
+  the competing-risk and gene switches, the cut-point's slider (the tile says the cut it shows) and
+  the lollipop's split by arm. "Open in Analysis" opens the view with the tile's parameters at its
+  tile (`?ep=OS#analysis-km-title`); an example's "Open in Charts" opens its chart in the builder.
+  The Inspector shows the tile's request like any other (the views drawn in the browser, what they
+  are drawn from). The minimum sizes are the default sizes, measured at 1024 px in the three
+  languages so that no tile scrolls inside at its minimum (Step 43). The forest and butterfly plots
+  draw their rows at their own heights; the response bar fills its cell (its bars grow with it, up
+  to 64 px, P2-3); the subsequent therapy flow takes the cell's height. In the one column below
+  1024 px the Analysis page's views keep that page's reserved heights (`analysis/reserve.ts`, and
+  the sections' own), the KM and forest plots scrolling sideways inside their tiles as on that
+  page; the examples are drawn as charts.
+
+- A value of a later version (`version` above 3) is shown as far as this version can read it
+  (its tiles of known kinds; nothing is said dropped) and is **read-only**: no page cleans, writes
+  back or removes it, every change on the Dashboard page is refused with one sentence, "Add to
+  dashboard" is unavailable with the reason, and the notice says so. A later version can therefore
+  raise the version without a page of this one, left open in a tab, deleting its data. Phase 1's
+  code has no such rule: a phase 1 Dashboard page still open while the site is updated reads
+  version 3 as unreadable and removes it (a known limit of this update).
+- Versions 1 (`{ "version": 1, "tiles": [...] }`, Step 16) and 2 (`{ "version": 2, "tiles",
+"layout" }`, Step 18; its `view` tiles came without a new version) are read as version 3: a
+  tile `{ "id", "kind": "aggregate", "body", "draw" }` is a chart of the trial (or the example it
+  is), `{ "id", "kind": "view", "view", "params" }` a fixed view of the trial, another `kind` is
+  held. Version 1's tiles are placed in their stored order two to a row, version 2's keep their
+  places. The Dashboard page writes the result back as version 3 when it reads it; the other pages
+  read it without writing and write version 3 with their next change; an undo can put an old value
+  back, which is read the same way. Reading is idempotent. The unit tests read values written by
+  phase 1's own code (`builder/fixtures/`, made by running `dashboard.ts` of 5c900dc, e9c7464 and
+  d91a891) and check every tile, place and preset.
 - Only the dashboard page cleans the stored value (removes a whole value that cannot be read,
-  writes back one without its bad tiles, and drops a tile whose bin width makes more than 1,000
-  bins over the whole data, `binsFit`); every other page (the Charts page) reads it without
+  writes back one without its bad tiles or of an earlier version as version 3, and drops a tile whose bin width makes more than 1,000
+  bins over the whole data, `binsFit`); every other page (the Charts and Analysis pages) reads it without
   writing back, and when "Add to dashboard" writes a value that had bad tiles, the same sentence is
   said beside the button. Every change reads the stored value again first, so another tab's change
   in the meantime is kept, and another tab's change is read and shown (`storage` event).
@@ -393,6 +442,24 @@ moving and resizing (`intro.dashboardList`, chosen by CSS at the same width, D71
   one ("Move left"). A move that leaves columns empty beside the tile, in the grid row at its top
   (a half-width tile moved above a full-width one), says so with the place: "3 columns beside it
   are empty: “Wider” fills them" (D53 ①; a move never changes a size).
+- **Pin to top** (Step 43): under the steps, "Pin to top" pins the tile; the same button then
+  reads "Unpin" and keeps the focus. A pinned tile goes to the first free place among the pinned
+  tiles (top to bottom, left to right) with its size, and the tiles it covers move down; it is a
+  static item of the grid, so it is not dragged or resized and no other tile pushes it or takes
+  its place (a drag over it goes below it; a step that would swap with it or cover it says "A
+  pinned chart is in the way", `arrange.ts` returns `pinned`). Other tiles may sit beside it in
+  free columns. Its handle shows a pin (no drag cursor), with the hint "Pinned to the top"; the
+  handle's buttons then hold only "Unpin" and why the steps are gone. Unpinned, it stays where it
+  is and moves with the others again. The pin is kept with the tile (`"pinned": true`), through
+  reloads, other tabs, a removal and its undo (put back pinned, never over another pinned tile);
+  a preset or a reset has no pinned tile. `compact` never moves a pinned tile and moves every
+  other tile below any it overlaps, then up: what react-grid-layout's compactor draws with static
+  items (`dashboard.test.ts` compares the two on 400 random layouts). So unpinning one of several
+  pinned tiles moves none of them; removing a pinned tile is the one change that closes the other
+  pinned tiles up at the top. A pinned tile without a valid place goes to the top left among the
+  pinned tiles. Pinning also ends the offer to undo the change before it, as a move does. Below 1024 px the pinned
+  tiles come first in the one column; there is no handle, so nothing is pinned or unpinned there.
+  Pinning is not undone by "Undo" (it is undone by "Unpin", as a move by another move).
 - "Start from a preset" lists the presets (the default "Trial overview": the KM curves of PFS across the top, D44, and
   four charts under them; "Patients at baseline",
   "Efficacy overview" with both KM curves, the response bar and the PFS forest plot, and "Safety
@@ -556,6 +623,23 @@ response rate table beside the stacked response bar, then subsequent therapy), *
 adverse event table, then the butterfly plot), **Further analyses (exploratory)** (competing
 risks, then the ORV-BM1 cut-point), **Tumour genomics (descriptive)** (the OncoPrint, then the
 lollipop plot) and **Data maturity (replay)** (one tile). The tiles of a section have `h3` titles.
+
+**Add to dashboard** (Step 43, D44 ③). A view can be added when it is one chart (not a table read
+at its own length, not one mark per patient, not a sequence of frames), whatever it shows is fixed
+by a few address parameters (a closed set the dashboard keeps), and it counts the current group.
+So: the KM curves, the comparison of the arms, the forest plot, best overall response, the
+response bar, subsequent therapy, the butterfly plot, competing risks, the cut-point, the OncoPrint
+and the lollipop plot (`builder/dashboard.ts` `ANALYSIS_VIEWS`). Not: CONSORT (always the whole
+study, not the current group), Table 1, the response rate and adverse event tables (tables), the
+waterfall, spider and swimmer plots (a mark per patient, made to pick one) and the replay (frames
+over cut-offs; its last frame is the KM tile). Those have no button. The button is the Charts
+page's (`AddView`, in the title bar with the view switch after it, `switchInHead`; DataTile does
+the same), with the same "On the dashboard · Open dashboard" and messages. A state of the page
+the dashboard does not keep leaves it visible and unavailable, with the reason beside it
+(`builder.whyView`): DoR (D44 ①: the dashboard keeps PFS and OS), curves by another field, a
+subgroup on the curves or the comparison, treatment-related events or every term on the butterfly
+plot; an Inspector edit says so as on the Charts page. Display switches (the KM band, "every
+level", the lollipop's split by arm) are not kept and do not block.
 
 **The address is the view** (`address.ts`, written with `pushState` as the chart builder does: a
 new history entry per change; no parameter is the default view; a value that cannot be read falls

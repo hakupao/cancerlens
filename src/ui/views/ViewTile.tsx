@@ -228,6 +228,7 @@ export function ViewTile(props: TileProps) {
     draw.tests,
     draw.ae,
     draw.terms,
+    draw.fill,
     prepared,
   ]);
 

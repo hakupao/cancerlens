@@ -34,7 +34,11 @@ describe('plain language: every tile', () => {
     const ids = [...PAGE.matchAll(/<(?:ViewTile|DataTile)\s+id="analysis-([a-z0-9]+)"/g)].map(
       (m) => m[1],
     );
-    const own = [...PAGE.matchAll(/\n\s+id="analysis-([a-z0-9]+)"\n\s+howTo=/g)].map((m) => m[1]);
+    // a tile's id written out, or given by the section's `tile(name)` (`analysis-<name>` on the
+    // page, the dashboard's own id on the dashboard)
+    const own = [
+      ...PAGE.matchAll(/\n\s+(?:id="analysis-|\{\.\.\.tile\(')([a-z0-9]+)(?:"|'\)\})\n\s+howTo=/g),
+    ].map((m) => m[1]);
     expect(new Set(own)).toEqual(new Set(PLAIN_TILES));
     expect(ids.every((i) => (PLAIN_TILES as readonly string[]).includes(i!))).toBe(true);
   });

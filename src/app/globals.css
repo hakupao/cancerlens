@@ -2244,6 +2244,9 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--cl-space-2) var(--cl-space-3);
+    /* the height of the chart / table switch it shared its bar with before the switch moved to
+       the title bar (Step 43): a whole number of pixels, so nothing below moves by a half */
+    min-height: 28px;
   }
   .cl-cut__label {
     color: var(--cl-ink-2);
@@ -4077,6 +4080,16 @@
   }
   .react-draggable-dragging .cl-dash__grip {
     cursor: grabbing;
+  }
+  /* a pinned tile's handle: a pin, not a drag (the tile is a static item of the grid) */
+  .cl-dash__grip--pinned {
+    color: var(--cl-ink-1);
+    cursor: pointer;
+  }
+  /* "Pin to top" under the steps, across their two columns */
+  .cl-dash__pin {
+    width: 100%;
+    margin-top: var(--cl-space-3);
   }
   .cl-dash__resize {
     position: absolute;

@@ -8,14 +8,14 @@
  */
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import type { Body } from '../views/registry.ts';
-import type { Draw } from './config.ts';
 import {
-  addTile,
+  addSpec,
   arrange,
   DASHBOARD_KEY,
   DASHBOARD_STORE,
+  dropHeld,
   loadDashboard,
+  pinTile,
   placeTiles,
   presetDash,
   removeTile,
@@ -30,6 +30,7 @@ import {
   type Place,
   type Problem,
   type Tile,
+  type TileSpec,
 } from './dashboard.ts';
 import { DEFAULT_PRESET } from './presets.ts';
 
@@ -46,6 +47,8 @@ interface DashState {
   loaded: boolean;
   /** The storage cannot be read at all. */
   unavailable: boolean;
+  /** The stored dashboard is of a later version: shown read-only. */
+  newer: boolean;
   notice: DashNotice | null;
   /** Counts the failed changes: the grid then takes the layout in memory again (it keeps its
    * own copy, which a refused drag has already changed; `DashboardGrid`). */
@@ -59,6 +62,7 @@ export const useDashboard = create<DashState>()(() => ({
   stored: false,
   loaded: false,
   unavailable: false,
+  newer: false,
   notice: null,
   gen: 0,
 }));
@@ -73,6 +77,7 @@ export function readDashboard(clean: boolean): void {
     stored: r.stored,
     loaded: true,
     unavailable: r.failure !== null,
+    newer: !!r.newer,
     // a problem of reading replaces the last notice; otherwise the last one stays
     notice: clean && r.problem ? { kind: 'read', problem: r.problem } : s.notice,
   }));
@@ -84,6 +89,7 @@ function after(r: DashResult): DashResult {
     list: r.dash.tiles,
     stored: r.stored,
     loaded: true,
+    newer: !!r.newer,
     ...(r.ok ? {} : { notice: { kind: 'failed', error: r.error }, gen: s.gen + 1 }),
   }));
   return r;
@@ -97,9 +103,9 @@ export function newTileId(): string {
   return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-/** Add a chart (last, at the first free place). */
-export const addToDashboard = (body: Body, draw: Draw, id = newTileId()) =>
-  after(addTile(DASHBOARD_STORE, id, body, draw));
+/** Add a chart or a fixed view (last, at the first free place). */
+export const addToDashboard = (spec: TileSpec, id = newTileId()) =>
+  after(addSpec(DASHBOARD_STORE, id, spec));
 
 export const removeFromDashboard = (id: string) => after(removeTile(DASHBOARD_STORE, id));
 
@@ -111,8 +117,14 @@ export const restoreToDashboard = (tile: Tile, at: number, place: Place) =>
 export const placeOnDashboard = (given: readonly Entry[]) =>
   after(placeTiles(DASHBOARD_STORE, given));
 
+/** Pin a tile to the top of the grid, or unpin it. */
+export const pinOnDashboard = (id: string, on: boolean) => after(pinTile(DASHBOARD_STORE, id, on));
+
 /** Replace the dashboard (a preset, a reset). */
 export const replaceDashboard = (dash: Dash) => after(replaceDash(DASHBOARD_STORE, dash));
+
+/** Remove the stored entries this version cannot show. */
+export const dropHeldFromDashboard = () => after(dropHeld(DASHBOARD_STORE));
 
 /** Undo a change by its stored values before and after. */
 export const undoDashboard = (afterValue: string | null, before: string | null) =>
@@ -135,11 +147,11 @@ export function useDashboardSync(clean: boolean): void {
  * stored, is never written here. */
 export function pruneDashboard(bad: (t: Tile) => boolean): void {
   const r = loadDashboard(DASHBOARD_STORE);
-  if (r.failure || !r.stored) return;
+  if (r.failure || !r.stored || r.newer) return;
   const tiles = r.dash.tiles.filter((t) => !bad(t));
   const dropped = r.dash.tiles.length - tiles.length;
   if (!dropped) return;
-  const dash = { tiles, layout: arrange(tiles, r.dash.layout) };
+  const dash = { tiles, layout: arrange(tiles, r.dash.layout), held: r.dash.held };
   try {
     DASHBOARD_STORE.set(serializeDashboard(dash));
   } catch {

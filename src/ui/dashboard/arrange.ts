@@ -12,9 +12,19 @@
  * - a size changes by one column or row, within the tile's minimum size and the grid; the tile
  *   keeps its place and the tiles it would cover move down. A tile at the right edge grows to
  *   the left.
+ * A pinned tile (`pinned`) never moves: it is a static item of the compactor, a move that would
+ * swap with it and a size that would cover it are refused ('pinned'), and a pinned tile itself
+ * takes no step (the page offers "Unpin" instead).
  */
 import { cloneLayout, verticalCompactor, type Layout, type LayoutItem } from 'react-grid-layout';
-import { GRID_COLS, GRID_MAX_H, minSize, type Entry, type Tile } from '../builder/dashboard.ts';
+import {
+  GRID_COLS,
+  GRID_MAX_H,
+  minSize,
+  overlaps,
+  type Entry,
+  type Tile,
+} from '../builder/dashboard.ts';
 
 export const STEPS = [
   'left',
@@ -29,8 +39,15 @@ export const STEPS = [
 export type Step = (typeof STEPS)[number];
 export const isMove = (s: Step) => s === 'left' || s === 'right' || s === 'up' || s === 'down';
 
-const toItems = (layout: readonly Entry[]): LayoutItem[] =>
-  layout.map(({ id, x, y, w, h }) => ({ i: id, x, y, w, h }));
+const toItems = (layout: readonly Entry[], pinned: ReadonlySet<string>): LayoutItem[] =>
+  layout.map(({ id, x, y, w, h }) => ({
+    i: id,
+    x,
+    y,
+    w,
+    h,
+    ...(pinned.has(id) ? { static: true } : {}),
+  }));
 export const toEntries = (items: Layout): Entry[] =>
   items.map(({ i, x, y, w, h }) => ({ id: i, x, y, w, h }));
 const same = (a: readonly Entry[], b: readonly Entry[]) =>
@@ -41,8 +58,14 @@ const same = (a: readonly Entry[], b: readonly Entry[]) =>
   });
 
 /** The layout with two tiles at new columns and rows, compacted (overlaps resolved downwards). */
-function place(layout: readonly Entry[], at: Record<string, { x: number; y: number }>): Entry[] {
-  const items = cloneLayout(toItems(layout)).map((i) => (at[i.i] ? { ...i, ...at[i.i] } : i));
+function place(
+  layout: readonly Entry[],
+  at: Record<string, { x: number; y: number }>,
+  pinned: ReadonlySet<string>,
+): Entry[] {
+  const items = cloneLayout(toItems(layout, pinned)).map((i) =>
+    at[i.i] ? { ...i, ...at[i.i] } : i,
+  );
   return toEntries(verticalCompactor.compact(items, GRID_COLS));
 }
 
@@ -82,58 +105,92 @@ export function neighbour(layout: readonly Entry[], e: Entry, s: Step): Entry | 
   }
 }
 
-function swap(layout: readonly Entry[], e: Entry, n: Entry, s: Step): Entry[] {
+function swap(
+  layout: readonly Entry[],
+  e: Entry,
+  n: Entry,
+  s: Step,
+  pinned: ReadonlySet<string>,
+): Entry[] {
   if (s === 'left' || s === 'right') {
     // the two keep the span they share across, in the other order, and exchange their top rows
     const [l, r] = s === 'left' ? [n, e] : [e, n];
     const gap = r.x - (l.x + l.w);
-    return place(layout, { [r.id]: { x: l.x, y: l.y }, [l.id]: { x: l.x + r.w + gap, y: r.y } });
+    return place(
+      layout,
+      { [r.id]: { x: l.x, y: l.y }, [l.id]: { x: l.x + r.w + gap, y: r.y } },
+      pinned,
+    );
   }
   const clampX = (x: number, w: number) => Math.min(x, GRID_COLS - w);
   // up / down: the two exchange their places; the one moving up is put just above the other
   // so the compactor keeps it first
   const [hi, lo] = s === 'up' ? [n, e] : [e, n];
-  return place(layout, {
-    [lo.id]: { x: clampX(hi.x, lo.w), y: hi.y },
-    [hi.id]: { x: clampX(lo.x, hi.w), y: Math.max(lo.y, hi.y + lo.h) },
-  });
+  return place(
+    layout,
+    {
+      [lo.id]: { x: clampX(hi.x, lo.w), y: hi.y },
+      [hi.id]: { x: clampX(lo.x, hi.w), y: Math.max(lo.y, hi.y + lo.h) },
+    },
+    pinned,
+  );
 }
 
-function resize(layout: readonly Entry[], id: string, x: number, w: number, h: number): Entry[] {
+function resize(
+  layout: readonly Entry[],
+  id: string,
+  x: number,
+  w: number,
+  h: number,
+  pinned: ReadonlySet<string>,
+): Entry[] | 'pinned' {
+  const e = { id, x, y: layout.find((l) => l.id === id)!.y, w, h };
+  if (layout.some((l) => pinned.has(l.id) && l.id !== id && overlaps(l, e))) return 'pinned';
   // the tile held in place while the others are compacted around it, then all compacted
-  const items = cloneLayout(toItems(layout)).map((i) =>
+  const items = cloneLayout(toItems(layout, pinned)).map((i) =>
     i.i === id ? { ...i, x, w, h, static: true } : i,
   );
-  const held = verticalCompactor.compact(items, GRID_COLS).map((i) => ({ ...i, static: false }));
+  const held = verticalCompactor
+    .compact(items, GRID_COLS)
+    .map((i) => ({ ...i, static: pinned.has(i.i) }));
   return toEntries(verticalCompactor.compact(held, GRID_COLS));
 }
 
-export function step(layout: readonly Entry[], tile: Tile, s: Step): Entry[] | null {
+/** The layout after a step, null when it would change nothing, or 'pinned' when a pinned tile
+ * is in the way. */
+export function step(
+  layout: readonly Entry[],
+  tile: Tile,
+  s: Step,
+  pinned: ReadonlySet<string> = new Set(),
+): Entry[] | null | 'pinned' {
   const e = layout.find((l) => l.id === tile.id);
-  if (!e) return null;
+  if (!e || pinned.has(tile.id)) return null;
   const min = minSize(tile);
-  const changed = (next: Entry[]) => (same(next, layout) ? null : next);
+  const changed = (next: Entry[] | 'pinned') =>
+    next === 'pinned' ? next : same(next, layout) ? null : next;
   switch (s) {
     case 'left':
     case 'right':
     case 'up':
     case 'down': {
       const n = neighbour(layout, e, s);
-      return n ? changed(swap(layout, e, n, s)) : null;
+      if (n && pinned.has(n.id)) return 'pinned';
+      return n ? changed(swap(layout, e, n, s, pinned)) : null;
     }
     case 'wider':
       if (e.w >= GRID_COLS) return null;
       return changed(
         e.x + e.w < GRID_COLS
-          ? resize(layout, tile.id, e.x, e.w + 1, e.h)
-          : resize(layout, tile.id, e.x - 1, e.w + 1, e.h),
+          ? resize(layout, tile.id, e.x, e.w + 1, e.h, pinned)
+          : resize(layout, tile.id, e.x - 1, e.w + 1, e.h, pinned),
       );
     case 'narrower':
-      return e.w <= min.w ? null : changed(resize(layout, tile.id, e.x, e.w - 1, e.h));
+      return e.w <= min.w ? null : changed(resize(layout, tile.id, e.x, e.w - 1, e.h, pinned));
     case 'taller':
-      return e.h >= GRID_MAX_H ? null : changed(resize(layout, tile.id, e.x, e.w, e.h + 1));
+      return e.h >= GRID_MAX_H ? null : changed(resize(layout, tile.id, e.x, e.w, e.h + 1, pinned));
     case 'shorter':
-      return e.h <= min.h ? null : changed(resize(layout, tile.id, e.x, e.w, e.h - 1));
+      return e.h <= min.h ? null : changed(resize(layout, tile.id, e.x, e.w, e.h - 1, pinned));
   }
 }
 
@@ -157,9 +214,9 @@ export function freeColumns(layout: readonly Entry[], id: string): number {
   return GRID_COLS - taken.size;
 }
 
-/** The tiles in reading order (top to bottom, left to right): the order of the one column on a
- * narrow page. */
-export function readingOrder<T extends { id: string }>(
+/** The tiles in reading order (the pinned ones first, then top to bottom, left to right): the
+ * order of the one column on a narrow page. */
+export function readingOrder<T extends { id: string; pinned?: true }>(
   tiles: readonly T[],
   layout: readonly Entry[],
 ) {
@@ -167,6 +224,6 @@ export function readingOrder<T extends { id: string }>(
   return [...tiles].sort((a, b) => {
     const p = at.get(a.id)!;
     const q = at.get(b.id)!;
-    return p.y - q.y || p.x - q.x;
+    return Number(!!b.pinned) - Number(!!a.pinned) || p.y - q.y || p.x - q.x;
   });
 }

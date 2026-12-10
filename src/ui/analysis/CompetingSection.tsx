@@ -19,7 +19,7 @@
  * a step of the slider replaces the address entry (Back leaves the page's views, not each step).
  */
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { evaluate } from '../../engine/query/index.ts';
 import type { Row } from '../../pipeline/adam/types.ts';
 import type { Ctx } from '../charts/build/types';
@@ -81,14 +81,31 @@ const CUT_FIELDS = [
 export interface CompetingSectionProps {
   cif: CifChoice;
   cut: number;
-  onCif: (c: CifChoice) => void;
-  /** A step of the slider (the address entry is replaced). */
-  onCut: (percent: number) => void;
+  /** The choice of event (none: the switches are left out, as on the dashboard). */
+  onCif?: (c: CifChoice) => void;
+  /** A step of the slider (the address entry is replaced; none: no slider). */
+  onCut?: (percent: number) => void;
   /** The "how to read" line of a tile (plain language), or undefined. */
   howTo?: (tile: string) => string | undefined;
+  /** One of the two tiles only (a dashboard tile): the other is neither computed nor drawn. */
+  only?: 'cif' | 'cutpoint';
+  /** The tiles' actions in their title bars ("Add to dashboard", the dashboard's own). */
+  actions?: { cif?: ReactNode; cutpoint?: ReactNode };
+  /** A dashboard tile: its id, and its reserved height (none in a grid cell, where the tile
+   * takes its cell). */
+  board?: { id: string; reserve?: Reserve };
 }
 
-export function CompetingSection({ cif, cut, onCif, onCut, howTo }: CompetingSectionProps) {
+export function CompetingSection({
+  cif,
+  cut,
+  onCif,
+  onCut,
+  howTo,
+  only,
+  actions,
+  board,
+}: CompetingSectionProps) {
   const t = useTranslations('competing');
   const tc = useTranslations('chart');
   const kit = useChartKit();
@@ -125,21 +142,21 @@ export function CompetingSection({ cif, cut, onCif, onCut, howTo }: CompetingSec
   const ready = mod.state === 'ready' ? mod.mod : null;
   // computed once per group and choice; a failure of the statistics is a failed tile, not a page
   const cifR = useMemo((): CifRun | 'failed' | null => {
-    if (!ready || !sets || !subjects) return null;
+    if (!ready || !sets || !subjects || only === 'cutpoint') return null;
     try {
       return ready.cifRun(sets, subjects, cif);
     } catch {
       return 'failed';
     }
-  }, [ready, sets, subjects, cif]);
+  }, [ready, sets, subjects, cif, only]);
   const cutR = useMemo((): CutRun | 'none' | 'failed' | null => {
-    if (!ready || !sets || !subjects) return null;
+    if (!ready || !sets || !subjects || only === 'cif') return null;
     try {
       return ready.cutRun(sets, subjects) ?? 'none';
     } catch {
       return 'failed';
     }
-  }, [ready, sets, subjects]);
+  }, [ready, sets, subjects, only]);
 
   const population = evaluated?.ok ? { pop: evaluated.population, n: evaluated.count } : null;
   const failed = status === 'error' || mod.state === 'failed';
@@ -203,215 +220,248 @@ export function CompetingSection({ cif, cut, onCif, onCut, howTo }: CompetingSec
   const row = cutBuilt?.row ?? null;
   const cutText = row ? f.num(row.cut, 1) : '–';
 
+  const tile = (name: 'cif' | 'cutpoint') =>
+    board
+      ? {
+          id: board.id,
+          page: 'dashboard' as const,
+          level: 2 as const,
+          actions: actions?.[name],
+          switchInHead: false,
+        }
+      : { id: `analysis-${name}`, actions: actions?.[name] };
   return (
     <>
-      <DataTile
-        id="analysis-cif"
-        howTo={howTo?.('cif')}
-        title={cifTitle}
-        caption={t(cif === 'pfs' ? 'cif.caption.pfs' : 'cif.caption.death')}
-        method={t(cif === 'pfs' ? 'cif.method.pfs' : 'cif.method.death')}
-        fields={CIF_FIELDS}
-        rows={cifRun?.n ?? 0}
-        population={population}
-        // the reserve is measured on both arms' curves and readout lines: a group of one arm draws
-        // at its own height (no reserved empty space under one curve)
-        reserve={
-          cifRun && cifRun.arms.some((a) => a.cif.n === 0) ? NO_RESERVE : COMPETING_RESERVE.cif
-        }
-        view={cifView}
-        under={
-          <p className="cl-tile__note" data-testid="cif-vskm">
-            {tCif('versusKm')}
-          </p>
-        }
-        controls={
-          <>
-            <div className="cl-seg" role="group" aria-label={tCif('kind')} data-testid="cif-kind">
-              {(['pfs', 'death'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={k === 'pfs' ? cif === 'pfs' : cif !== 'pfs'}
-                  onClick={() => {
-                    if (k === 'pfs' && cif !== 'pfs') onCif('pfs');
-                    else if (k === 'death' && cif === 'pfs') onCif('pd');
-                  }}
-                >
-                  {tCif(`kinds.${k}`)}
-                </button>
-              ))}
-            </div>
-            {cif !== 'pfs' ? (
-              <div
-                className="cl-seg"
-                role="group"
-                aria-label={tCif('cause')}
-                data-testid="cif-cause"
-              >
-                {(['pd', 'ae', 'other'] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={cif === c}
-                    onClick={() => {
-                      if (c !== cif) onCif(c);
-                    }}
-                  >
-                    {kit.labels.value('ADSL.DTHCAUS', CIF_CAUSE[c])}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <label className="cl-check">
-              <input
-                type="checkbox"
-                checked={band}
-                onChange={(e) => setBand(e.target.checked)}
-                data-testid="cif-band"
-              />
-              {tc('km.band')}
-            </label>
-          </>
-        }
-        body={
-          cifBuilt && ctx ? (
-            <div className="cl-tile__plot" data-testid="cif-plot">
-              <EChart
-                option={cifBuilt.option}
-                mode={ctx.mode}
-                palette={ctx.palette}
-                height={ready!.CIF_HEIGHT}
-                label={cifBuilt.summary}
-              />
-            </div>
-          ) : null
-        }
-        after={
-          cifRun ? (
-            <div className="cl-cif__readout" data-testid="cif-readout">
-              <ul className="cl-cif__arms">
-                {cifRun.arms
-                  .filter((a) => a.cif.n > 0)
-                  .map((a) => (
-                    <li
-                      key={a.key}
-                      data-testid="cif-arm"
-                      data-arm={a.key}
-                      data-n={a.cif.n}
-                      data-events={a.cif.events}
-                      data-competing={a.cif.competing}
-                    >
-                      <ArmMarker style={ARM_STYLE[a.key]} />
-                      {tCif('arm', {
-                        arm: armName(a.key),
-                        n: a.cif.n,
-                        events: a.cif.events,
-                        competing: a.cif.competing,
-                        censored: f.int(a.cif.n - a.cif.events - a.cif.competing),
-                      })}
-                    </li>
-                  ))}
-              </ul>
-              {grayText !== null ? (
-                <p
-                  className="cl-cif__gray"
-                  data-testid="cif-gray"
-                  data-status={gray!.status}
-                  data-statistic={gray!.status === 'ok' ? gray!.statistic! : undefined}
-                  data-p={gray!.status === 'ok' ? gray!.p! : undefined}
-                  data-strata={gray!.strata}
-                >
-                  {grayText}
-                </p>
-              ) : null}
-              {few ? (
-                <p className="cl-notice" data-testid="cif-few">
-                  {tCif('fewEvents', { n: cifRun.events })}
-                </p>
-              ) : null}
-              {cif === 'other' ? <p className="cl-tile__note">{tCif('otherNote')}</p> : null}
-            </div>
-          ) : null
-        }
-      />
-      <DataTile
-        id="analysis-cutpoint"
-        howTo={howTo?.('cutpoint')}
-        title={tCut('title')}
-        caption={tCut('caption')}
-        method={tCut('method')}
-        fields={CUT_FIELDS}
-        rows={cutRun?.n ?? 0}
-        population={population}
-        reserve={COMPETING_RESERVE.cutpoint}
-        view={cutView}
-        under={
-          <>
-            <p className="cl-notice" data-testid="cut-exploratory">
-              {tCut('exploratory')}
+      {only === 'cutpoint' ? null : (
+        <DataTile
+          {...tile('cif')}
+          howTo={howTo?.('cif')}
+          title={cifTitle}
+          caption={t(cif === 'pfs' ? 'cif.caption.pfs' : 'cif.caption.death')}
+          method={t(cif === 'pfs' ? 'cif.method.pfs' : 'cif.method.death')}
+          fields={CIF_FIELDS}
+          rows={cifRun?.n ?? 0}
+          population={population}
+          // the reserve is measured on both arms' curves and readout lines: a group of one arm draws
+          // at its own height (no reserved empty space under one curve)
+          reserve={
+            board
+              ? board.reserve
+              : cifRun && cifRun.arms.some((a) => a.cif.n === 0)
+                ? NO_RESERVE
+                : COMPETING_RESERVE.cif
+          }
+          view={cifView}
+          under={
+            <p className="cl-tile__note" data-testid="cif-vskm">
+              {tCif('versusKm')}
             </p>
-            <p className="cl-tile__note">{tCut('planted')}</p>
-          </>
-        }
-        controls={
-          <div className="cl-cut__slider">
-            <label htmlFor="cut-range" className="cl-cut__label">
-              {tCut('slider')}
-            </label>
-            <input
-              id="cut-range"
-              type="range"
-              min={CUT_MIN}
-              max={CUT_MAX}
-              step={CUT_STEP}
-              value={cut}
-              disabled={!cutRun}
-              aria-valuetext={tCut('valueText', { p: cut, cut: cutText })}
-              onChange={(e) => onCut(Number(e.target.value))}
-              data-testid="cut-slider"
-            />
-            <output htmlFor="cut-range" className="cl-cut__value" data-testid="cut-value">
-              {tCut('value', { p: cut, cut: cutText })}
-            </output>
-          </div>
-        }
-        body={
-          cutBuilt && ctx ? (
-            <div className="cl-tile__plot" data-testid="cut-plot">
-              <EChart
-                option={cutBuilt.option}
-                mode={ctx.mode}
-                palette={ctx.palette}
-                height={cutBuilt.height}
-                label={cutBuilt.summary}
-              />
-              <p className="cl-cut__foot">
-                <span>
-                  <span aria-hidden="true">← </span>
-                  {tc('forest.favours', { arm: armName(ARM_EXP) })}
-                </span>
-                <span>
-                  {tc('forest.favours', { arm: armName(ARM_CTL) })}
-                  <span aria-hidden="true"> →</span>
-                </span>
+          }
+          controls={
+            onCif ? (
+              <>
+                <div
+                  className="cl-seg"
+                  role="group"
+                  aria-label={tCif('kind')}
+                  data-testid="cif-kind"
+                >
+                  {(['pfs', 'death'] as const).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={k === 'pfs' ? cif === 'pfs' : cif !== 'pfs'}
+                      onClick={() => {
+                        if (k === 'pfs' && cif !== 'pfs') onCif('pfs');
+                        else if (k === 'death' && cif === 'pfs') onCif('pd');
+                      }}
+                    >
+                      {tCif(`kinds.${k}`)}
+                    </button>
+                  ))}
+                </div>
+                {cif !== 'pfs' ? (
+                  <div
+                    className="cl-seg"
+                    role="group"
+                    aria-label={tCif('cause')}
+                    data-testid="cif-cause"
+                  >
+                    {(['pd', 'ae', 'other'] as const).map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        aria-pressed={cif === c}
+                        onClick={() => {
+                          if (c !== cif) onCif(c);
+                        }}
+                      >
+                        {kit.labels.value('ADSL.DTHCAUS', CIF_CAUSE[c])}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                <label className="cl-check">
+                  <input
+                    type="checkbox"
+                    checked={band}
+                    onChange={(e) => setBand(e.target.checked)}
+                    data-testid="cif-band"
+                  />
+                  {tc('km.band')}
+                </label>
+              </>
+            ) : undefined
+          }
+          body={
+            cifBuilt && ctx ? (
+              <div className="cl-tile__plot" data-testid="cif-plot">
+                <EChart
+                  option={cifBuilt.option}
+                  mode={ctx.mode}
+                  palette={ctx.palette}
+                  height={ready!.CIF_HEIGHT}
+                  label={cifBuilt.summary}
+                />
+              </div>
+            ) : null
+          }
+          after={
+            cifRun ? (
+              <div className="cl-cif__readout" data-testid="cif-readout">
+                <ul className="cl-cif__arms">
+                  {cifRun.arms
+                    .filter((a) => a.cif.n > 0)
+                    .map((a) => (
+                      <li
+                        key={a.key}
+                        data-testid="cif-arm"
+                        data-arm={a.key}
+                        data-n={a.cif.n}
+                        data-events={a.cif.events}
+                        data-competing={a.cif.competing}
+                      >
+                        <ArmMarker style={ARM_STYLE[a.key]} />
+                        {tCif('arm', {
+                          arm: armName(a.key),
+                          n: a.cif.n,
+                          events: a.cif.events,
+                          competing: a.cif.competing,
+                          censored: f.int(a.cif.n - a.cif.events - a.cif.competing),
+                        })}
+                      </li>
+                    ))}
+                </ul>
+                {grayText !== null ? (
+                  <p
+                    className="cl-cif__gray"
+                    data-testid="cif-gray"
+                    data-status={gray!.status}
+                    data-statistic={gray!.status === 'ok' ? gray!.statistic! : undefined}
+                    data-p={gray!.status === 'ok' ? gray!.p! : undefined}
+                    data-strata={gray!.strata}
+                  >
+                    {grayText}
+                  </p>
+                ) : null}
+                {few ? (
+                  <p className="cl-notice" data-testid="cif-few">
+                    {tCif('fewEvents', { n: cifRun.events })}
+                  </p>
+                ) : null}
+                {cif === 'other' ? <p className="cl-tile__note">{tCif('otherNote')}</p> : null}
+              </div>
+            ) : null
+          }
+        />
+      )}
+      {only === 'cif' ? null : (
+        <DataTile
+          {...tile('cutpoint')}
+          howTo={howTo?.('cutpoint')}
+          title={tCut('title')}
+          caption={tCut('caption')}
+          method={tCut('method')}
+          fields={CUT_FIELDS}
+          rows={cutRun?.n ?? 0}
+          population={population}
+          reserve={board ? board.reserve : COMPETING_RESERVE.cutpoint}
+          view={cutView}
+          under={
+            <>
+              <p className="cl-notice" data-testid="cut-exploratory">
+                {tCut('exploratory')}
               </p>
-            </div>
-          ) : null
-        }
-        after={
-          cutRun && row && ready ? (
-            <CutReadout
-              run={cutRun}
-              row={row}
-              tCut={tCut}
-              armName={armName}
-              sideStatus={ready.sideStatus}
-              fmt={f}
-            />
-          ) : null
-        }
-      />
+              <p className="cl-tile__note">{tCut('planted')}</p>
+              {onCut ? null : (
+                // the dashboard has no slider: the cut it shows, as the slider's value says it
+                <p className="cl-cut__value" data-testid="cut-value">
+                  {tCut('value', { p: cut, cut: cutText })}
+                </p>
+              )}
+            </>
+          }
+          controls={
+            onCut ? (
+              <div className="cl-cut__slider">
+                <label htmlFor="cut-range" className="cl-cut__label">
+                  {tCut('slider')}
+                </label>
+                <input
+                  id="cut-range"
+                  type="range"
+                  min={CUT_MIN}
+                  max={CUT_MAX}
+                  step={CUT_STEP}
+                  value={cut}
+                  disabled={!cutRun}
+                  aria-valuetext={tCut('valueText', { p: cut, cut: cutText })}
+                  onChange={(e) => onCut(Number(e.target.value))}
+                  data-testid="cut-slider"
+                />
+                <output htmlFor="cut-range" className="cl-cut__value" data-testid="cut-value">
+                  {tCut('value', { p: cut, cut: cutText })}
+                </output>
+              </div>
+            ) : undefined
+          }
+          body={
+            cutBuilt && ctx ? (
+              <div className="cl-tile__plot" data-testid="cut-plot">
+                <EChart
+                  option={cutBuilt.option}
+                  mode={ctx.mode}
+                  palette={ctx.palette}
+                  height={cutBuilt.height}
+                  label={cutBuilt.summary}
+                />
+                <p className="cl-cut__foot">
+                  <span>
+                    <span aria-hidden="true">← </span>
+                    {tc('forest.favours', { arm: armName(ARM_EXP) })}
+                  </span>
+                  <span>
+                    {tc('forest.favours', { arm: armName(ARM_CTL) })}
+                    <span aria-hidden="true"> →</span>
+                  </span>
+                </p>
+              </div>
+            ) : null
+          }
+          after={
+            cutRun && row && ready ? (
+              <CutReadout
+                run={cutRun}
+                row={row}
+                tCut={tCut}
+                armName={armName}
+                sideStatus={ready.sideStatus}
+                fmt={f}
+              />
+            ) : null
+          }
+        />
+      )}
     </>
   );
 }

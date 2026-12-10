@@ -1833,7 +1833,8 @@
       "full": "The dashboard is full ({max} charts), so the chart was not added.",
       "invalid": "This chart cannot be kept on the dashboard.",
       "duplicate": "This chart is already on the dashboard.",
-      "missing": "This chart is no longer on the dashboard."
+      "missing": "This chart is no longer on the dashboard.",
+      "newer": "This dashboard was saved by a newer version of the site, so it is not changed here."
     },
     "announce": "{title}, {form}, {n, number} patients.",
     "title": {
@@ -1886,7 +1887,15 @@
       "organSites": "organ sites",
       "mm": "mm",
       "percent": "%"
-    }
+    },
+    "whyView": {
+      "dor": "The dashboard keeps the first two endpoints above only: choose one of them to add this view.",
+      "byArm": "The dashboard keeps the curves by treatment arm: group them by arm above first.",
+      "subgroup": "The dashboard keeps the whole current group, not a subgroup: remove the subgroup first.",
+      "related": "The dashboard keeps every adverse event: switch off “treatment-related only” first.",
+      "allTerms": "The dashboard keeps the common terms: switch off “every term” first."
+    },
+    "whyNewer": "The dashboard was saved by a newer version of the site, so it cannot be changed here."
   },
   "dashboard": {
     "openInCharts": "Open in Charts",
@@ -1906,7 +1915,8 @@
       "invalid": "This chart can no longer be kept on the dashboard.",
       "duplicate": "This chart is already on the dashboard.",
       "missing": "This chart was already removed.",
-      "changed": "The dashboard was changed elsewhere, so this can’t be undone."
+      "changed": "The dashboard was changed elsewhere, so this can’t be undone.",
+      "newer": "This dashboard was saved by a newer version of the site, so it is not changed here."
     },
     "cannotDraw": "This chart cannot be counted for the current group. {reason} Open it in Charts to change it.",
     "presets": {
@@ -1963,7 +1973,22 @@
       "close": "Close",
       "movedGap": "Moved to row {row}, column {col}. {n, plural, one {# column} other {# columns}} beside it {n, plural, one {is} other {are}} empty: “Wider” fills {n, plural, one {it} other {them}}."
     },
-    "openInAnalysis": "Open in Analysis"
+    "openInAnalysis": "Open in Analysis",
+    "held": "{n, plural, one {# saved chart cannot be shown in this version of the site; it is kept as it is.} other {# saved charts cannot be shown in this version of the site; they are kept as they are.}}",
+    "heldRemove": "{n, plural, one {Remove it} other {Remove them}}",
+    "heldRemoved": "Removed the saved charts that could not be shown.",
+    "pin": {
+      "on": "Pin to top",
+      "off": "Unpin",
+      "done": "Pinned to the top. Other charts move around it.",
+      "undone": "Unpinned: it moves with the other charts again.",
+      "inTheWay": "A pinned chart is in the way. Unpin it first.",
+      "tip": "Pinned to the top",
+      "hint": "Click for the button that unpins it.",
+      "label": "Pinned to the top: {title}",
+      "help": "This chart is pinned to the top: it stays in its place and other charts move around it. Unpin it to move or resize it."
+    },
+    "newer": "This dashboard was saved by a newer version of the site. It is shown as far as this version can, and kept as it is: changes cannot be made here."
   },
   "analysis": {
     "sections": {

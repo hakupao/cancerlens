@@ -11,14 +11,28 @@ import {
 } from '../builder/dashboard.ts';
 import { PRESET_IDS } from '../builder/presets.ts';
 import { AGE_BINS } from '../pages/requests.ts';
-import { freeColumns, readingOrder, step, STEPS, where, type Step } from './arrange.ts';
+import {
+  freeColumns,
+  readingOrder,
+  step as stepOrPinned,
+  STEPS,
+  where,
+  type Step,
+} from './arrange.ts';
 
 const tile = (id: string): Tile => ({
   id,
-  kind: 'aggregate',
+  dataset: 'trial',
+  view: 'chart',
   body: AGE_BINS,
   draw: { form: 'histogram', orientation: 'v' },
 });
+/** A step without pinned tiles (never 'pinned'). */
+function step(layout: readonly Entry[], t: Tile, s: Step): Entry[] | null {
+  const r = stepOrPinned(layout, t, s);
+  if (r === 'pinned') throw new Error('pinned');
+  return r;
+}
 const at = (id: string, x: number, y: number, w = 3, h = 11): Entry => ({ id, x, y, w, h });
 const T = { a: tile('a'), b: tile('b'), c: tile('c'), d: tile('d') };
 /** Two by two: a b / c d. */
@@ -105,7 +119,12 @@ describe('keyboard steps', () => {
     // L3: side by side with other heights: a chart of 14 rows beside a response bar of 10 (its
     // minimum) and a chart under the bar; the lower right chart's left neighbour is the tall one
     // (a KM tile is 4 columns at least, so it never has a bar beside it in 6 columns)
-    const bar = { id: 'b', kind: 'view', view: 'borbar', params: { cbor: false } } as const;
+    const bar = {
+      id: 'b',
+      dataset: 'trial',
+      view: 'borbar',
+      params: { cbor: false },
+    } as const;
     const kinds = [T.a, bar, T.c];
     const tall = [at('a', 0, 0, 3, 14), at('b', 3, 0, 3, 10), at('c', 3, 10, 3, 11)];
     const left = step(tall, T.c, 'left')!;
@@ -179,10 +198,38 @@ describe('keyboard steps', () => {
     }
   });
 
-  it('where and the reading order', () => {
+  it('where and the reading order (pinned tiles first)', () => {
     const l = [at('a', 3, 0), at('b', 0, 0), at('c', 0, 11, 6)];
     expect(where(l, 'a')).toEqual({ row: 1, col: 4, w: 3, h: 11 });
     expect(where(l, 'c')).toEqual({ row: 2, col: 1, w: 6, h: 11 });
     expect(readingOrder([T.a, T.b, T.c], l).map((t) => t.id)).toEqual(['b', 'a', 'c']);
+    const pinnedA = { ...T.a, pinned: true as const };
+    expect(readingOrder([pinnedA, T.b, T.c], l).map((t) => t.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('a pinned tile takes no step and is never moved by another’s step', () => {
+    // a pinned at the top left: b beside it, c and d under them
+    const pin = new Set(['a']);
+    expect(stepOrPinned(GRID, T.a, 'right', pin)).toBeNull();
+    expect(stepOrPinned(GRID, T.a, 'wider', pin)).toBeNull();
+    // a move that would swap with it, or a size that would cover it: refused
+    expect(stepOrPinned(GRID, T.b, 'left', pin)).toBe('pinned');
+    expect(stepOrPinned(GRID, T.c, 'up', pin)).toBe('pinned');
+    expect(stepOrPinned(GRID, T.b, 'wider', pin)).toBe('pinned');
+    // other steps work around it and leave it in place
+    for (const [t, s] of [
+      [T.c, 'right'],
+      [T.d, 'up'],
+      [T.c, 'taller'],
+      [T.d, 'wider'],
+      [T.b, 'taller'],
+    ] as const) {
+      const next = stepOrPinned(GRID, t, s, pin);
+      expect(Array.isArray(next), `${t.id} ${s}`).toBe(true);
+      const l = next as Entry[];
+      valid(GRID, l);
+      expect(of(l, 'a')).toEqual(at('a', 0, 0));
+      expect(compact(l, pin)).toEqual(l);
+    }
   });
 });

@@ -474,7 +474,8 @@ test.describe('375 px, D61 ③', () => {
             };
           }),
       );
-      for (const id of ['analysis-aetable', 'analysis-aebutterfly'])
+      // (the butterfly plot has "Add to dashboard" since Step 43; the rate table has only the icon)
+      for (const id of ['analysis-aetable', 'analysis-orr'])
         expect(heads.map((h) => h.id)).toContain(id);
       for (const h of heads) {
         expect(h.extra, `${h.id}`).toBeLessThanOrEqual(1);

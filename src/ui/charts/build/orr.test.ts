@@ -384,3 +384,21 @@ describe('edge groups', () => {
     expect(show('borbar', flow, {}, DEFAULT_DRAW, EN).state).toBe('wrong');
   });
 });
+
+describe('the response bar filling a dashboard cell (P2-3)', () => {
+  it('the page keeps its 22 px bars and own height; filling, the bars and height follow the cell', () => {
+    const r = ask(RESPONSE);
+    const page = borBarBuild(r, EN);
+    const fill = borBarBuild(r, EN, true);
+    if (page.state !== 'chart' || fill.state !== 'chart') throw new Error('not a chart');
+    const bars = (b: typeof page) =>
+      (b.option as { series: { barWidth: unknown; barMaxWidth?: unknown }[] }).series[0]!;
+    expect(bars(page)).toMatchObject({ barWidth: 22 });
+    expect(page.height).toBe(2 * 44 + 40);
+    expect(bars(fill)).toMatchObject({ barWidth: '50%', barMaxWidth: 64 });
+    expect(fill.height).toBe(0);
+    // the same data, table and words
+    expect(fill.table).toEqual(page.table);
+    expect(fill.summary).toBe(page.summary);
+  });
+});

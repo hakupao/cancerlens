@@ -184,15 +184,16 @@ test('"Open in Analysis" opens the view with the tile’s parameters; the Inspec
 }) => {
   await page.goto('/en/dashboard/');
   await waitForData(page);
+  // at the view's tile on the Analysis page (Step 43)
   const want: Record<string, string> = {
-    kmP: '/en/analysis/',
-    kmO: '/en/analysis/?ep=OS',
-    foP: '/en/analysis/',
-    foO: '/en/analysis/?ep=OS',
-    bbB: '/en/analysis/',
-    bbC: '/en/analysis/?cbor=1',
-    bfA: '/en/analysis/',
-    bf3: '/en/analysis/?aeg3=1',
+    kmP: '/en/analysis/#analysis-km-title',
+    kmO: '/en/analysis/?ep=OS#analysis-km-title',
+    foP: '/en/analysis/#analysis-forest-title',
+    foO: '/en/analysis/?ep=OS#analysis-forest-title',
+    bbB: '/en/analysis/#analysis-borbar-title',
+    bbC: '/en/analysis/?cbor=1#analysis-borbar-title',
+    bfA: '/en/analysis/#analysis-aebutterfly-title',
+    bf3: '/en/analysis/?aeg3=1#analysis-aebutterfly-title',
   };
   for (const [id, href] of Object.entries(want)) {
     const a = page.getByTestId(`dash-cell-${id}`).getByTestId('dash-open');
@@ -206,7 +207,7 @@ test('"Open in Analysis" opens the view with the tile’s parameters; the Inspec
   await expect(page.getByTestId('inspector')).toContainText('"param": "OS"');
   await page.keyboard.press('Escape');
   await page.getByTestId('dash-cell-kmO').getByTestId('dash-open').click();
-  await page.waitForURL('**/en/analysis/?ep=OS');
+  await page.waitForURL('**/en/analysis/?ep=OS#analysis-km-title');
   await expect(
     page.getByTestId('endpoint').getByRole('button', { name: 'OS', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true');
