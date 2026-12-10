@@ -1,0 +1,18 @@
+{
+  "description": "SHA-256 of the stable serialization (sorted keys) of the OMOP-style CDM of the OSKELAN-RW cohort, toCdm(SRC) for the published cohort seed. Must be identical in every time zone and locale. Update with: node scripts/update-rwd-golden.ts",
+  "seed": 1,
+  "generatorVersion": 1,
+  "specVersion": 1,
+  "sha256": "9dfc5871db5e185a8e2d691e3ca5870c74c1273aa0bcadde9518e475e32e0725",
+  "records": {
+    "person": 2600,
+    "observation_period": 2600,
+    "visit_occurrence": 54525,
+    "condition_occurrence": 8248,
+    "drug_exposure": 62089,
+    "measurement": 4598,
+    "observation": 2944,
+    "death": 1442,
+    "episode": 3501
+  }
+}

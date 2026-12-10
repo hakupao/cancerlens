@@ -1,0 +1,1533 @@
+{
+  "description": "OSKELAN-RW cohort specification (synthetic data): the demo vocabulary with its concept ids, the regimen classes of each cancer, the columns of every source export, CDM table and analysis dataset, and the source-to-CDM mapping rules. Data only; read by src/pipeline/rwd/. See docs/rwd-data-spec.md.",
+  "specVersion": 1,
+  "vocabulary": {
+    "vocabularyId": "OSK-DEMO",
+    "note": "Demo codes of this project. Not ICD, ICD-O, SNOMED CT, ATC or any OMOP standard vocabulary. Ids are above 2,000,000,000, the range OMOP leaves for local concepts. Drug components and regimen classes are listed under their cancer (cancers.<cancer>.components / regimens), each with its own concept id.",
+    "concepts": [
+      {
+        "id": 2000000001,
+        "code": "OSK-TYPE-EHR-A",
+        "domain": "Type Concept",
+        "label": "Record from hospital system A export"
+      },
+      {
+        "id": 2000000002,
+        "code": "OSK-TYPE-EHR-B",
+        "domain": "Type Concept",
+        "label": "Record from hospital system B export"
+      },
+      {
+        "id": 2000000003,
+        "code": "OSK-TYPE-DERIVED",
+        "domain": "Type Concept",
+        "label": "Derived by the cohort pipeline"
+      },
+      {
+        "id": 2000000004,
+        "code": "OSK-SEX-M",
+        "domain": "Gender",
+        "label": "Male"
+      },
+      {
+        "id": 2000000005,
+        "code": "OSK-SEX-F",
+        "domain": "Gender",
+        "label": "Female"
+      },
+      {
+        "id": 2000000006,
+        "code": "OSK-VIS-OP",
+        "domain": "Visit",
+        "label": "Outpatient visit"
+      },
+      {
+        "id": 2000000007,
+        "code": "OSK-VIS-TX",
+        "domain": "Visit",
+        "label": "Treatment day visit"
+      },
+      {
+        "id": 2000000008,
+        "code": "OSK-VIS-IP",
+        "domain": "Visit",
+        "label": "Inpatient stay"
+      },
+      {
+        "id": 2000000009,
+        "code": "OSK-ROUTE-IV",
+        "domain": "Route",
+        "label": "Intravenous"
+      },
+      {
+        "id": 2000000010,
+        "code": "OSK-ROUTE-PO",
+        "domain": "Route",
+        "label": "Oral"
+      },
+      {
+        "id": 2000000011,
+        "code": "OSK-ROUTE-SC",
+        "domain": "Route",
+        "label": "Subcutaneous or intramuscular injection"
+      },
+      {
+        "id": 2000000012,
+        "code": "OSK-DX-NSCLC",
+        "domain": "Condition",
+        "label": "Non-small cell lung cancer"
+      },
+      {
+        "id": 2000000013,
+        "code": "OSK-DX-BREAST",
+        "domain": "Condition",
+        "label": "Breast cancer"
+      },
+      {
+        "id": 2000000014,
+        "code": "OSK-DX-PROSTATE",
+        "domain": "Condition",
+        "label": "Prostate cancer"
+      },
+      {
+        "id": 2000000015,
+        "code": "OSK-DX-RCC",
+        "domain": "Condition",
+        "label": "Renal cell carcinoma"
+      },
+      {
+        "id": 2000000016,
+        "code": "OSK-MET-BRAIN",
+        "domain": "Condition",
+        "label": "Metastasis, brain"
+      },
+      {
+        "id": 2000000017,
+        "code": "OSK-MET-BONE",
+        "domain": "Condition",
+        "label": "Metastasis, bone"
+      },
+      {
+        "id": 2000000018,
+        "code": "OSK-MET-LIVER",
+        "domain": "Condition",
+        "label": "Metastasis, liver"
+      },
+      {
+        "id": 2000000019,
+        "code": "OSK-MET-ADRENAL",
+        "domain": "Condition",
+        "label": "Metastasis, adrenal gland"
+      },
+      {
+        "id": 2000000020,
+        "code": "OSK-MET-LUNG",
+        "domain": "Condition",
+        "label": "Metastasis, lung"
+      },
+      {
+        "id": 2000000021,
+        "code": "OSK-MET-NODE",
+        "domain": "Condition",
+        "label": "Metastasis, distant lymph nodes"
+      },
+      {
+        "id": 2000000022,
+        "code": "OSK-CST-PRIMARY",
+        "domain": "Condition Status",
+        "label": "Initial diagnosis"
+      },
+      {
+        "id": 2000000023,
+        "code": "OSK-CST-ADVANCED",
+        "domain": "Condition Status",
+        "label": "Advanced (metastatic or unresectable) diagnosis"
+      },
+      {
+        "id": 2000000024,
+        "code": "OSK-CST-METASTASIS",
+        "domain": "Condition Status",
+        "label": "Metastasis site"
+      },
+      {
+        "id": 2000000025,
+        "code": "OSK-HI-L-ADENO",
+        "domain": "Observation",
+        "label": "Adenocarcinoma (lung)"
+      },
+      {
+        "id": 2000000026,
+        "code": "OSK-HI-L-SQUAM",
+        "domain": "Observation",
+        "label": "Squamous cell carcinoma (lung)"
+      },
+      {
+        "id": 2000000027,
+        "code": "OSK-HI-L-OTHER",
+        "domain": "Observation",
+        "label": "Other or not specified (lung)"
+      },
+      {
+        "id": 2000000028,
+        "code": "OSK-HI-B-DUCTAL",
+        "domain": "Observation",
+        "label": "Ductal carcinoma (breast)"
+      },
+      {
+        "id": 2000000029,
+        "code": "OSK-HI-B-LOBULAR",
+        "domain": "Observation",
+        "label": "Lobular carcinoma (breast)"
+      },
+      {
+        "id": 2000000030,
+        "code": "OSK-HI-B-OTHER",
+        "domain": "Observation",
+        "label": "Other (breast)"
+      },
+      {
+        "id": 2000000031,
+        "code": "OSK-HI-P-ADENO",
+        "domain": "Observation",
+        "label": "Adenocarcinoma (prostate)"
+      },
+      {
+        "id": 2000000032,
+        "code": "OSK-HI-K-CLEAR",
+        "domain": "Observation",
+        "label": "Clear cell (kidney)"
+      },
+      {
+        "id": 2000000033,
+        "code": "OSK-HI-K-PAPILL",
+        "domain": "Observation",
+        "label": "Papillary (kidney)"
+      },
+      {
+        "id": 2000000034,
+        "code": "OSK-HI-K-OTHER",
+        "domain": "Observation",
+        "label": "Other (kidney)"
+      },
+      {
+        "id": 2000000035,
+        "code": "OSK-MEAS-ECOG",
+        "domain": "Measurement",
+        "label": "ECOG performance status"
+      },
+      {
+        "id": 2000000036,
+        "code": "OSK-MEAS-EGFR",
+        "domain": "Measurement",
+        "label": "EGFR alteration test"
+      },
+      {
+        "id": 2000000037,
+        "code": "OSK-MEAS-ALK",
+        "domain": "Measurement",
+        "label": "ALK rearrangement test"
+      },
+      {
+        "id": 2000000038,
+        "code": "OSK-MEAS-PDL1",
+        "domain": "Measurement",
+        "label": "PD-L1 expression band"
+      },
+      {
+        "id": 2000000039,
+        "code": "OSK-MEAS-RECEPTOR",
+        "domain": "Measurement",
+        "label": "Breast receptor subtype"
+      },
+      {
+        "id": 2000000040,
+        "code": "OSK-MEAS-HRR",
+        "domain": "Measurement",
+        "label": "Homologous recombination repair gene test"
+      },
+      {
+        "id": 2000000041,
+        "code": "OSK-VAL-POS",
+        "domain": "Meas Value",
+        "label": "Positive"
+      },
+      {
+        "id": 2000000042,
+        "code": "OSK-VAL-NEG",
+        "domain": "Meas Value",
+        "label": "Negative"
+      },
+      {
+        "id": 2000000043,
+        "code": "OSK-VAL-PDL1-LT1",
+        "domain": "Meas Value",
+        "label": "PD-L1 below 1%"
+      },
+      {
+        "id": 2000000044,
+        "code": "OSK-VAL-PDL1-1TO49",
+        "domain": "Meas Value",
+        "label": "PD-L1 1-49%"
+      },
+      {
+        "id": 2000000045,
+        "code": "OSK-VAL-PDL1-GE50",
+        "domain": "Meas Value",
+        "label": "PD-L1 50% or more"
+      },
+      {
+        "id": 2000000046,
+        "code": "OSK-VAL-HRPOS",
+        "domain": "Meas Value",
+        "label": "HR-positive, HER2-negative"
+      },
+      {
+        "id": 2000000047,
+        "code": "OSK-VAL-HER2POS",
+        "domain": "Meas Value",
+        "label": "HER2-positive"
+      },
+      {
+        "id": 2000000048,
+        "code": "OSK-VAL-TNEG",
+        "domain": "Meas Value",
+        "label": "Triple-negative"
+      },
+      {
+        "id": 2000000049,
+        "code": "OSK-VAL-ALTERED",
+        "domain": "Meas Value",
+        "label": "Alteration found"
+      },
+      {
+        "id": 2000000050,
+        "code": "OSK-VAL-NOTALT",
+        "domain": "Meas Value",
+        "label": "No alteration found"
+      },
+      {
+        "id": 2000000051,
+        "code": "OSK-OBS-SMOKING",
+        "domain": "Observation",
+        "label": "Smoking history"
+      },
+      {
+        "id": 2000000052,
+        "code": "OSK-OBS-RISK",
+        "domain": "Observation",
+        "label": "Kidney cancer prognostic group"
+      },
+      {
+        "id": 2000000053,
+        "code": "OSK-OBS-HORMONE",
+        "domain": "Observation",
+        "label": "Prostate cancer hormone status at index"
+      },
+      {
+        "id": 2000000054,
+        "code": "OSK-VAL-SMK-CURRENT",
+        "domain": "Meas Value",
+        "label": "Current smoker"
+      },
+      {
+        "id": 2000000055,
+        "code": "OSK-VAL-SMK-FORMER",
+        "domain": "Meas Value",
+        "label": "Former smoker"
+      },
+      {
+        "id": 2000000056,
+        "code": "OSK-VAL-SMK-NEVER",
+        "domain": "Meas Value",
+        "label": "Never smoked"
+      },
+      {
+        "id": 2000000057,
+        "code": "OSK-VAL-RISK-GOOD",
+        "domain": "Meas Value",
+        "label": "Favourable"
+      },
+      {
+        "id": 2000000058,
+        "code": "OSK-VAL-RISK-INTER",
+        "domain": "Meas Value",
+        "label": "Intermediate"
+      },
+      {
+        "id": 2000000059,
+        "code": "OSK-VAL-RISK-POOR",
+        "domain": "Meas Value",
+        "label": "Poor"
+      },
+      {
+        "id": 2000000060,
+        "code": "OSK-VAL-HS",
+        "domain": "Meas Value",
+        "label": "Hormone-sensitive"
+      },
+      {
+        "id": 2000000061,
+        "code": "OSK-VAL-CR",
+        "domain": "Meas Value",
+        "label": "Castration-resistant"
+      },
+      {
+        "id": 2000000062,
+        "code": "OSK-EPI-LINE",
+        "domain": "Episode",
+        "label": "Treatment line (derived)"
+      },
+      {
+        "id": 2000000063,
+        "code": "OSK-REG-UNCLASSIFIED",
+        "domain": "Regimen",
+        "label": "Component set that matches no regimen class of the cancer"
+      }
+    ]
+  },
+  "cancers": {
+    "NSCLC": {
+      "components": [
+        {
+          "code": "OSK-RX-L01",
+          "id": 2000000064,
+          "label": "Platinum agent",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-L02",
+          "id": 2000000065,
+          "label": "Partner chemotherapy",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-L03",
+          "id": 2000000066,
+          "label": "Immune checkpoint antibody",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-L04",
+          "id": 2000000067,
+          "label": "EGFR-targeted agent",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-L05",
+          "id": 2000000068,
+          "label": "ALK-targeted agent",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-L06",
+          "id": 2000000069,
+          "label": "Next-generation targeted agent",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-L07",
+          "id": 2000000070,
+          "label": "Single-agent chemotherapy",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-L09",
+          "id": 2000000071,
+          "label": "Other anticancer therapy",
+          "route": "IV"
+        }
+      ],
+      "regimens": [
+        {
+          "class": "EGFR_TKI",
+          "concept": "OSK-REG-L-EGFR_TKI",
+          "conceptId": 2000000072,
+          "label": "EGFR-targeted therapy",
+          "components": ["OSK-RX-L04"],
+          "cycleDays": 28,
+          "medianMonths": 16
+        },
+        {
+          "class": "ALK_TKI",
+          "concept": "OSK-REG-L-ALK_TKI",
+          "conceptId": 2000000073,
+          "label": "ALK-targeted therapy",
+          "components": ["OSK-RX-L05"],
+          "cycleDays": 28,
+          "medianMonths": 18
+        },
+        {
+          "class": "IO_MONO",
+          "concept": "OSK-REG-L-IO_MONO",
+          "conceptId": 2000000074,
+          "label": "Immunotherapy alone",
+          "components": ["OSK-RX-L03"],
+          "cycleDays": 21,
+          "medianMonths": 9
+        },
+        {
+          "class": "CHEMO_IO",
+          "concept": "OSK-REG-L-CHEMO_IO",
+          "conceptId": 2000000075,
+          "label": "Chemotherapy with immunotherapy",
+          "components": ["OSK-RX-L01", "OSK-RX-L02", "OSK-RX-L03"],
+          "cycleDays": 21,
+          "medianMonths": 8
+        },
+        {
+          "class": "PLAT_DOUBLET",
+          "concept": "OSK-REG-L-PLAT_DOUBLET",
+          "conceptId": 2000000076,
+          "label": "Platinum doublet",
+          "components": ["OSK-RX-L01", "OSK-RX-L02"],
+          "cycleDays": 21,
+          "medianMonths": 4
+        },
+        {
+          "class": "SINGLE_CHEMO",
+          "concept": "OSK-REG-L-SINGLE_CHEMO",
+          "conceptId": 2000000077,
+          "label": "Single-agent chemotherapy",
+          "components": ["OSK-RX-L07"],
+          "cycleDays": 21,
+          "medianMonths": 3
+        },
+        {
+          "class": "NEXT_TKI",
+          "concept": "OSK-REG-L-NEXT_TKI",
+          "conceptId": 2000000078,
+          "label": "Next-generation targeted therapy",
+          "components": ["OSK-RX-L06"],
+          "cycleDays": 28,
+          "medianMonths": 10
+        },
+        {
+          "class": "OTHER",
+          "concept": "OSK-REG-L-OTHER",
+          "conceptId": 2000000079,
+          "label": "Other",
+          "components": ["OSK-RX-L09"],
+          "cycleDays": 21,
+          "medianMonths": 3
+        }
+      ]
+    },
+    "BREAST": {
+      "components": [
+        {
+          "code": "OSK-RX-B01",
+          "id": 2000000080,
+          "label": "CDK4/6 inhibitor",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-B02",
+          "id": 2000000081,
+          "label": "Endocrine agent",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-B03",
+          "id": 2000000082,
+          "label": "Second endocrine agent",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-B04",
+          "id": 2000000083,
+          "label": "Chemotherapy",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-B05",
+          "id": 2000000084,
+          "label": "Anti-HER2 antibody",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-B06",
+          "id": 2000000085,
+          "label": "Second anti-HER2 antibody",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-B07",
+          "id": 2000000086,
+          "label": "Antibody-drug conjugate",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-B08",
+          "id": 2000000087,
+          "label": "Immune checkpoint antibody",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-B09",
+          "id": 2000000088,
+          "label": "Other anticancer therapy",
+          "route": "IV"
+        }
+      ],
+      "regimens": [
+        {
+          "class": "CDK_ENDO",
+          "concept": "OSK-REG-B-CDK_ENDO",
+          "conceptId": 2000000089,
+          "label": "CDK4/6 inhibitor with endocrine therapy",
+          "components": ["OSK-RX-B01", "OSK-RX-B02"],
+          "cycleDays": 28,
+          "medianMonths": 18
+        },
+        {
+          "class": "ENDO",
+          "concept": "OSK-REG-B-ENDO",
+          "conceptId": 2000000090,
+          "label": "Endocrine therapy alone",
+          "components": ["OSK-RX-B02"],
+          "cycleDays": 28,
+          "medianMonths": 10
+        },
+        {
+          "class": "CHEMO",
+          "concept": "OSK-REG-B-CHEMO",
+          "conceptId": 2000000091,
+          "label": "Chemotherapy",
+          "components": ["OSK-RX-B04"],
+          "cycleDays": 21,
+          "medianMonths": 5
+        },
+        {
+          "class": "HER2_CHEMO",
+          "concept": "OSK-REG-B-HER2_CHEMO",
+          "conceptId": 2000000092,
+          "label": "Anti-HER2 therapy with chemotherapy",
+          "components": ["OSK-RX-B05", "OSK-RX-B06", "OSK-RX-B04"],
+          "cycleDays": 21,
+          "medianMonths": 14
+        },
+        {
+          "class": "CHEMO_IO",
+          "concept": "OSK-REG-B-CHEMO_IO",
+          "conceptId": 2000000093,
+          "label": "Chemotherapy with immunotherapy",
+          "components": ["OSK-RX-B04", "OSK-RX-B08"],
+          "cycleDays": 21,
+          "medianMonths": 6
+        },
+        {
+          "class": "ENDO_SWITCH",
+          "concept": "OSK-REG-B-ENDO_SWITCH",
+          "conceptId": 2000000094,
+          "label": "Change of endocrine agent",
+          "components": ["OSK-RX-B03"],
+          "cycleDays": 28,
+          "medianMonths": 6
+        },
+        {
+          "class": "ADC",
+          "concept": "OSK-REG-B-ADC",
+          "conceptId": 2000000095,
+          "label": "Antibody-drug conjugate",
+          "components": ["OSK-RX-B07"],
+          "cycleDays": 21,
+          "medianMonths": 7
+        },
+        {
+          "class": "OTHER",
+          "concept": "OSK-REG-B-OTHER",
+          "conceptId": 2000000096,
+          "label": "Other",
+          "components": ["OSK-RX-B09"],
+          "cycleDays": 21,
+          "medianMonths": 3
+        }
+      ]
+    },
+    "PROSTATE": {
+      "components": [
+        {
+          "code": "OSK-RX-P01",
+          "id": 2000000097,
+          "label": "Androgen deprivation",
+          "route": "SC"
+        },
+        {
+          "code": "OSK-RX-P02",
+          "id": 2000000098,
+          "label": "Androgen receptor pathway inhibitor",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-P03",
+          "id": 2000000099,
+          "label": "Second androgen receptor pathway inhibitor",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-P04",
+          "id": 2000000100,
+          "label": "Taxane chemotherapy",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-P05",
+          "id": 2000000101,
+          "label": "PARP inhibitor",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-P09",
+          "id": 2000000102,
+          "label": "Other anticancer therapy",
+          "route": "IV"
+        }
+      ],
+      "regimens": [
+        {
+          "class": "ADT_ARPI",
+          "concept": "OSK-REG-P-ADT_ARPI",
+          "conceptId": 2000000103,
+          "label": "Androgen deprivation with a receptor pathway inhibitor",
+          "components": ["OSK-RX-P01", "OSK-RX-P02"],
+          "cycleDays": 28,
+          "medianMonths": 18
+        },
+        {
+          "class": "ADT",
+          "concept": "OSK-REG-P-ADT",
+          "conceptId": 2000000104,
+          "label": "Androgen deprivation alone",
+          "components": ["OSK-RX-P01"],
+          "cycleDays": 28,
+          "medianMonths": 12
+        },
+        {
+          "class": "ADT_CHEMO",
+          "concept": "OSK-REG-P-ADT_CHEMO",
+          "conceptId": 2000000105,
+          "label": "Androgen deprivation with taxane chemotherapy",
+          "components": ["OSK-RX-P01", "OSK-RX-P04"],
+          "cycleDays": 21,
+          "medianMonths": 6
+        },
+        {
+          "class": "ARPI",
+          "concept": "OSK-REG-P-ARPI",
+          "conceptId": 2000000106,
+          "label": "Receptor pathway inhibitor",
+          "components": ["OSK-RX-P02"],
+          "cycleDays": 28,
+          "medianMonths": 12
+        },
+        {
+          "class": "TAXANE",
+          "concept": "OSK-REG-P-TAXANE",
+          "conceptId": 2000000107,
+          "label": "Taxane chemotherapy",
+          "components": ["OSK-RX-P04"],
+          "cycleDays": 21,
+          "medianMonths": 6
+        },
+        {
+          "class": "ARPI_SWITCH",
+          "concept": "OSK-REG-P-ARPI_SWITCH",
+          "conceptId": 2000000108,
+          "label": "Change of receptor pathway inhibitor",
+          "components": ["OSK-RX-P03"],
+          "cycleDays": 28,
+          "medianMonths": 8
+        },
+        {
+          "class": "PARP",
+          "concept": "OSK-REG-P-PARP",
+          "conceptId": 2000000109,
+          "label": "PARP inhibitor",
+          "components": ["OSK-RX-P05"],
+          "cycleDays": 28,
+          "medianMonths": 6
+        },
+        {
+          "class": "OTHER",
+          "concept": "OSK-REG-P-OTHER",
+          "conceptId": 2000000110,
+          "label": "Other",
+          "components": ["OSK-RX-P09"],
+          "cycleDays": 28,
+          "medianMonths": 4
+        }
+      ]
+    },
+    "RCC": {
+      "components": [
+        {
+          "code": "OSK-RX-K01",
+          "id": 2000000111,
+          "label": "Anti-angiogenic targeted agent",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-K02",
+          "id": 2000000112,
+          "label": "Immune checkpoint antibody",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-K03",
+          "id": 2000000113,
+          "label": "Second immune checkpoint antibody",
+          "route": "IV"
+        },
+        {
+          "code": "OSK-RX-K04",
+          "id": 2000000114,
+          "label": "Second anti-angiogenic agent",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-K05",
+          "id": 2000000115,
+          "label": "mTOR-pathway inhibitor",
+          "route": "PO"
+        },
+        {
+          "code": "OSK-RX-K09",
+          "id": 2000000116,
+          "label": "Other anticancer therapy",
+          "route": "IV"
+        }
+      ],
+      "regimens": [
+        {
+          "class": "VEGF_TKI",
+          "concept": "OSK-REG-K-VEGF_TKI",
+          "conceptId": 2000000117,
+          "label": "Anti-angiogenic targeted therapy",
+          "components": ["OSK-RX-K01"],
+          "cycleDays": 28,
+          "medianMonths": 10
+        },
+        {
+          "class": "IO_VEGF",
+          "concept": "OSK-REG-K-IO_VEGF",
+          "conceptId": 2000000118,
+          "label": "Immunotherapy with anti-angiogenic therapy",
+          "components": ["OSK-RX-K02", "OSK-RX-K01"],
+          "cycleDays": 21,
+          "medianMonths": 14
+        },
+        {
+          "class": "DUAL_IO",
+          "concept": "OSK-REG-K-DUAL_IO",
+          "conceptId": 2000000119,
+          "label": "Dual immunotherapy",
+          "components": ["OSK-RX-K02", "OSK-RX-K03"],
+          "cycleDays": 21,
+          "medianMonths": 10
+        },
+        {
+          "class": "VEGF_SWITCH",
+          "concept": "OSK-REG-K-VEGF_SWITCH",
+          "conceptId": 2000000120,
+          "label": "Another anti-angiogenic agent",
+          "components": ["OSK-RX-K04"],
+          "cycleDays": 28,
+          "medianMonths": 8
+        },
+        {
+          "class": "MTOR",
+          "concept": "OSK-REG-K-MTOR",
+          "conceptId": 2000000121,
+          "label": "mTOR-pathway inhibitor",
+          "components": ["OSK-RX-K05"],
+          "cycleDays": 28,
+          "medianMonths": 4
+        },
+        {
+          "class": "OTHER",
+          "concept": "OSK-REG-K-OTHER",
+          "conceptId": 2000000122,
+          "label": "Other",
+          "components": ["OSK-RX-K09"],
+          "cycleDays": 28,
+          "medianMonths": 3
+        }
+      ]
+    }
+  },
+  "src": {
+    "A": {
+      "dates": "ISO 8601: YYYY-MM-DD; a diagnosis date known only to the month is YYYY-MM",
+      "tables": {
+        "patient": [
+          "patient_id",
+          "birth_year",
+          "sex",
+          "smoking_status",
+          "ecog_at_dx",
+          "risk_group"
+        ],
+        "encounter": ["encounter_id", "patient_id", "encounter_date", "encounter_type"],
+        "diagnosis": ["patient_id", "dx_code", "dx_date", "dx_kind", "stage", "histology"],
+        "biomarker": ["patient_id", "test_name", "collected_date", "result_text"],
+        "med_admin": ["patient_id", "admin_date", "drug_code", "dose_pct", "route"],
+        "death": ["patient_id", "death_date"]
+      }
+    },
+    "B": {
+      "dates": "DD/MM/YYYY; a diagnosis date known only to the month is MM/YYYY",
+      "tables": {
+        "pat": ["PatID", "BirthDate", "Gender", "Smoker", "PerfStatus", "RiskCat"],
+        "visit": ["VisitID", "PatID", "VisitDate", "VisitClass"],
+        "problem": ["PatID", "ProblemCode", "OnsetDate", "ProblemType", "StageText", "Morphology"],
+        "lab_test": ["PatID", "TestName", "SampleDate", "Result"],
+        "drug_given": ["PatID", "GivenDate", "DrugCode", "DosePercent"],
+        "deceased": ["PatID", "DeathDate"]
+      }
+    }
+  },
+  "cdm": {
+    "note": "OMOP-style tables (OMOP CDM v5.4 table and column names), with only the columns this cohort fills. Columns that would always be empty are left out; osk_* columns are this project's own.",
+    "tables": {
+      "person": [
+        "person_id",
+        "gender_concept_id",
+        "year_of_birth",
+        "month_of_birth",
+        "day_of_birth",
+        "person_source_value",
+        "gender_source_value",
+        "osk_src_system"
+      ],
+      "observation_period": [
+        "observation_period_id",
+        "person_id",
+        "observation_period_start_date",
+        "observation_period_end_date",
+        "period_type_concept_id"
+      ],
+      "visit_occurrence": [
+        "visit_occurrence_id",
+        "person_id",
+        "visit_concept_id",
+        "visit_start_date",
+        "visit_end_date",
+        "visit_type_concept_id",
+        "visit_source_value"
+      ],
+      "condition_occurrence": [
+        "condition_occurrence_id",
+        "person_id",
+        "condition_concept_id",
+        "condition_start_date",
+        "condition_type_concept_id",
+        "condition_status_concept_id",
+        "condition_source_value",
+        "condition_status_source_value",
+        "osk_stage_group",
+        "osk_stage_source_value",
+        "osk_histology_concept_id",
+        "osk_date_imputed"
+      ],
+      "drug_exposure": [
+        "drug_exposure_id",
+        "person_id",
+        "drug_concept_id",
+        "drug_exposure_start_date",
+        "drug_exposure_end_date",
+        "drug_type_concept_id",
+        "quantity",
+        "route_concept_id",
+        "visit_occurrence_id",
+        "drug_source_value",
+        "route_source_value"
+      ],
+      "measurement": [
+        "measurement_id",
+        "person_id",
+        "measurement_concept_id",
+        "measurement_date",
+        "measurement_type_concept_id",
+        "value_as_number",
+        "value_as_concept_id",
+        "measurement_source_value",
+        "value_source_value"
+      ],
+      "observation": [
+        "observation_id",
+        "person_id",
+        "observation_concept_id",
+        "observation_date",
+        "observation_type_concept_id",
+        "value_as_concept_id",
+        "observation_source_value",
+        "value_source_value"
+      ],
+      "death": ["person_id", "death_date", "death_type_concept_id"],
+      "episode": [
+        "episode_id",
+        "person_id",
+        "episode_concept_id",
+        "episode_start_date",
+        "episode_end_date",
+        "episode_number",
+        "episode_object_concept_id",
+        "episode_type_concept_id",
+        "episode_source_value"
+      ]
+    }
+  },
+  "mapping": {
+    "values": {
+      "sex": {
+        "A": {
+          "M": "OSK-SEX-M",
+          "F": "OSK-SEX-F"
+        },
+        "B": {
+          "Male": "OSK-SEX-M",
+          "Female": "OSK-SEX-F"
+        }
+      },
+      "visit": {
+        "A": {
+          "OUTPATIENT": "OSK-VIS-OP",
+          "TREATMENT": "OSK-VIS-TX",
+          "INPATIENT": "OSK-VIS-IP"
+        },
+        "B": {
+          "Clinic": "OSK-VIS-OP",
+          "Day unit": "OSK-VIS-TX",
+          "Ward": "OSK-VIS-IP"
+        }
+      },
+      "dxKind": {
+        "A": {
+          "INITIAL": "OSK-CST-PRIMARY",
+          "ADVANCED": "OSK-CST-ADVANCED",
+          "METASTASIS": "OSK-CST-METASTASIS"
+        },
+        "B": {
+          "Primary": "OSK-CST-PRIMARY",
+          "Advanced": "OSK-CST-ADVANCED",
+          "Metastasis": "OSK-CST-METASTASIS"
+        }
+      },
+      "stage": {
+        "A": {
+          "I": "I",
+          "IA": "I",
+          "IB": "I",
+          "II": "II",
+          "IIA": "II",
+          "IIB": "II",
+          "III": "III",
+          "IIIA": "III",
+          "IIIB": "III",
+          "IV": "IV",
+          "IVA": "IV",
+          "IVB": "IV",
+          "": null
+        },
+        "B": {
+          "Stage 1": "I",
+          "Stage 1A": "I",
+          "Stage 1B": "I",
+          "Stage 2": "II",
+          "Stage 2A": "II",
+          "Stage 2B": "II",
+          "Stage 3": "III",
+          "Stage 3A": "III",
+          "Stage 3B": "III",
+          "Stage 4": "IV",
+          "Stage 4A": "IV",
+          "Stage 4B": "IV",
+          "Unknown": null,
+          "": null
+        }
+      },
+      "smoking": {
+        "A": {
+          "CURRENT": "OSK-VAL-SMK-CURRENT",
+          "FORMER": "OSK-VAL-SMK-FORMER",
+          "NEVER": "OSK-VAL-SMK-NEVER",
+          "": null
+        },
+        "B": {
+          "Current smoker": "OSK-VAL-SMK-CURRENT",
+          "Ex-smoker": "OSK-VAL-SMK-FORMER",
+          "Never smoked": "OSK-VAL-SMK-NEVER",
+          "Not recorded": null
+        }
+      },
+      "risk": {
+        "A": {
+          "FAVOURABLE": "OSK-VAL-RISK-GOOD",
+          "INTERMEDIATE": "OSK-VAL-RISK-INTER",
+          "POOR": "OSK-VAL-RISK-POOR",
+          "": null
+        },
+        "B": {
+          "Good": "OSK-VAL-RISK-GOOD",
+          "Intermediate": "OSK-VAL-RISK-INTER",
+          "Poor": "OSK-VAL-RISK-POOR",
+          "Not recorded": null,
+          "": null
+        }
+      },
+      "ecog": {
+        "A": {
+          "0": 0,
+          "1": 1,
+          "2": 2,
+          "3": 3,
+          "4": 4,
+          "": null
+        },
+        "B": {
+          "ECOG 0": 0,
+          "ECOG 1": 1,
+          "ECOG 2": 2,
+          "ECOG 3": 3,
+          "ECOG 4": 4,
+          "Not recorded": null
+        }
+      },
+      "test": {
+        "A": {
+          "EGFR": "OSK-MEAS-EGFR",
+          "ALK": "OSK-MEAS-ALK",
+          "PDL1": "OSK-MEAS-PDL1",
+          "RECEPTOR": "OSK-MEAS-RECEPTOR",
+          "HRR": "OSK-MEAS-HRR",
+          "HORMONE_STATUS": "OSK-OBS-HORMONE"
+        },
+        "B": {
+          "EGFR mutation": "OSK-MEAS-EGFR",
+          "ALK fusion": "OSK-MEAS-ALK",
+          "PD-L1 TPS": "OSK-MEAS-PDL1",
+          "ER/PR/HER2": "OSK-MEAS-RECEPTOR",
+          "HRR panel": "OSK-MEAS-HRR",
+          "Hormone status": "OSK-OBS-HORMONE"
+        }
+      },
+      "result": {
+        "A": {
+          "POSITIVE": "OSK-VAL-POS",
+          "NEGATIVE": "OSK-VAL-NEG",
+          "<1%": "OSK-VAL-PDL1-LT1",
+          "1-49%": "OSK-VAL-PDL1-1TO49",
+          ">=50%": "OSK-VAL-PDL1-GE50",
+          "HR+/HER2-": "OSK-VAL-HRPOS",
+          "HER2+": "OSK-VAL-HER2POS",
+          "TNBC": "OSK-VAL-TNEG",
+          "ALTERED": "OSK-VAL-ALTERED",
+          "NOT ALTERED": "OSK-VAL-NOTALT",
+          "SENSITIVE": "OSK-VAL-HS",
+          "RESISTANT": "OSK-VAL-CR"
+        },
+        "B": {
+          "Detected": "OSK-VAL-POS",
+          "Not detected": "OSK-VAL-NEG",
+          "TPS <1%": "OSK-VAL-PDL1-LT1",
+          "TPS 1-49%": "OSK-VAL-PDL1-1TO49",
+          "TPS >=50%": "OSK-VAL-PDL1-GE50",
+          "HR+ HER2-": "OSK-VAL-HRPOS",
+          "HER2+": "OSK-VAL-HER2POS",
+          "Triple negative": "OSK-VAL-TNEG",
+          "Alteration detected": "OSK-VAL-ALTERED",
+          "No alteration": "OSK-VAL-NOTALT",
+          "Hormone sensitive": "OSK-VAL-HS",
+          "Castration resistant": "OSK-VAL-CR"
+        }
+      },
+      "route": {
+        "A": {
+          "IV": "OSK-ROUTE-IV",
+          "PO": "OSK-ROUTE-PO",
+          "SC": "OSK-ROUTE-SC"
+        }
+      }
+    },
+    "rules": [
+      {
+        "id": "M01",
+        "target": "person",
+        "A": "patient",
+        "B": "pat",
+        "rule": "One person per source patient. person_id numbers system A patients first, then system B, each in source order."
+      },
+      {
+        "id": "M02",
+        "target": "person.year_of_birth / month_of_birth / day_of_birth",
+        "A": "patient.birth_year",
+        "B": "pat.BirthDate",
+        "rule": "System A gives the year only (month and day stay empty); system B gives the full date."
+      },
+      {
+        "id": "M03",
+        "target": "person.gender_concept_id",
+        "A": "patient.sex",
+        "B": "pat.Gender",
+        "rule": "Value map sex."
+      },
+      {
+        "id": "M04",
+        "target": "visit_occurrence",
+        "A": "encounter",
+        "B": "visit",
+        "rule": "One visit per source encounter; value map visit. Exact duplicates (same person, date and visit concept) keep the first in source order."
+      },
+      {
+        "id": "M05",
+        "target": "condition_occurrence",
+        "A": "diagnosis",
+        "B": "problem",
+        "rule": "One condition per source row; value maps dxKind (status) and stage (stage group, sub-stage letters dropped). A month-only initial diagnosis is set to the 15th (osk_date_imputed = D15), or to the index date when the 15th would be after it (DIDX)."
+      },
+      {
+        "id": "M06",
+        "target": "measurement",
+        "A": "biomarker, patient.ecog_at_dx",
+        "B": "lab_test, pat.PerfStatus",
+        "rule": "Molecular tests (value maps test, result) and ECOG (value map ecog, value_as_number) dated on the advanced diagnosis. A test that was not done has no row."
+      },
+      {
+        "id": "M07",
+        "target": "observation",
+        "A": "patient.smoking_status, patient.risk_group, biomarker (HORMONE_STATUS)",
+        "B": "pat.Smoker, pat.RiskCat, lab_test (Hormone status)",
+        "rule": "Smoking history, kidney prognostic group and prostate hormone status; value maps smoking, risk, result. Not recorded = no row."
+      },
+      {
+        "id": "M08",
+        "target": "drug_exposure",
+        "A": "med_admin",
+        "B": "drug_given",
+        "rule": "One exposure per administered component; start = end = the administration date; quantity = dose in % of the full dose; linked to the visit of that day."
+      },
+      {
+        "id": "M09",
+        "target": "death",
+        "A": "death",
+        "B": "deceased",
+        "rule": "One row per recorded death. A death the hospitals never recorded cannot appear."
+      },
+      {
+        "id": "M10",
+        "target": "observation_period",
+        "A": "all tables",
+        "B": "all tables",
+        "rule": "One period per person, from the earliest to the latest dated record of any kind."
+      },
+      {
+        "id": "M11",
+        "target": "episode",
+        "A": "derived",
+        "B": "derived",
+        "rule": "Treatment lines derived from drug_exposure by the line rules (docs/rwd-data-spec.md §8)."
+      }
+    ]
+  },
+  "anl": {
+    "note": "Analysis datasets in the shape of ADaM (ADSL, a time-to-event BDS, and ADLOT, a project-specific line-of-therapy dataset). Numeric dates are whole days since 1970-01-01; durations are days.",
+    "datasets": {
+      "ADSL": [
+        {
+          "variable": "STUDYID",
+          "label": "Study Identifier",
+          "type": "Char"
+        },
+        {
+          "variable": "USUBJID",
+          "label": "Unique Subject Identifier",
+          "type": "Char"
+        },
+        {
+          "variable": "SUBJID",
+          "label": "Patient Identifier in the Source System",
+          "type": "Char"
+        },
+        {
+          "variable": "SRCSYS",
+          "label": "Source Hospital System",
+          "type": "Char"
+        },
+        {
+          "variable": "SEX",
+          "label": "Sex",
+          "type": "Char"
+        },
+        {
+          "variable": "BRTHYR",
+          "label": "Year of Birth",
+          "type": "Num"
+        },
+        {
+          "variable": "AGE",
+          "label": "Age at Index (years)",
+          "type": "Num"
+        },
+        {
+          "variable": "AGEIMPFL",
+          "label": "Age Uses Imputed Birth Month and Day",
+          "type": "Char"
+        },
+        {
+          "variable": "CANCTYPE",
+          "label": "Cancer Type",
+          "type": "Char"
+        },
+        {
+          "variable": "HISTOL",
+          "label": "Histology",
+          "type": "Char"
+        },
+        {
+          "variable": "INITDT",
+          "label": "Date of Initial Diagnosis",
+          "type": "Num"
+        },
+        {
+          "variable": "INITDTF",
+          "label": "Initial Diagnosis Date Imputation Flag",
+          "type": "Char"
+        },
+        {
+          "variable": "STAGEGR",
+          "label": "Stage Group at Initial Diagnosis",
+          "type": "Char"
+        },
+        {
+          "variable": "INDEXDT",
+          "label": "Index Date (Advanced Diagnosis)",
+          "type": "Num"
+        },
+        {
+          "variable": "INDEXYR",
+          "label": "Year of Index Date",
+          "type": "Num"
+        },
+        {
+          "variable": "NMETS",
+          "label": "Number of Recorded Metastasis Sites",
+          "type": "Num"
+        },
+        {
+          "variable": "ECOG",
+          "label": "ECOG Performance Status at Index",
+          "type": "Num"
+        },
+        {
+          "variable": "SMOKE",
+          "label": "Smoking History",
+          "type": "Char"
+        },
+        {
+          "variable": "EGFR",
+          "label": "EGFR Test Result",
+          "type": "Char"
+        },
+        {
+          "variable": "ALK",
+          "label": "ALK Test Result",
+          "type": "Char"
+        },
+        {
+          "variable": "PDL1",
+          "label": "PD-L1 Expression Band",
+          "type": "Char"
+        },
+        {
+          "variable": "RECEPTOR",
+          "label": "Breast Receptor Subtype",
+          "type": "Char"
+        },
+        {
+          "variable": "HORMONE",
+          "label": "Prostate Hormone Status at Index",
+          "type": "Char"
+        },
+        {
+          "variable": "HRR",
+          "label": "HRR Gene Test Result",
+          "type": "Char"
+        },
+        {
+          "variable": "RISKGR",
+          "label": "Kidney Prognostic Group",
+          "type": "Char"
+        },
+        {
+          "variable": "NLOT",
+          "label": "Number of Derived Treatment Lines",
+          "type": "Num"
+        },
+        {
+          "variable": "TRTFL",
+          "label": "Treated Flag (At Least One Line)",
+          "type": "Char"
+        },
+        {
+          "variable": "LOT1REG",
+          "label": "First-Line Regimen Class",
+          "type": "Char"
+        },
+        {
+          "variable": "LOT1SDT",
+          "label": "First-Line Start Date",
+          "type": "Num"
+        },
+        {
+          "variable": "DTHFL",
+          "label": "Recorded Death Flag",
+          "type": "Char"
+        },
+        {
+          "variable": "DTHDT",
+          "label": "Date of Recorded Death",
+          "type": "Num"
+        },
+        {
+          "variable": "LSTRECDT",
+          "label": "Date of Last Record",
+          "type": "Num"
+        },
+        {
+          "variable": "DCUTDT",
+          "label": "Data Cut-off Date",
+          "type": "Num"
+        },
+        {
+          "variable": "ALLFL",
+          "label": "All Patients Flag",
+          "type": "Char"
+        }
+      ],
+      "ADTTE": [
+        {
+          "variable": "STUDYID",
+          "label": "Study Identifier",
+          "type": "Char"
+        },
+        {
+          "variable": "USUBJID",
+          "label": "Unique Subject Identifier",
+          "type": "Char"
+        },
+        {
+          "variable": "CANCTYPE",
+          "label": "Cancer Type",
+          "type": "Char"
+        },
+        {
+          "variable": "PARAMCD",
+          "label": "Parameter Code",
+          "type": "Char"
+        },
+        {
+          "variable": "PARAM",
+          "label": "Parameter",
+          "type": "Char"
+        },
+        {
+          "variable": "PARAMN",
+          "label": "Parameter (N)",
+          "type": "Num"
+        },
+        {
+          "variable": "LOT",
+          "label": "Line of Therapy",
+          "type": "Num"
+        },
+        {
+          "variable": "STARTDT",
+          "label": "Time-to-Event Origin Date",
+          "type": "Num"
+        },
+        {
+          "variable": "ADT",
+          "label": "Analysis Date",
+          "type": "Num"
+        },
+        {
+          "variable": "AVAL",
+          "label": "Analysis Value (days)",
+          "type": "Num"
+        },
+        {
+          "variable": "CNSR",
+          "label": "Censor",
+          "type": "Num"
+        },
+        {
+          "variable": "EVNTDESC",
+          "label": "Event or Censoring Description",
+          "type": "Char"
+        },
+        {
+          "variable": "SRCDOM",
+          "label": "Source CDM Table",
+          "type": "Char"
+        }
+      ],
+      "ADLOT": [
+        {
+          "variable": "STUDYID",
+          "label": "Study Identifier",
+          "type": "Char"
+        },
+        {
+          "variable": "USUBJID",
+          "label": "Unique Subject Identifier",
+          "type": "Char"
+        },
+        {
+          "variable": "CANCTYPE",
+          "label": "Cancer Type",
+          "type": "Char"
+        },
+        {
+          "variable": "LOT",
+          "label": "Line of Therapy",
+          "type": "Num"
+        },
+        {
+          "variable": "REGIMEN",
+          "label": "Components Given in the Line",
+          "type": "Char"
+        },
+        {
+          "variable": "REGCLASS",
+          "label": "Regimen Class",
+          "type": "Char"
+        },
+        {
+          "variable": "LOTSDT",
+          "label": "Line Start Date",
+          "type": "Num"
+        },
+        {
+          "variable": "LOTEDT",
+          "label": "Date of Last Administration in the Line",
+          "type": "Num"
+        },
+        {
+          "variable": "NADMDT",
+          "label": "Number of Administration Dates",
+          "type": "Num"
+        },
+        {
+          "variable": "LOTDUR",
+          "label": "Line Duration (days)",
+          "type": "Num"
+        },
+        {
+          "variable": "NEXTLOT",
+          "label": "Followed by Another Line",
+          "type": "Char"
+        }
+      ]
+    }
+  }
+}

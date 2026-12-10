@@ -30,7 +30,8 @@ describe('repoFacts', () => {
     expect(f.tests.combo).toBe(n(/^e2e\/[^/]+\.combo\.ts$/));
     expect(f.tests.baselines).toBe(n(/^e2e\/baselines\/[^/]+\.png$/));
     expect(f.tests.reference).toBe(n(/^scripts\/reference\/[^/]+\.py$/));
-    expect(f.tests.goldenFiles).toBe(3);
+    // cdash, sdtm, adam and the cohort's rwd-golden
+    expect(f.tests.goldenFiles).toBe(4);
     expect(f.tests.unitOther).toBe(n(/^scripts\/.*\.test\.ts$/) - f.tests.unitScripts);
     // together, every file Vitest runs (vitest.config.ts: src/** and scripts/**)
     expect(f.tests.unitSrc + f.tests.unitScripts + f.tests.unitOther).toBe(

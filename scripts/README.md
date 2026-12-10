@@ -13,7 +13,8 @@ Build-time and verification scripts, run with Node's built-in TypeScript support
      the pages themselves: `pnpm build && pnpm exec playwright test e2e/consistency.spec.ts`
   2. i18n coverage: every registry field has a name and every category value the charts label (registry list plus the
      values in the published datasets) a translation in en / ja / zh, or is on the allow-list (`lib/i18n-coverage.ts`)
-  3. banned APIs: the import closure of `src/pipeline/index.ts` and `src/ui/data/pipeline.worker.ts` stays in the
+  3. banned APIs: the import closure of `src/pipeline/index.ts`, `src/ui/data/pipeline.worker.ts`, `src/pipeline/rwd/index.ts`
+     and `src/ui/data/rwd.worker.ts` stays in the
      determinism lint scope (`lib/pipeline-lint.ts` as `eslint.config.mjs` applies it, ignores included; the worker
      under `pipelineWorkerConfig`, which only adds `self` and `performance.now()`) or on an allow-list of files with
      reasons, today only `spec/*.json` (`lib/dep-closure.ts`)
@@ -34,6 +35,8 @@ Build-time and verification scripts, run with Node's built-in TypeScript support
   drawn without dependencies from `lib/favicon.ts` in the colours of the top strip); `tests/favicon.test.ts` fails while
   either committed file is out of date
 - `update-golden.ts`: rewrites `spec/golden/cdash.json`, `sdtm.json` and `adam.json` (hash and record counts of the published seed)
+- `update-rwd-golden.ts` (`pnpm golden:rwd`): rewrites `spec/golden/rwd-src.json`, `rwd-cdm.json` and `rwd-anl.json` (the published cohort seed); never touches the trial's files (`lib/rwd-golden.ts`)
+- `scan-rwd-seeds.ts --to <seed> [--from <seed>]`: the cohort's sequential seed scan against `spec/rwd-targets.json` (`lib/rwd-seed-scan.ts`); writes `spec/rwd-seed-scan.json`
 - `measure-pipeline.ts <outDir> [seed]` (default: the published seed): times generate / toSdtm / toAdam / the conformance rules (clean and with injected defects) and measures the minified bundles
 - `report-distribution.ts [seed]` (default: the published seed): prints the CDASH distribution table against study-design §5.1 / §6
 - `scan-seeds.ts [--from <seed>] --to <seed> [--out <file>]`: the sequential seed scan of study-design §6 against

@@ -2,6 +2,8 @@
 
 Bottom layer: generate -> sdtm -> adam -> conformance. Same seed, same output,
 in Node and in the browser. May import only `src/pipeline/**` and `spec/*.json`.
+The OSKELAN-RW real-world cohort has its own chain under [`rwd/`](rwd/README.md), under the same
+rules.
 
 `hash.ts` holds the dataset fingerprint: `stableSerialize` (sorted keys, plain JSON only) and a
 pure SHA-256 (`hashOf`). The golden records in `spec/golden/`, the seed scan and the site all hash

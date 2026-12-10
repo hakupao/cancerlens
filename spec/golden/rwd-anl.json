@@ -1,0 +1,12 @@
+{
+  "description": "SHA-256 of the stable serialization (sorted keys) of the analysis datasets of the OSKELAN-RW cohort, toAnl(CDM) for the published cohort seed. Must be identical in every time zone and locale. Update with: node scripts/update-rwd-golden.ts",
+  "seed": 1,
+  "generatorVersion": 1,
+  "specVersion": 1,
+  "sha256": "a6ed23dabc5afdb2799fddf161fa73ee27d67e56eab4b8b2dd2c42362b0ef5c7",
+  "records": {
+    "ADSL": 2600,
+    "ADTTE": 8384,
+    "ADLOT": 3501
+  }
+}

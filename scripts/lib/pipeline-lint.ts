@@ -238,6 +238,8 @@ export const pipelineDeterminismConfig: Linter.Config = {
     'src/engine/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
     // the data worker's message types and issue cap: part of the generation path in the site
     'src/ui/data/protocol.ts',
+    // the same for the cohort worker (rwd.worker.ts)
+    'src/ui/data/rwd-protocol.ts',
   ],
   // An eslint-disable comment must not be able to switch these rules off.
   linterOptions: { noInlineConfig: true },
@@ -393,7 +395,7 @@ const pipelineSyntax = (
  * performance.now() is for timing only: its value must never reach the data (seed, records,
  * conformance, hashes). Lint cannot tell the two uses apart; code review keeps it so. */
 export const pipelineWorkerConfig: Linter.Config = {
-  files: ['src/ui/data/pipeline.worker.ts'],
+  files: ['src/ui/data/pipeline.worker.ts', 'src/ui/data/rwd.worker.ts'],
   linterOptions: { noInlineConfig: true },
   plugins: { cancerlens: pipelinePlugin },
   rules: {
@@ -429,14 +431,15 @@ export const pipelineWorkerConfig: Linter.Config = {
   },
 };
 
-/** The generator, the SDTM mapping, the ADaM derivation and the conformance rules work in integer
- * days only (generate/dates.ts), so they may not touch Date at all: no time zone can leak in. */
+/** The generator, the SDTM mapping, the ADaM derivation, the conformance rules and the cohort
+ * pipeline (rwd/) work in integer days only (generate/dates.ts), so they may not touch Date at all: no time zone can leak in. */
 export const generatorNoDateConfig: Linter.Config = {
   files: [
     'src/pipeline/generate/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
     'src/pipeline/sdtm/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
     'src/pipeline/adam/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
     'src/pipeline/conformance/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+    'src/pipeline/rwd/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
     'src/pipeline/run.ts',
   ],
   rules: {
@@ -446,7 +449,7 @@ export const generatorNoDateConfig: Linter.Config = {
       {
         name: 'Date',
         message:
-          'generate/, sdtm/, adam/ and conformance/ use integer days (generate/dates.ts), never Date objects: no time zone can leak in.',
+          'generate/, sdtm/, adam/, conformance/ and rwd/ use integer days (generate/dates.ts), never Date objects: no time zone can leak in.',
       },
       ...[
         'crypto',

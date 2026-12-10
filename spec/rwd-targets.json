@@ -1,0 +1,114 @@
+{
+  "description": "Seed-selection targets of the OSKELAN-RW cohort (docs/rwd-data-spec.md §11): the design values of §2-§5 widened into intervals. A seed is selected when every value lies in its interval (both ends included) and the conformance report has no ERROR. Judged by src/pipeline/rwd/targets.ts; the scan record is spec/rwd-seed-scan.json.",
+  "version": 1,
+  "scan": {
+    "start": 1
+  },
+  "targets": [
+    {
+      "id": "R01",
+      "label": "Share of patients from hospital system A (%)",
+      "design": 55,
+      "lo": 52,
+      "hi": 58
+    },
+    {
+      "id": "R02",
+      "label": "Share of male patients (%)",
+      "design": 54.3,
+      "lo": 51,
+      "hi": 57
+    },
+    {
+      "id": "R03.NSCLC",
+      "label": "Median age at index, NSCLC (years)",
+      "design": 68,
+      "lo": 66,
+      "hi": 70
+    },
+    {
+      "id": "R03.BREAST",
+      "label": "Median age at index, breast (years)",
+      "design": 60,
+      "lo": 58,
+      "hi": 62
+    },
+    {
+      "id": "R03.PROSTATE",
+      "label": "Median age at index, prostate (years)",
+      "design": 72,
+      "lo": 70,
+      "hi": 74
+    },
+    {
+      "id": "R03.RCC",
+      "label": "Median age at index, kidney (years)",
+      "design": 64,
+      "lo": 62,
+      "hi": 66
+    },
+    {
+      "id": "R04",
+      "label": "Stage at initial diagnosis not recorded (%)",
+      "design": 10,
+      "lo": 8,
+      "hi": 12
+    },
+    {
+      "id": "R05",
+      "label": "ECOG at index not recorded (%)",
+      "design": 35,
+      "lo": 32,
+      "hi": 38
+    },
+    {
+      "id": "R06",
+      "label": "Kidney prognostic group not recorded (% of kidney cancer)",
+      "design": 20,
+      "lo": 16,
+      "hi": 24
+    },
+    {
+      "id": "R07",
+      "label": "EGFR positive (% of NSCLC tested)",
+      "design": 15,
+      "lo": 12,
+      "hi": 18
+    },
+    {
+      "id": "R08",
+      "label": "EGFR tested (% of NSCLC)",
+      "design": 82,
+      "lo": 78,
+      "hi": 86
+    },
+    {
+      "id": "R09",
+      "label": "Source visits exported twice (% of source visits)",
+      "design": 1,
+      "lo": 0.8,
+      "hi": 1.2
+    },
+    {
+      "id": "R10",
+      "label": "Initial diagnosis dated to the month only (% of patients)",
+      "design": 15,
+      "lo": 13,
+      "hi": 17
+    },
+    {
+      "id": "R11",
+      "label": "Patients with at least one derived treatment line (%)",
+      "design": 89.5,
+      "lo": 85,
+      "hi": 92
+    },
+    {
+      "id": "R12",
+      "label": "Patients with more than 180 days between two records after the index date (%)",
+      "design": 10,
+      "lo": 8,
+      "hi": 12
+    }
+  ]
+}

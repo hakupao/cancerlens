@@ -98,7 +98,12 @@ function i18n(): Outcome {
   };
 }
 
-const ENTRIES = ['src/pipeline/index.ts', 'src/ui/data/pipeline.worker.ts'];
+const ENTRIES = [
+  'src/pipeline/index.ts',
+  'src/ui/data/pipeline.worker.ts',
+  'src/pipeline/rwd/index.ts',
+  'src/ui/data/rwd.worker.ts',
+];
 /** Files of the generation path outside the lint scope, each with why that is safe. The worker
  * and its protocol are linted (scripts/lib/pipeline-lint.ts: `pipelineWorkerConfig`, and
  * protocol.ts in `pipelineDeterminismConfig`), so only data is left. */
@@ -159,7 +164,7 @@ async function cycles(): Promise<Outcome> {
   // the same roots as `pnpm check:deps`
   const modules = await cruiseModules(['src', 'scripts', 'e2e'], true);
   return graphProblems(modules, {
-    files: ['src/ui/data/pipeline.worker.ts'],
+    files: ['src/ui/data/pipeline.worker.ts', 'src/ui/data/rwd.worker.ts'],
     prefixes: [
       'src/pipeline/',
       'src/engine/',

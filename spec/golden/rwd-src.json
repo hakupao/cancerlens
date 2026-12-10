@@ -1,0 +1,21 @@
+{
+  "description": "SHA-256 of the stable serialization (sorted keys) of the two hospital exports (SRC) of the OSKELAN-RW cohort, generateRwdSrc(seed) for the published cohort seed. Must be identical in every time zone and locale. Update with: node scripts/update-rwd-golden.ts",
+  "seed": 1,
+  "generatorVersion": 1,
+  "specVersion": 1,
+  "sha256": "3f45cc42839fb3ca011dd9928f3b662185eb866b1691c1d68506fb8aee3acb6c",
+  "records": {
+    "A.patient": 1440,
+    "A.encounter": 30241,
+    "A.diagnosis": 4579,
+    "A.biomarker": 1884,
+    "A.med_admin": 33874,
+    "A.death": 820,
+    "B.pat": 1160,
+    "B.visit": 24827,
+    "B.problem": 3669,
+    "B.lab_test": 1577,
+    "B.drug_given": 28215,
+    "B.deceased": 622
+  }
+}

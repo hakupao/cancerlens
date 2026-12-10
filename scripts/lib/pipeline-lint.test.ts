@@ -294,6 +294,15 @@ describe('src/pipeline determinism rules', () => {
     }
   });
 
+  it('the cohort pipeline (src/pipeline/rwd/) gets the same no-Date rule', async () => {
+    const rwd = 'src/pipeline/rwd/fixture.ts';
+    expect(
+      (await messages('export const f = (d: number) => Date.UTC(2020, 0, d);', rwd)).length,
+    ).toBeGreaterThan(0);
+    expect((await messages('export const x = Math.random();', rwd)).length).toBeGreaterThan(0);
+    expect((await messages('setTimeout(() => 0, 0);', rwd)).length).toBeGreaterThan(0);
+  });
+
   it('also applies to .tsx files', async () => {
     const m = await messages('export const x = Math.random();', 'src/pipeline/fixture.tsx');
     expect(m.length).toBeGreaterThan(0);
@@ -324,4 +333,16 @@ describe('the data worker and its protocol (the generation path in the site)', (
       expect((await messages(code, WORKER)).length).toBeGreaterThan(0);
     });
   }
+  it('the cohort worker and its protocol get the same rules', async () => {
+    const code =
+      'const scope = self as unknown as { postMessage(m: unknown): void };\n' +
+      'const t0 = performance.now();\nscope.postMessage({ t: performance.now() - t0 });\n';
+    expect(await messages(code, 'src/ui/data/rwd.worker.ts')).toEqual([]);
+    for (const [name, code] of Object.entries({ ...MUST_FAIL, ...WORKER_FAIL })) {
+      if (name === 'performance.now') continue;
+      expect((await messages(code, 'src/ui/data/rwd.worker.ts')).length, name).toBeGreaterThan(0);
+    }
+    for (const [name, code] of Object.entries(MUST_FAIL))
+      expect((await messages(code, 'src/ui/data/rwd-protocol.ts')).length, name).toBeGreaterThan(0);
+  });
 });
