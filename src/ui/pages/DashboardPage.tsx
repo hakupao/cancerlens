@@ -19,6 +19,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react';
@@ -120,6 +121,29 @@ export function DashboardPage() {
   const [status, setStatus] = useState<{ text: string; n: number } | null>(null);
   const say = (text: string) => setStatus((s) => ({ text, n: (s?.n ?? 0) + 1 }));
   const [presetsOpen, setPresetsOpen] = useState(false);
+  // the preset list's one Tab stop (roving tabindex): the arrow keys, Home and End move it, as
+  // in the Pipeline page's layer tabs; the first preset each time the list opens
+  const [presetAt, setPresetAt] = useState(0);
+  const onPresetKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const n = PRESET_IDS.length;
+    const to =
+      e.key === 'ArrowDown' || e.key === 'ArrowRight'
+        ? (i + 1) % n
+        : e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+          ? (i - 1 + n) % n
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? n - 1
+              : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    setPresetAt(to);
+    e.currentTarget
+      .closest('ul')
+      ?.querySelectorAll<HTMLButtonElement>('.cl-dash__choice')
+      [to]?.focus();
+  };
   const undoRef = useRef<HTMLButtonElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const presetsRef = useRef<HTMLButtonElement>(null);
@@ -290,7 +314,13 @@ export function DashboardPage() {
         ) : null}
         {loaded ? (
           <div className="cl-dash__bar" data-testid="dash-bar">
-            <Popover.Root open={presetsOpen} onOpenChange={setPresetsOpen}>
+            <Popover.Root
+              open={presetsOpen}
+              onOpenChange={(open) => {
+                if (open) setPresetAt(0);
+                setPresetsOpen(open);
+              }}
+            >
               <Popover.Trigger asChild>
                 <button
                   type="button"
@@ -316,11 +346,14 @@ export function DashboardPage() {
                 >
                   <p>{t('presets.hint')}</p>
                   <ul>
-                    {PRESET_IDS.map((id) => (
+                    {PRESET_IDS.map((id, i) => (
                       <li key={id}>
                         <button
                           type="button"
                           className="cl-dash__choice"
+                          tabIndex={i === presetAt ? 0 : -1}
+                          onKeyDown={(e) => onPresetKey(e, i)}
+                          onFocus={() => setPresetAt(i)}
                           data-testid={`dash-preset-${id}`}
                           onClick={() => {
                             // `replace` says where the focus goes: Undo, or back to the button

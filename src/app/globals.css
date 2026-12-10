@@ -830,6 +830,40 @@
     gap: var(--cl-space-3);
     min-width: 0;
   }
+  /* the page's content and, outside <main>, its footer (the contentinfo landmark): laid out as
+     one page box, the content without its bottom padding, the footer's box after it at the same
+     place as inside it (the grid's gap and the footer's margin above it, the page's bottom
+     padding under it). Margins, not padding: the box is only the footer's, so when the content
+     grows after the first paint the area that moves is the footer's, as before. */
+  .cl-page--main {
+    padding-bottom: 0;
+  }
+  /* (drawn only when it comes near the screen: on a long page its two IBM Plex Mono faces, the
+     seed line's, are no longer fetched before the first paint, which cost a phone about 0.4 s of
+     first contentful paint in Lighthouse's slow-4G simulation; its height is kept from the last
+     time it was drawn, these until then) */
+  .cl-page--foot {
+    margin-top: calc(var(--cl-space-3) + var(--cl-space-5));
+    margin-bottom: var(--cl-space-6);
+    padding-top: 0;
+    padding-bottom: 0;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 70px;
+  }
+  .cl-page--foot > .cl-foot {
+    margin-top: 0;
+  }
+  @media (max-width: 599px) {
+    .cl-page--foot {
+      contain-intrinsic-block-size: auto 180px;
+    }
+  }
+  /* (not on the dashboard: its first paint is short, so the footer is near the screen and drawn
+     anyway, and skipping it there only added work when the grid pushed it away: Lighthouse 84–85
+     against 89 without it) */
+  main:has(.cl-dash-page) + .cl-page--foot {
+    content-visibility: visible;
+  }
   .cl-page-head {
     display: grid;
     gap: var(--cl-space-2);
@@ -1487,6 +1521,14 @@
   .cl-tile:hover .cl-tile__inspect,
   .cl-tile:focus-within .cl-tile__inspect {
     opacity: 1;
+  }
+  /* a Charts tile below 600 px: the chart / table switch and the icon may not share the actions'
+     line (Japanese at 375 px), and a hidden icon alone on the next line kept it empty: shown
+     there, as on a touch screen (Step 32) */
+  @media (max-width: 599px) {
+    .cl-tile:has(.cl-add) .cl-tile__tools:has(> .cl-seg) > .cl-tile__inspect {
+      opacity: 1;
+    }
   }
   /* a touch screen has no hover: the Inspector icon is always shown there (D71 A-2, C-5) */
   @media (hover: none) {
@@ -2483,6 +2525,9 @@
   .cl-home__side,
   .cl-home__main {
     display: grid;
+    /* a column as wide as the page, never its content's minimum (the fingerprint table's 320 px
+       made the page 352 px wide below 384 px and scroll sideways) */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--cl-space-3);
     align-content: start;
   }
@@ -2510,6 +2555,11 @@
   @media (min-width: 1280px) {
     .cl-home__cols {
       align-items: stretch;
+      /* the page has the side column first (the order of one column, below 1280 px); with two
+         columns the focus and the reading order go column by column, the main one (left) first.
+         Only where reading-flow is supported (Chromium); elsewhere they stay in the page's order
+         (Step 32, K-4) */
+      reading-flow: grid-columns;
     }
     .cl-home__side,
     .cl-home__main {
@@ -2649,7 +2699,8 @@
      drawn in that width range plus 16 px (home/reserve.ts), room for a browser whose fonts wrap a
      line earlier, so nothing below moves when the data arrives and at most 60 px is left empty
      at any width from 320 to 599 px. Each language's page is built on its own, and its html lang
-     picks its steps; a narrower step comes later and wins. */
+     picks its steps; a narrower step comes later and wins. (The steps below 386 / 414 / 384 px
+     were measured again in Step 32, when the page stopped being 352 px wide there.) */
   @media (max-width: 599px) {
     .cl-ro:lang(en) > .cl-tile__main--reserve {
       --reserve: 780px;
@@ -2680,6 +2731,31 @@
       --reserve: 1049px;
     }
   }
+  @media (max-width: 370px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 1088px;
+    }
+  }
+  @media (max-width: 353px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 1106px;
+    }
+  }
+  @media (max-width: 343px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 1149px;
+    }
+  }
+  @media (max-width: 333px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 1170px;
+    }
+  }
+  @media (max-width: 324px) {
+    .cl-ro:lang(en) > .cl-tile__main--reserve {
+      --reserve: 1191px;
+    }
+  }
   @media (max-width: 599px) {
     .cl-ro:lang(ja) > .cl-tile__main--reserve {
       --reserve: 762px;
@@ -2700,6 +2776,36 @@
       --reserve: 924px;
     }
   }
+  @media (max-width: 379px) {
+    .cl-ro:lang(ja) > .cl-tile__main--reserve {
+      --reserve: 995px;
+    }
+  }
+  @media (max-width: 369px) {
+    .cl-ro:lang(ja) > .cl-tile__main--reserve {
+      --reserve: 1013px;
+    }
+  }
+  @media (max-width: 352px) {
+    .cl-ro:lang(ja) > .cl-tile__main--reserve {
+      --reserve: 1052px;
+    }
+  }
+  @media (max-width: 340px) {
+    .cl-ro:lang(ja) > .cl-tile__main--reserve {
+      --reserve: 1088px;
+    }
+  }
+  @media (max-width: 331px) {
+    .cl-ro:lang(ja) > .cl-tile__main--reserve {
+      --reserve: 1106px;
+    }
+  }
+  @media (max-width: 327px) {
+    .cl-ro:lang(ja) > .cl-tile__main--reserve {
+      --reserve: 1170px;
+    }
+  }
   @media (max-width: 599px) {
     .cl-ro:lang(zh) > .cl-tile__main--reserve {
       --reserve: 726px;
@@ -2713,6 +2819,39 @@
   @media (max-width: 454px) {
     .cl-ro:lang(zh) > .cl-tile__main--reserve {
       --reserve: 864px;
+    }
+  }
+  @media (max-width: 383px) {
+    .cl-ro:lang(zh) > .cl-tile__main--reserve {
+      --reserve: 885px;
+    }
+  }
+  @media (max-width: 368px) {
+    .cl-ro:lang(zh) > .cl-tile__main--reserve {
+      --reserve: 953px;
+    }
+  }
+  @media (max-width: 351px) {
+    .cl-ro:lang(zh) > .cl-tile__main--reserve {
+      --reserve: 995px;
+    }
+  }
+  @media (max-width: 335px) {
+    .cl-ro:lang(zh) > .cl-tile__main--reserve {
+      --reserve: 1013px;
+    }
+  }
+  /* best overall response below 370 px: the English legend and notes wrap once more (twice
+     below 344 px) now that the page is no wider than the screen (Step 32); measured as above,
+     without the 16 px (home/reserve.ts) */
+  @media (max-width: 369px) {
+    [data-view='home-response']:lang(en) > .cl-tile__main--reserve {
+      --reserve: 796px;
+    }
+  }
+  @media (max-width: 343px) {
+    [data-view='home-response']:lang(en) > .cl-tile__main--reserve {
+      --reserve: 817px;
     }
   }
   .cl-ro__scale {
@@ -5885,6 +6024,18 @@
     align-items: center;
     color: var(--cl-ink-2);
   }
+  /* wide screens, while the data loads: the count line keeps the room of the counts (the
+     totals' 30 px line, the gap and the big count's 56 px) and the state line that of its first
+     sentence (two lines in English and Japanese, one in Chinese), so the card does not grow
+     when they come (measured with the default group) */
+  @media (min-width: 1024px) {
+    .cl-xcount--wait {
+      min-height: 94px;
+    }
+    :is(:lang(en), :lang(ja)) .cl-xstate:empty {
+      min-height: 3em;
+    }
+  }
   .cl-xstate {
     margin: 0 0 var(--cl-space-3);
     min-height: 1.5em;
@@ -6112,9 +6263,11 @@
     .cl-explore__count .cl-xstate:empty {
       min-height: 1.5em;
     }
+    /* beside the count and state lines only (a third row it spanned took a height of its own
+       once the counts came) */
     .cl-explore__count .cl-xapply {
       grid-column: 2;
-      grid-row: 1 / span 3;
+      grid-row: 1 / span 2;
     }
     .cl-xwide {
       display: none;
@@ -6135,21 +6288,27 @@
       min-height: calc(100vh - 160px);
     }
   }
-  /* while loading, the bar's count line keeps the room of the counts, which take two lines
-     below these widths (measured with the default group: en < 379 px, ja < 405 px, zh < 337 px) */
+  /* while loading, the bar's count line keeps the room of the counts: one line of 23.5 px (the
+     big count on the label's baseline), two below these widths (measured with the default group:
+     en < 379 px, ja < 405 px, zh < 337 px) */
+  @media (max-width: 1023px) {
+    .cl-explore__count .cl-xcount--wait {
+      min-height: 23.5px;
+    }
+  }
   @media (max-width: 378px) {
     :lang(en) .cl-explore__count .cl-xcount--wait {
-      min-height: 45px;
+      min-height: 44.5px;
     }
   }
   @media (max-width: 404px) {
     :lang(ja) .cl-explore__count .cl-xcount--wait {
-      min-height: 45px;
+      min-height: 44.5px;
     }
   }
   @media (max-width: 336px) {
     :lang(zh) .cl-explore__count .cl-xcount--wait {
-      min-height: 45px;
+      min-height: 44.5px;
     }
   }
 
@@ -6168,8 +6327,11 @@
       display: none;
     }
   }
-  /* the Inspector's name fits: below 1360px the tools sit closer; Japanese labels are wider, so
-     from 1280 to 1439 px the study code leaves the strip there (it stays in the footer) */
+  /* the Inspector's name fits: below 1360px the tools sit closer. The study code stays from
+     1280 px in English and Chinese, and from 1295 px in Japanese, the widest: with a group of the
+     reader's own and a classic 15 px scroll bar its strip is 12.6 px short at 1280 px and fits
+     from 1295 px (overlay scroll bars: from 1280 px; measured with this Mac's Japanese system
+     font, Step 32), so below that it leaves the strip (it is in the footer's note) */
   @media (max-width: 1359px) {
     .cl-strip__tools {
       gap: var(--cl-space-1);
@@ -6179,7 +6341,7 @@
       left: -8px;
     }
   }
-  @media (min-width: 1280px) and (max-width: 1439px) {
+  @media (min-width: 1280px) and (max-width: 1294px) {
     :lang(ja) .cl-strip__id .cl-study {
       display: none;
     }

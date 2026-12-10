@@ -147,12 +147,15 @@ for (const mode of ['light', 'dark'] as const) {
       const counts = async () => (await Promise.all(ids.map((id) => renders(page, id)))).join(',');
       let last = '';
       await expect
-        .poll(async () => {
-          const now = await counts();
-          const still = now === last;
-          last = now;
-          return still;
-        }, { timeout: 30_000, intervals: [400] })
+        .poll(
+          async () => {
+            const now = await counts();
+            const still = now === last;
+            last = now;
+            return still;
+          },
+          { timeout: 30_000, intervals: [400] },
+        )
         .toBe(true);
       await page.evaluate(() => document.fonts.ready);
       await expect(page.getByTestId('dash-grid')).toHaveScreenshot(`dashboard-default-${mode}.png`);

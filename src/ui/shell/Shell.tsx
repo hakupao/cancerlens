@@ -130,17 +130,15 @@ export function Shell({ expected, children }: { expected: Hashes; children: Reac
         <Strip />
         <ModuleNav />
       </header>
-      <main
-        id="main"
-        ref={mainRef}
-        tabIndex={-1}
-        className="cl-page"
-        style={drawer ? { paddingBottom: drawer + 32 } : undefined}
-      >
+      <main id="main" ref={mainRef} tabIndex={-1} className="cl-page cl-page--main">
         <DataStatus />
         {children}
-        <Footer />
       </main>
+      {/* outside <main>, so it is the page's contentinfo landmark; laid out as if inside it. The
+          room of the open drawer is under it, the end of the page. */}
+      <div className="cl-page cl-page--foot" style={drawer ? { paddingBottom: drawer } : undefined}>
+        <Footer />
+      </div>
       {drawer ? <InspectorDrawer height={drawer} /> : null}
     </TooltipProvider>
   );

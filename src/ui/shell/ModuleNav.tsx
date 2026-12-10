@@ -13,6 +13,18 @@ export const ON_INTENT = /^(home|data|explore|charts|analysis|dashboard|pipeline
 /** A navigation still not done after this long is taken as not happening. */
 const PENDING_MS = 15_000;
 
+/** A module row wider than its box (a phone) scrolled so that the current module is in its
+ * middle. Self-contained: its source also runs as an inline script right after the row in the
+ * exported HTML, so the row is there before the first paint, not when the page's code arrives
+ * (Step 32: it moved once at hydration). */
+function centreRow(el: Element | null) {
+  const on = el && el.querySelector('[aria-current="page"]');
+  if (!(el instanceof HTMLElement) || !(on instanceof HTMLElement)) return;
+  if (el.scrollWidth <= el.clientWidth) return;
+  el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+}
+const CENTRE_SCRIPT = `(${centreRow.toString()})(document.currentScript.previousElementSibling)`;
+
 /** The seven modules as a horizontal tab row; the current one carries aria-current="page". A
  * click on another module marks it at once (data-pending) until that page is there. */
 export function ModuleNav() {
@@ -36,18 +48,13 @@ export function ModuleNav() {
       window.removeEventListener('popstate', drop);
     };
   }, [pending]);
-  // a row wider than the screen (a phone) shows the current module in its middle, on load and
-  // after each navigation: the row scrolls, the page does not (and nothing moves: no animation)
-  // (again once the fonts are there, which changes the names' widths, and after a resize or a
-  // turn of the phone). The exported HTML shows the row from its start until this runs.
+  // a row wider than the screen (a phone) shows the current module in its middle, on load (the
+  // inline script after the row, before the first paint) and after each navigation: the row
+  // scrolls, the page does not (and nothing moves: no animation) (again once the fonts are
+  // there, which changes the names' widths, and after a resize or a turn of the phone)
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const centre = () => {
-      const el = row.current;
-      const on = el?.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!el || !on || el.scrollWidth <= el.clientWidth) return;
-      el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
-    };
+    const centre = () => centreRow(row.current);
     centre();
     let alive = true;
     void document.fonts?.ready.then(() => alive && centre());
@@ -94,6 +101,7 @@ export function ModuleNav() {
           );
         })}
       </div>
+      <script dangerouslySetInnerHTML={{ __html: CENTRE_SCRIPT }} />
     </nav>
   );
 }

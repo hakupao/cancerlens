@@ -1,0 +1,10 @@
+# Cloudflare Workers static assets (cloudflare.config.ts). The not-found page is out/404.html,
+# which a static host also serves at its own address with status 200 (and Next.js exports
+# copies at 404/ and _not-found/). Each of those addresses is served the content of a path that
+# does not exist instead (a rewrite, status 200 in this file), so the not-found handling answers
+# it: the not-found page with status 404. Unknown paths get the same without a rule.
+/404 /__no-such-page__/ 200
+/404/ /__no-such-page__/ 200
+/404.html /__no-such-page__/ 200
+/_not-found /__no-such-page__/ 200
+/_not-found/ /__no-such-page__/ 200

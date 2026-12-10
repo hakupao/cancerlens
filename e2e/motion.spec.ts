@@ -65,7 +65,10 @@ test('the Inspector drawer slides in and closes; the page under it is pushed at 
   await expect
     .poll(() => drawer.evaluate((el) => getComputedStyle(el).transform))
     .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
-  const pad = await page.locator('main').evaluate((m) => getComputedStyle(m).paddingBottom);
+  // the room of the drawer is under the page's end, the footer's box after <main>
+  const pad = await page
+    .locator('.cl-page--foot')
+    .evaluate((m) => getComputedStyle(m).paddingBottom);
   expect(parseFloat(pad)).toBeGreaterThan(100);
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);

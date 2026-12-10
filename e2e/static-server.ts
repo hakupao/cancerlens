@@ -5,11 +5,13 @@
  *   /a/b.js     -> out/a/b.js
  *   /a/b        -> 301 to /a/b/ when out/a/b/ is a directory (what any static host does)
  *   anything else -> out/404.html with status 404
+ * As on Cloudflare (cloudflare.config.ts), the rewrites of out/_redirects (a path, a path,
+ * status 200; public/_redirects) are applied first, and the rule files themselves are not served.
  * Responses are gzip-compressed when the client accepts it, so transfer sizes are realistic.
  *
  * Usage: node e2e/static-server.ts <dir> <port>
  */
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { createGzip } from 'node:zlib';
@@ -28,8 +30,24 @@ const TYPES: Record<string, string> = {
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.txt', '.svg', '.map']);
 
+/** The rewrites of a `_redirects` file: `source destination 200` lines, exact paths. */
+function rewrites(root: string): Map<string, string> {
+  const file = join(root, '_redirects');
+  if (!existsSync(file)) return new Map();
+  return new Map(
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .map((l) => l.trim().split(/\s+/))
+      .filter((f) => f.length === 3 && f[2] === '200' && !f[0]!.startsWith('#'))
+      .map((f) => [f[0]!, f[1]!]),
+  );
+}
+/** Files the host reads as its configuration, never served. */
+const RULE_FILES = new Set(['/_redirects', '/_headers', '/.assetsignore']);
+
 export function serve(dir: string, port: number): Server {
   const root = resolve(dir);
+  const rewrite = rewrites(root);
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     let path: string;
@@ -38,6 +56,7 @@ export function serve(dir: string, port: number): Server {
     } catch {
       path = '/__bad__';
     }
+    path = rewrite.get(path) ?? path;
     const file = normalize(join(root, path));
     const send = (f: string, status: number) => {
       const ext = extname(f);
@@ -54,7 +73,7 @@ export function serve(dir: string, port: number): Server {
       if (gzip) stream.pipe(createGzip()).pipe(res);
       else stream.pipe(res);
     };
-    if (!file.startsWith(root)) return send(join(root, '404.html'), 404);
+    if (!file.startsWith(root) || RULE_FILES.has(path)) return send(join(root, '404.html'), 404);
     if (path.endsWith('/')) {
       const index = join(file, 'index.html');
       return existsSync(index) ? send(index, 200) : send(join(root, '404.html'), 404);

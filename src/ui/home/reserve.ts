@@ -15,9 +15,10 @@ import type { Reserve } from '../views/reserve.ts';
 
 export const HOME_RESERVE = {
   // below 600 px in steps per language and width (globals.css, "The key results' reserved
-  // height"); `narrow` is the tallest of them (en at 320–385 px)
-  readout: { wide: 801, mid: 694, tablet: 748, narrow: 1049 },
+  // height"); `narrow` is the tallest of them (en at 320–324 px)
+  readout: { wide: 801, mid: 694, tablet: 748, narrow: 1191 },
   km: { wide: 490, mid: 490, narrow: 534 },
+  // below 370 px, English: taller steps in globals.css ("best overall response below 370 px")
   response: { wide: 741, mid: 633, tablet: 658, narrow: 771 },
   flow: { wide: 432, mid: 432, stack: 960, narrow: 960 },
   ae: { wide: 470, mid: 470, narrow: 470 },

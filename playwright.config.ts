@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test';
 /**
  * End-to-end tests of the exported site. They need `pnpm build` first and a local Google Chrome
  * (channel "chrome"); `pnpm e2e` does both steps. out/ is served by e2e/static-server.ts, a plain
- * static server without rewrites, so a page that works here works on any static host.
+ * static server without fallbacks, so a page that works here works on any static host (its only
+ * rewrites are those of public/_redirects, as on Cloudflare: the not-found page's own addresses).
  */
 const PORT = 4173;
 

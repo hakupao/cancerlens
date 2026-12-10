@@ -395,7 +395,8 @@ moving and resizing (`intro.dashboardList`, chosen by CSS at the same width, D71
 - "Start from a preset" lists the presets (the default "Trial overview": the KM curves of PFS across the top, D44, and
   four charts under them; "Patients at baseline",
   "Efficacy overview" with both KM curves, the response bar and the PFS forest plot, and "Safety
-  overview" with the butterfly plot and three adverse event charts); one replaces the dashboard, "Replaced with … · Undo". "Reset" puts the default preset
+  overview" with the butterfly plot and three adverse event charts; one Tab stop, the arrow keys,
+  Home and End move between them); one replaces the dashboard, "Replaced with … · Undo". "Reset" puts the default preset
   back, "The default dashboard is back. · Undo". "Remove from dashboard" takes one tile off,
   "Removed. · Undo". Undo lasts 10 s and has the focus; it puts back the exact stored value from
   before the change (tiles and places; for a dashboard never changed, nothing stored), but only

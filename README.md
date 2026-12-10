@@ -109,7 +109,9 @@ pnpm deploy:cf # build, then upload out/ as an assets-only Cloudflare Worker (cl
 ```
 
 `pnpm e2e` needs Google Chrome installed locally (Playwright's `chrome` channel); it is not part
-of `pnpm verify`. It serves `out/` with `e2e/static-server.ts`, a static server without rewrites.
+of `pnpm verify`. It serves `out/` with `e2e/static-server.ts`, a static server without fallbacks
+that, as Cloudflare does, applies the rewrites of `public/_redirects` (the not-found page's own
+addresses, such as `/404/`, answer 404).
 `node e2e/screenshots.ts <dir>` writes screenshots of the built site; `node e2e/readme-images.ts <dir>`
 writes the images used in this README (converted to WebP for `docs/images/`).
 

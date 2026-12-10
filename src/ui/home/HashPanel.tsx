@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { PUBLISHED_SEED } from '../../pipeline/published.ts';
 import { Panel } from '../components/Panel';
+import { ScrollBox } from '../components/ScrollBox';
 import { Pending } from '../components/Skeleton';
 import { StatusMark } from '../components/icons';
 import { LAYERS } from '../data/protocol';
@@ -38,7 +39,8 @@ export function HashView({
         nw: (chunks) => <span className="cl-nowrap">{chunks}</span>,
       })}
     >
-      <div className="cl-table-wrap">
+      {/* below 384 px the table (at least 320 px) scrolls sideways in its box, then a tab stop */}
+      <ScrollBox className="cl-table-wrap" labelledBy="hashes-title">
         <table className="cl-table cl-table--hashes" data-testid="hashes">
           <thead>
             <tr>
@@ -83,7 +85,7 @@ export function HashView({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollBox>
       {checks && !allMatch ? (
         <p className="cl-alert" role="alert" data-testid="hash-mismatch">
           {t('mismatchNote')}
