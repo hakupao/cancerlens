@@ -2210,6 +2210,109 @@
       "DOR": "DoR"
     }
   },
+  "competing": {
+    "section": {
+      "title": "Further analyses (exploratory)",
+      "hint": "Two further looks at the same synthetic data, computed in your browser for the current group: competing risks, and a cut-point of a fictional blood marker."
+    },
+    "cif": {
+      "title": {
+        "pfs": "Cumulative incidence of progression",
+        "pd": "Cumulative incidence of death from progressive disease",
+        "ae": "Cumulative incidence of death from an adverse event",
+        "other": "Cumulative incidence of death from other causes"
+      },
+      "caption": {
+        "pfs": "The share of patients whose cancer was documented to grow, month by month, by treatment arm. Death without documented progression is a competing event: a patient who died first can no longer have a progression documented.",
+        "death": "The share of patients who died of the chosen cause, month by month, by treatment arm. Deaths of any other cause are competing events: a patient who died of another cause can no longer die of this one."
+      },
+      "versusKm": "Why not 1 − Kaplan–Meier: it treats a patient with a competing event as if they could still have the event later, so it overstates the share. This curve counts them as no longer able to.",
+      "otherNote": "“Other” holds the deaths before progression not caused by an adverse event, and the deaths after progression that the data give the cause “other”.",
+      "method": {
+        "pfs": "Aalen–Johansen estimate of the cumulative incidence per planned arm, with a pointwise 95% interval on the log(−log) scale (delta-method standard error). CIF-A, derived at run time from ADTTE PFS: an event with EVNTDESC DISEASE PROGRESSION is the event of interest, an event with EVNTDESC DEATH the competing event (death without documented progression: the PFS rules also count a death after a progression no scan recorded as a PFS death), a censoring stays censored; time AVAL. Gray’s test (ρ = 0) of equal cumulative incidence, stratified by the randomization factors as the comparison of the arms is. Statistical methods §8.",
+        "death": "Aalen–Johansen estimate of the cumulative incidence per planned arm, with a pointwise 95% interval on the log(−log) scale (delta-method standard error). CIF-B, derived at run time from ADTTE OS joined with ADSL DTHCAUS: a death of the chosen cause is the event of interest, a death of another cause the competing event, a censoring stays censored; time AVAL. Gray’s test (ρ = 0) of equal cumulative incidence, stratified by the randomization factors as the comparison of the arms is. Statistical methods §8."
+      },
+      "kind": "Event of interest",
+      "kinds": {
+        "pfs": "Progression",
+        "death": "Death by cause"
+      },
+      "cause": "Cause of death",
+      "y": "Cumulative incidence",
+      "arm": "{arm}: {n, plural, one {# patient} other {# patients}}, {events, plural, one {# event} other {# events}} of interest, {competing, plural, one {# competing event} other {# competing events}}, {censored} censored.",
+      "gray": "Gray’s test, stratified by the randomization factors: χ² = {stat} ({df} df), p = {p}.",
+      "grayStatus": {
+        "one-group": "Gray’s test: the current group has patients of one arm only, so there is nothing to compare.",
+        "no-events": "Gray’s test: no event of interest in the current group, so there is nothing to compare.",
+        "singular": "Gray’s test cannot be computed for the current group (too few events or patients).",
+        "negative-statistic": "Gray’s test has no meaning here: with many events on the same days its variance estimate is not positive."
+      },
+      "fewEvents": "Only {n, plural, one {# event} other {# events}} of interest in the current group: with so few, the χ² approximation of Gray’s test is unreliable. Read the curves as a description.",
+      "noRecords": "No patient of the current group has a record for this analysis (only randomized patients have one), so there is nothing to draw.",
+      "colTime": "Month",
+      "colCif": "{arm}: cumulative incidence",
+      "colCi": "{arm}: 95% CI",
+      "colRisk": "{arm}: at risk",
+      "summary": "{title}: {list}.",
+      "summaryArm": "{arm}, {n, plural, one {# patient} other {# patients}}, {events, plural, one {# event} other {# events}} of interest, {competing, plural, one {# competing event} other {# competing events}}"
+    },
+    "cut": {
+      "title": "ORV-BM1 cut-point: the treatment effect above and below a cut",
+      "caption": "ORV-BM1 is a fictional blood marker measured before treatment. The cut splits the patients with a value into those at or above it and those below it; on each side, progression-free survival with KVR-3318 is compared with control. The percentiles are those of the current group’s patients with a value.",
+      "exploratory": "Exploratory: the cut is picked after seeing the data, and each cut is a test of its own, with no correction for trying several. Towards the ends one side is small and its hazard ratio mostly shows chance. This shows how a cut-point analysis is done and why it needs care; it supports no real threshold.",
+      "planted": "How the synthetic data were made: in the KVR-3318 arm a patient’s ORV-BM1 value is partly linked to how their disease progressed (the one interaction planted on purpose); in the control arm the values are noise.",
+      "method": "The cut is percentile P of the ORV-BM1 values (ADSL ORVBM1BL) of the current group’s ITT patients with a value: the k-th smallest, k = ⌈P·n/100⌉ (Hyndman & Fan type 1). At or above the cut is value ≥ cut, below it value < cut (ties at the cut go above). On each side, KVR-3318 against control on PFS (ADTTE): the unstratified Cox hazard ratio (Efron ties) with its Wald 95% interval, and the unstratified log-rank test. The difference between the sides: z = (ln HR above − ln HR below) / √(se above² + se below²), two-sided normal p. No p is adjusted for multiplicity: all are exploratory. The 13 cuts are computed once for the group; the slider picks one. Statistical methods §9.",
+      "slider": "Cut at percentile",
+      "valueText": "Percentile {p}: {cut} U/mL",
+      "value": "P{p} · {cut} U/mL",
+      "short": {
+        "overall": "All",
+        "high": "≥ cut",
+        "low": "< cut"
+      },
+      "row": {
+        "overall": "All patients with a value (unstratified)",
+        "high": "At or above {cut} U/mL",
+        "low": "Below {cut} U/mL"
+      },
+      "col": {
+        "side": "Patients",
+        "n": "n ({exp} / {ctl})",
+        "events": "Events",
+        "hr": "Hazard ratio (95% CI)",
+        "p": "Log-rank p"
+      },
+      "status": {
+        "empty": "No patient on this side (patients tied at the cut are all at or above it)",
+        "one-arm": "Patients of one arm only: nothing to compare",
+        "no-events": "No event: nothing to compare",
+        "cox": "Hazard ratio not estimable"
+      },
+      "difference": "Difference between the two sides (exploratory, not adjusted): z = {z}, p = {p}.",
+      "differenceNone": "Difference between the two sides: not computed, since one side has no hazard ratio.",
+      "smaller": "Smaller side: n = {n}.",
+      "smallerWarn": "Smaller side: n = {n}, under 100 patients: its estimate is imprecise.",
+      "axis": "Hazard ratio, KVR-3318 vs control (log scale)",
+      "overallLine": "Dashed line: all patients with a value.",
+      "noValue": "No patient of the current group has an ORV-BM1 value (it was measured in randomized patients only), so there is nothing to compute.",
+      "table": {
+        "p": "Percentile",
+        "percentile": "P{p}",
+        "cut": "Cut (U/mL)",
+        "high": "≥ cut: {col}",
+        "low": "< cut: {col}",
+        "col": {
+          "n": "n",
+          "events": "events",
+          "hr": "HR",
+          "ci": "95% CI",
+          "p": "log-rank p"
+        },
+        "diff": "Difference p"
+      },
+      "summary": "ORV-BM1 cut at percentile {p} ({cut} U/mL): at or above it {nh, plural, one {# patient} other {# patients}}, hazard ratio {hrh}; below it {nl, plural, one {# patient} other {# patients}}, hazard ratio {hrl}."
+    }
+  },
   "plain": {
     "ui": {
       "switch": "Plain language",
@@ -2231,7 +2334,9 @@
       "swimmer": "Each lane is one patient, from joining the study to the last news of them; the marks show when the tumour first shrank and when it grew.",
       "flow": "Read from left to right: the bands show which treatment patients received next; a wider band means more patients.",
       "aetable": "Each row is a kind of health problem during treatment; the numbers are how many patients of each treatment arm had it at least once, and the share of the arm.",
-      "aebutterfly": "The bars show the share of each treatment arm's patients with a health problem (KVR-3318 left of the middle line, control right); the dot on the right shows the difference between the arms and its range."
+      "aebutterfly": "The bars show the share of each treatment arm's patients with a health problem (KVR-3318 left of the middle line, control right); the dot on the right shows the difference between the arms and its range.",
+      "cif": "Each line starts at the bottom and rises when patients have the event; the higher a line is at a month, the more patients had it by then.",
+      "cutpoint": "Each row is one part of the patients; the square is the estimate and the line its likely range, read against the vertical line at 1."
     },
     "overlay": {
       "analysis": {
@@ -2465,6 +2570,56 @@
           "SD": "Tumours neither shrank by 30% nor grew by 20%",
           "PD": "Tumours grew by at least 20%, or new tumours",
           "NE": "Could not be assessed"
+        }
+      },
+      "competing": {
+        "cif": {
+          "title": {
+            "pfs": "Share of patients whose cancer was seen to grow, over time",
+            "pd": "Share of patients who died as the cancer grew, over time",
+            "ae": "Share of patients who died from an adverse event, over time",
+            "other": "Share of patients who died of other causes, over time"
+          },
+          "versusKm": "Why not read the usual survival curve upside down: it treats a patient who first had the other event as if they could still have this one later, so it overstates the share. This line does not.",
+          "y": "Share of patients",
+          "arm": "{arm}: {n, plural, one {# patient} other {# patients}}, {events, plural, one {# event} other {# events}} of interest, {competing, plural, one {# other event} other {# other events}}, {censored} with neither (still followed, or follow-up ended).",
+          "gray": "Chance of a gap at least this big between the arms if the treatments were equal: {p}.",
+          "grayStatus": {
+            "one-group": "The current group has patients of one arm only, so there is nothing to compare.",
+            "no-events": "No event of interest in the current group, so there is nothing to compare.",
+            "singular": "The arms cannot be compared for the current group (too few events or patients).",
+            "negative-statistic": "The comparison has no meaning here: too many events fell on the same days."
+          },
+          "fewEvents": "Only {n, plural, one {# event} other {# events}} of interest in the current group: too few to compare the arms reliably. Read the lines as a description.",
+          "colCif": "{arm}: share with the event",
+          "colCi": "{arm}: likely range (95%)",
+          "colRisk": "{arm}: still followed"
+        },
+        "cut": {
+          "caption": "ORV-BM1 is a fictional blood marker measured before treatment. The cut splits the patients with a value into those at or above it and those below it; on each side, the time alive without the cancer growing is compared between KVR-3318 and control. The percentiles are those of the current group’s patients with a value.",
+          "exploratory": "Exploratory: the cut is picked after seeing the data, and each cut is a look of its own, with no correction for trying several. Towards the ends one side is small and its event ratio mostly shows chance. This shows how a cut-point analysis is done and why it needs care; it supports no real threshold.",
+          "col": {
+            "hr": "Event ratio (likely range)",
+            "p": "Chance if no difference"
+          },
+          "status": {
+            "cox": "Event ratio cannot be estimated"
+          },
+          "difference": "Difference between the two sides (a first look, not adjusted): the chance of one at least this big if there were none is {p}.",
+          "differenceNone": "Difference between the two sides: not computed, since one side has no event ratio.",
+          "axis": "Event ratio, KVR-3318 ÷ control (log scale)",
+          "table": {
+            "col": {
+              "hr": "event ratio",
+              "ci": "likely range (95%)",
+              "p": "chance if no difference"
+            },
+            "diff": "Difference: chance if none"
+          },
+          "summary": "ORV-BM1 cut at percentile {p} ({cut} U/mL): at or above it {nh, plural, one {# patient} other {# patients}}, event ratio {hrh}; below it {nl, plural, one {# patient} other {# patients}}, event ratio {hrl}.",
+          "row": {
+            "overall": "All patients with a value (without the assignment features)"
+          }
         }
       }
     }

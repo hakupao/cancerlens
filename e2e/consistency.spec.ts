@@ -91,6 +91,14 @@ const TILES: [RegExp, Kind | null, (s: string) => number[], string?][] = [
   [/-spider$/, null, () => [], 'counts patients with a measurement after baseline, not the group'],
   [/-swimmer$/, null, () => [], 'shows the responders (CR / PR) by default, not the group'],
   [/-aebutterfly$/, null, () => [], 'shows shares per term only'],
+  // "1 patient" for an arm of one
+  [/-cif$/, 'arms', (s) => nums(s, /, ([\d,]+) patients?, /g)],
+  [
+    /-cutpoint$/,
+    null,
+    () => [],
+    'counts the ITT patients of the group with an ORV-BM1 value, not the group',
+  ],
 ];
 
 /** Scroll the page through so every lazily drawn section renders, then wait until no tile is busy. */

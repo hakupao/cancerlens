@@ -11,7 +11,7 @@ import { ALLOWED, FORBIDDEN, GROUP_ALLOWED, GROUP_WORD } from './plain-words';
  */
 test.describe.configure({ mode: 'parallel' });
 
-const TILES = 14;
+const TILES = 16;
 const numbers = (page: Page) =>
   page
     .locator(
@@ -153,7 +153,7 @@ test('terms: keyboard, hover, Esc, one at a time; explained in plain language to
   await expect(page.getByTestId('term-pop')).toHaveCount(0);
   // plain language: terms still explained (the plain words)
   await page.getByTestId('plain-switch').check();
-  await expect(page.getByTestId('tile-howto')).toHaveCount(14);
+  await expect(page.getByTestId('tile-howto')).toHaveCount(TILES);
   const plainHr = page.locator('[data-view=analysis-tte] [data-testid=term][data-term=hr]');
   await expect(plainHr).toHaveText('event ratio');
   await expect(plainHr).toBeVisible();

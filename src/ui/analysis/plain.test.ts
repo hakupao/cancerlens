@@ -22,7 +22,8 @@ const leaves = (t: Tree, path: string[] = []): string[][] =>
     typeof v === 'object' ? leaves(v, [...path, k]) : [[...path, k]],
   );
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
-const PAGE = src('../pages/AnalysisPage.tsx') + src('./ResponseCharts.tsx');
+const PAGE =
+  src('../pages/AnalysisPage.tsx') + src('./ResponseCharts.tsx') + src('./CompetingSection.tsx');
 
 describe('plain language: every tile', () => {
   it('the tiles of the page are exactly the plain tiles', () => {

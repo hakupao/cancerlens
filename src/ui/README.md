@@ -548,11 +548,12 @@ How the raw records become analysis datasets (`PipelinePage.tsx`):
 
 ## Analysis page (`analysis/`, `pages/AnalysisPage.tsx`)
 
-Four sections, each with its own heading: **Population** (the CONSORT diagram, the baseline
+Five sections, each with its own heading: **Population** (the CONSORT diagram, the baseline
 table), **Time to event** (Kaplan-Meier curves beside the comparison of the arms, the subgroup
 forest plot beside best overall response), **Response and subsequent therapy** (the objective
-response rate table beside the stacked response bar, then subsequent therapy) and **Safety** (the
-adverse event table, then the butterfly plot). The tiles of a section have `h3` titles.
+response rate table beside the stacked response bar, then subsequent therapy), **Safety** (the
+adverse event table, then the butterfly plot) and **Further analyses (exploratory)** (competing
+risks, then the ORV-BM1 cut-point). The tiles of a section have `h3` titles.
 
 **The address is the view** (`address.ts`, written with `pushState` as the chart builder does: a
 new history entry per change; no parameter is the default view; a value that cannot be read falls
@@ -577,6 +578,8 @@ not jump (e2e: layout shift below 0.1 at 768 and 1280 px).
 | `aerel` | `1`: the safety section counts treatment-related adverse events only    | every event     |
 | `aeg3`  | `1`: the butterfly plot shows grade 3 or higher                         | any grade       |
 | `aeall` | `1`: the butterfly plot shows every event term                          | the common ones |
+| `cif`   | `pd`, `ae`, `other`: the competing-risk tile shows death of that cause  | progression     |
+| `cut`   | `20`, `25`, …, `80`: the ORV-BM1 cut's percentile                       | 50              |
 
 A number value (`ADSL.ECOGBL:1`) takes the registry's type. With `sub`, `km` is not read: a
 subgroup always shows the treatment arms.
@@ -753,7 +756,7 @@ subgroup always shows the treatment arms.
   difference panel. Below 600 px the AE table shows one grade at a time, chosen with the same
   grade switch (`aeg3`) as the butterfly plot, so the two arms fit a phone. The butterfly plot
   keeps its reserved height only for its default rows; "treatment-related" or "every term" draws it
-  at its own height (the page's last tile: nothing below it moves).
+  at its own height (the safety section's last tile: only the further analyses below it move).
 - **Plain language** (`analysis/plain.ts`): one switch at the top of the page, off by default, in
   the address (`plain=1`; `plain=0` off) and remembered in the browser (`localStorage`
   `cl-plain`; an address without the key takes the remembered choice, written in with
@@ -771,6 +774,37 @@ subgroup always shows the treatment arms.
   one is open at a time. From 600 px it floats (fixed, in a portal: no tile clips it) below the
   term, or above it when that does not fit, moved sideways into the window; below 600 px it opens
   inline in the page's flow.
+- **Further analyses** (`analysis/CompetingSection.tsx`, `competing.ts`, `competingBuild.ts`;
+  docs/statistical-methods.md §8–§9): two tiles drawn from the data in the browser as the
+  waterfall (`views/DataTile.tsx`: no engine request, the Inspector says what they read). The
+  engine's `competingRisks` and `cutpointRun` run on the ADTTE and ADSL rows of the current
+  group's subjects; they and the builders are one chunk loaded when the data is there, so the
+  rest of the page does not carry them (the tiles show their reserved heights meanwhile). The
+  **competing-risk tile**: CIF-A (progression; death without documented progression competing)
+  or CIF-B (death of one cause, chosen with a second switch; deaths of other causes competing;
+  `cif` in the address, one history entry per choice), the curves per planned arm in the arms'
+  colours, line types and markers with the 95% band (on by default, a switch), the y axis' top the
+  smallest of 5, 10, 20 … 100% above every estimate and interval end (a cause of a few per cent is
+  not flat along the bottom); under it per arm the patients, events of interest, competing events
+  and censored, Gray's test stratified by the randomization factors (as the comparison of the
+  arms; a status in words, never a bare p = 1 for `negative-statistic`), a notice under 10 events
+  of interest (`FEW_EVENTS`: the χ² approximation is unreliable; driven by the group's data, not by
+  the cause) and, for "other", what that cause holds. A line under the caption says why this is
+  not 1 − Kaplan–Meier. The table view: a row per 3 months (as the KM risk table), per arm the
+  estimate from the last row at or before the time, its interval, and the patients at risk from
+  the first row at or after it (`cifAt`). The **cut-point tile**: the exploratory label and how
+  the data were made (one planted interaction) always shown, for every group; a native range
+  input (percentiles 20 to 80, steps of 5, `aria-valuetext` "Percentile 55: 108.1 U/mL", the
+  value beside it; 44 px high below 600 px), `cut` in the address, each step replacing the entry.
+  The 13 cuts are computed once per group (about 4 ms on the published seed, performance measure
+  `cl-cutpoint`), so a step only picks a row. The chart: the hazard ratio and its interval of every
+  patient with a value, at or above the cut and below it, on a log axis with the line at 1 and a
+  dashed line at the overall ratio; under it a table of the three rows (n with each arm's, events,
+  ratio and interval, log-rank p), a side that cannot be compared said in words (`empty`,
+  `one-arm`, `no-events`, a fit that cannot be estimated), the difference between the sides
+  (z and p, "exploratory, not adjusted", or why it is not computed), and the smaller side's n with
+  a warning under 100 patients (`SMALL_SIDE`; not disabled). The table view lists all 13 cuts.
+  The percentiles are those of the current group's ITT patients with a value (the ⓘ says so).
 - New tiles have no "Add to dashboard": the dashboard keeps aggregate requests only (v1).
 - `scripts/reference/page_reference.py` recomputes the numbers of this page's default group (all
   ITT patients) with lifelines, statsmodels and scipy: the CONSORT boxes and reasons, every cell

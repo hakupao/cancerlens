@@ -77,6 +77,7 @@ export const PAGE_MESSAGES = {
   analysis: [
     'analysis',
     'chart',
+    'competing',
     'explore.builder',
     'fields',
     'grid.groupBar',

@@ -126,8 +126,13 @@ in `engine-determinism.test.ts`.
 `analysis/competing.ts` is not a request either: plain inputs for `stats/` derived at run time from
 ADTTE and ADSL (statistical-methods §8.3, §9): `cifA` (progression vs death without documented
 progression), `cifB` (death by a chosen cause) and `cutpointData` (ITT subjects with an ORV-BM1
-value, their PFS and arm); an arm other than the two of the trial is an error.
-Tests: `engine-stats-competing.test.ts` (hand-written records).
+value, their PFS and arm); an arm other than the two of the trial is an error. `competingRisks`
+and `cutpointRun` run them for a set of subjects (the analysis page's further analyses, run in the
+browser for the current group): the cumulative incidence per planned arm with Gray's test
+stratified by the three randomization factors (as `tte`), and the 13 cuts with the unstratified
+Cox fit and log-rank test of every subject with a value.
+Tests: `engine-stats-competing.test.ts` (hand-written records); `src/ui/analysis/competing.test.ts`
+(the published seed against the Step 39 reference numbers).
 
 `analysis/difference.ts` (`rateDifference`) is not a request: the difference of two rates whose
 counts an aggregate result holds (the analysis page's adverse event rates by arm), with the Wald

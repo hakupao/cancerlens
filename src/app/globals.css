@@ -2203,6 +2203,93 @@
     font-variant-numeric: tabular-nums;
     pointer-events: none;
   }
+  /* The further analyses (analysis/CompetingSection.tsx): a notice (the cut-point's exploratory
+     label, a cause with few events) is a quiet band with the warning colour as its left edge, as
+     the dashboard's notice; the readouts under the charts are small text in the page's flow */
+  .cl-notice {
+    margin: var(--cl-space-3) 0;
+    padding: var(--cl-space-2) var(--cl-space-3);
+    border-left: 2px solid var(--cl-status-warning);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+    max-width: 112ch;
+    text-wrap: pretty;
+  }
+  :is(:lang(ja), :lang(zh)) .cl-notice {
+    max-width: 58em;
+  }
+  .cl-cif__readout {
+    margin-top: var(--cl-space-3);
+    font-size: var(--cl-text-sm);
+    color: var(--cl-ink-1);
+  }
+  .cl-cif__arms {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cl-cif__arms li {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .cl-cif__arms li + li {
+    margin-top: var(--cl-space-1);
+  }
+  .cl-cif__gray {
+    margin: var(--cl-space-2) 0 0;
+  }
+  .cl-cut__slider {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2) var(--cl-space-3);
+  }
+  .cl-cut__label {
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-cut__slider input[type='range'] {
+    width: 260px;
+    max-width: 100%;
+    accent-color: var(--cl-ink-1);
+  }
+  .cl-cut__value {
+    min-width: 16ch;
+    color: var(--cl-ink-1);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--cl-weight-medium);
+  }
+  .cl-cut__foot {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-cut__table td.cl-cut__why {
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-cut__line {
+    margin: var(--cl-space-2) 0 0;
+    font-size: var(--cl-text-sm);
+    color: var(--cl-ink-1);
+  }
+  .cl-cut__line--warn {
+    padding-left: var(--cl-space-3);
+    border-left: 2px solid var(--cl-status-warning);
+  }
+  .cl-cut__line--quiet {
+    color: var(--cl-ink-2);
+  }
+  /* a phone: the slider takes the row and a thumb-sized hit area (D71 C-5) */
+  @media (max-width: 599px) {
+    .cl-cut__slider input[type='range'] {
+      width: 100%;
+      height: 44px;
+    }
+  }
   /* the reading in the page's flow on a narrow screen (under the risk table), else nothing */
   .cl-xhair__area {
     display: none;

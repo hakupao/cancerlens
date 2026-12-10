@@ -32,6 +32,8 @@ export const PLAIN_TILES = [
   'flow',
   'aetable',
   'aebutterfly',
+  'cif',
+  'cutpoint',
 ] as const;
 
 function merge(base: Tree, over: Tree): Tree {

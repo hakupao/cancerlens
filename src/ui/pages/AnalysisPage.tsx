@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The Analysis page in three sections, each with its heading:
+ * The Analysis page in five sections, each with its heading:
  *
  * - Population: the CONSORT diagram (always the whole study) and the baseline table of the
  *   current group, its tests hidden unless switched on.
@@ -16,6 +16,8 @@
  *   butterfly plot (aggregate requests on ADAE, `requests.ts` `aeBody`). Both run with the current
  *   group's conditions in the safety population (patients who received study treatment, by the
  *   treatment received), whatever the group's own population.
+ * - Further analyses (exploratory, `analysis/CompetingSection.tsx`): competing risks and the
+ *   ORV-BM1 cut-point, drawn from the data in the browser for the current group.
  *
  * The state is in the address (`analysis/address.ts`), read on the client under Suspense: the
  * exported page has no address, so a placeholder is shown and the default view is never drawn
@@ -54,6 +56,7 @@ import {
   type Subgroup,
 } from '../analysis/address';
 import { AeTable } from '../analysis/AeTable';
+import { COMPETING_RESERVE, CompetingSection } from '../analysis/CompetingSection';
 import { plainMessages, storedPlain, storePlain } from '../analysis/plain';
 import { Consort } from '../analysis/Consort';
 import { CONSORT_FLOW, CONSORT_RELATED, STUDY } from '../analysis/consortModel';
@@ -152,7 +155,13 @@ function AnalysisPlaceholder() {
           </div>
         </section>
       ))}
-      {[RESERVE.flow, RESERVE.aetable, RESERVE.aebutterfly].map((r, i) => (
+      {[
+        RESERVE.flow,
+        RESERVE.aetable,
+        RESERVE.aebutterfly,
+        COMPETING_RESERVE.cif,
+        COMPETING_RESERVE.cutpoint,
+      ].map((r, i) => (
         <section key={`w${i}`} className="cl-panel cl-tile">
           <div className="cl-tile__main cl-tile__main--reserve" style={reserveStyle(r)}>
             <div className="cl-tile__skeleton" aria-hidden="true" />
@@ -190,6 +199,7 @@ function Analysis({ query }: { query: string }) {
   const tc = useTranslations('chart');
   const ta = useTranslations('analysis');
   const tpl = useTranslations('plain');
+  const tco = useTranslations('competing');
   const L = useChartKit().labels;
   /** A field as the page names it (D35: the dictionary's name, never its code). */
   const fieldName = useCallback((id: string) => L.field(id, undefined, 'text'), [L]);
@@ -918,7 +928,7 @@ function Analysis({ query }: { query: string }) {
           related={aeBflyRelated}
           draw={bflyDraw}
           // the default rows only: "treatment-related" (fewer rows) or "every term" (more) draws
-          // the plot at its own height (the last tile of the page: nothing below moves)
+          // the plot at its own height (the further analyses below it move with it)
           reserve={state.aeRel || state.aeAll ? undefined : RESERVE.aebutterfly}
           controls={
             <>
@@ -934,6 +944,19 @@ function Analysis({ query }: { query: string }) {
               </label>
             </>
           }
+        />
+      </section>
+      <section className="cl-section" aria-labelledby="analysis-further">
+        <h2 className="cl-section__title" id="analysis-further">
+          {tco('section.title')}
+        </h2>
+        <p className="cl-section__hint">{tco('section.hint')}</p>
+        <CompetingSection
+          cif={state.cif}
+          cut={state.cut}
+          onCif={(c) => update({ cif: c })}
+          onCut={(p) => update({ cut: p }, true)}
+          howTo={howTo}
         />
       </section>
     </div>

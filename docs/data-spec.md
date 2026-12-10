@@ -106,7 +106,7 @@ General conventions:
 
 No trial-design domains (TA, TE, TV, TS) are generated. EPOCH is assigned by rule M-EPOCH: by date, with CRF-structure exceptions for the randomization and end-of-treatment DS records. RELREC carries only dataset-level relationships (TU – TR – RS link variables; rule M-RELREC).
 
-**Generated, not yet in an analytical view.** The central tumour genomic panel ORV-Seq9 (F20, the GF records it adds, ADGF) and the exploratory serum marker ORV-BM1 (F21, LB, ADSL `ORVBM1BL`) are part of the data (§3, §4, §5.0). The generic views show them like every other record: the data table (V16), the subject drawer (V18), the pipeline page (V19) and the Explore fields (ORV-BM1 and one alteration field per gene). No analytical view (V1–V15) reads them yet, so the tables above have no row or column for them.
+**Generated, not yet in an analytical view.** The central tumour genomic panel ORV-Seq9 (F20, the GF records it adds, ADGF) and the exploratory serum marker ORV-BM1 (F21, LB, ADSL `ORVBM1BL`) are part of the data (§3, §4, §5.0). The generic views show them like every other record: the data table (V16), the subject drawer (V18), the pipeline page (V19) and the Explore fields (ORV-BM1 and one alteration field per gene). No analytical view of V1–V15 reads them, so the tables above have no row or column for them; outside that matrix, the analysis page's exploratory ORV-BM1 cut-point tile (statistical-methods §9) reads ADSL `ORVBM1BL` with ADTTE PFS.
 
 Not generated, because no view needs them:
 - vital signs (VS), ECG (EG), questionnaires (QS), and laboratory tests (LB) other than ORV-BM1;

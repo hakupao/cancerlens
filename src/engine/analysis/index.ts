@@ -35,11 +35,16 @@ export {
 export {
   cifA,
   cifB,
+  competingRisks,
   CONTROL_ARM,
   cutpointData,
+  cutpointRun,
   DEATH_CAUSES,
   EXPERIMENTAL_ARM,
+  type CompetingArm,
   type CompetingData,
+  type CompetingResult,
   type CutpointData,
+  type CutpointResult,
   type DeathCause,
 } from './competing.ts';

@@ -15,6 +15,8 @@
  * | `aeg3`| `1`: the butterfly plot shows grade 3 or higher                | any grade          |
  * | `aeall`| `1`: the butterfly plot shows every event term                | the common terms   |
  * | `plain`| `1`: plain language (`0`: off, whatever the reader's saved choice) | off / saved choice |
+ * | `cif` | `pd`, `ae`, `other`: the competing-risk tile shows death of that cause (CIF-B) | progression (CIF-A) |
+ * | `cut` | `20`, `25`, …, `80`: the ORV-BM1 cut's percentile                | 50                 |
  *
  * Each value that cannot be read falls back to its default on its own; the address is left as
  * written. A subgroup chooses the treatment arm as the curves' `by`, so with `sub`, `km` is not
@@ -31,6 +33,22 @@ export interface Subgroup {
   /** The level; null: the missing level. */
   key: Value | null;
 }
+
+/** What the competing-risk tile shows: progression (CIF-A), or death of one cause (CIF-B). */
+export type CifChoice = 'pfs' | 'pd' | 'ae' | 'other';
+export const CIF_CHOICES: readonly CifChoice[] = ['pfs', 'pd', 'ae', 'other'];
+/** CIF-B's causes of interest (ADSL.DTHCAUS). */
+export const CIF_CAUSE = {
+  pd: 'PROGRESSIVE DISEASE',
+  ae: 'ADVERSE EVENT',
+  other: 'OTHER',
+} as const satisfies Record<Exclude<CifChoice, 'pfs'>, string>;
+
+/** The ORV-BM1 cut-point slider: percentiles 20 to 80 in steps of 5 (D87), 50 by default. */
+export const CUT_MIN = 20;
+export const CUT_MAX = 80;
+export const CUT_STEP = 5;
+export const CUT_DEFAULT = 50;
 
 export interface AnalysisState {
   ep: Endpoint;
@@ -54,6 +72,10 @@ export interface AnalysisState {
   /** The address says `plain=0`: off, whatever the reader's remembered choice (kept when other
    * switches write the address). */
   plainOff: boolean;
+  /** The competing-risk tile's event of interest. */
+  cif: CifChoice;
+  /** The ORV-BM1 cut's percentile. */
+  cut: number;
 }
 
 export const DEFAULT_STATE: AnalysisState = Object.freeze({
@@ -68,6 +90,8 @@ export const DEFAULT_STATE: AnalysisState = Object.freeze({
   aeAll: false,
   plain: false,
   plainOff: false,
+  cif: 'pfs',
+  cut: CUT_DEFAULT,
 }) as AnalysisState;
 
 export const PARAM_KEYS = [
@@ -81,6 +105,8 @@ export const PARAM_KEYS = [
   'aeg3',
   'aeall',
   'plain',
+  'cif',
+  'cut',
 ] as const;
 
 /** A patient id as the address may carry it (the published ids: letters, digits, hyphens). */
@@ -114,6 +140,18 @@ export function readSub(text: string): Subgroup | null {
 export const writeSub = (s: Subgroup): string =>
   `${s.field}:${s.key === null ? '' : String(s.key)}`;
 
+/** The competing-risk tile's choice from the address (`pfs` is the default, never written). */
+export function readCif(text: string | null): CifChoice {
+  return text === 'pd' || text === 'ae' || text === 'other' ? text : 'pfs';
+}
+
+/** The cut's percentile from the address: 20 … 80 in steps of 5, else the default. */
+export function readCut(text: string | null): number {
+  if (text === null || !/^\d{2}$/.test(text)) return CUT_DEFAULT;
+  const p = Number(text);
+  return p >= CUT_MIN && p <= CUT_MAX && p % CUT_STEP === 0 ? p : CUT_DEFAULT;
+}
+
 export function readState(q: URLSearchParams): AnalysisState {
   const ep = q.get('ep');
   const sub = q.get('sub');
@@ -131,6 +169,8 @@ export function readState(q: URLSearchParams): AnalysisState {
     aeAll: q.get('aeall') === '1',
     plain: q.get('plain') === '1',
     plainOff: q.get('plain') === '0',
+    cif: readCif(q.get('cif')),
+    cut: readCut(q.get('cut')),
   };
 }
 
@@ -148,6 +188,8 @@ export function writeState(s: AnalysisState): string {
   if (s.aeAll) q.set('aeall', '1');
   if (s.plain) q.set('plain', '1');
   else if (s.plainOff) q.set('plain', '0');
+  if (s.cif !== 'pfs') q.set('cif', s.cif);
+  if (s.cut !== CUT_DEFAULT) q.set('cut', String(s.cut));
   return q.toString();
 }
 

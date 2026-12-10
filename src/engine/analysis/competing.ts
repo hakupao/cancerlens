@@ -1,9 +1,19 @@
 /**
  * Inputs derived at run time from the published ADaM data, without new ADaM variables
  * (docs/statistical-methods.md §8.3 and §9): the competing-risk codings CIF-A and CIF-B, and the
- * ORV-BM1 cut-point data. Plain arrays out, for the functions of ../stats/.
+ * ORV-BM1 cut-point data. Plain arrays out, for the functions of ../stats/. `competingRisks` and
+ * `cutpointRun` run them for a set of subjects (the analysis page's current group).
  */
 import type { Row } from '../../pipeline/adam/types.ts';
+import { cumulativeIncidence, grayTest, type Cif, type Gray } from '../stats/cif.ts';
+import { coxph, type Cox } from '../stats/cox.ts';
+import { cutpointAnalysis, type CutRow } from '../stats/cutpoint.ts';
+import { logRank, type LogRank } from '../stats/logrank.ts';
+
+export type { Cif, CifRow, Gray } from '../stats/cif.ts';
+export type { Cox } from '../stats/cox.ts';
+export type { CutRow, CutSide } from '../stats/cutpoint.ts';
+export type { LogRank } from '../stats/logrank.ts';
 
 /** The reference arm (TRTP / TRT01P). */
 export const CONTROL_ARM = 'Chemotherapy + Biologic';
@@ -119,4 +129,101 @@ export function cutpointData(
     out.arm.push(armOf(s['TRT01P']));
   }
   return out;
+}
+
+/** One stratum label per subject: the three randomization factors of ADSL (as `tte`). */
+function strataOf(adsl: readonly Row[], usubjid: readonly string[]): string[] {
+  const of = new Map<unknown, string>(
+    adsl.map((r) => [r['USUBJID'], JSON.stringify([r['STRAT1R'], r['STRAT2R'], r['STRAT3R']])]),
+  );
+  return usubjid.map((u) => of.get(u) ?? 'null');
+}
+
+const ofSubjects = (rows: readonly Row[], subjects: ReadonlySet<string>) =>
+  rows.filter((r) => subjects.has(r['USUBJID'] as string));
+
+export interface CompetingArm {
+  /** The planned arm (TRTP). */
+  key: string;
+  cif: Cif;
+}
+
+export interface CompetingResult {
+  /** Subjects with a record of the parameter (PFS for CIF-A, OS for CIF-B). */
+  n: number;
+  /** Events of the cause of interest, and competing events, in both arms. */
+  events: number;
+  competing: number;
+  /** The experimental arm, then the reference (an arm without subjects has n = 0). */
+  arms: CompetingArm[];
+  /** Gray's test of the cause of interest, stratified by the randomization factors; null
+   * without subjects. */
+  gray: Gray | null;
+}
+
+/**
+ * CIF-A (`cause` null) or CIF-B (the cause of interest) of the given subjects: the cumulative
+ * incidence per planned arm and Gray's test stratified by STRAT1R x STRAT2R x STRAT3R, as the
+ * `tte` comparison of the arms.
+ */
+export function competingRisks(
+  adtte: readonly Row[],
+  adsl: readonly Row[],
+  subjects: ReadonlySet<string>,
+  cause: DeathCause | null,
+): CompetingResult {
+  const rows = ofSubjects(adtte, subjects);
+  const d = cause === null ? cifA(rows) : cifB(rows, adsl, cause);
+  const arms = ([1, 0] as const).map((a): CompetingArm => {
+    const idx = d.arm.flatMap((x, i) => (x === a ? [i] : []));
+    return {
+      key: a === 1 ? EXPERIMENTAL_ARM : CONTROL_ARM,
+      cif: cumulativeIncidence(
+        idx.map((i) => d.time[i]!),
+        idx.map((i) => d.status[i]!),
+      ),
+    };
+  });
+  const n = d.time.length;
+  return {
+    n,
+    events: arms.reduce((s, a) => s + a.cif.events, 0),
+    competing: arms.reduce((s, a) => s + a.cif.competing, 0),
+    arms,
+    gray: n === 0 ? null : grayTest(d.time, d.status, d.arm, { strata: strataOf(adsl, d.usubjid) }),
+  };
+}
+
+export interface CutpointResult {
+  /** ITT subjects with a value. */
+  n: number;
+  /** Of them, in the experimental arm and in the reference. */
+  n1: number;
+  n0: number;
+  events: number;
+  /** One row per percentile, in order. */
+  rows: CutRow[];
+  /** Every subject with a value, unstratified (Efron ties). */
+  overall: Cox;
+  overallLogRank: LogRank;
+}
+
+/** The cut-point analysis (§9) of the given subjects' PFS; null when none has a value. */
+export function cutpointRun(
+  adtte: readonly Row[],
+  adsl: readonly Row[],
+  subjects: ReadonlySet<string>,
+): CutpointResult | null {
+  const d = cutpointData(ofSubjects(adtte, subjects), ofSubjects(adsl, subjects));
+  if (d.value.length === 0) return null;
+  const n1 = d.arm.reduce<number>((s, a) => s + a, 0);
+  return {
+    n: d.value.length,
+    n1,
+    n0: d.value.length - n1,
+    events: d.event.reduce<number>((s, e) => s + e, 0),
+    rows: cutpointAnalysis(d.value, d.time, d.event, d.arm),
+    overall: coxph(d.time, d.event, d.arm),
+    overallLogRank: logRank(d.time, d.event, d.arm),
+  };
 }
