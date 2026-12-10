@@ -181,7 +181,140 @@ differences. Hand-worked examples and identities (Efron = Breslow without ties, 
 log-rank, swapping the groups inverts the HR, invariance under a monotone change of time scale,
 a constant stratum = no strata) are tested separately.
 
-## 8. Sources
+The competing-risk and cut-point functions (§8, §9) have their own reference,
+`scripts/reference/cif_reference.py` (the same pinned versions, with numpy 2.5.5 and pandas 2.3.3),
+on the CIF-A and CIF-B codings of seeds 1–3 and 1016, hand-made edge cases and the ORV-BM1
+cut-point data of the same seeds. Tolerances (relative): the cumulative incidence, its standard
+error and interval, and the log-rank test 10⁻⁹ (statsmodels `CumIncidenceRight` for the estimate
+and standard error; lifelines `AalenJohansenFitter` for the estimate and interval, only on curves
+where no two events of different causes share a time, because it randomly jitters such times);
+the Cox β and its standard error 10⁻⁶ against statsmodels. lifelines stops earlier when β is close
+to 0 (seed 1016, P30, below the cut: β = 0.0029, off by 7 × 10⁻⁶), so its β is compared in units of
+the standard error, within 10⁻⁴ se. The cut itself is compared exactly with numpy
+`quantile(method="inverted_cdf")`. Gray's test (§8.2) is compared with the R package cmprsk 2.2.12
+(`cuminc`, R 4.6.2; `scripts/reference/cif_gray_reference.R`), unstratified and stratified, on
+the same datasets and on further made-up sets (three and four groups, a stratum without one group,
+a negative tie factor, a singular and a negative statistic): the statistics agree to about 10⁻¹⁴
+relative, and the test allows 10⁻⁹ relative or 10⁻¹² absolute, whichever is wider. The p-values
+differ more where p is small (4.8 × 10⁻⁹ relative at p = 7.05 × 10⁻⁹, 2.5 × 10⁻¹⁵ absolute)
+because R's χ² tail keeps fewer digits there; the engine's value agrees with a 40-digit
+computation. The statuses agree too: cmprsk writes −1 where the engine reports `singular`, and a
+statistic below 0 with p = 1 where the engine reports `negative-statistic`.
+It is also tested with a hand-worked example and identities (without censoring, before any group
+runs out of subjects, the score is the log-rank observed − expected with competing events kept at
+risk; the same statistic whichever group is left out; invariance under a monotone change of time;
+strata add up).
+
+## 8. Competing risks
+
+Status codes: 0 = censored, a positive integer = the cause of the event. One cause is of
+interest; every other positive code is a competing event. Notation as in §1, with `d₁ⱼ` events of
+the cause of interest and `dⱼ` events of any cause at `tⱼ`, and `S` the all-cause Kaplan-Meier.
+
+### 8.1 Cumulative incidence (Aalen-Johansen)
+
+- **Estimate.** `F(t) = Σ_{tⱼ ≤ t} S(tⱼ−) d₁ⱼ / nⱼ`, right-continuous, one row per distinct time
+  (censoring-only times included). An event and a censoring at the same time: the censored subject
+  is at risk at that time (as §1). Without competing events `F = 1 − S`; the incidences of all
+  causes and `S` add up to 1.
+- **Variance, delta method** (Marubini & Valsecchi 1995; Dinse & Larson 1986; statsmodels,
+  lifelines and SAS `ERROR=DELTA` use the same):
+  `Var̂ F(t) = Σ_{tⱼ ≤ t} [F(t) − F(tⱼ)]² dⱼ / (nⱼ(nⱼ − dⱼ)) + Σ_{tⱼ ≤ t} S(tⱼ−)² d₁ⱼ (nⱼ − d₁ⱼ) / nⱼ³
+− 2 Σ_{tⱼ ≤ t} [F(t) − F(tⱼ)] S(tⱼ−) d₁ⱼ / nⱼ²`. Without competing events it is Greenwood's
+  (§1). Where every subject at risk at a time has an event then (`nⱼ = dⱼ`, the last time of the
+  curve) the first sum is 0 · ∞: the standard error is `null` there (the libraries give NaN). The
+  Aalen-type variance (SAS's default) is not used.
+- **Pointwise interval, log(−log).** With `θ = ln(−ln F)` and `se(θ) = se(F) / (F |ln F|)`:
+  `[F^exp(z·se(θ)), F^exp(−z·se(θ))]`, inside (0, 1) (lifelines uses the same transformation and
+  labels the two bounds the other way round). `null` where `F = 0`, `F = 1` or the standard error
+  is `null`.
+
+### 8.2 Gray's test
+
+Gray's K-sample test (1988) of equal cumulative incidence of the cause of interest, with the
+weight `K_k(t) = R_k(t)` (ρ = 0 in Gray's family, the usual default). The engine gives the same
+statistic and p-value as the R package cmprsk (`cuminc`), to a relative 10⁻⁹ on every reference
+dataset (§7). Per group `k`, at each distinct time `t` with an event of any cause, with `Y_k` at
+risk, `S_k(t−)` the group's all-cause Kaplan-Meier and `F₁ₖ(t−)` its cumulative incidence just
+before `t`, `d₁ₖ` and `d₂ₖ` its events of the cause of interest and of other causes:
+
+- **Weights.** `R_k = Y_k (1 − F₁ₖ(t−)) / S_k(t−)` and `h_k = Y_k / S_k(t−)` (both 0 once group `k`
+  has no one at risk); a dot is the sum over the groups.
+- **Score.** `z_k = Σ_t (d₁ₖ − R_k d₁. / R.)`: observed minus expected events of the cause, with
+  `d₁. / R.` the pooled subdistribution hazard (Gray's (2.5)). The scores add up to 0. Without
+  censoring, before any group runs out of subjects, `z_k` is the log-rank observed − expected with
+  competing events kept at risk.
+- **Null incidence.** `F⁰(t) = Σ_{s ≤ t} d₁.(s) / h.(s)` (Gray's (2.11)), `G⁰ = 1 − F⁰`, and its
+  hazard `dΛ⁰(t) = dF⁰(t) / G⁰(t−)` (0 where `G⁰(t−) = 0`).
+- **Covariance**, Gray's (2.10) with the limits estimated as follows:
+  `σ_kk' = Σ_r Σ_t [a_kr a_k'r dF⁰ f₁ᵣ + b_kr b_k'r dF₂ᵣ f₂ᵣ] / h_r` over the times where
+  `h_r > 0`, where `dF₂ᵣ = S_r(t−) d₂ᵣ / Y_r` is the jump of group `r`'s incidence of the other
+  causes, and
+  - `d_kr = h_k (δ_kr − h_r / h.)` (the weight `K_k / G⁰` is estimated by `h_k`; under the null
+    `R_k / h_k = 1 − F₁ₖ(t−)` estimates `G⁰(t−)`);
+  - `C_kr(t) = Σ_{s > t} d_kr(s) dΛ⁰(s)`, the part of the score that later times owe to an event at
+    `t`;
+  - `a_kr = d_kr + (1 − G⁰(t) / S_r(t)) C_kr(t)` and `b_kr = −(G⁰(t) / S_r(t)) C_kr(t)`, with
+    `G⁰(t)` and `S_r(t)` just after the events at `t` (0 when `C_kr(t) = 0`).
+
+  Since `Σ_k d_kr = 0`, the rows of `σ` add up to 0 like the scores, and the statistic does not
+  depend on which group is left out of the quadratic form.
+
+- **Tied events** (correction factors, 1 without ties): for the cause of interest
+  `f₁ᵣ = 1 − (d₁. − 1) / (h. S_r(t−) − 1)` when `d₁. > 1`, which is the hypergeometric factor
+  `(Y. − d₁.) / (Y. − 1)` of the log-rank test (§2) when no group has had an event yet; for the
+  other causes `f₂ᵣ = (Y_r − d₂ᵣ) / (Y_r − 1)` when `d₂ᵣ > 1`. `f₁ᵣ` is below 0 when group `r`
+  has few subjects left and a small `S_r(t−)` while the tie is large (cmprsk gives the same); the
+  covariance estimate is then not always positive definite. In seeded simulations under the null
+  (150 subjects, 2000 replicates each; continuous times, and times rounded up to whole units so that
+  about 30 distinct times carry heavy ties; with and without censoring and strata) the mean
+  statistic was 1.02–1.04 for 1 df and 2.15–2.18 for 2 df, with 4.9–6.3 % rejected at the 5 %
+  level: close to nominal, slightly liberal under heavy ties.
+- **Statistic.** `X² = zᵀ σ⁻¹ z` over the first `K − 1` groups in label order, χ² on `K − 1` df.
+  **Stratified:** the scores and covariances are summed over the strata before the quadratic form
+  (Gray 1988, §2). Statuses `one-group` (fewer than two groups), `no-events` (no event of the cause
+  of interest; cmprsk gives no test then) and `singular` (the covariance cannot be inverted, as in
+  §2, or is not finite; cmprsk writes −1); then the statistic and p are `null`.
+  `negative-statistic`: the quadratic form is below 0 (possible only with ties, see above); the
+  statistic is given as computed and p is 1, as cmprsk reports it, but the test has no meaning.
+
+### 8.3 CIF-A and CIF-B of the trial data
+
+Derived at run time from ADTTE and ADSL; no ADaM variable or parameter is added.
+
+| Analysis                                                   | Source                                            | Coding                                                                                                                             | Time   |
+| ---------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| CIF-A: progression vs death without documented progression | ADTTE `PARAMCD = PFS`                             | `CNSR = 0` and `EVNTDESC = DISEASE PROGRESSION` → 1; `CNSR = 0` and `EVNTDESC = DEATH` → 2; `CNSR = 1` → 0                         | `AVAL` |
+| CIF-B: death by cause                                      | ADTTE `PARAMCD = OS`, ADSL `DTHCAUS` by `USUBJID` | death of the chosen cause (default PROGRESSIVE DISEASE; also ADVERSE EVENT, OTHER) → 1; death of another cause → 2; `CNSR = 1` → 0 | `AVAL` |
+
+CIF-A's competing event is **death without documented progression**, not "death without
+progression": the PFS rules count a death after a progression that no scan recorded as a PFS death
+(data-spec §5.2). In CIF-B, OTHER holds both deaths before progression not caused by an adverse
+event and the deaths after progression that the data give the cause OTHER.
+
+## 9. Cut-point analysis
+
+For a continuous baseline marker (ORV-BM1, ADSL `ORVBM1BL`), in the ITT subjects with a value:
+
+- **The cut** at percentile `P` (an integer) inverts the empirical distribution function: sort the
+  `n` values and take the `k`-th smallest, `k = ⌈P · n / 100⌉`, computed in integers
+  (`⌊(P · n + 99) / 100⌋`, so that no rounding of `P / 100` can move it). This is type 1 of Hyndman
+  & Fan (1996), numpy `quantile(method="inverted_cdf")`; the cut is always an observed value.
+- **Groups.** High: value ≥ cut; low: value < cut. Ties at the cut go to the high group, so the
+  high group can be larger than `(100 − P) %`.
+- **Percentiles** 20, 25, …, 80 (13 steps of 5): without many ties at the cut the smaller group
+  is still about 20 % of the subjects at the ends; ties at the cut make the low group smaller, and
+  it can be empty.
+- **A side that cannot be compared** has a status: `empty` (no subject), `one-arm` (one arm only)
+  or `no-events`; its Cox fit and log-rank test then carry their own statuses (§2, §3), and the
+  difference between the sides is not computed.
+- **Per group**: the experimental arm vs the reference, unstratified Cox (§3, Efron ties) with its
+  Wald interval, and the unstratified log-rank test (§2).
+- **Difference between the groups**, descriptive: `z = (β_high − β_low) / √(se_high² + se_low²)`,
+  two-sided normal p (only when both fits are `ok`). The cut is chosen after looking at the data and
+  every cut is a separate test, so neither p is adjusted for multiplicity: both are exploratory.
+
+## 10. Sources
 
 - Kaplan, E. L., Meier, P. (1958). Nonparametric estimation from incomplete observations.
   _Journal of the American Statistical Association_ 53, 457–481.
@@ -204,6 +337,16 @@ a constant stratum = no strata) are tested separately.
   regression. _Biometrics_ 57, 114–119.
 - Therneau, T. M., Grambsch, P. M. (2000). _Modeling Survival Data: Extending the Cox Model_.
   Springer. (The conventions of R `survival`.)
+- Gray, R. J. (1988). A class of K-sample tests for comparing the cumulative incidence of a
+  competing risk. _Annals of Statistics_ 16, 1141–1154.
+- Marubini, E., Valsecchi, M. G. (1995). _Analysing Survival Data from Clinical Trials and
+  Observational Studies_. Wiley. (The delta-method variance of the cumulative incidence.)
+- Dinse, G. E., Larson, M. G. (1986). A note on semi-Markov models for partially censored data.
+  _Biometrika_ 73, 379–386.
+- Aalen, O. O., Johansen, S. (1978). An empirical transition matrix for non-homogeneous Markov
+  chains based on censored observations. _Scandinavian Journal of Statistics_ 5, 141–150.
+- Hyndman, R. J., Fan, Y. (1996). Sample quantiles in statistical packages. _The American
+  Statistician_ 50, 361–365.
 - Clopper, C. J., Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in
   the case of the binomial. _Biometrika_ 26, 404–413.
 - Agresti, A. (2013). _Categorical Data Analysis_, 3rd ed. Wiley. (Pearson χ², Fisher's exact

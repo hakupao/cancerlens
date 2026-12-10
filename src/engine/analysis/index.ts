@@ -32,3 +32,14 @@ export {
   type TteRequest,
   type TteResult,
 } from './types.ts';
+export {
+  cifA,
+  cifB,
+  CONTROL_ARM,
+  cutpointData,
+  DEATH_CAUSES,
+  EXPERIMENTAL_ARM,
+  type CompetingData,
+  type CutpointData,
+  type DeathCause,
+} from './competing.ts';

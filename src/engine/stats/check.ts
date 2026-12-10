@@ -71,6 +71,25 @@ export function events(x: unknown, n: number, name = 'event'): (0 | 1)[] {
   return a as (0 | 1)[];
 }
 
+/** Competing-risk status codes: 0 (censored) or a positive integer (the cause). */
+export function causes(x: unknown, n: number, name = 'status'): number[] {
+  const a = list(x, name);
+  sameLength(n, a, name);
+  for (let i = 0; i < a.length; i++) {
+    const v = a[i];
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0)
+      fail('EVENT', `${name}[${i}] is not 0 or a positive integer`);
+  }
+  return a as number[];
+}
+
+/** The cause of interest: a positive integer. */
+export function cause(x: unknown): number {
+  if (typeof x !== 'number' || !Number.isSafeInteger(x) || x < 1)
+    fail('OPTION', 'cause is a positive integer');
+  return x as number;
+}
+
 /** Finite numbers. */
 export function values(x: unknown, name: string, n?: number): number[] {
   const a = list(x, name);

@@ -21,3 +21,4 @@ export {
   type Issue,
   type RuleDef,
 } from './conformance/index.ts';
+export { cutCdash, REPLAY_CUTOFFS, replayFrame, type ReplayFrame } from './replay.ts';

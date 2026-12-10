@@ -92,11 +92,21 @@ requirements; see that document §6).
   Brookmeyer-Crowley), `stats/logrank.ts` (+ `stats/linalg.ts`), `stats/cox.ts` (one covariate,
   Efron / Breslow, strata, statuses for the cases that cannot be estimated),
   `stats/proportions.ts`, `stats/table1.ts` (χ², Fisher, Welch, Wilcoxon).
+- `stats/cif.ts`: competing risks (statistical-methods §8): the Aalen-Johansen cumulative
+  incidence with its delta-method standard error and log(−log) interval, and Gray's K-sample test
+  (ρ = 0, optional strata; the same statistic as R cmprsk, with the statuses `one-group`,
+  `no-events`, `singular`, `negative-statistic`).
+- `stats/cutpoint.ts`: the percentile of a cut (integer rank, Hyndman-Fan type 1) and the cut-point
+  analysis (§9): per cut, the arm comparison above and below it (Cox, log-rank, a status for a side
+  that cannot be compared) and a descriptive interaction test.
 
-Dependencies: check <- dist <- km / logrank / cox / proportions / table1 (linalg <- logrank).
+Dependencies: check <- dist <- km / logrank / cox / proportions / table1 / cif (linalg <- logrank,
+cif); cox, logrank <- cutpoint.
 Tests: `engine-stats-reference.test.ts` (against lifelines, statsmodels, scipy and mpmath through
 `scripts/reference/`), `engine-stats-hand.test.ts` (hand-worked examples and identities),
-`engine-stats-guards.test.ts` (invalid input throws within 50 ms).
+`engine-stats-guards.test.ts` (invalid input throws within 50 ms), `engine-stats-cif-reference.test.ts`
+(cumulative incidence and cut points against statsmodels, lifelines and numpy, Gray's test against R
+cmprsk) and `engine-stats-competing.test.ts` (hand-worked examples, identities, edge cases).
 
 ## Analysis requests (`analysis/`)
 
@@ -112,6 +122,12 @@ statuses, every error code), `engine-table1.test.ts` (the same for `table1`),
 document's examples, a loose time bound), `engine-page-reference.test.ts` (the analysis page's
 requests on the published seed against lifelines, statsmodels and scipy), and the five requests
 in `engine-determinism.test.ts`.
+
+`analysis/competing.ts` is not a request either: plain inputs for `stats/` derived at run time from
+ADTTE and ADSL (statistical-methods §8.3, §9): `cifA` (progression vs death without documented
+progression), `cifB` (death by a chosen cause) and `cutpointData` (ITT subjects with an ORV-BM1
+value, their PFS and arm); an arm other than the two of the trial is an error.
+Tests: `engine-stats-competing.test.ts` (hand-written records).
 
 `analysis/difference.ts` (`rateDifference`) is not a request: the difference of two rates whose
 counts an aggregate result holds (the analysis page's adverse event rates by arm), with the Wald

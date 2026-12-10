@@ -26,6 +26,25 @@ export {
 } from './km.ts';
 export { logRank, type LogRank, type LogRankGroup, type LogRankStatus } from './logrank.ts';
 export {
+  cumulativeIncidence,
+  grayTest,
+  type Cif,
+  type CifOptions,
+  type CifRow,
+  type Gray,
+  type GrayGroup,
+  type GrayOptions,
+  type GrayStatus,
+} from './cif.ts';
+export {
+  CUTPOINT_PERCENTS,
+  cutpointAnalysis,
+  percentile,
+  type CutRow,
+  type CutSide,
+  type CutSideStatus,
+} from './cutpoint.ts';
+export {
   COX_MAX_ITER,
   coxph,
   type Cox,

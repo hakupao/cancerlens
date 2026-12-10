@@ -133,6 +133,14 @@ specifications are 85 KB / 15 KB (SDTM) and 58 KB / 10 KB (ADaM); the conformanc
 (with the two specifications it reads) 256 KB / 52 KB gzip. The rules that look at every date
 share one index of the date fields, built once per run.
 
+**Data-maturity replay.** `replay.ts`: `cutCdash(cdash, c)` filters the published CDASH data to
+an earlier cut-off `c` (pure; changed rows are copies) and `replayFrame(cdash, c)` runs it through
+the SDTM mapping and the ADaM specification with `DCUTDT = c`, deriving only ADSL, ADRS and ADTTE
+(a copy of the specification; `ADAM_SPEC` is not changed). The cut-offs are `spec/adam.json`
+`replay.cutoffs` (`REPLAY_CUTOFFS`). A filtered frame's adverse events are not consistent at the AE
+level, so no other dataset (ADAE in particular) may be derived from it. Tests:
+`scripts/tests/replay.test.ts`.
+
 ## Things lint blocks that are actually fine
 
 The rules match names, not meaning, so these are rejected too:
