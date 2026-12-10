@@ -23,7 +23,10 @@ const leaves = (t: Tree, path: string[] = []): string[][] =>
   );
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const PAGE =
-  src('../pages/AnalysisPage.tsx') + src('./ResponseCharts.tsx') + src('./CompetingSection.tsx');
+  src('../pages/AnalysisPage.tsx') +
+  src('./ResponseCharts.tsx') +
+  src('./CompetingSection.tsx') +
+  src('./GenomicsSection.tsx');
 
 describe('plain language: every tile', () => {
   it('the tiles of the page are exactly the plain tiles', () => {
@@ -212,7 +215,7 @@ describe('term explanations', () => {
   const KEYS = new Set([...glossary.matchAll(/^\| ([a-z0-9_]+) \|/gm)].map((m) => m[1]));
   it.each(['en', 'ja', 'zh'] as const)('%s: keys of data-spec §8, one sentence each', (l) => {
     const t = termEntries(LANGS[l]);
-    expect(t.length).toBe(20);
+    expect(t.length).toBe(25);
     for (const e of t) {
       expect(KEYS.has(e.key), e.key).toBe(true);
       expect(e.words.length).toBeGreaterThan(0);

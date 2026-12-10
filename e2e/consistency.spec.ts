@@ -99,6 +99,9 @@ const TILES: [RegExp, Kind | null, (s: string) => number[], string?][] = [
     () => [],
     'counts the ITT patients of the group with an ORV-BM1 value, not the group',
   ],
+  // the group's patients with panel results by planned arm: the randomized ones, as the arms
+  [/-oncoprint$/, 'arms', (s) => nums(s, /, ([\d,]+) patients?, /g)],
+  [/-lollipop$/, null, () => [], 'counts the patients with a change in one gene, not the group'],
 ];
 
 /** Scroll the page through so every lazily drawn section renders, then wait until no tile is busy. */

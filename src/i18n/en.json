@@ -2313,6 +2313,67 @@
       "summary": "ORV-BM1 cut at percentile {p} ({cut} U/mL): at or above it {nh, plural, one {# patient} other {# patients}}, hazard ratio {hrh}; below it {nl, plural, one {# patient} other {# patients}}, hazard ratio {hrl}."
     }
   },
+  "genomics": {
+    "section": {
+      "title": "Tumour genomics (descriptive)",
+      "hint": "Which genes of the fictional ORV-Seq9 panel are altered in the tumours of the current group, computed in your browser from the synthetic data. A description only: the survival times were drawn without these alterations (no planted prognostic or predictive effect). KRAS, NRAS and BRAF are also the RAS and BRAF status that decides the planned biologic, so through it they are linked to the skin rash of anti-EGFR drugs and to who can receive one later."
+    },
+    "total": "Total",
+    "noPanel": "No patient of the current group has panel results (the panel tests randomized patients only), so there is nothing to draw.",
+    "untested": "{n, plural, one {# patient} other {# patients}} of the current group without panel results (not randomized) {n, plural, one {is} other {are}} not counted here.",
+    "class": {
+      "MISSENSE": "Missense (one amino acid changed)",
+      "TRUNCATING": "Truncating (stop or frameshift)",
+      "AMPLIFICATION": "Amplification (extra copies)"
+    },
+    "onco": {
+      "title": "OncoPrint: alterations of the ORV-Seq9 panel",
+      "caption": "Each row is a gene, each column a patient, by treatment arm; a mark in a cell is an alteration found in that patient’s tumour: missense, truncating or amplification. Genes are sorted by how many patients have one; the share is of the current group’s patients with panel results.",
+      "method": "Drawn in the browser from ADGF (data-spec §5.0), one record per patient and gene, for the current group’s patients with an ADGF record (randomized patients: the panel tests no one else). AVALC gives the class: missense, truncating (a stop or a frameshift) or amplification (ERBB2 only); NONE is not detected. A patient has at most one alteration per gene, so every count is of patients. Rows are sorted by the number of patients with an alteration (ties in panel order, PARAMN). Within each planned arm (ADGF TRTP), the columns are sorted gene by gene in that row order: an altered patient before one without, amplification before truncating before missense, then by patient id. Shares are of the patients with panel results, per arm and in total. Protein changes are written as the lollipop’s ⓘ explains (p.G12D: at position 12, G replaced by D; * a stop, fs a frameshift). A description: no test.",
+      "none": "Not altered",
+      "layer": "OncoPrint: one column per patient",
+      "help": "The left and right arrow keys move from patient to patient across both arms, Page Up and Page Down by ten, Home and End to the first and last, Escape clears. The patient’s alterations are written under the chart.",
+      "prompt": "Point at a column, or focus the chart and use the arrow keys, to read one patient’s alterations.",
+      "reading": "{id} · {arm}: {list}. Not altered: {none, plural, one {# gene} other {# genes}} of the panel.",
+      "alt": "{gene} {change} ({kind})",
+      "readingNone": "{id} · {arm}: no alteration in the panel.",
+      "kind": {
+        "MISSENSE": "missense",
+        "TRUNCATING": "truncating",
+        "AMPLIFICATION": "amplification"
+      },
+      "armHead": "{arm} (n = {n})",
+      "colGene": "Gene",
+      "colKind": "Alteration",
+      "colArm": "{arm} (n = {n})",
+      "any": "Any alteration",
+      "summary": "OncoPrint of the ORV-Seq9 panel: {list}. Most often altered: {top}.",
+      "summaryArm": "{arm}, {n, plural, one {# patient} other {# patients}}, {altered} with at least one alteration",
+      "summaryGene": "{gene} {pct}",
+      "moreArm": "The chart is wider than the screen: scroll it sideways to see {arm} (n = {n}).",
+      "more": "The chart is wider than the screen: scroll it sideways to see every patient."
+    },
+    "lolli": {
+      "title": "{gene}: where the protein is changed",
+      "caption": "Each stick is a position (codon) in the gene’s protein, from its start to its end; its height is the number of the current group’s patients with a change there, its head the kind of change. The positions changed most often are named with their protein changes, written as p.G12D: at position 12, G replaced by D.",
+      "method": "Drawn in the browser from the ADGF records of the chosen gene with a protein change (AACHG; its codon AAPOS), for the current group’s patients with panel results. One stick per codon, as tall as the patients with a change at that codon: the changes that share a codon (KRAS codon 12) are counted together, and the table view lists each one. The head shows the class of most of them, by colour and shape (circle: missense, diamond: truncating). The axis spans the reference protein, amino acid 1 to its length (UniProtKB canonical sequence, as spec/sdtm.json panel). Up to three codons are named with every change there: those with the most patients, each with at least half the patients of the tallest stick, leaving out a codon within 6% of the protein’s length of a named one (a quarter on a phone). By arm: the patients of KVR-3318 above the axis, those of control below it, on one scale. ERBB2 is not offered: its alterations are amplifications, with no codon. A protein change is written in a short one-letter form (this demo’s convention, not full HGVS): p.G12D means that at position 12 of the protein the reference amino acid G (glycine) is replaced by D (aspartic acid); * is a stop and fs a frameshift, both truncating. A label such as p.G12D/V/A/C lists every change found at one position, the most frequent first. Position and codon are the same number here (codon 12 makes amino acid 12). Neighbouring positions (KRAS 12 and 13) can overlap on the axis; the table view lists each. A description: no test.",
+      "gene": "Gene",
+      "byArm": "By arm",
+      "up": "{arm} above the axis",
+      "down": "{arm} below it",
+      "x": "Position in the protein (amino acid 1 to {len})",
+      "y": "Patients",
+      "codon": "Position {pos} (codon)",
+      "none": "No patient of the current group has a {gene} protein change, so there is nothing to draw.",
+      "count": "{gene}: {altered, plural, one {# patient} other {# patients}} with a change, of {n} with panel results ({pct}), at {codons, plural, one {# codon} other {# codons}}.",
+      "colChange": "Protein change",
+      "colPos": "Position (codon)",
+      "colKind": "Class",
+      "colArm": "{arm}: patients",
+      "summary": "{gene} protein changes: {altered, plural, one {# patient} other {# patients}} of {n} ({pct}); most often {top}.",
+      "summaryPos": "{label} ({n})"
+    }
+  },
   "plain": {
     "ui": {
       "switch": "Plain language",
@@ -2336,7 +2397,9 @@
       "aetable": "Each row is a kind of health problem during treatment; the numbers are how many patients of each treatment arm had it at least once, and the share of the arm.",
       "aebutterfly": "The bars show the share of each treatment arm's patients with a health problem (KVR-3318 left of the middle line, control right); the dot on the right shows the difference between the arms and its range.",
       "cif": "Each line starts at the bottom and rises when patients have the event; the higher a line is at a month, the more patients had it by then.",
-      "cutpoint": "Each row is one part of the patients; the square is the estimate and the line its likely range, read against the vertical line at 1."
+      "cutpoint": "Each row is one part of the patients; the square is the estimate and the line its likely range, read against the vertical line at 1.",
+      "oncoprint": "Each row is a gene and each column is one patient; a coloured mark means that patient’s tumour has a change in that gene.",
+      "lollipop": "Each stick is a place along the protein; the taller the stick, the more patients have a change at that place."
     },
     "overlay": {
       "analysis": {
@@ -2621,6 +2684,41 @@
             "overall": "All patients with a value (without the assignment features)"
           }
         }
+      },
+      "genomics": {
+        "noPanel": "No patient of the current group had the gene test (only randomized patients had it), so there is nothing to draw.",
+        "class": {
+          "MISSENSE": "One building block swapped",
+          "TRUNCATING": "Protein cut short",
+          "AMPLIFICATION": "Extra copies of the gene"
+        },
+        "onco": {
+          "title": "Which genes are changed, patient by patient",
+          "caption": "Each row is a gene, each column a patient, by treatment arm; a mark in a cell is a change found in that patient’s tumour (one building block swapped, protein cut short or extra copies of the gene). Genes are sorted by how many patients have one; the share is of the current group’s patients who had the gene test.",
+          "none": "No change",
+          "kind": {
+            "MISSENSE": "one building block swapped",
+            "TRUNCATING": "protein cut short",
+            "AMPLIFICATION": "extra copies of the gene"
+          },
+          "reading": "{id} · {arm}: {list}. No change in the other {none, plural, one {# gene} other {# genes}} tested.",
+          "readingNone": "{id} · {arm}: no change in any gene tested.",
+          "any": "Any change",
+          "colKind": "Change"
+        },
+        "lolli": {
+          "caption": "Each stick is a place along the gene’s protein, from its start to its end; its height is how many of the current group’s patients have a change there, its head the kind of change. The places changed most often are named: p.G12D means that at place 12 the building block G was swapped for D; * means the protein stops there and fs that it is misread from there; p.G12D/V/A/C lists all the swaps at one place.",
+          "count": "{gene}: {altered, plural, one {# patient} other {# patients}} with a change, of {n} who had the gene test ({pct}), at {codons, plural, one {# place} other {# places}} in the protein.",
+          "none": "No patient of the current group has a change in {gene}, so there is nothing to draw.",
+          "colPos": "Place in the protein",
+          "codon": "Place {pos}",
+          "colChange": "Change",
+          "x": "Place along the protein (1 to {len})"
+        },
+        "section": {
+          "hint": "Which genes are changed in the tumours of the current group’s patients, worked out in your browser from the synthetic data. A description only: how long patients lived was generated without looking at these changes. KRAS, NRAS and BRAF did decide which extra drug a patient was given, and that drug changes how often a skin rash appears."
+        },
+        "untested": "{n, plural, one {# patient} other {# patients}} of the current group who did not have the gene test (not randomized) {n, plural, one {is} other {are}} not counted here."
       }
     }
   },
@@ -2704,6 +2802,26 @@
     "ci": {
       "match": "95% confidence interval|95% CI|Likely range|likely range",
       "def": "The range of values that fit the data well; a narrower range means a more precise estimate."
+    },
+    "missense": {
+      "match": "missense|one building block swapped",
+      "def": "A change in a gene that swaps one amino acid, one building block of the protein, for another at one position."
+    },
+    "truncating": {
+      "match": "truncating|protein cut short",
+      "def": "A change that makes the protein end early, through a stop (written *) or a frameshift (written fs), so that it comes out shorter."
+    },
+    "amplification": {
+      "match": "amplification|extra copies of the gene",
+      "def": "Extra copies of a whole gene in the tumour rather than a change at one position; in this panel only ERBB2 is reported this way."
+    },
+    "codon": {
+      "match": "codons|codon",
+      "def": "Three letters of the gene’s code that make one amino acid: codon 12 makes amino acid 12, so codon and position in the protein are the same number here."
+    },
+    "protein_change": {
+      "match": "protein changes|protein change",
+      "def": "A change written in a short form such as p.G12D: at position 12 of the protein the amino acid G is replaced by D, with * for a stop and fs for a frameshift (this demo’s one-letter convention, not the full HGVS notation)."
     }
   },
   "home": {

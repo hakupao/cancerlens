@@ -2290,6 +2290,116 @@
       height: 44px;
     }
   }
+  /* Tumour genomics (analysis/Oncoprint.tsx, GenomicsSection.tsx). The OncoPrint: the genes'
+     names and shares in a column held at the left edge, then one panel per arm, each as wide as
+     its share of the patients (a column at least 1.5 px: narrower, the panels scroll sideways in
+     a .cl-tile__scroll box, which fades at its right edge while more is hidden there) */
+  .cl-onco__legend {
+    margin: 0 0 var(--cl-space-3);
+  }
+  .cl-onco__glyph {
+    width: 8px;
+    height: 14px;
+    flex: none;
+  }
+  .cl-onco__grid {
+    display: flex;
+    min-width: calc(7.5em + var(--onco-min));
+    max-width: calc(7.5em + var(--onco-max));
+  }
+  .cl-onco__genes {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    flex: none;
+    width: 7.5em;
+    background: var(--cl-surface-panel);
+  }
+  .cl-onco__head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    overflow: hidden;
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .cl-onco__gene {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 22px;
+    padding-right: var(--cl-space-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-onco__name {
+    color: var(--cl-ink-1);
+    font-family: var(--cl-font-mono);
+    font-style: italic;
+  }
+  .cl-onco__pct {
+    color: var(--cl-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-onco__panels {
+    display: flex;
+    flex: 1 1 auto;
+    gap: var(--cl-space-3);
+    min-width: 0;
+    cursor: crosshair;
+    touch-action: pan-x pan-y;
+  }
+  .cl-onco__panels:focus-visible {
+    outline: 2px solid var(--cl-line-focus);
+    outline-offset: 2px;
+  }
+  .cl-onco__panel {
+    flex-basis: 0;
+    min-width: 0;
+  }
+  .cl-onco__svg {
+    display: block;
+    width: 100%;
+  }
+  .cl-onco__pick {
+    fill: none;
+    stroke: var(--cl-ink-1);
+    stroke-width: 2;
+  }
+  .cl-onco__more {
+    margin: 0 0 var(--cl-space-2);
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-onco__reading {
+    margin: var(--cl-space-3) 0 0;
+    color: var(--cl-ink-1);
+    font-size: var(--cl-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-onco__reading:not([data-id]) {
+    color: var(--cl-ink-2);
+  }
+  /* the lollipop's legend: the heads' shapes */
+  .cl-lolli__legend {
+    margin: 0 0 var(--cl-space-2);
+  }
+  .cl-lolli__head {
+    width: 12px;
+    height: 12px;
+    flex: none;
+  }
+  /* the lollipop's directions by arm */
+  .cl-lolli__dir {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--cl-space-4);
+    margin: 0 0 var(--cl-space-1);
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
   /* the reading in the page's flow on a narrow screen (under the risk table), else nothing */
   .cl-xhair__area {
     display: none;

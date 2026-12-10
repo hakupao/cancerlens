@@ -17,6 +17,7 @@
  * | `plain`| `1`: plain language (`0`: off, whatever the reader's saved choice) | off / saved choice |
  * | `cif` | `pd`, `ae`, `other`: the competing-risk tile shows death of that cause (CIF-B) | progression (CIF-A) |
  * | `cut` | `20`, `25`, …, `80`: the ORV-BM1 cut's percentile                | 50                 |
+ * | `gene`| a gene of the panel with protein changes: the lollipop plot's gene | KRAS               |
  *
  * Each value that cannot be read falls back to its default on its own; the address is left as
  * written. A subgroup chooses the treatment arm as the curves' `by`, so with `sub`, `km` is not
@@ -25,6 +26,7 @@
 import type { Value } from '../../engine/fields.ts';
 import { pickField } from '../explore/fields.ts';
 import { ARM, SUBGROUPS } from '../pages/requests.ts';
+import { LOLLIPOP_DEFAULT, LOLLIPOP_GENES, type Gene } from './genomics.ts';
 
 export type Endpoint = 'PFS' | 'OS' | 'DOR';
 
@@ -76,6 +78,8 @@ export interface AnalysisState {
   cif: CifChoice;
   /** The ORV-BM1 cut's percentile. */
   cut: number;
+  /** The lollipop plot's gene. */
+  gene: Gene;
 }
 
 export const DEFAULT_STATE: AnalysisState = Object.freeze({
@@ -92,6 +96,7 @@ export const DEFAULT_STATE: AnalysisState = Object.freeze({
   plainOff: false,
   cif: 'pfs',
   cut: CUT_DEFAULT,
+  gene: LOLLIPOP_DEFAULT,
 }) as AnalysisState;
 
 export const PARAM_KEYS = [
@@ -107,6 +112,7 @@ export const PARAM_KEYS = [
   'plain',
   'cif',
   'cut',
+  'gene',
 ] as const;
 
 /** A patient id as the address may carry it (the published ids: letters, digits, hyphens). */
@@ -152,6 +158,10 @@ export function readCut(text: string | null): number {
   return p >= CUT_MIN && p <= CUT_MAX && p % CUT_STEP === 0 ? p : CUT_DEFAULT;
 }
 
+/** The lollipop plot's gene from the address (ERBB2, with no protein position, is not one). */
+export const readGene = (text: string | null): Gene =>
+  LOLLIPOP_GENES.find((g) => g === text) ?? LOLLIPOP_DEFAULT;
+
 export function readState(q: URLSearchParams): AnalysisState {
   const ep = q.get('ep');
   const sub = q.get('sub');
@@ -171,6 +181,7 @@ export function readState(q: URLSearchParams): AnalysisState {
     plainOff: q.get('plain') === '0',
     cif: readCif(q.get('cif')),
     cut: readCut(q.get('cut')),
+    gene: readGene(q.get('gene')),
   };
 }
 
@@ -190,6 +201,7 @@ export function writeState(s: AnalysisState): string {
   else if (s.plainOff) q.set('plain', '0');
   if (s.cif !== 'pfs') q.set('cif', s.cif);
   if (s.cut !== CUT_DEFAULT) q.set('cut', String(s.cut));
+  if (s.gene !== LOLLIPOP_DEFAULT) q.set('gene', s.gene);
   return q.toString();
 }
 

@@ -106,7 +106,7 @@ General conventions:
 
 No trial-design domains (TA, TE, TV, TS) are generated. EPOCH is assigned by rule M-EPOCH: by date, with CRF-structure exceptions for the randomization and end-of-treatment DS records. RELREC carries only dataset-level relationships (TU – TR – RS link variables; rule M-RELREC).
 
-**Generated, not yet in an analytical view.** The central tumour genomic panel ORV-Seq9 (F20, the GF records it adds, ADGF) and the exploratory serum marker ORV-BM1 (F21, LB, ADSL `ORVBM1BL`) are part of the data (§3, §4, §5.0). The generic views show them like every other record: the data table (V16), the subject drawer (V18), the pipeline page (V19) and the Explore fields (ORV-BM1 and one alteration field per gene). No analytical view of V1–V15 reads them, so the tables above have no row or column for them; outside that matrix, the analysis page's exploratory ORV-BM1 cut-point tile (statistical-methods §9) reads ADSL `ORVBM1BL` with ADTTE PFS.
+**Generated, not yet in an analytical view.** The central tumour genomic panel ORV-Seq9 (F20, the GF records it adds, ADGF) and the exploratory serum marker ORV-BM1 (F21, LB, ADSL `ORVBM1BL`) are part of the data (§3, §4, §5.0). The generic views show them like every other record: the data table (V16), the subject drawer (V18), the pipeline page (V19) and the Explore fields (ORV-BM1 and one alteration field per gene). No analytical view of V1–V15 reads them, so the tables above have no row or column for them; outside that matrix, the analysis page's exploratory ORV-BM1 cut-point tile (statistical-methods §9) reads ADSL `ORVBM1BL` with ADTTE PFS, and its descriptive tumour genomics tiles (an OncoPrint of the panel and a lollipop plot of one gene) read ADGF `PARAMCD`, `AVALC`, `AACHG`, `AAPOS` and `TRTP`.
 
 Not generated, because no view needs them:
 - vital signs (VS), ECG (EG), questionnaires (QS), and laboratory tests (LB) other than ORV-BM1;
@@ -966,6 +966,11 @@ The UI dictionary keys are `term.<key>`. One-line hover definitions are written 
 | wild_type | 野生型 | 野生型 | Wild-type |
 | braf | BRAF V600E 突变 | BRAF V600E 変異 | BRAF V600E mutation |
 | msi | 微卫星高度不稳定 / 错配修复缺陷 | 高頻度マイクロサテライト不安定性 / ミスマッチ修復機能欠損 | MSI-high / dMMR |
+| missense | 错义 | ミスセンス | Missense |
+| truncating | 截短 | トランケーティング | Truncating (stop or frameshift) |
+| amplification | 扩增 | 増幅 | Amplification |
+| codon | 密码子 | コドン | Codon |
+| protein_change | 蛋白质改变（p. 简写） | タンパク質の変化（p. 表記） | Protein change (p. notation) |
 | adjuvant | 辅助化疗 | 術後補助化学療法 | Adjuvant chemotherapy |
 | discontinuation | 停止治疗原因 | 投与中止理由 | Reason for discontinuation |
 | ltfu | 失访 | 追跡不能 | Lost to follow-up |

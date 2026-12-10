@@ -548,12 +548,13 @@ How the raw records become analysis datasets (`PipelinePage.tsx`):
 
 ## Analysis page (`analysis/`, `pages/AnalysisPage.tsx`)
 
-Five sections, each with its own heading: **Population** (the CONSORT diagram, the baseline
+Six sections, each with its own heading: **Population** (the CONSORT diagram, the baseline
 table), **Time to event** (Kaplan-Meier curves beside the comparison of the arms, the subgroup
 forest plot beside best overall response), **Response and subsequent therapy** (the objective
 response rate table beside the stacked response bar, then subsequent therapy), **Safety** (the
-adverse event table, then the butterfly plot) and **Further analyses (exploratory)** (competing
-risks, then the ORV-BM1 cut-point). The tiles of a section have `h3` titles.
+adverse event table, then the butterfly plot), **Further analyses (exploratory)** (competing
+risks, then the ORV-BM1 cut-point) and **Tumour genomics (descriptive)** (the OncoPrint, then the
+lollipop plot). The tiles of a section have `h3` titles.
 
 **The address is the view** (`address.ts`, written with `pushState` as the chart builder does: a
 new history entry per change; no parameter is the default view; a value that cannot be read falls
@@ -580,6 +581,7 @@ not jump (e2e: layout shift below 0.1 at 768 and 1280 px).
 | `aeall` | `1`: the butterfly plot shows every event term                          | the common ones |
 | `cif`   | `pd`, `ae`, `other`: the competing-risk tile shows death of that cause  | progression     |
 | `cut`   | `20`, `25`, …, `80`: the ORV-BM1 cut's percentile                       | 50              |
+| `gene`  | a panel gene with protein changes (not ERBB2): the lollipop plot's gene | KRAS            |
 
 A number value (`ADSL.ECOGBL:1`) takes the registry's type. With `sub`, `km` is not read: a
 subgroup always shows the treatment arms.
@@ -805,6 +807,47 @@ subgroup always shows the treatment arms.
   (z and p, "exploratory, not adjusted", or why it is not computed), and the smaller side's n with
   a warning under 100 patients (`SMALL_SIDE`; not disabled). The table view lists all 13 cuts.
   The percentiles are those of the current group's ITT patients with a value (the ⓘ says so).
+- **Tumour genomics** (`analysis/GenomicsSection.tsx`, `genomics.ts`, `genomicsBuild.ts`,
+  `Oncoprint.tsx`; data-spec §5.0 ADGF): two tiles drawn from the data in the browser as the
+  waterfall (`views/DataTile.tsx`), on this page rather than the Charts page because they are not
+  aggregate requests (so not for the dashboard) and they need the page's plain language. They read
+  the ADGF rows of the current group's subjects; the denominator is the group's patients with
+  panel results (the panel tests randomized patients only: a group of screened patients counts
+  its randomized ones and says how many it leaves out; one with none says so). The table views and
+  the lollipop's chart are one chunk loaded when the data is there (`cl-oncoprint`,
+  `cl-lollipop`: about 1 ms each on the published seed). The **OncoPrint**: a row per gene, the
+  most often altered first (ties in panel order), with its share; a column per patient, one panel
+  per planned arm (ADGF `TRTP`), each as wide as its share of the patients, the columns sorted gene
+  by gene in the row order (altered first: amplification, truncating, missense; then the patient
+  id). Inline SVG, not ECharts: per panel a background bar per gene and one path per gene and
+  class (at most 27), so 467 patients are a few dozen elements and the colours are the tokens'
+  CSS variables (no redraw on a theme change). The class is colour and shape: an amplification
+  fills the cell, a truncating change its lower half, a missense change a band across its middle
+  (the legend draws the same glyphs). A column is at least 1.5 px wide (narrower, the panels
+  scroll sideways with the gene names held, and a line over the chart says what is further right,
+  naming the arm) and at most 24 px. A pointer over a column or the
+  arrow keys on the focusable layer (across both arms; Page Up / Down by ten, Home / End, Esc)
+  pick a patient; the reading under the chart lists their alterations, read out 600 ms after the
+  last move. Only a key scrolls, and only the box sideways (its `scrollLeft`): a pointer never
+  moves the page. Its table view: per gene, any alteration and each class some patient has, "n (%)"
+  per arm and in total. The **lollipop**: one gene (`gene`; the eight with protein changes:
+  ERBB2's alterations are amplifications, with no position), a stick per codon (ADGF `AAPOS`) as
+  tall as the patients with a change there, the changes of one codon counted together (KRAS 12:
+  G12D, V, A, C); the head is the class of most of them by colour and shape (circle missense,
+  diamond truncating; an HTML legend with the same shapes); the x axis is the reference protein,
+  1 to its length, ticked at whole steps and at the length (`lengthTicks`: a step within 8% of the
+  length is left out) (`genomics.ts` `PROTEIN_LENGTH`, checked against `spec/sdtm.json` `panel` by a
+  unit test, so the page does not load the spec). Up to three codons are named with every change
+  there (`p.G12D/V/A/C`): the most patients first, each with at least half the patients of the
+  tallest stick, none within 6% of the protein of a named one (a quarter below 600 px). "By arm"
+  draws KVR-3318 above the axis and control below it on one scale (the box is unchecked and
+  disabled for a group of one arm). Its table view lists every change with its codon, class and
+  patients per arm. A gene no patient of the group has a change in is a sentence. Protein changes
+  are written in this demo's one-letter form (data-spec F20: not full HGVS), explained in the ⓘ,
+  in the caption and in plain language; the classes, the codon and the protein change are term
+  explanations (`term.missense`, `truncating`, `amplification`, `codon`, `protein_change`, keys of
+  data-spec §8), and the class names carry the site's short explanation (as the data page's value
+  labels).
 - New tiles have no "Add to dashboard": the dashboard keeps aggregate requests only (v1).
 - `scripts/reference/page_reference.py` recomputes the numbers of this page's default group (all
   ITT patients) with lifelines, statsmodels and scipy: the CONSORT boxes and reasons, every cell

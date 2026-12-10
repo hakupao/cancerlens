@@ -80,6 +80,7 @@ export const PAGE_MESSAGES = {
     'competing',
     'explore.builder',
     'fields',
+    'genomics',
     'grid.groupBar',
     'groupNotice',
     'groupText',
