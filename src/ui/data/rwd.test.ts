@@ -72,6 +72,7 @@ describe('sections', () => {
       expect(sectionOf(p)).toBe('trial');
     expect(pageOf('/rwd/')).toBe('rwd');
     expect(pageOf('/rwd/explore/')).toBe('rwdExplore');
+    expect(pageOf('/rwd/endpoints/')).toBe('rwdEndpoints');
     expect(pageOf('/')).toBe('home');
     expect(STUDY_CODE).toEqual({ trial: 'ORVANTA-301', rwd: 'OSKELAN-RW' });
   });

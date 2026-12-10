@@ -122,7 +122,7 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 more`), with the full text in the tag's title and for screen readers.
 - `explore/`: the Explore page (below).
 - `grid/`: the Data page (below).
-- `rwd/`: the real-world cohort's overview and search page (below).
+- `rwd/`: the real-world cohort's overview, search page and endpoints page (below).
 - `timeline/`: the swimmer plot (its model, time scale and lane drawing), used by the Data page's
   timeline view (below) and its subject panel, and by the cohort's patient timeline (`cohortLane`,
   Step 44c).
@@ -557,8 +557,8 @@ no script carrying the chart code starts before the mark.
 ## Real-world cohort (`rwd/`, `/{lang}/rwd/`)
 
 The OSKELAN-RW cohort (`docs/rwd-data-spec.md`) as a section of its own (D78): its overview
-(`RwdOverviewPage.tsx`, Step 44a) and its search page (`RwdExplorePage.tsx`, `/rwd/explore/`,
-Step 44c); the module row lists only the pages that exist. Both show the current group in one
+(`RwdOverviewPage.tsx`, Step 44a), its search page (`RwdExplorePage.tsx`, `/rwd/explore/`,
+Step 44c) and its endpoints page (`RwdEndpointsPage.tsx`, `/rwd/endpoints/`, Step 44d); the module row lists only the pages that exist. Each shows the current group in one
 line under the page head (`GroupLine.tsx`, a line's height from the first paint, cut with an
 ellipsis), and count it.
 
@@ -634,6 +634,41 @@ ellipsis), and count it.
   (`pipeline/rwd/visits.ts`, 54,525 visits, about 270 kB, transferred) with each person's source
   id, by which a patient's visits are found (ADSL `SUBJID`, never the row order): the only part of
   the CDM that reaches the page.
+
+**Endpoints page** (`RwdEndpointsPage.tsx`, `/rwd/endpoints/`, Step 44d).
+
+- **Split**: one select splits every view by a baseline field (`engine/analysis/rwd-endpoints.ts`
+  `SPLIT_FIELDS`, the fields a group can be built from); a field with more than 5 levels in the
+  current group is listed but cannot be chosen, and a line under the select says what the split
+  does (not split, from the first paint; a marker keeps its cancer's patients, one level, too many
+  levels, the levels and their sizes). The default is no split; the choice is not kept in the
+  address.
+- **Views**: rwOS and rwTTNT as the overview's KM chart with their own axes and numbers at risk
+  (`endpointsBuild.ts`), the "Median" label at the right end of the 50% line (`kmBuild`
+  `medianRight`: on the cohort's long axis a curve can cross 50% near the y axis, over the label;
+  the trial's charts keep it at the left); a level whose curve stops at once (fewer than 10
+  patients) is named in a note. The cumulative incidence (`cifView`), each curve cut where fewer
+  than 10 are followed as the KM curves (the table view reads the whole estimate) and its axis
+  ending with the longest curve drawn: not split, or one level only, the next line and death
+  before it (two curves that add up to one minus the rwTTNT curve); split into levels, the event
+  chosen with a switch per level, colours and line types as the KM curves', Gray's test in words
+  under it with the analysis page's sentence on 1 − Kaplan–Meier, and for sex and the cancer a
+  sentence on their plainest confounding. The hazard ratio panel (`hrTable`) only with exactly two
+  levels, neither of them "not recorded" (then one sentence says why), with its warning
+  (observational, unadjusted); otherwise one line says when it is shown. Then two notes (deaths
+  never recorded; why survival is not compared by the number of lines) and the definitions of
+  rwOS, rwTTNT and rwTTD.
+- **Inspector**: a data view on any of the cohort's pages says it reads the cohort's analysis
+  datasets and traces its variables in `spec/rwd.json` only (`inspector/cohortLineage.ts`,
+  `RwdLineage.tsx`, loaded on demand; a failed load says so): an ANL variable with its label and
+  that the specification records no rule from the CDM to it (the time-to-event variables: derived
+  by the endpoint definitions of `docs/rwd-data-spec.md` §9), a CDM column with the mapping rules
+  of its table; never the trial's ADaM or SDTM.
+- **Numbers at risk on a phone** (`charts/riskShown.ts`, every KM chart): every k-th time, at most
+  5 a row and the widest number plus 8 px apart, a step of whole half years first (the trial's
+  every 6 months as before; the cohort's every 24 or 36).
+- Every tile keeps its height from the first paint in the default state (`ENDPOINTS_RESERVE`,
+  measured in the three languages); a split may make a tile taller (`e2e/rwd-endpoints.spec.ts`).
 
 ## Pipeline page (`pipeline/`)
 

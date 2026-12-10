@@ -211,7 +211,13 @@ export function kmTable(m: KmModel, ctx: Ctx): TableModel {
   };
 }
 
-export function kmBuild(r: KmInput, ctx: Ctx, opts: { band: boolean }): Built {
+export function kmBuild(
+  r: KmInput,
+  ctx: Ctx,
+  /** `medianRight`: the "Median" label at the right end of the 50% line, not the left (the
+   * cohort's long axis, where a curve can cross 50% close to the y axis, over the label). */
+  opts: { band: boolean; medianRight?: boolean },
+): Built {
   const m = kmModel(r, ctx);
   const table = kmTable(m, ctx);
   const f = ctx.labels.fmt;
@@ -395,11 +401,11 @@ export function kmBuild(r: KmInput, ctx: Ctx, opts: { band: boolean }): Built {
     tooltip: { show: false },
     data: [
       {
-        value: [0, 0.5],
+        value: [opts.medianRight ? m.xMax : 0, 0.5],
         label: {
           show: true,
-          position: 'insideBottomLeft',
-          offset: [6, -4],
+          position: opts.medianRight ? 'insideBottomRight' : 'insideBottomLeft',
+          offset: opts.medianRight ? [-6, -4] : [6, -4],
           formatter: reached ? t('km.median') : t('km.medianNR'),
           color: p['ink-2'],
           fontSize: 14,

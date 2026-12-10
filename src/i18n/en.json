@@ -29,7 +29,9 @@
     "rwd": "Real-world cohort",
     "rwdNav": "Overview",
     "rwdExplore": "Search and distributions",
-    "rwdExploreNav": "Search and distributions"
+    "rwdExploreNav": "Search and distributions",
+    "rwdEndpoints": "Real-world endpoints",
+    "rwdEndpointsNav": "Real-world endpoints"
   },
   "intro": {
     "home": "ORVANTA-301 is a fictional phase III randomized trial in metastatic colorectal cancer: KVR-3318 added to chemotherapy and a biologic, against chemotherapy and a biologic alone. Every figure below is computed in your browser from synthetic data, for the current group.",
@@ -41,7 +43,8 @@
     "dashboardList": "Your charts in one place, all counted for the current group. Start from a preset or add charts from the Charts page. On a narrow screen they stack in one column.",
     "pipeline": "How the raw records become analysis datasets, and the conformance checks on each step.",
     "rwd": "OSKELAN-RW is a fictional observational cohort: 2,600 patients with advanced lung, breast, prostate or kidney cancer, followed in the records of two fictional hospital systems from their advanced diagnosis to mid-2025. Every figure below is computed in your browser from synthetic data.",
-    "rwdExplore": "Build a group of the cohort’s patients with conditions, then see how they are spread: age, stage, markers, how often tests were done, performance status, the treatment lines they went through, and one patient’s records over time."
+    "rwdExplore": "Build a group of the cohort’s patients with conditions, then see how they are spread: age, stage, markers, how often tests were done, performance status, the treatment lines they went through, and one patient’s records over time.",
+    "rwdEndpoints": "How long the cohort’s patients lived after the advanced diagnosis, how long until they started a next treatment, and which came first for each patient: a next treatment or death. Split the curves by a baseline field of your group. Every figure is computed in your browser from synthetic data, and none of it compares treatments."
   },
   "shell": {
     "navLabel": "Modules",
@@ -171,7 +174,16 @@
       "text": "Drawn from the data in the browser, with no engine request: the patients of the current group, read from the ADaM datasets (as the data page's Timeline). There is nothing to edit or run here.",
       "group": "Current group (read-only)",
       "fields": "Variables read:",
-      "rows": "{n, plural, one {# patient drawn} other {# patients drawn}}"
+      "rows": "{n, plural, one {# patient drawn} other {# patients drawn}}",
+      "rwdText": "Drawn from the data in the browser, with no engine request: the patients of the cohort’s current group, read from the OSKELAN-RW cohort’s analysis datasets (ANL), not from the trial’s ADaM. There is nothing to edit or run here.",
+      "rwdLineage": "Where each variable comes from, in the cohort’s specification (spec/rwd.json):",
+      "rwdAnl": "Cohort analysis dataset {dataset}: {label}",
+      "rwdCdm": "Cohort CDM table {table}, column {column}",
+      "rwdRule": "Mapping rule {id} ({target}): system A {a}, system B {b}",
+      "rwdUnrecorded": "The specification records no rule from the CDM to this variable.",
+      "rwdEndpoint": "Derived by the endpoint definitions of docs/rwd-data-spec.md §9 (rwOS, rwTTNT, rwTTD); the specification records no rule from the CDM to it.",
+      "rwdFailed": "The cohort’s specification could not be loaded.",
+      "rwdUnknown": "Not a variable of the cohort’s specification."
     },
     "intro": "For readers who want to check the numbers: how each chart on this page is made and where its numbers come from. You do not need it to read the charts."
   },
@@ -3458,6 +3470,14 @@
         "match": "Real-world overall survival",
         "def": "The time from the advanced diagnosis to a death recorded by the hospital. A death that never reached a record cannot be seen, so this time looks longer than it really is."
       },
+      "rwttnt": {
+        "match": "time to next treatment",
+        "def": "The time from the start of the first treatment line to the start of the next one, or to a recorded death if that comes first."
+      },
+      "cif": {
+        "match": "cumulative incidence",
+        "def": "The share of patients for whom an event has happened by each month, counting patients who had a competing event first as no longer able to have it."
+      },
       "km": {
         "match": "Kaplan–Meier",
         "def": "A curve showing, month by month, the share of patients who have not yet had the event, allowing for patients followed for different lengths of time."
@@ -3773,6 +3793,137 @@
         },
         "option": "{id} · {cancer} · {lines, plural, =0 {no line} one {# line} other {# lines}}"
       }
+    },
+    "endpoints": {
+      "banner": {
+        "title": "Observational and unadjusted: no causal reading",
+        "text": "Curves split by a field describe the patients who happen to have each value. They differ in age, cancer, stage and much else at the same time, and nothing on this page adjusts for that, so a gap between two curves does not show that the field causes it."
+      },
+      "split": {
+        "label": "Split the curves by",
+        "notSplit": "Not split: one curve of every patient in the group, and the cumulative incidence of both events.",
+        "none": "No split: every patient of the group",
+        "tooMany": "{name} ({n} levels, too many)",
+        "hint": "Baseline fields only, the ones a group can be built from on the search page. At most {max} curves on one chart: a field with more levels in the group cannot be chosen.",
+        "scope": "{field} applies to {cancer} only, so every chart below counts the {cancer} patients of the group ({n}).",
+        "scopeOut": "Patients of other cancers left out: {out}.",
+        "oneLevel": "Every patient of the group has the same {field}: one curve, nothing to compare.",
+        "tooManyNow": "{field} has {n} levels in the group, more than {max}: the curves are drawn for every patient, not split.",
+        "applied": "Split by {field}: {list}."
+      },
+      "rwos": {
+        "title": "Real-world overall survival",
+        "short": "rwOS",
+        "caption": "The share of patients still alive, month by month after the advanced diagnosis. A death that never reached a hospital record is not seen, so the curves may sit higher than the truth.",
+        "method": "Kaplan–Meier estimate from ADTTE RWOS: from the advanced diagnosis (the index date) to a recorded death; a patient without one is censored at the last record of any kind. Each curve stops at the last month with at least {min} of its patients still followed; the numbers at risk and the medians use every patient. Medians with Brookmeyer–Crowley 95% intervals. Descriptive: nothing is adjusted.",
+        "x": "Months since the advanced diagnosis",
+        "y": "Patients alive",
+        "events": "Recorded deaths",
+        "summary": "Real-world overall survival: {list}.",
+        "item": "{label}, {n} patients, {events} recorded deaths, {median}"
+      },
+      "rwttnt": {
+        "title": "Real-world time to next treatment",
+        "short": "rwTTNT",
+        "caption": "The share of patients who were alive and had not yet started a second treatment line, month by month after their first line started. Patients without any recorded line have no such time and are not counted.",
+        "method": "Kaplan–Meier estimate from ADTTE RWTTNT (patients with a derived first line): from the start of line 1 to the start of line 2, or to a recorded death before it; otherwise censored at the last record. Each curve stops at the last month with at least {min} of its patients still followed; the numbers at risk and the medians use every patient. Descriptive: nothing is adjusted.",
+        "x": "Months since the first line started",
+        "y": "Patients alive, no next line yet",
+        "events": "Next line or death",
+        "summary": "Real-world time to next treatment: {list}.",
+        "item": "{label}, {n} patients, {events} with a next line or a death, {median}"
+      },
+      "short": "{list}: fewer than {min} patients at the start, so no curve is drawn; the table view has their numbers.",
+      "cif": {
+        "title": "Next treatment or death first: cumulative incidence",
+        "caption": "Once the first line has started, two things can end the wait for a next one: the next line starts, or the patient dies first. The curves show, month by month, the share of patients for whom each has happened. Without a split, the two curves add up to one minus the time-to-next-treatment curve.",
+        "captionSplit": "The share of patients for whom the event shown has happened, month by month after the first line started, for each level of {field}. The other event competes with it: a patient who died before a next line can never start one.",
+        "versusKm": "Why not 1 − Kaplan–Meier: it treats a patient with a competing event as if they could still have the event later, so it overstates the share. These curves count them as no longer able to.",
+        "method": "Aalen–Johansen estimate of the cumulative incidence of each event, with a pointwise 95% interval on the log(−log) scale (delta-method standard error). Derived at run time from ADTTE RWTTNT: EVNTDESC NEXT LINE is the next treatment, EVNTDESC RECORDED DEATH the competing event (death before a next line), a censoring stays censored; time AVAL. When the curves are split, Gray’s test (ρ = 0, unstratified) of equal cumulative incidence across the levels. Each curve stops at the last month with at least {min} of its patients still followed, as the Kaplan–Meier curves; the table view reads the whole estimate. Descriptive: nothing is adjusted.",
+        "cause": "Event shown",
+        "causes": { "nextLine": "Next treatment", "death": "Death first" },
+        "nextLine": "Next treatment line",
+        "death": "Death before a next line",
+        "y": "Cumulative incidence",
+        "colTime": "Month",
+        "colCif": "{label}: cumulative incidence",
+        "colCi": "{label}: 95% CI",
+        "colRisk": "{label}: at risk",
+        "summary": "Cumulative incidence: {list}.",
+        "item": "{label}, {n} patients, {events} events, {at} by month {months}",
+        "gray": "Gray’s test, unstratified: χ² = {stat} ({df} df), p = {p}. Descriptive: the levels differ in much more than this field.",
+        "grayStatus": {
+          "one-group": "Gray’s test: one level only, so there is nothing to compare.",
+          "no-events": "Gray’s test: no event of this kind in the group, so there is nothing to compare.",
+          "singular": "Gray’s test cannot be computed for this group (too few events or patients).",
+          "negative-statistic": "Gray’s test has no meaning here: with many events on the same days its variance estimate is not positive."
+        },
+        "grayNone": "Split the curves to compare the levels with Gray’s test.",
+        "confound": {
+          "SEX": "The cancers differ between the levels (breast cancer almost all in women, prostate cancer all in men), so a difference cannot be put down to sex.",
+          "CANCTYPE": "The cancers differ in age, stage and treatment as well, so a difference cannot be put down to the cancer alone."
+        }
+      },
+      "hr": {
+        "title": "Two levels compared: hazard ratio",
+        "warning": "Observational and unadjusted: not a causal estimate",
+        "caption": "The hazard ratio of {other} against {ref} for each endpoint: above 1, the event tended to come sooner with {other}; below 1, later. Patients at the two levels differ in many ways besides {field}, and none of them is adjusted for.",
+        "method": "Unadjusted Cox proportional hazards model (Efron ties) with one indicator: {other} = 1, {ref} = 0 (the first level in the field’s order is the reference). Wald 95% interval and p value. Given only when the curves are split by a field with exactly two levels in the group, neither of them “not recorded”.",
+        "none": "Shown when the curves are split by a field with exactly two recorded levels in the group, for example sex or hospital system; observational and unadjusted.",
+        "missingLevel": "One of the two levels of {field} is “not recorded”: a ratio against a missing value has no reading, so none is given.",
+        "endpoint": "Endpoint",
+        "eventsOf": "{label}: events / patients",
+        "hrCi": "HR (95% CI)",
+        "p": "p",
+        "status": {
+          "empty": "No patient: no ratio",
+          "no-events": "No event: no ratio",
+          "constant-covariate": "One level only: no ratio",
+          "monotone-likelihood": "Too few events in one level: no ratio",
+          "not-converged": "The fit did not converge: no ratio",
+          "out-of-range": "The estimate is out of range: no ratio"
+        }
+      },
+      "notes": {
+        "label": "Reading these curves",
+        "deaths": {
+          "title": "Deaths that were never recorded",
+          "text": "A patient counts as dead only when a hospital record says so. Someone who died at home, or after moving away, simply stops having records and is counted as alive until the last one. Every missed death keeps a curve higher than the truth, so real-world survival tends to look better than it was."
+        },
+        "lines": {
+          "title": "Why survival is not compared by the number of treatment lines",
+          "text": "To receive a third line, a patient must first live through the first two. Patients who “had three lines” are therefore sure to have survived for months before anything is counted, and they would look as if more lines meant a longer life even if the lines changed nothing. This is called immortal-time bias, and this page does not offer that comparison."
+        }
+      },
+      "defs": {
+        "title": "How the endpoints are defined",
+        "caption": "Each endpoint starts the clock at one date and stops it at an event; a patient without the event is censored, that is, counted until the date given. Times are in days in the analysis dataset ADTTE and shown in months.",
+        "endpoint": "Endpoint",
+        "start": "Clock starts",
+        "event": "Event",
+        "censor": "Censored at",
+        "rwos": {
+          "name": "Real-world overall survival (rwOS)",
+          "start": "The advanced diagnosis (index date)",
+          "event": "A recorded death",
+          "censor": "The last record of any kind"
+        },
+        "rwttnt": {
+          "name": "Real-world time to next treatment (rwTTNT)",
+          "start": "The start of the first treatment line",
+          "event": "The start of the second line, or a recorded death before it",
+          "censor": "The last record of any kind; a patient without any line has no rwTTNT"
+        },
+        "rwttd": {
+          "name": "Real-world time to treatment discontinuation (rwTTD), per line",
+          "start": "The start of the line",
+          "event": "The first of: one cycle after its last administration (28 days when the regimen matches no class), the start of the next line, a recorded death",
+          "censor": "The last record of any kind, when the event would fall after it"
+        },
+        "rwttdNote": "rwTTD is derived for every line (ADTTE RWTTD1, RWTTD2, …) but not drawn on this page."
+      },
+      "empty": "No patient in the group.",
+      "emptyScope": "No {cancer} patient in the group."
     }
   }
 }

@@ -7453,4 +7453,75 @@
     align-items: center;
     gap: 4px;
   }
+
+  /* ---------- Real-world endpoints (src/ui/rwd/RwdEndpointsPage.tsx, Step 44d) ---------- */
+  /* the split control: a label and a select on one row, its hint and what the split does */
+  .cl-rwde__split {
+    display: grid;
+    gap: var(--cl-space-2);
+  }
+  .cl-rwde__split-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-2) var(--cl-space-3);
+  }
+  .cl-rwde__split-label {
+    font-weight: var(--cl-weight-strong);
+  }
+  .cl-rwde__split select.cl-xin {
+    min-width: 260px;
+    max-width: 100%;
+  }
+  /* a line's height from the first paint, so nothing moves when the status is written */
+  .cl-rwde__split-status {
+    min-height: 22px;
+    margin: 0;
+    color: var(--cl-ink-1);
+    text-wrap: pretty;
+  }
+  .cl-rwde__defs .cl-xnote {
+    margin-top: var(--cl-space-2);
+  }
+  .cl-rwde__warn {
+    margin: var(--cl-space-2) 0;
+    padding: var(--cl-space-2) var(--cl-space-3);
+    border-left: 3px solid var(--cl-status-warning);
+    background: var(--cl-surface-inset);
+    border-radius: var(--cl-radius-control);
+  }
+  /* the two notes on reading the curves, side by side from 1024 px */
+  .cl-rwde__notes {
+    display: grid;
+    gap: var(--cl-space-3);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  @media (max-width: 1023px) {
+    .cl-rwde__notes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .cl-rwde__note {
+    padding: var(--cl-space-3) var(--cl-space-4);
+    background: var(--cl-surface-inset);
+    border-radius: var(--cl-radius-panel);
+  }
+  .cl-rwde__note-title {
+    font-size: var(--cl-text-base);
+    font-weight: var(--cl-weight-strong);
+    line-height: 22px;
+  }
+  .cl-rwde__note-text {
+    margin: var(--cl-space-1) 0 0;
+    color: var(--cl-ink-2);
+    text-wrap: pretty;
+  }
+  .cl-rwde__defs-table {
+    min-width: 640px;
+  }
+  .cl-rwde__defs-table td,
+  .cl-rwde__defs-table th[scope='row'] {
+    vertical-align: top;
+    white-space: normal;
+  }
 }

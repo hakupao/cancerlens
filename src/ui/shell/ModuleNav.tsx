@@ -10,7 +10,8 @@ import { PAGES, pageOf, RWD_PAGES, sectionOf, type PageKey } from './pages';
  * overview is one since it computes its key results in the page (Step 19a); the pipeline page
  * since it carries the specifications (Step 19b); the cohort's pages since they carry its charts.
  * That is every page. */
-export const ON_INTENT = /^(home|data|explore|charts|analysis|dashboard|pipeline|rwd|rwdExplore)$/;
+export const ON_INTENT =
+  /^(home|data|explore|charts|analysis|dashboard|pipeline|rwd|rwdExplore|rwdEndpoints)$/;
 /** A navigation still not done after this long is taken as not happening. */
 const PENDING_MS = 15_000;
 

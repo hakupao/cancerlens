@@ -14,6 +14,7 @@ export const PAGES = [
 export const RWD_PAGES = [
   { key: 'rwd', path: '/rwd' },
   { key: 'rwdExplore', path: '/rwd/explore' },
+  { key: 'rwdEndpoints', path: '/rwd/endpoints' },
 ] as const;
 
 /** Every page of the site: the trial's modules, then the cohort's pages. */

@@ -16,12 +16,13 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useGroup } from '../data/group';
 import { useData } from '../data/store';
 import { useInspector } from '../shell/inspector';
-import type { PageKey } from '../shell/pages';
+import { RWD_PAGES, type PageKey } from '../shell/pages';
 import { usedFields } from '../views/fields';
 import { useViews, viewsOf, type InspectorTab, type ViewDef } from '../views/registry';
 import { checkText, isSlow, MAX_REQUEST_TEXT, SLOW_RUN_MS, totalMs, type Problem } from './check';
 import { JsonTree } from './JsonTree';
 import { LineageView } from './LineageView';
+import { RwdLineage } from './RwdLineage';
 import { resultSummary, type Translate } from './summary';
 
 const TABS: InspectorTab[] = ['request', 'result', 'performance', 'lineage'];
@@ -69,7 +70,7 @@ export function InspectorContent({ page }: { page: PageKey }) {
             <span className="cl-insp__name">{view.title}</span>
           )}
         </div>
-        <DataPanel view={view} data={view.data} />
+        <DataPanel view={view} data={view.data} cohort={RWD_PAGES.some((p) => p.key === page)} />
       </div>
     );
   return (
@@ -123,13 +124,23 @@ export function InspectorContent({ page }: { page: PageKey }) {
   );
 }
 
-/** A view without an engine request: what it is drawn from, read-only. */
-function DataPanel({ view, data }: { view: ViewDef; data: NonNullable<ViewDef['data']> }) {
+/** A view without an engine request: what it is drawn from, read-only. A view of the cohort's
+ * pages reads the cohort's analysis datasets: its variables are traced in the cohort's
+ * specification, never the trial's. */
+function DataPanel({
+  view,
+  data,
+  cohort,
+}: {
+  view: ViewDef;
+  data: NonNullable<ViewDef['data']>;
+  cohort: boolean;
+}) {
   const t = useTranslations('inspector');
   const group = useGroup((s) => s.group);
   return (
     <div className="cl-insp__panel" data-testid="inspector-data" data-view={view.id}>
-      <p>{t('dataView.text')}</p>
+      <p>{t(cohort ? 'dataView.rwdText' : 'dataView.text')}</p>
       <div className="cl-req__group">
         <div className="cl-req__label">{t('dataView.group')}</div>
         <pre className="cl-code cl-code--ro" data-testid="request-group" aria-readonly="true">
@@ -146,6 +157,7 @@ function DataPanel({ view, data }: { view: ViewDef; data: NonNullable<ViewDef['d
         ))}
       </p>
       <p data-testid="inspector-data-rows">{t('dataView.rows', { n: data.rows })}</p>
+      {cohort ? <RwdLineage fields={data.fields} /> : null}
     </div>
   );
 }

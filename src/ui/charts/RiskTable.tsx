@@ -6,12 +6,14 @@
  * The label column has the chart's left margin, so the two line up whatever the names' length;
  * on a phone (below 600 px) each name is on a line of its own above its numbers instead, and the
  * chart's left margin is the axis' labels only (build/km.ts `KM_AXIS_LEFT`); there the table shows
- * the numbers every 6 months only.
+ * as many of the numbers as stand apart (`riskShown.ts`).
  */
 import { useTranslations } from 'next-intl';
 import { kmModel, type KmInput } from './build/km';
 import type { Ctx } from './build/types';
 import { toMonths } from './format';
+import { textWidth } from './measure';
+import { phoneTimes } from './riskShown';
 import type { ECharts } from './runtime';
 
 export function RiskTable({
@@ -32,19 +34,30 @@ export function RiskTable({
 }) {
   const t = useTranslations('chart');
   const m = kmModel(result, ctx);
-  // on a phone only the numbers every 6 months (0, 6, 12, 18, 24): three-digit numbers every 3
-  // months run together there; the Table view has them all. The marked column is then the last
-  // one shown at or before the line.
-  const shown = (d: number) => {
-    const sixes = toMonths(d) / 6;
-    return !ctx.narrow || Math.abs(sixes - Math.round(sixes)) < 0.01;
-  };
-  const marked = markedTime(m.riskTimes.filter(shown), mark);
   const x = (days: number): number | null => {
     if (!chart || gen === 0) return null;
     const px = chart.convertToPixel({ xAxisIndex: 0 }, toMonths(days));
     return typeof px === 'number' && Number.isFinite(px) ? px : null;
   };
+  // on a phone only the numbers that stand apart (`riskShown.ts`: at most 5 a row, the widest
+  // number and a gap between neighbours); the Table view has them all. The marked column is then
+  // the last one shown at or before the line.
+  const times = ctx.narrow
+    ? new Set(
+        phoneTimes(
+          m.riskTimes,
+          x,
+          Math.max(
+            0,
+            ...m.curves.flatMap((c) =>
+              c.atRisk.map((a) => textWidth(ctx.labels.fmt.int(a.n), 14, 400, ctx.palette.font)),
+            ),
+          ),
+        ),
+      )
+    : null;
+  const shown = (d: number) => !times || times.has(d);
+  const marked = markedTime(m.riskTimes.filter(shown), mark);
   return (
     <div
       className={ctx.narrow ? 'cl-risk cl-risk--stacked' : 'cl-risk'}

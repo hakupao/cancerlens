@@ -159,6 +159,21 @@ records stopped (the last record more than `RECORDS_END_DAYS` = 180 days before 
 no next line yet; after line 3, a fourth line. Every line node's patients leave it (flow
 conservation). Tests: `src/ui/rwd/explore.test.ts`.
 
+`analysis/rwd-endpoints.ts` (`endpoints`, `splitChoices`) is not a request either: the cohort's
+real-world endpoints for a set of patients, optionally split by one field (Step 44d). The fields
+(`SPLIT_FIELDS`) are the cohort registry's categories and ordinals with listed values, so never
+the treatment lines, death or the number of metastasis sites; a marker keeps its cancer's patients
+only (the others have no value: not applicable, not a level). Levels are the listed values with
+patients, then "not recorded"; more than `SPLIT_MAX_LEVELS` = 5 is not split (`too-many`), one
+level is drawn and compared with nothing (`one-level`). rwOS and rwTTNT in the `km` result's
+shape (cut where fewer than 10 are followed, as the overview); the cumulative incidence of
+RWTTNT's next line (EVNTDESC NEXT LINE, cause 1) and of death before it (RECORDED DEATH, cause 2;
+any other event throws), Gray's test (ρ = 0, unstratified) of each across two or more levels; with
+exactly two levels, neither of them not recorded (`hrMissingLevel` otherwise), the unadjusted Cox
+model of the second against the first for both endpoints.
+Tests: `src/ui/rwd/endpoints.test.ts` (plain counts, the two incidences summing to one minus the
+rwTTNT curve, the engine's Cox model).
+
 `analysis/difference.ts` (`rateDifference`) is not a request: the difference of two rates whose
 counts an aggregate result holds (the analysis page's adverse event rates by arm), with the Wald
 interval of `stats/` and the `response` request's rule for a zero-width interval (`out-of-range`).

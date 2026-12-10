@@ -61,6 +61,12 @@ export const RWD_PAGES = [
     nav: { en: 'Search and distributions', ja: '検索と分布', zh: '检索与分布' },
     h1: { en: 'Search and distributions', ja: '検索と分布', zh: '检索与分布' },
   },
+  {
+    key: 'rwdEndpoints',
+    path: 'rwd/endpoints/',
+    nav: { en: 'Real-world endpoints', ja: 'リアルワールドエンドポイント', zh: '真实世界终点' },
+    h1: { en: 'Real-world endpoints', ja: 'リアルワールドエンドポイント', zh: '真实世界终点' },
+  },
 ] as const;
 /** The cohort's committed fingerprints (spec/golden/rwd-*.json). */
 export const RWD_GOLDEN = {
