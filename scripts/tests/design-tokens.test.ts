@@ -183,8 +183,8 @@ describe('the token file', () => {
       expect(sd.slice(1, 3)).toBe(sd.slice(3, 5));
       expect(sd.slice(3, 5)).toBe(sd.slice(5, 7));
       // NE (the hollow outline) is a slate blue, not a grey: a grey outline sits within ΔE 1.5 of
-      // CR under deutan and close to SD (fix round 1 of Step 17b; the validator's all-pairs run over
-      // the five marks is private/evidence/step_17b_guards/palette/validator_fix1.txt)
+      // CR under deutan and close to SD (found by an all-pairs colour-vision check over the five
+      // marks)
       const ne = m.get('--cl-bor-ne-mark')!;
       const [r, g, b] = [1, 3, 5].map((k) => parseInt(ne.slice(k, k + 2), 16));
       expect(b! - Math.max(r!, g!)).toBeGreaterThanOrEqual(40);

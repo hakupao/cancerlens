@@ -13,6 +13,10 @@
  *   node scripts/scan-denylist.mjs --all           # every tracked + untracked, non-ignored file
  *   node scripts/scan-denylist.mjs --file <path>   # one file (used by the commit-msg hook)
  *
+ * Contents must not name anything inside private/ either (a path such as private/<name>): the
+ * process records stay local, and a reference to one is blocked like a listed term. Naming the
+ * folder itself (private/, private/**) is allowed, as the ignore and lint configs must.
+ *
  * Matching: ASCII-only terms are case-insensitive; others are exact substrings.
  * File paths are checked as well as contents. Binary files (images etc.) cannot
  * be checked by text and are listed as a warning so a human looks at them.
@@ -58,6 +62,10 @@ if (args[0] === '--file') {
   }));
 }
 
+// a path inside the private folder (private/ followed by a name); this file names its own list
+const PRIVATE_PATH = /(^|[^A-Za-z0-9_])private\/[A-Za-z0-9_.-]/;
+const SELF = 'scripts/scan-denylist.mjs';
+
 const hitsIn = (text) => {
   const lower = text.toLowerCase();
   return terms.filter((t) => (t.ascii ? lower.includes(t.lower) : text.includes(t.raw))).map((t) => t.raw);
@@ -82,6 +90,8 @@ for (const f of files) {
   const lines = buf.toString('utf8').split('\n');
   lines.forEach((line, i) => {
     for (const h of hitsIn(line)) findings.push(`${f.path}:${i + 1}  → ${h}`);
+    if (f.path !== SELF && PRIVATE_PATH.test(line))
+      findings.push(`${f.path}:${i + 1}  → names a path inside private/ (local-only records)`);
   });
 }
 
