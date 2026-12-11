@@ -6,7 +6,7 @@
 import type { Group } from '../../engine/query/index.ts';
 import { DEFAULT_STATE, writeState, type AnalysisState } from '../analysis/address.ts';
 import { configOf, writeParams } from '../builder/config.ts';
-import { EXAMPLES, type ViewRef } from '../builder/dashboard.ts';
+import { EXAMPLES, type CohortRef, type CohortView, type ViewRef } from '../builder/dashboard.ts';
 import {
   aeBody,
   forestBody,
@@ -96,3 +96,34 @@ export function viewScope(tile: ViewRef, current: Group): ViewDef['scope'] {
 
 /** The any-grade term table the butterfly plot chooses its common terms from. */
 export const ANY_TERMS = aeBody('term', false, false);
+
+/** The cohort's page and tile that show a cohort view (Step 44b; the tile's anchor is
+ * `<id>-title`). */
+export const COHORT_TILE: Record<
+  CohortView,
+  { page: 'rwd' | 'rwdExplore' | 'rwdEndpoints'; tile: string }
+> = {
+  rwSurvival: { page: 'rwd', tile: 'rwd-km' },
+  rwCancers: { page: 'rwd', tile: 'rwd-composition' },
+  rwYears: { page: 'rwd', tile: 'rwd-enrolment' },
+  rwCompleteness: { page: 'rwd', tile: 'rwd-completeness' },
+  rwAge: { page: 'rwdExplore', tile: 'rwdx-age' },
+  rwStage: { page: 'rwdExplore', tile: 'rwdx-stage' },
+  rwEcog: { page: 'rwdExplore', tile: 'rwdx-ecog' },
+  rwMarkers: { page: 'rwdExplore', tile: 'rwdx-markers' },
+  rwTesting: { page: 'rwdExplore', tile: 'rwdx-rate' },
+  rwFlow: { page: 'rwdExplore', tile: 'rwdx-flow' },
+  rwKm: { page: 'rwdEndpoints', tile: 'rwde-rwos' },
+  rwCif: { page: 'rwdEndpoints', tile: 'rwde-cif' },
+};
+const COHORT_PATH = { rwd: '/rwd', rwdExplore: '/rwd/explore', rwdEndpoints: '/rwd/endpoints' };
+
+/** The address of a cohort view on its page, at its tile. The cohort's pages keep no choice in
+ * their address (the flow's cancer, the endpoints' split and event): the page opens as it
+ * always does. */
+export function cohortHref(tile: CohortRef) {
+  const at = COHORT_TILE[tile.view];
+  const hash =
+    tile.view === 'rwKm' && tile.params.ep === 'rwttnt' ? 'rwde-rwttnt-title' : `${at.tile}-title`;
+  return { pathname: COHORT_PATH[at.page], hash };
+}

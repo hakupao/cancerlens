@@ -13,21 +13,10 @@
  * Every tile keeps its height from the first paint in the default state (not split); a split the
  * reader chooses may make a tile taller (more curves in the numbers at risk).
  */
-import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { DataTable } from '../charts/DataTable';
-import { joinList } from '../charts/build/common';
-import { EChart } from '../charts/EChart';
-import { RiskTable } from '../charts/RiskTable';
 import type { Ctx } from '../charts/build/types';
-import { makeFormat, type Locale } from '../charts/format';
-import { KM_HEIGHT } from '../charts/layout';
-import { makeLabels } from '../charts/labels';
-import { textWidth } from '../charts/measure';
-import { readPalette } from '../charts/tokens';
-import { useMode } from '../charts/useMode';
-import { useNarrow } from '../charts/useNarrow';
-import type { ECharts } from '../charts/runtime';
 import { Panel } from '../components/Panel';
 import { ScrollBox } from '../components/ScrollBox';
 import { termEntries } from '../components/Term';
@@ -35,89 +24,23 @@ import { startRwdGroup } from '../data/rwd-group';
 import type { RwdHashes } from '../data/rwd-protocol';
 import { useRwdSelection } from '../data/rwd-select';
 import { startRwd } from '../data/rwd-start';
+import { useDashboardSync } from '../builder/store';
 import { useRwd } from '../data/rwd-state';
 import { PageHead } from '../pages/PageHead';
-import { DataTile, type DataTileState } from '../views/DataTile';
-import type { Reserve } from '../views/reserve';
-import { KM_MIN_AT_RISK } from '../../engine/analysis/rwd-overview.ts';
+import { AddCohortView } from '../builder/AddToDashboard';
+import type { RwdSplit } from '../builder/dashboard';
 import {
-  endpoints,
   SPLIT_FIELDS,
   SPLIT_MAX_LEVELS,
   splitChoices,
   type CauseKey,
   type RwdEndpoints,
 } from '../../engine/analysis/rwd-endpoints.ts';
-import {
-  CIF_HEIGHT,
-  cifView,
-  hrTable,
-  kmEndpointView,
-  levelName,
-  type EndpointKind,
-} from './endpointsBuild';
+import { hrTable, levelName } from './endpointsBuild';
 import { GroupLine } from './GroupLine';
-import { cancerName, type RwdT, type RwdView } from './overviewBuild';
-
-/** Reserved heights of the tiles' main parts, loading and drawn in the default state (not
- * split; measured on the drawn views in the three languages at the bounds of each width). */
-export const ENDPOINTS_RESERVE = {
-  km: { wide: 490, mid: 470, tablet: 470, stack: 490, narrow: 534 },
-  cif: {
-    wide: CIF_HEIGHT + 122,
-    mid: CIF_HEIGHT + 122,
-    tablet: CIF_HEIGHT + 142,
-    stack: CIF_HEIGHT + 142,
-    narrow: CIF_HEIGHT + 226,
-  },
-} satisfies Record<string, Reserve>;
-
-/** The variables each view reads (ⓘ and the Inspector); the split field is added when chosen. */
-const FIELDS = {
-  rwos: ['ADTTE.PARAMCD', 'ADTTE.AVAL', 'ADTTE.CNSR'],
-  rwttnt: ['ADTTE.PARAMCD', 'ADTTE.AVAL', 'ADTTE.CNSR'],
-  cif: ['ADTTE.PARAMCD', 'ADTTE.AVAL', 'ADTTE.CNSR', 'ADTTE.EVNTDESC'],
-};
-
-/** The chart pieces in the language shown: the cohort's field and value names (a missing value
- * "not recorded"), the number format, the theme's palette, and the KM chart's label column as
- * wide as the widest name of the levels drawn. */
-function useKit(t: RwdT, names: string[]) {
-  const tr = useTranslations('rwd');
-  const locale = useLocale() as Locale;
-  const tc = useTranslations('chart');
-  const mode = useMode();
-  const narrow = useNarrow();
-  const labels = useMemo(() => {
-    const values = tr.raw('values') as Record<string, Record<string, string>>;
-    const missing = t('explore.notRecorded');
-    return makeLabels(
-      {
-        fields: tr.raw('fields'),
-        values: Object.fromEntries(
-          Object.entries(values).map(([k, v]) => [k, { ...v, _missing: missing }]),
-        ),
-      },
-      (k, v) => tc(k, v),
-      makeFormat(locale, tc('nr')),
-    );
-  }, [tr, t, tc, locale]);
-  const palette = useMemo(() => (mode ? readPalette() : null), [mode]);
-  const key = names.join('\u0000');
-  const labelWidth = useMemo(() => {
-    if (!palette) return 104;
-    const widest = Math.max(
-      0,
-      ...key.split('\u0000').map((n) => textWidth(n, 14, 400, palette.font)),
-    );
-    return Math.max(104, Math.ceil(widest + 22 + 8 + 20));
-  }, [palette, key]);
-  const ctx = useMemo<Ctx | null>(
-    () => (palette && mode ? { palette, labels, mode, width: 0, labelWidth, narrow } : null),
-    [palette, labels, mode, labelWidth, narrow],
-  );
-  return { ctx, labels };
-}
+import { endpointsOf } from './models';
+import { type RwdT } from './overviewBuild';
+import { CifTile, KmTile, splitLines, useEndpointsKit, useLevelNames } from './endpointsTiles';
 
 export function RwdEndpointsPage({ expected }: { expected: RwdHashes }) {
   const tr = useTranslations('rwd');
@@ -126,13 +49,15 @@ export function RwdEndpointsPage({ expected }: { expected: RwdHashes }) {
     startRwdGroup();
     startRwd(expected);
   }, [expected]);
+  // "Add to dashboard" knows what the dashboard has (read only; another tab's change followed)
+  useDashboardSync(false);
   const status = useRwd((s) => s.status);
   const anl = useRwd((s) => s.anl);
   const selection = useRwdSelection();
   const [by, setBy] = useState<string | null>(null);
   const [cause, setCause] = useState<CauseKey>('nextLine');
   const model = useMemo(
-    () => (anl && selection && !selection.failed ? endpoints(anl, selection.subjects, by) : null),
+    () => (anl && selection && !selection.failed ? endpointsOf(anl, selection, by) : null),
     [anl, selection, by],
   );
   const choices = useMemo(
@@ -141,55 +66,26 @@ export function RwdEndpointsPage({ expected }: { expected: RwdHashes }) {
   );
   const failed = status === 'error' || !!selection?.failed;
   // the names of the curves drawn (the KM chart's label column)
-  const { ctx: base, labels } = useKit(t, []);
-  const levelNames = useMemo(
-    () =>
-      model && base
-        ? model.rwos.curves.map((c) => levelName(model.rwos.by, c.missing ? null : c.key, base))
-        : [],
-    [model, base],
-  );
-  const { ctx } = useKit(t, levelNames);
+  const { ctx: base, labels } = useEndpointsKit(t, []);
+  const levelNames = useLevelNames(model, base);
+  const { ctx } = useEndpointsKit(t, levelNames);
   const terms = useMemo(() => termEntries({ term: tr.raw('term') }), [tr]);
   const population = selection
     ? selection.all
       ? t('population', { n: selection.base })
       : t('populationGroup', { n: selection.count, all: selection.base })
     : null;
-  const views = useMemo(
-    () =>
-      model && ctx
-        ? {
-            rwos: kmEndpointView(model, 'rwos', t, ctx),
-            rwttnt: kmEndpointView(model, 'rwttnt', t, ctx),
-            cif: cifView(model, cause, t, ctx),
-          }
-        : null,
-    [model, ctx, t, cause],
-  );
   const fieldName = (id: string) => labels.field(id, undefined, 'text');
-  const emptyText =
-    model?.scope && model.n === 0
-      ? t('endpoints.emptyScope', { cancer: cancerName(t, model.scope) })
-      : t('endpoints.empty');
-  const state = (v: RwdView | null): DataTileState =>
-    failed
-      ? { state: 'error' }
-      : !v || !model
-        ? { state: 'loading' }
-        : model.n === 0
-          ? { state: 'empty', text: emptyText, table: null }
-          : { state: 'ready', table: v.table, summary: v.summary, legend: v.legend };
-  const split = model?.split.status === 'ok' || model?.split.status === 'one-level' ? by : null;
   const common = {
     page: 'rwdEndpoints' as const,
     level: 2 as const,
     population,
     group: selection?.group,
+    cohort: true,
     terms,
-    switchInHead: false,
   };
-  const fieldsOf = (list: string[]) => (split ? [...list, split] : list);
+  // the split as the reader chose it (`by` of a stored tile); the event only when split
+  const split = (by ?? null) as RwdSplit | null;
 
   return (
     <>
@@ -224,77 +120,40 @@ export function RwdEndpointsPage({ expected }: { expected: RwdHashes }) {
               key={k}
               kind={k}
               t={t}
-              view={views?.[k] ?? null}
-              state={state(views?.[k] ?? null)}
               ctx={ctx}
               model={model}
-              fields={fieldsOf(FIELDS[k])}
-              common={common}
+              failed={failed}
+              common={{
+                ...common,
+                actions: (
+                  <AddCohortView
+                    spec={{ dataset: 'rwd', view: 'rwKm', params: { ep: k, by: split } }}
+                  />
+                ),
+              }}
             />
           ))}
         </div>
         <>
-          <DataTile
-            {...common}
-            id="rwde-cif"
-            title={t('endpoints.cif.title')}
-            caption={
-              split && model?.split.status === 'ok'
-                ? t('endpoints.cif.captionSplit', { field: fieldName(split) })
-                : t('endpoints.cif.caption')
-            }
-            method={t('endpoints.cif.method', { min: KM_MIN_AT_RISK })}
-            fields={fieldsOf(FIELDS.cif)}
-            rows={model?.cif.n ?? 0}
-            reserve={ENDPOINTS_RESERVE.cif}
-            controls={
-              split && model?.split.status === 'ok' ? (
-                <div
-                  className="cl-seg"
-                  role="group"
-                  aria-label={t('endpoints.cif.cause')}
-                  data-testid="rwde-cif-cause"
-                >
-                  {(['nextLine', 'death'] as const).map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      aria-pressed={c === cause}
-                      onClick={() => setCause(c)}
-                      data-cause={c}
-                    >
-                      {t(`endpoints.cif.causes.${c}`)}
-                    </button>
-                  ))}
-                </div>
-              ) : null
-            }
-            view={state(views?.cif ?? null)}
-            body={
-              views?.cif.option && ctx ? (
-                <>
-                  <EChart
-                    option={views.cif.option}
-                    mode={ctx.mode}
-                    palette={ctx.palette}
-                    height={CIF_HEIGHT}
-                    label={views.cif.summary}
-                  />
-                  <ul className="cl-tile__notes" data-testid="tile-notes">
-                    {views.cif.notes?.map((n, i) => (
-                      <li key={i}>{n}</li>
-                    ))}
-                    <li>{t('endpoints.cif.versusKm')}</li>
-                    <li data-testid="rwde-gray">
-                      {views.cif.gray ?? t('endpoints.cif.grayNone')}
-                      {views.cif.confound ? (
-                        <span data-testid="rwde-confound"> {views.cif.confound}</span>
-                      ) : null}
-                    </li>
-                  </ul>
-                </>
-              ) : null
-            }
+          <CifTile
+            t={t}
+            ctx={ctx}
+            model={model}
+            failed={failed}
+            cause={cause}
+            setCause={setCause}
+            common={{
+              ...common,
+              actions: (
+                <AddCohortView
+                  spec={{
+                    dataset: 'rwd',
+                    view: 'rwCif',
+                    params: { by: split, cause: split ? cause : 'nextLine' },
+                  }}
+                />
+              ),
+            }}
           />
           <HrPanel t={t} model={model} fieldName={fieldName} ctx={ctx} failed={failed} />
         </>
@@ -334,48 +193,7 @@ function SplitBar({
 }) {
   const uid = useId();
   const levels = new Map(choices?.map((c) => [c.id, c.levels]));
-  const lines: string[] = [];
-  // not split: said from the first paint (it does not wait for the data, so nothing moves)
-  if (!by) lines.push(t('endpoints.split.notSplit'));
-  if (model && by) {
-    const f = fieldName(by);
-    if (model.scope) {
-      lines.push(
-        t('endpoints.split.scope', {
-          field: f,
-          cancer: cancerName(t, model.scope),
-          n: ctx?.labels.fmt.int(model.n) ?? String(model.n),
-        }),
-      );
-      if (model.outOfScope > 0)
-        lines.push(
-          t('endpoints.split.scopeOut', {
-            out: ctx?.labels.fmt.int(model.outOfScope) ?? String(model.outOfScope),
-          }),
-        );
-    }
-    if (model.split.status === 'one-level') lines.push(t('endpoints.split.oneLevel', { field: f }));
-    if (model.split.status === 'too-many')
-      lines.push(
-        t('endpoints.split.tooManyNow', {
-          field: f,
-          n: model.split.levels.length,
-          max: SPLIT_MAX_LEVELS,
-        }),
-      );
-    if (model.split.status === 'ok' && ctx)
-      lines.push(
-        t('endpoints.split.applied', {
-          field: f,
-          list: joinList(
-            model.split.levels.map(
-              (l) => `${levelName(by, l.key, ctx)} (${ctx.labels.fmt.int(l.n)})`,
-            ),
-            ctx,
-          ),
-        }),
-      );
-  }
+  const lines = splitLines(t, by, model, fieldName, ctx);
   return (
     <div className="cl-panel cl-rwde__split" data-testid="rwde-split">
       <div className="cl-rwde__split-row">
@@ -412,94 +230,6 @@ function SplitBar({
         {lines.join(' ')}
       </p>
     </div>
-  );
-}
-
-/** rwOS or rwTTNT: the KM chart and its numbers at risk (as the overview's). */
-function KmTile({
-  kind,
-  t,
-  view,
-  state,
-  ctx,
-  model,
-  fields,
-  common,
-}: {
-  kind: EndpointKind;
-  t: RwdT;
-  view: RwdView | null;
-  state: DataTileState;
-  ctx: Ctx | null;
-  model: RwdEndpoints | null;
-  fields: string[];
-  common: Omit<
-    Parameters<typeof DataTile>[0],
-    'id' | 'title' | 'caption' | 'method' | 'fields' | 'rows' | 'body' | 'view'
-  >;
-}) {
-  const [chart, setChart] = useState<ECharts | null>(null);
-  const [gen, setGen] = useState(0);
-  const narrow = !!ctx?.narrow;
-  const minWidth = narrow ? 300 : ctx ? Math.max(480, ctx.labelWidth * 2 + 300) : 480;
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const node = box.current;
-    if (!node || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e!.contentRect.width)));
-    ro.observe(node);
-    return () => ro.disconnect();
-  }, [view]);
-  const option = useMemo(
-    () => (view?.option && width > 0 ? { ...view.option } : null),
-    [view, width],
-  );
-  const id = `rwde-${kind}`;
-  const km = model?.[kind];
-  return (
-    <DataTile
-      {...common}
-      id={id}
-      title={t(`endpoints.${kind}.title`)}
-      caption={t(`endpoints.${kind}.caption`)}
-      method={t(`endpoints.${kind}.method`, { min: KM_MIN_AT_RISK })}
-      fields={fields}
-      rows={km ? km.curves.reduce((s, c) => s + c.n, 0) : 0}
-      reserve={ENDPOINTS_RESERVE.km}
-      view={state}
-      body={
-        view?.option && ctx && km ? (
-          <ScrollBox className="cl-tile__scroll" labelledBy={`${id}-title`}>
-            <div style={{ minWidth }} ref={box}>
-              <div className="cl-tile__plot">
-                {option ? (
-                  <EChart
-                    option={option}
-                    mode={ctx.mode}
-                    palette={ctx.palette}
-                    height={KM_HEIGHT}
-                    label={view.summary}
-                    onDrawn={(c) => {
-                      setChart(c);
-                      setGen((g) => g + 1);
-                    }}
-                  />
-                ) : null}
-              </div>
-              <RiskTable result={km} ctx={ctx} chart={chart} gen={gen} />
-              {view.notes?.length ? (
-                <ul className="cl-tile__notes" data-testid="tile-notes">
-                  {view.notes.map((s, i) => (
-                    <li key={i}>{s}</li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          </ScrollBox>
-        ) : null
-      }
-    />
   );
 }
 

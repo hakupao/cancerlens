@@ -45,6 +45,9 @@ export interface DataTileProps {
   /** The group the view is drawn for, shown by the Inspector, when it is not the trial's current
    * group (the cohort's views). */
   group?: unknown;
+  /** A view of the cohort's data (the Inspector traces its variables in the cohort's
+   * specification, on any page). */
+  cohort?: boolean;
   /** The terms explained in the title and caption, when not the dictionary's (the cohort's). */
   terms?: TermEntry[];
   /** The current group: its population and size (ⓘ); or that line written by the page (the
@@ -67,6 +70,11 @@ export interface DataTileProps {
   under?: ReactNode;
   /** The drawing (chart and its layer), shown with `ready` and the chart view. */
   body: ReactNode;
+  /** The legend, and `bodyTop`, inside the body above the drawing instead of above the body (the
+   * dashboard's cohort tiles: the body's top never moves when the data arrives, and the cell
+   * measures them with what follows the chart). */
+  legendInBody?: boolean;
+  bodyTop?: ReactNode;
   /** Under the drawing, in the page's flow (the reading). */
   after?: ReactNode;
   view: DataTileState;
@@ -81,6 +89,7 @@ export function DataTile(p: DataTileProps) {
   const Heading = level === 2 ? 'h2' : 'h3';
 
   const group = p.group;
+  const cohort = p.cohort;
   useEffect(() => {
     register({
       id,
@@ -88,9 +97,14 @@ export function DataTile(p: DataTileProps) {
       kind: 'data',
       title,
       original: {},
-      data: group === undefined ? { fields, rows } : { fields, rows, group },
+      data: {
+        fields,
+        rows,
+        ...(group === undefined ? {} : { group }),
+        ...(cohort ? { cohort: true as const } : {}),
+      },
     });
-  }, [id, page, title, fields, rows, group, register]);
+  }, [id, page, title, fields, rows, group, cohort, register]);
   useEffect(() => () => unregister(id), [id, unregister]);
 
   const v = p.view;
@@ -213,8 +227,20 @@ export function DataTile(p: DataTileProps) {
         data-reserve={reserve ? 'true' : undefined}
         style={reserve ? reserveStyle(reserve) : undefined}
       >
-        {drawn ? <Legend items={v.legend} /> : null}
-        <div className="cl-tile__body">{body}</div>
+        {drawn && !p.legendInBody ? <Legend items={v.legend} /> : null}
+        <div className="cl-tile__body">
+          {drawn && p.legendInBody ? (
+            // its own formatting context: the last note's margin is inside it, so the cell
+            // measures it with what follows the chart
+            <div className="cl-tile__inbody">
+              {p.bodyTop}
+              <Legend items={v.legend} />
+              {body}
+            </div>
+          ) : (
+            body
+          )}
+        </div>
         {drawn ? p.after : null}
       </div>
       {v.state === 'ready' ? (

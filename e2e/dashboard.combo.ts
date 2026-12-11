@@ -4,7 +4,8 @@ import { expect, test, waitForData } from './fixtures';
 /**
  * The dashboard's layout (Step 18), `pnpm e2e:analysis`: at 375 / 768 / 1024 / 1440 px × en / ja /
  * zh × light / dark, the default preset and a dashboard of every chart form at its minimum size
- * and every fixed view of the Analysis page at its minimum (part B; nothing scrolls inside them on
+ * and every fixed view of the Analysis page at its minimum (part B) and every view of the cohort's
+ * pages at its minimum (part C, Step 44b) (nothing scrolls inside them on
  * the grid) (the narrowest a reader can make it): every control and text inside its tile, on the grid the
  * chart's texts inside the chart, text at least 12 px, and on the grid whole-pixel tile heights and at least
  * 220 px for each chart, the handles inside their tiles, no sideways scroll of the page.
@@ -83,6 +84,38 @@ const SMALLEST_VIEWS = JSON.stringify({
   }),
 });
 
+/** Every cohort view at its minimum size (Step 44b, part C), the KM curves and the cumulative
+ * incidence split by the field whose notes run longest in Japanese (RECEPTOR, review M2). */
+const C = (id: string, view: string, params: unknown, w: number, h: number) => ({
+  t: { id, dataset: 'rwd', view, params },
+  w,
+  h,
+});
+const COHORT = [
+  C('rwS', 'rwSurvival', {}, 5, 16),
+  C('rwC', 'rwCancers', {}, 3, 10),
+  C('rwY', 'rwYears', {}, 3, 12),
+  C('rwH', 'rwCompleteness', {}, 4, 14),
+  C('rwA', 'rwAge', {}, 3, 12),
+  C('rwG', 'rwStage', {}, 3, 11),
+  C('rwE', 'rwEcog', {}, 3, 12),
+  C('rwM', 'rwMarkers', {}, 3, 14),
+  C('rwT', 'rwTesting', {}, 3, 13),
+  C('rwF', 'rwFlow', { cancer: 'NSCLC' }, 6, 15),
+  C('rwK', 'rwKm', { ep: 'rwttnt', by: 'ADSL.RECEPTOR' }, 5, 17),
+  C('rwI', 'rwCif', { by: 'ADSL.RECEPTOR', cause: 'death' }, 3, 21),
+];
+let yc = 0;
+const SMALLEST_COHORT = JSON.stringify({
+  version: 3,
+  tiles: COHORT.map((v) => v.t),
+  layout: COHORT.map((v) => {
+    const e = { id: v.t.id, x: 0, y: yc, w: v.w, h: v.h };
+    yc += v.h;
+    return e;
+  }),
+});
+
 const problems = (page: Page, grid: boolean) =>
   page.evaluate((grid) => {
     const out: string[] = [];
@@ -100,7 +133,7 @@ const problems = (page: Page, grid: boolean) =>
       // a fixed view at its minimum on the grid: nothing scrolls inside, up or sideways
       const body = t.querySelector<HTMLElement>('.cl-tile__body');
       const scroll = t.querySelector<HTMLElement>('.cl-tile__scroll');
-      const fixed = /^dash-(km|fo|bb|bf)/.test(id ?? '');
+      const fixed = /^dash-(km|fo|bb|bf|rw)/.test(id ?? '');
       if (grid && fixed && body && body.scrollHeight > body.clientHeight + 1)
         out.push(`${id} scrolls inside (${body.scrollHeight} > ${body.clientHeight})`);
       if (grid && scroll && scroll.scrollWidth > scroll.clientWidth + 1)
@@ -147,10 +180,10 @@ for (const width of [375, 768, 1024, 1440])
     test(`dashboard at ${width}, ${mode}: default preset and every form at its minimum, three languages`, async ({
       page,
     }) => {
-      test.setTimeout(120_000);
+      test.setTimeout(240_000);
       await page.emulateMedia({ colorScheme: mode });
       await page.setViewportSize({ width, height: 900 });
-      for (const value of [null, SMALLEST, SMALLEST_VIEWS]) {
+      for (const value of [null, SMALLEST, SMALLEST_VIEWS, SMALLEST_COHORT]) {
         await page.addInitScript(
           (v: { value: string | null }) => {
             if (v.value === null) localStorage.removeItem('cl-dashboard');
@@ -161,10 +194,17 @@ for (const width of [375, 768, 1024, 1440])
         for (const locale of ['en', 'ja', 'zh']) {
           await page.goto(`/${locale}/dashboard/`);
           await waitForData(page);
-          const n = value === null ? 5 : value === SMALLEST ? FORMS.length : VIEWS.length;
+          const n =
+            value === null
+              ? 5
+              : value === SMALLEST
+                ? FORMS.length
+                : value === SMALLEST_VIEWS
+                  ? VIEWS.length
+                  : COHORT.length - 1; // the completeness matrix is a table
           await expect
             .poll(() => page.locator('[data-testid=dash-grid] .cl-chart[data-rendered]').count(), {
-              timeout: 30_000,
+              timeout: 60_000,
             })
             .toBe(n);
           await page.waitForTimeout(300);
@@ -175,7 +215,7 @@ for (const width of [375, 768, 1024, 1440])
           );
           expect(
             await problems(page, grid),
-            `${locale} ${value === null ? 'default' : value === SMALLEST ? 'smallest' : 'views'}`,
+            `${locale} ${value === null ? 'default' : value === SMALLEST ? 'smallest' : value === SMALLEST_VIEWS ? 'views' : 'cohort'}`,
           ).toEqual([]);
         }
       }

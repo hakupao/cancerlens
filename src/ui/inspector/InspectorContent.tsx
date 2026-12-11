@@ -70,7 +70,11 @@ export function InspectorContent({ page }: { page: PageKey }) {
             <span className="cl-insp__name">{view.title}</span>
           )}
         </div>
-        <DataPanel view={view} data={view.data} cohort={RWD_PAGES.some((p) => p.key === page)} />
+        <DataPanel
+          view={view}
+          data={view.data}
+          cohort={!!view.data.cohort || RWD_PAGES.some((p) => p.key === page)}
+        />
       </div>
     );
   return (

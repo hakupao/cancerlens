@@ -27,7 +27,8 @@ import type { RwdT, RwdView } from './overviewBuild.ts';
 
 export type EndpointKind = 'rwos' | 'rwttnt';
 
-export const CIF_HEIGHT = 360;
+import { CIF_HEIGHT } from './reserves.ts';
+export { CIF_HEIGHT };
 /** The months at which the summary reads the cumulative incidence (two years). */
 export const CIF_SUMMARY_MONTHS = 24;
 const CIF_LEFT = 56;

@@ -33,11 +33,8 @@ export interface RwdNames {
 }
 
 /** Heights of the charts (px). */
-export const AGE_HEIGHT = 300;
-export const STACK_HEIGHT = 230;
-export const MARKER_HEIGHT = 360;
-export const RATE_HEIGHT = 300;
-export const FLOW_HEIGHT = 560;
+import { AGE_HEIGHT, FLOW_HEIGHT, MARKER_HEIGHT, RATE_HEIGHT, STACK_HEIGHT } from './reserves.ts';
+export { AGE_HEIGHT, FLOW_HEIGHT, MARKER_HEIGHT, RATE_HEIGHT, STACK_HEIGHT };
 
 const valueName = (names: RwdNames, id: string, v: unknown) => names.value(id, v) ?? String(v);
 

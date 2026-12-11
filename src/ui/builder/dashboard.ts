@@ -5,9 +5,9 @@
  *
  * Stored value, version 3 (strict: no other key at the top, in a tile or in a layout entry):
  * `{ "version": 3, "tiles": [...], "layout": [{ "id", "x", "y", "w", "h" }], "held": [...] }`
- * - A tile is a **dataset and a view**: `{ "id", "dataset": "trial", "view", ... }`. `dataset` is
- *   the data the tile counts: `trial` (ORVANTA-301); `rwd`, the observational cohort, is kept for
- *   Step 44b and not read yet. `view` is what the tile shows:
+ * - A tile is a **dataset and a view**: `{ "id", "dataset", "view", ... }`. `dataset` is the data
+ *   the tile counts: `trial` (ORVANTA-301) or `rwd` (the OSKELAN-RW cohort, Step 44b, D85). `view`
+ *   is what the tile shows; a trial tile:
  *   - `chart`, a chart of the builder: `{ "body", "draw": { "form", "orientation" } }`, a request
  *     without `group` that the builder can make (its address expresses it, `config.ts`); with the
  *     default group it passes the engine's validation, and `draw` is a form `formsFor` allows for
@@ -17,7 +17,17 @@
  *     (`ANALYSIS_VIEWS`). A chart equal to one of the Charts page's examples (the same canonical
  *     request and drawing) is that example, so it takes the example's title (triage 16.1).
  *   - `"pinned": true` (left out when not): the tile is pinned to the top of the grid (below).
- *   At most 24 tiles; the same chart, or the same view with the same parameters, once.
+ *   A cohort tile is always a fixed view of a cohort page, `{ "params" }` (`cohortParams`), counted
+ *   for the cohort's own current group (`cl-rwd-group`), never the trial's: the overview's rwOS by
+ *   cancer (`rwSurvival`), patients by cancer (`rwCancers`) and by year (`rwYears`), the
+ *   completeness matrix (`rwCompleteness`); the search page's age, stage, ECOG, markers and testing
+ *   by year (`rwAge`, `rwStage`, `rwEcog`, `rwMarkers`, `rwTesting`) and the treatment-line flow of
+ *   one cancer (`rwFlow`); the endpoints page's rwOS or rwTTNT split by a field or not (`rwKm`) and
+ *   the cumulative incidence (`rwCif`, the event of a split's switch; `nextLine` when not split).
+ *   Its view names are not the trial's, so a view name says its dataset; a dataset with a view it
+ *   does not have (a cohort `chart`) is a later version's kind (held, below).
+ *   At most 24 tiles of both datasets together; the same chart, or the same view with the same
+ *   parameters, once.
  * - `layout`: one place per tile on a grid of 6 columns (column, row, width in columns, height in
  *   rows; whole numbers), the one layout of the widest grid. Narrower pages derive theirs from it
  *   and never write it. A place that is not valid (out of the grid, under the tile's minimum
@@ -37,6 +47,13 @@
  *   The Dashboard page writes the result back as version 3; the other pages read it and write
  *   version 3 at their next change. Reading is idempotent (`dashboard.test.ts`, with values the
  *   old code wrote: `fixtures/`).
+ * - The cohort's tiles came **without a new version** (Step 44b): Step 43 and Step 44b are
+ *   published together, so no page that reads version 3 as trial-only was ever online; raising the
+ *   version would have made this release's own pages read-only for the values it writes (so Step
+ *   43 must never be published without this step). Step 43's code kept a cohort tile in `held`;
+ *   such an entry is now read from `held` as a tile (placed at the first free place) when it is
+ *   valid and there is room, and the Dashboard page writes the value back; one of a known kind
+ *   that is not valid is dropped with the sentence; at 24 tiles it stays held.
  *
  * A value of a later version (`version` above 3) is read as far as this version can (its tiles of
  * kinds known here are shown, the rest counted as held) and is **read-only**: nothing here cleans,
@@ -81,9 +98,10 @@ export const GRID_MAX_H = 32;
 /** No place lies further down than every tile at its tallest, one under the other. */
 const Y_MAX = DASHBOARD_MAX * GRID_MAX_H;
 
-/** The data a tile counts. `rwd` (the observational cohort) is added by Step 44b. */
-export type Dataset = 'trial';
-export const DATASET: Dataset = 'trial';
+/** The data a tile counts: the trial, or the observational cohort (Step 44b, D85). */
+export type Dataset = 'trial' | 'rwd';
+export const DATASET = 'trial' as const;
+export const RWD = 'rwd' as const;
 
 type None = Record<string, never>;
 /** The fixed views a tile can show, and their parameters. */
@@ -121,9 +139,71 @@ export const ANALYSIS_VIEWS = [
 ] as const satisfies readonly FixedView[];
 const FIXED: readonly string[] = [...CHARTS_VIEWS, ...ANALYSIS_VIEWS];
 
+/** The cohort's cancers and the fields its curves can be split by: the engine's own lists
+ * (`engine/analysis/rwd-overview.ts` `CANCERS`, `rwd-endpoints.ts` `SPLIT_FIELDS`), written out so
+ * that the trial's pages, which read this module, carry none of the cohort's code (F1); a unit
+ * test keeps them equal. */
+export const RWD_CANCERS = ['NSCLC', 'BREAST', 'PROSTATE', 'RCC'] as const;
+export type RwdCancer = (typeof RWD_CANCERS)[number];
+export const RWD_SPLITS = [
+  'ADSL.SRCSYS',
+  'ADSL.SEX',
+  'ADSL.CANCTYPE',
+  'ADSL.HISTOL',
+  'ADSL.STAGEGR',
+  'ADSL.INDEXYR',
+  'ADSL.ECOG',
+  'ADSL.SMOKE',
+  'ADSL.EGFR',
+  'ADSL.ALK',
+  'ADSL.PDL1',
+  'ADSL.RECEPTOR',
+  'ADSL.HORMONE',
+  'ADSL.HRR',
+  'ADSL.RISKGR',
+] as const;
+export type RwdSplit = (typeof RWD_SPLITS)[number];
+export const RWD_CAUSES = ['nextLine', 'death'] as const;
+export type RwdCause = (typeof RWD_CAUSES)[number];
+
+/** The cohort's views a tile can show, and their parameters. */
+export type CohortParams = {
+  // the overview
+  rwSurvival: None;
+  rwCancers: None;
+  rwYears: None;
+  rwCompleteness: None;
+  // the search page
+  rwAge: None;
+  rwStage: None;
+  rwEcog: None;
+  rwMarkers: None;
+  rwTesting: None;
+  rwFlow: { cancer: RwdCancer };
+  // the endpoints page
+  rwKm: { ep: 'rwos' | 'rwttnt'; by: RwdSplit | null };
+  rwCif: { by: RwdSplit | null; cause: RwdCause };
+};
+export type CohortView = keyof CohortParams;
+export const COHORT_VIEWS = [
+  'rwSurvival',
+  'rwCancers',
+  'rwYears',
+  'rwCompleteness',
+  'rwAge',
+  'rwStage',
+  'rwEcog',
+  'rwMarkers',
+  'rwTesting',
+  'rwFlow',
+  'rwKm',
+  'rwCif',
+] as const satisfies readonly CohortView[];
+const COHORT: readonly string[] = COHORT_VIEWS;
+
 export interface ChartTile {
   id: string;
-  dataset: Dataset;
+  dataset: typeof DATASET;
   view: 'chart';
   body: Body;
   draw: Draw;
@@ -132,17 +212,36 @@ export interface ChartTile {
 export type ViewRef = {
   [V in FixedView]: {
     id: string;
-    dataset: Dataset;
+    dataset: typeof DATASET;
     view: V;
     params: ViewParams[V];
     pinned?: true;
   };
 }[FixedView];
-export type Tile = ChartTile | ViewRef;
-/** What a tile shows, without its id and pin: what "Add to dashboard" adds. */
+/** A tile of the cohort: one of its pages' views. */
+export type CohortRef = {
+  [V in CohortView]: {
+    id: string;
+    dataset: typeof RWD;
+    view: V;
+    params: CohortParams[V];
+    pinned?: true;
+  };
+}[CohortView];
+export type Tile = ChartTile | ViewRef | CohortRef;
+/** What a cohort tile shows, without its id and pin. */
+export type CohortSpec = {
+  [V in CohortView]: { dataset: typeof RWD; view: V; params: CohortParams[V] };
+}[CohortView];
+/** What a tile shows, without its id and pin: what "Add to dashboard" adds (a trial chart or view
+ * without `dataset`, a cohort view with it). */
 export type TileSpec =
   | { view: 'chart'; body: Body; draw: Draw }
-  | { [V in FixedView]: { view: V; params: ViewParams[V] } }[FixedView];
+  | { [V in FixedView]: { view: V; params: ViewParams[V] } }[FixedView]
+  | CohortSpec;
+/** Whether a tile, or what it shows, is the cohort's. */
+export const isCohort = <T extends { view: string }>(t: T): t is Extract<T, { view: CohortView }> =>
+  COHORT.includes(t.view);
 export interface Place {
   x: number;
   y: number;
@@ -187,7 +286,7 @@ export interface Size {
  * columns) and 14 rows for the curves and the risk table; the forest plot, the butterfly plot,
  * the subsequent therapy flow and the OncoPrint draw at their own widths or heights and need the
  * whole width; the response bars are short. */
-const MIN_SIZE: Record<'chart' | FixedView, Size> = {
+const MIN_SIZE: Record<'chart' | FixedView | CohortView, Size> = {
   chart: { w: 3, h: 11 },
   age: { w: 3, h: 11 },
   enrolment: { w: 3, h: 11 },
@@ -202,6 +301,21 @@ const MIN_SIZE: Record<'chart' | FixedView, Size> = {
   cutpoint: { w: 4, h: 19 },
   oncoprint: { w: 6, h: 9 },
   lollipop: { w: 4, h: 13 },
+  // the cohort (Step 44b), measured as the trial's views: at 1024 px in the three languages, the
+  // KM curves and the cumulative incidence split into five levels (the most a split draws), no
+  // tile scrolls inside, up or sideways (the flow keeps its 720 px)
+  rwSurvival: { w: 5, h: 16 },
+  rwCancers: { w: 3, h: 10 },
+  rwYears: { w: 3, h: 12 },
+  rwCompleteness: { w: 4, h: 14 },
+  rwAge: { w: 3, h: 12 },
+  rwStage: { w: 3, h: 11 },
+  rwEcog: { w: 3, h: 12 },
+  rwMarkers: { w: 3, h: 14 },
+  rwTesting: { w: 3, h: 13 },
+  rwFlow: { w: 6, h: 15 },
+  rwKm: { w: 5, h: 17 },
+  rwCif: { w: 3, h: 21 },
 };
 export function minSize(tile: { view: Tile['view'] }): Size {
   return MIN_SIZE[tile.view];
@@ -236,6 +350,50 @@ const ep = (p: Record<string, unknown>) =>
 const flag = <K extends string>(p: Record<string, unknown>, k: K) =>
   exactKeys(p, [k]) && typeof p[k] === 'boolean' ? ({ [k]: p[k] } as Record<K, boolean>) : null;
 const none = (p: Record<string, unknown>) => (exactKeys(p, []) ? {} : null);
+
+const oneOf = <T>(list: readonly T[], v: unknown): v is T =>
+  (list as readonly unknown[]).includes(v);
+
+/** The parameters of a cohort view as kept, or null when they are not exactly its own. The
+ * cumulative incidence not split has no event to choose: its `cause` is `nextLine`. */
+export function cohortParams(view: unknown, params: unknown): CohortParams[CohortView] | null {
+  if (!isObj(params)) return null;
+  switch (view) {
+    case 'rwSurvival':
+    case 'rwCancers':
+    case 'rwYears':
+    case 'rwCompleteness':
+    case 'rwAge':
+    case 'rwStage':
+    case 'rwEcog':
+    case 'rwMarkers':
+    case 'rwTesting':
+      return none(params);
+    case 'rwFlow':
+      return exactKeys(params, ['cancer']) && oneOf(RWD_CANCERS, params['cancer'])
+        ? { cancer: params['cancer'] }
+        : null;
+    case 'rwKm': {
+      const { ep: e, by } = params;
+      return exactKeys(params, ['ep', 'by']) &&
+        (e === 'rwos' || e === 'rwttnt') &&
+        (by === null || oneOf(RWD_SPLITS, by))
+        ? { ep: e, by }
+        : null;
+    }
+    case 'rwCif': {
+      const { by, cause } = params;
+      return exactKeys(params, ['by', 'cause']) &&
+        (by === null || oneOf(RWD_SPLITS, by)) &&
+        oneOf(RWD_CAUSES, cause) &&
+        (by !== null || cause === 'nextLine')
+        ? { by, cause }
+        : null;
+    }
+    default:
+      return null;
+  }
+}
 
 /** The parameters of a fixed view as kept, or null when they are not exactly its own. */
 export function viewParams(view: unknown, params: unknown): ViewParams[FixedView] | null {
@@ -282,10 +440,11 @@ export function viewParams(view: unknown, params: unknown): ViewParams[FixedView
 }
 
 const viewKey = (view: string, params: unknown) => `${view}|${JSON.stringify(params)}`;
-/** The tile showing the same fixed view with the same parameters, if any. */
+/** The tile showing the same fixed view with the same parameters, if any (a view's name says its
+ * dataset). */
 export function findView(
   list: readonly Tile[],
-  view: { view: FixedView; params: unknown },
+  view: { view: FixedView | CohortView; params: unknown },
 ): Tile | null {
   const k = viewKey(view.view, view.params);
   return list.find((t) => t.view !== 'chart' && viewKey(t.view, t.params) === k) ?? null;
@@ -317,14 +476,31 @@ function readTile(e: unknown, kept: readonly Tile[]): Tile | 'held' | null {
   if (!isObj(e)) return null;
   const dataset = e['dataset'];
   const view = e['view'];
-  // another dataset or another view: from a later version, kept as it is
-  if (typeof dataset === 'string' && dataset !== DATASET) return 'held';
-  if (typeof view === 'string' && view !== 'chart' && !FIXED.includes(view)) return 'held';
-  if (dataset !== DATASET || !okId(e['id']) || kept.some((t) => t.id === e['id'])) return null;
+  // another dataset, or a view its dataset does not have here: from a later version, kept as it is
+  if (typeof dataset === 'string' && dataset !== DATASET && dataset !== RWD) return 'held';
+  if (
+    typeof view === 'string' &&
+    (dataset === RWD ? !COHORT.includes(view) : view !== 'chart' && !FIXED.includes(view))
+  )
+    return 'held';
+  if (
+    (dataset !== DATASET && dataset !== RWD) ||
+    !okId(e['id']) ||
+    kept.some((t) => t.id === e['id'])
+  )
+    return null;
   const pinned = 'pinned' in e;
   if (pinned && e['pinned'] !== true) return null;
   const pin = pinned ? { pinned: true as const } : {};
   const id = e['id'];
+  if (dataset === RWD) {
+    if (!exactKeys(e, ['id', 'dataset', 'view', 'params', ...(pinned ? ['pinned'] : [])]))
+      return null;
+    const params = cohortParams(view, e['params']);
+    if (!params) return null;
+    const tile = { id, dataset: RWD, view, params, ...pin } as CohortRef;
+    return findView(kept, tile) ? null : tile;
+  }
   if (view === 'chart') {
     if (!exactKeys(e, ['id', 'dataset', 'view', 'body', 'draw', ...(pinned ? ['pinned'] : [])]))
       return null;
@@ -529,7 +705,8 @@ export interface Read {
   /** Whether the dashboard is the reader's own (false: the default preset, not stored). */
   stored: boolean;
   problem: Problem;
-  /** The stored value is of an earlier version (read as version 3). */
+  /** The stored value is of an earlier version (read as version 3), or held entries this version
+   * reads as tiles: written back by the Dashboard page. */
   migrated?: boolean;
   /** The stored value is of a later version: shown as far as this version can read it, never
    * written, cleaned or removed here (every change is refused, 'newer'). */
@@ -603,12 +780,34 @@ export function parseDashboard(raw: string | null): Read {
     else if (ok !== null && ok !== 'held' && tiles.length < DASHBOARD_MAX) tiles.push(ok);
     else dropped++;
   }
+  // an entry an earlier version kept unread that this one reads (Step 43's cohort tiles): a tile
+  // now, after the others, when there is room; one of a known kind that is not valid is dropped
+  let promoted = false;
+  for (let i = 0; i < held.length && tiles.length < DASHBOARD_MAX;) {
+    const e = held[i];
+    let ok: Tile | 'held' | null = 'held';
+    // only an entry of a dataset this version knows (another kind of entry stays as it is)
+    if (isObj(e) && (e['dataset'] === DATASET || e['dataset'] === RWD))
+      try {
+        ok = readTile(e, tiles);
+      } catch {
+        ok = null;
+      }
+    if (ok === 'held') {
+      i++;
+      continue;
+    }
+    held.splice(i, 1);
+    promoted = true;
+    if (ok) tiles.push(ok);
+    else dropped++;
+  }
   const layout = arrange(tiles, v1 ? [] : (parsed['layout'] as unknown[]));
   return {
     dash: { tiles, layout, held },
     stored: true,
     problem: dropped ? { kind: 'dropped', count: dropped } : null,
-    ...(v3 ? {} : { migrated: true }),
+    ...(v3 && !promoted ? {} : { migrated: true }),
   };
 }
 
@@ -706,6 +905,10 @@ const write = (store: Store, change: (dash: Dash) => Dash | { error: DashError }
 /** A spec as a tile (a chart that is one of the Charts page's examples is the example), or
  * null when it is not valid. */
 function tileOf(id: string, s: TileSpec): Tile | null {
+  if (isCohort(s)) {
+    const params = cohortParams(s.view, s.params);
+    return params ? ({ id, dataset: RWD, view: s.view, params } as CohortRef) : null;
+  }
   if (s.view === 'chart') {
     const d = normalizeDraw(s.body, s.draw);
     if (tileProblem(s.body, d) !== null) return null;

@@ -1610,6 +1610,14 @@
   .cl-tile__scroll {
     overflow-x: auto;
   }
+  /* a legend inside the body (the dashboard's cohort tiles, DataTile `legendInBody`): the same
+     room as above the body, kept under it instead */
+  .cl-tile__inbody {
+    display: flow-root;
+  }
+  .cl-tile__inbody > .cl-legend {
+    margin: 0 0 var(--cl-space-3);
+  }
   /* A box whose content scrolls sideways fades out at its right edge while more is hidden there:
      the fade follows the scroll position and is gone at the end. A box that fits has no scroll
      range, so its scroll timeline is inactive and nothing is masked (nor in a browser without
@@ -3977,6 +3985,60 @@
     border-left: 2px solid var(--cl-status-warning);
     color: var(--cl-ink-1);
     font-size: var(--cl-text-sm);
+  }
+  /* the data of a tile, on a dashboard with tiles of both (Step 44b): the trial plain, the
+     cohort with the hatch of its pages' banner */
+  .cl-dash__set {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--cl-space-1);
+    min-height: 22px;
+    padding: 0 6px;
+    border: 1px solid var(--cl-line-rule);
+    border-radius: var(--cl-radius-control);
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-xs);
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  .cl-dash__set[data-set='rwd']::before {
+    content: '';
+    align-self: stretch;
+    width: 6px;
+    margin: 3px 0;
+    background: repeating-linear-gradient(135deg, var(--cl-ink-2) 0 1.5px, transparent 1.5px 4px);
+  }
+  /* which group each data counts: one line each, a line's height from the first paint */
+  .cl-dash__sets {
+    display: grid;
+    gap: var(--cl-space-1);
+    margin: 0;
+    font-size: var(--cl-text-sm);
+  }
+  .cl-dash__setline {
+    display: flex;
+    align-items: baseline;
+    gap: var(--cl-space-2);
+    min-width: 0;
+    min-height: 22px;
+    margin: 0;
+    color: var(--cl-ink-2);
+    line-height: 22px;
+  }
+  .cl-dash__setline > .cl-dash__set {
+    align-self: center;
+  }
+  .cl-dash__setline > .cl-rwd-group {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .cl-dash__settext {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--cl-ink-1);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   @media (max-width: 1023px) {
     .cl-dash {

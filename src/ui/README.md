@@ -26,7 +26,7 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   generate → SDTM → ADaM → conformance, plus the SHA-256 fingerprints of `src/pipeline/hash.ts`)
   and keeps the result for every page (the conformance totals for the strip's badge, and every
   rule's result with its first 50 findings, `protocol.ts` `ISSUE_CAP`, for the pipeline page). The cohort's data is apart (F1): `rwd-start.ts`, imported by the
-  cohort's pages only, starts `rwd.worker.ts` once per page load and fills `rwd-state.ts`, a store
+  cohort's pages and the dashboard's cohort tiles only (loaded with the first one), starts `rwd.worker.ts` once per page load and fills `rwd-state.ts`, a store
   of state only that the shell reads (so the trial's pages carry none of the cohort's code);
   `rwd-group.ts` is the cohort's own current group (key `cl-rwd-group`, never the trial's
   `cl-group`; `{ v: 1, where }` on the cohort's registry, written only on Apply and Restore,
@@ -122,7 +122,7 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 more`), with the full text in the tag's title and for screen readers.
 - `explore/`: the Explore page (below).
 - `grid/`: the Data page (below).
-- `rwd/`: the real-world cohort's overview, search page and endpoints page (below).
+- `rwd/`: the real-world cohort's overview, search page and endpoints page (below), and their views as dashboard tiles (`CohortTile.tsx`, Step 44b).
 - `timeline/`: the swimmer plot (its model, time scale and lane drawing), used by the Data page's
   timeline view (below) and its subject panel, and by the cohort's patient timeline (`cohortLane`,
   Step 44c).
@@ -325,9 +325,9 @@ the request is the first one that can. Other parameters (`?theme=`) are kept.
 `{ "version": 3, "tiles": [...], "layout": [{ "id", "x", "y", "w", "h" }], "held": [...] }`,
 strict (no other key at the top, in a tile or in a layout entry; `held` only when not empty).
 
-- Tiles: at most 24, each a **dataset and a view**, `{ "id", "dataset": "trial", "view", ... }`
-  (D85: `dataset` is the data the tile counts; `rwd`, the observational cohort, is added by Step
-  44b). `view` is `chart` (a chart of the builder, with `body`, a request without group that the
+- Tiles: at most 24 (both datasets together), each a **dataset and a view**,
+  `{ "id", "dataset", "view", ... }` (D85: `dataset` is the data the tile counts, `trial` or `rwd`,
+  the observational cohort, Step 44b; the cohort's tiles below). `view` is `chart` (a chart of the builder, with `body`, a request without group that the
   builder can make, and `draw`, `{ "form", "orientation" }`) or a fixed view with its `params`
   (below). `"pinned": true` marks a tile pinned to the top (left out when not). On reading each
   tile is checked (a chart: expressible, valid with the default group, a form `formsFor` allows in
@@ -398,6 +398,51 @@ strict (no other key at the top, in a tile or in a layout entry; `held` only whe
   1024 px the Analysis page's views keep that page's reserved heights (`analysis/reserve.ts`, and
   the sections' own), the KM and forest plots scrolling sideways inside their tiles as on that
   page; the examples are drawn as charts.
+
+- **The cohort's tiles** (Step 44b, D85): `{ "id", "dataset": "rwd", "view", "params" }`, a view
+  of a cohort page with a closed set of parameters (`builder/dashboard.ts` `cohortParams`; view
+  names of their own, so a view name says its dataset, and a dataset with a view it does not have,
+  such as a cohort `chart`, is a later version's kind, held). Still **version 3**: Step 43 and this
+  step go online together, so no reader of a trial-only version 3 was ever published, and a new
+  version would make this release's own pages read-only for what they write. A cohort tile Step
+  43's code held is read from `held` as a tile (at the first free place) when valid and there is
+  room, and the Dashboard page writes the value back; at 24 tiles it stays held.
+
+  | View                                                   | Params                                                            | From the page's (min. size)                             |
+  | ------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------- |
+  | `rwSurvival`                                           | `{}`                                                              | overview: rwOS by cancer (5 × 16)                       |
+  | `rwCancers`                                            | `{}`                                                              | overview: patients by cancer (3 × 10)                   |
+  | `rwYears`                                              | `{}`                                                              | overview: by year of advanced diagnosis (3 × 12)        |
+  | `rwCompleteness`                                       | `{}`                                                              | overview: the completeness matrix (4 × 14)              |
+  | `rwAge`, `rwStage`, `rwEcog`, `rwMarkers`, `rwTesting` | `{}`                                                              | search page: the distributions (3 × 12, 11, 12, 14, 13) |
+  | `rwFlow`                                               | `{ "cancer": NSCLC \| BREAST \| PROSTATE \| RCC }`                | search page: the flow of that cancer (6 × 15)           |
+  | `rwKm`                                                 | `{ "ep": "rwos" \| "rwttnt", "by": a split field \| null }`       | endpoints: the KM curves (5 × 17)                       |
+  | `rwCif`                                                | `{ "by": a split field \| null, "cause": "nextLine" \| "death" }` | endpoints: the CIF (3 × 21; `nextLine` when not split)  |
+
+  Which views: the trial's criteria (one chart, a few fixed parameters, the current group). Not:
+  the five figures, the medians' table, the banner and notes, the patient time line (one patient,
+  picked), the definitions and the hazard ratio panel (a table read with its warning). The button
+  is the trial's (`AddCohortView`, in the title bar with the view switch after it), with the same
+  feedback and reasons; it waits for the cohort's data. The flow keeps its cancer (named in its
+  title, `rwd.explore.flow.titleOf`; no switch on the dashboard), the CIF its event; a split tile
+  says what the split does in the group as the page's split control does (`splitLines`; a field
+  with too many levels or one level in the group draws as the page does then). The tiles are the
+  pages' own components (`rwd/overviewTiles.tsx`, `exploreTiles.tsx`, `endpointsTiles.tsx`, with a
+  `board` prop), drawn by `rwd/CohortTile.tsx`, which the Dashboard page loads on demand **only
+  when the dashboard has a cohort tile**: it starts the cohort worker and reads `cl-rwd-group`
+  then (also for a tile another tab adds); a dashboard of trial tiles never loads it nor starts the
+  worker (`e2e/dashboard-rwd.spec.ts` counts the workers). Each tile counts its own data's current
+  group: the trial's `cl-group`, the cohort's `cl-rwd-group`; models are computed once per
+  selection (`rwd/models.ts`, `rwd-select.ts`). With a cohort tile on the dashboard, every tile
+  shows a mark of its data in its title bar ("Trial" / "Cohort", the full name for screen readers,
+  the cohort's with the hatch of its banner) and two lines under the head say each data's current
+  group with the way to change it (`dashboard.set`, `dashboard.sets`); without one, nothing of this
+  is drawn (the `dashboard-default-*` baselines). "Open in …" opens the cohort's page at the tile;
+  those pages keep no choice in their address, so the flow's cancer and the split are not carried
+  over (the link's hint says so). Known debt: the Dashboard page carries the whole `rwd` part of
+  the dictionary (about 9 KB gzipped) even without a cohort tile; loading it with the cohort's
+  code is left for a later step. The Inspector traces a cohort tile's variables in the cohort's specification on the
+  dashboard too (DataTile `cohort`). Presets and the reset are the trial's, unchanged.
 
 - A value of a later version (`version` above 3) is shown as far as this version can read it
   (its tiles of known kinds; nothing is said dropped) and is **read-only**: no page cleans, writes

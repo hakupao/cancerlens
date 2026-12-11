@@ -34,6 +34,13 @@ import {
   ANALYSIS_VIEWS,
   CHARTS_VIEWS,
   DASHBOARD_VERSION,
+  COHORT_VIEWS,
+  RWD_CANCERS,
+  RWD_CAUSES,
+  RWD_SPLITS,
+  cohortParams,
+  findSpec,
+  isCohort,
   type Dash,
   type Entry,
   type Store,
@@ -42,6 +49,8 @@ import {
   type ViewRef,
 } from './dashboard.ts';
 import { DEFAULT_PRESET, PRESET_IDS, PRESETS, PRESETS_VERSION } from './presets.ts';
+import { CANCERS } from '../../engine/analysis/rwd-overview.ts';
+import { CAUSE, SPLIT_FIELDS } from '../../engine/analysis/rwd-endpoints.ts';
 
 const GROUPED = { form: 'grouped', orientation: 'v' } as const;
 const HIST = { form: 'histogram', orientation: 'v' } as const;
@@ -1133,5 +1142,237 @@ describe('the fixed views', () => {
       error: 'duplicate',
     });
     expect(addSpec(store, 'cut3', { view: 'cutpoint', params: { cut: 70 } }).ok).toBe(true);
+  });
+});
+
+describe('the cohort’s tiles (Step 44b, D85): dataset `rwd`, still version 3', () => {
+  const rwd = (id: string, view: string, params: unknown, pinned = false) => ({
+    id,
+    dataset: 'rwd',
+    view,
+    params,
+    ...(pinned ? { pinned: true } : {}),
+  });
+  /** Every cohort view with each of its parameters (the splits: none and two of them). */
+  const EVERY = [
+    rwd('o1', 'rwSurvival', {}),
+    rwd('o2', 'rwCancers', {}),
+    rwd('o3', 'rwYears', {}),
+    rwd('o4', 'rwCompleteness', {}),
+    rwd('d1', 'rwAge', {}),
+    rwd('d2', 'rwStage', {}),
+    rwd('d3', 'rwEcog', {}),
+    rwd('d4', 'rwMarkers', {}),
+    rwd('d5', 'rwTesting', {}),
+    ...RWD_CANCERS.map((c) => rwd(`f-${c}`, 'rwFlow', { cancer: c })),
+    ...(['rwos', 'rwttnt'] as const).flatMap((ep) =>
+      [null, 'ADSL.SEX', 'ADSL.EGFR'].map((by) => rwd(`k-${ep}-${by}`, 'rwKm', { ep, by })),
+    ),
+    rwd('c0', 'rwCif', { by: null, cause: 'nextLine' }),
+    rwd('c1', 'rwCif', { by: 'ADSL.SEX', cause: 'nextLine' }),
+  ];
+  const MORE = [
+    rwd('c2', 'rwCif', { by: 'ADSL.SEX', cause: 'death' }),
+    rwd('c3', 'rwCif', { by: 'ADSL.CANCTYPE', cause: 'death' }),
+  ];
+
+  it('the constants are the engine’s own lists (the trial’s pages carry none of its code)', () => {
+    expect([...RWD_CANCERS]).toEqual([...CANCERS]);
+    expect([...RWD_SPLITS]).toEqual(SPLIT_FIELDS.map((f) => f.id));
+    expect([...RWD_CAUSES].sort()).toEqual(Object.keys(CAUSE).sort());
+    expect(DASHBOARD_VERSION).toBe(3);
+  });
+
+  it('every cohort view with every parameter is read; sizes fit the grid', () => {
+    for (const list of [EVERY.slice(0, DASHBOARD_MAX), [...EVERY.slice(DASHBOARD_MAX), ...MORE]]) {
+      const r = parseDashboard(v3(list, []));
+      expect(r.problem).toBeNull();
+      expect(r.dash.tiles).toEqual(list);
+      expect(r.dash.held).toEqual([]);
+      for (const t of list) expect(cohortParams(t.view, t.params), t.id).toEqual(t.params);
+    }
+    for (const v of COHORT_VIEWS) {
+      const m = minSize({ view: v });
+      expect(m.w).toBeGreaterThanOrEqual(3);
+      expect(m.w).toBeLessThanOrEqual(GRID_COLS);
+      expect(defaultSize({ view: v })).toEqual(m);
+    }
+  });
+
+  it('a cohort view with another key, parameter or value is dropped with the sentence (12 ways + a duplicate)', () => {
+    const bad = [
+      rwd('x1', 'rwFlow', { cancer: 'COLON' }),
+      rwd('x2', 'rwFlow', {}),
+      rwd('x3', 'rwKm', { ep: 'os', by: null }),
+      rwd('x4', 'rwKm', { ep: 'rwos' }),
+      rwd('x5', 'rwKm', { ep: 'rwos', by: 'ADSL.AGE' }),
+      rwd('x6', 'rwCif', { by: null, cause: 'death' }),
+      rwd('x7', 'rwCif', { by: 'ADSL.SEX', cause: 'other' }),
+      rwd('x8', 'rwAge', { by: null }),
+      { ...rwd('x9', 'rwEcog', {}), extra: 1 },
+      { ...rwd('x10', 'rwMarkers', {}), pinned: 'yes' },
+      { ...rwd('x11', 'rwYears', {}), pinned: false },
+      { id: 'x12', dataset: 'rwd', view: 'rwStage' },
+    ];
+    const r = parseDashboard(v3([rwd('a', 'rwAge', {}), ...bad], []));
+    expect(ids(r.dash)).toEqual(['a']);
+    expect(r.problem).toEqual({ kind: 'dropped', count: bad.length });
+    expect(r.dash.held).toEqual([]);
+    // each on its own, with nothing it could duplicate: dropped for its own fault
+    for (const e of bad) {
+      const one = parseDashboard(v3([e], []));
+      expect(one.dash.tiles, e.id).toEqual([]);
+      expect(one.problem, e.id).toEqual({ kind: 'dropped', count: 1 });
+    }
+    // the same view with the same parameters twice: the first is kept
+    const dup = parseDashboard(v3([rwd('a', 'rwAge', {}), rwd('b', 'rwAge', {}, true)], []));
+    expect(ids(dup.dash)).toEqual(['a']);
+    expect(dup.problem).toEqual({ kind: 'dropped', count: 1 });
+  });
+
+  it('another dataset, or a view its dataset does not have, is held as before', () => {
+    const later = [
+      { id: 'h1', dataset: 'registry', view: 'km', params: {} },
+      { id: 'h2', dataset: 'rwd', view: 'chart', body: ARM_BY_BOR, draw: GROUPED },
+      { id: 'h3', dataset: 'rwd', view: 'km', params: { ep: 'OS' } },
+      { id: 'h4', dataset: 'trial', view: 'rwKm', params: { ep: 'rwos', by: null } },
+    ];
+    const r = parseDashboard(v3([tile('a'), rwd('b', 'rwAge', {}), ...later], []));
+    expect(ids(r.dash)).toEqual(['a', 'b']);
+    expect(r.dash.held).toEqual(later);
+    expect(r.problem).toBeNull();
+  });
+
+  it('both datasets in one value: read, written and read again the same (idempotent)', () => {
+    const value = v3(
+      [tile('a'), rwd('b', 'rwKm', { ep: 'rwos', by: 'ADSL.SEX' }, true), rwd('c', 'rwAge', {})],
+      [at('a', 0, 20), at('b', 0, 0, 4, 15), at('c', 3, 20, 3, 11)],
+    );
+    const first = parseDashboard(value);
+    expect(first.problem).toBeNull();
+    expect(first.migrated).toBeUndefined();
+    const written = serializeDashboard(first.dash);
+    expect(parseDashboard(written)).toEqual({ dash: first.dash, stored: true, problem: null });
+    expect(serializeDashboard(parseDashboard(written).dash)).toBe(written);
+    const { s, store } = memory(written);
+    loadDashboard(store);
+    loadDashboard(store);
+    expect(s.writes).toBe(0);
+    expect(JSON.parse(written).version).toBe(3);
+    expect(JSON.parse(written).tiles[1]).toEqual(
+      rwd('b', 'rwKm', { ep: 'rwos', by: 'ADSL.SEX' }, true),
+    );
+  });
+
+  it('Step 43 held the cohort’s tiles: now read as tiles, written back once, idempotent', () => {
+    const held = [
+      rwd('r1', 'rwSurvival', {}),
+      { id: 'o1', kind: 'cohort', view: 'km' },
+      rwd('r2', 'rwFlow', { cancer: 'COLON' }),
+      { id: 'h3', dataset: 'rwd', view: 'km', params: { ep: 'OS' } },
+      rwd('r3', 'rwKm', { ep: 'rwttnt', by: null }),
+    ];
+    const value = v3([tile('a')], [at('a', 0, 0)], held);
+    const r = parseDashboard(value);
+    expect(ids(r.dash)).toEqual(['a', 'r1', 'r3']);
+    // a kind this version knows that is not valid: dropped with the sentence; others stay held
+    expect(r.problem).toEqual({ kind: 'dropped', count: 1 });
+    expect(r.dash.held).toEqual([held[1], held[3]]);
+    for (const t of r.dash.tiles) {
+      const e = r.dash.layout.find((l) => l.id === t.id)!;
+      expect(placeFits(t, e), t.id).toBe(true);
+    }
+    // the dashboard page writes it back once; the other pages leave it
+    const other = memory(value);
+    loadDashboard(other.store, false);
+    expect(other.s.value).toBe(value);
+    const { s, store } = memory(value);
+    loadDashboard(store);
+    expect(s.writes).toBe(1);
+    const again = parseDashboard(s.value);
+    expect(again.dash).toEqual(r.dash);
+    expect(again.problem).toBeNull();
+    loadDashboard(store);
+    expect(s.writes).toBe(1);
+  });
+
+  it('a held cohort tile stays held while the dashboard is full; its id or content taken: dropped', () => {
+    const full = Array.from({ length: DASHBOARD_MAX }, (_, i) => tile(`t${i}`, ageBy(i + 7)));
+    const h = rwd('r1', 'rwAge', {});
+    const r = parseDashboard(v3(full, [], [h]));
+    expect(r.dash.tiles).toHaveLength(DASHBOARD_MAX);
+    expect(r.dash.held).toEqual([h]);
+    expect(r.problem).toBeNull();
+    const clash = parseDashboard(
+      v3([rwd('r1', 'rwYears', {}), rwd('x', 'rwAge', {})], [], [h, rwd('r9', 'rwAge', {})]),
+    );
+    expect(ids(clash.dash)).toEqual(['r1', 'x']);
+    expect(clash.dash.held).toEqual([]);
+    expect(clash.problem).toEqual({ kind: 'dropped', count: 2 });
+  });
+
+  it('added, found by view and parameters, counted in the 24, removed, put back, pinned', () => {
+    const { store } = memory(v3([tile('a')], []));
+    const spec = { dataset: 'rwd', view: 'rwKm', params: { ep: 'rwos', by: 'ADSL.SEX' } } as const;
+    const r = addSpec(store, 'k', spec);
+    expect(r.ok).toBe(true);
+    expect(r.dash.tiles.at(-1)).toEqual(rwd('k', 'rwKm', spec.params));
+    expect(r.dash.layout.at(-1)).toMatchObject(minSize({ view: 'rwKm' }));
+    expect(findSpec(r.dash.tiles, spec)!.id).toBe('k');
+    expect(addSpec(store, 'k2', spec)).toMatchObject({ ok: false, error: 'duplicate' });
+    // another split or endpoint is another tile
+    expect(addSpec(store, 'k3', { ...spec, params: { ep: 'rwos', by: null } }).ok).toBe(true);
+    expect(addSpec(store, 'k4', { ...spec, params: { ep: 'rwttnt', by: 'ADSL.SEX' } }).ok).toBe(
+      true,
+    );
+    // not valid: refused
+    expect(
+      addSpec(store, 'k5', {
+        dataset: 'rwd',
+        view: 'rwCif',
+        params: { by: null, cause: 'death' },
+      }),
+    ).toMatchObject({ ok: false, error: 'invalid' });
+    // never confused with the trial's views
+    expect(findView(r.dash.tiles, { view: 'km', params: { ep: 'OS' } })).toBeNull();
+    // pinned like any tile
+    const p = pinTile(store, 'k', true);
+    expect(p.dash.tiles.find((t) => t.id === 'k')!.pinned).toBe(true);
+    expect(p.dash.layout.find((e) => e.id === 'k')).toMatchObject({ x: 0, y: 0 });
+    // removed and put back pinned
+    const place = p.dash.layout.find((e) => e.id === 'k')!;
+    const before = p.dash.tiles.find((t) => t.id === 'k')!;
+    removeTile(store, 'k');
+    const back = restoreTile(store, before, 1, place);
+    expect(back.ok).toBe(true);
+    expect(back.dash.tiles.find((t) => t.id === 'k')).toEqual(before);
+    // the 24 count both datasets
+    const full = memory(
+      v3(
+        Array.from({ length: DASHBOARD_MAX }, (_, i) => tile(`t${i}`, ageBy(i + 7))),
+        [],
+      ),
+    );
+    expect(addSpec(full.store, 'z', { dataset: 'rwd', view: 'rwAge', params: {} })).toMatchObject({
+      ok: false,
+      error: 'full',
+    });
+  });
+
+  it('group isolation: no tile keeps a group; each dataset counts its own current group', () => {
+    const { s, store } = memory(null);
+    addSpec(store, 'r', { dataset: 'rwd', view: 'rwFlow', params: { cancer: 'RCC' } });
+    addSpec(store, 'k', { view: 'km', params: { ep: 'OS' } });
+    expect(s.value).not.toMatch(/"group"|"where"|"population"|cl-group|cl-rwd-group/);
+    expect(Object.keys(JSON.parse(s.value!))).toEqual(['version', 'tiles', 'layout']);
+  });
+
+  it('a preset or a reset keeps the held entries and drops the cohort’s tiles like any other', () => {
+    const { store } = memory(v3([rwd('a', 'rwAge', {})], [], [{ id: 'h', dataset: 'x' }]));
+    const r = replaceDash(store, presetDash(DEFAULT_PRESET));
+    expect(r.dash.tiles.some((t) => t.dataset === 'rwd')).toBe(false);
+    expect(r.dash.held).toEqual([{ id: 'h', dataset: 'x' }]);
+    expect(isCohort({ view: 'rwAge' })).toBe(true);
+    expect(isCohort({ view: 'km' })).toBe(false);
   });
 });

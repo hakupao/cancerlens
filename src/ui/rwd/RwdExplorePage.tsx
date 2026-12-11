@@ -11,63 +11,27 @@
  * The views count the current group, the one applied: an unapplied draft changes the counts of
  * the builder only. Every tile keeps its height from the first paint (`EXPLORE_RESERVE`).
  */
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Ctx } from '../charts/build/types';
-import { EChart } from '../charts/EChart';
-import { makeFormat, type Locale } from '../charts/format';
-import { makeLabels } from '../charts/labels';
-import { textWidth } from '../charts/measure';
-import { readPalette } from '../charts/tokens';
-import { useMode } from '../charts/useMode';
-import { useNarrow } from '../charts/useNarrow';
+import { useFormatter, useTranslations } from 'next-intl';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Changed } from '../components/Changed';
-import { ScrollBox } from '../components/ScrollBox';
 import { termEntries } from '../components/Term';
 import { RWD_FIELDS } from '../../engine/rwd-fields.ts';
 import { validate, evaluate, type EvaluateResult } from '../../engine/query/index.ts';
-import {
-  explore,
-  FLOW_LINES,
-  lineFlow,
-  RECORDS_END_DAYS,
-  type RwdExplore,
-  type RwdFlow,
-} from '../../engine/analysis/rwd-explore.ts';
-import { CANCERS, INDEX_YEARS, type Cancer } from '../../engine/analysis/rwd-overview.ts';
-import { RWD_SPEC } from '../../pipeline/rwd/design.ts';
+import type { RwdExplore } from '../../engine/analysis/rwd-explore.ts';
+import { type Cancer } from '../../engine/analysis/rwd-overview.ts';
 import { engineGroup, startRwdGroup, useRwdGroup } from '../data/rwd-group';
 import type { RwdHashes } from '../data/rwd-protocol';
 import { preparedOf, useRwdSelection, type RwdSelection } from '../data/rwd-select';
 import { startRwd } from '../data/rwd-start';
+import { useDashboardSync } from '../builder/store';
 import { useRwd } from '../data/rwd-state';
 import { Builder, type BuilderHost } from '../explore/Builder';
 import { indexDraft } from '../explore/draft.ts';
 import { placeErrors } from '../explore/errors.ts';
 import { PageHead } from '../pages/PageHead';
+import { AddCohortView } from '../builder/AddToDashboard';
 import { DataTile, type DataTileState } from '../views/DataTile';
-import type { Reserve } from '../views/reserve';
-import {
-  CohortTimeline,
-  cohortPatient,
-  firstPatient,
-  TIMELINE_DRAWN_H,
-  timelineTable,
-} from './CohortTimeline';
-import {
-  AGE_HEIGHT,
-  ageView,
-  FLOW_HEIGHT,
-  flowLabels,
-  flowView,
-  MARKER_HEIGHT,
-  markerName,
-  markerView,
-  RATE_HEIGHT,
-  rateView,
-  STACK_HEIGHT,
-  stackView,
-} from './exploreBuild';
+import { CohortTimeline, cohortPatient, firstPatient, timelineTable } from './CohortTimeline';
 import {
   applyRwdDraft,
   groupOf,
@@ -81,90 +45,20 @@ import {
 import { RWD_FIELD_SET, useRwdNames } from './fields';
 import { COHORT_GAP_DAYS } from '../timeline/model';
 import { GroupLine } from './GroupLine';
-import { cancerName, type RwdT, type RwdView } from './overviewBuild';
-import { MARKERS } from '../../engine/analysis/rwd-explore.ts';
-
-/** Reserved heights of the tiles' main parts (loading and drawn). */
-export const EXPLORE_RESERVE = {
-  age: { wide: AGE_HEIGHT + 40, mid: AGE_HEIGHT + 40, narrow: AGE_HEIGHT + 64 },
-  stack: { wide: STACK_HEIGHT + 40, mid: STACK_HEIGHT + 40, narrow: STACK_HEIGHT + 88 },
-  markers: { wide: MARKER_HEIGHT + 72, mid: MARKER_HEIGHT + 72, narrow: MARKER_HEIGHT + 96 },
-  rate: { wide: RATE_HEIGHT + 40, mid: RATE_HEIGHT + 40, narrow: RATE_HEIGHT + 88 },
-  flow: { wide: FLOW_HEIGHT + 80, mid: FLOW_HEIGHT + 120, narrow: FLOW_HEIGHT + 230 },
-  timeline: {
-    wide: TIMELINE_DRAWN_H + 40,
-    mid: TIMELINE_DRAWN_H + 40,
-    narrow: TIMELINE_DRAWN_H + 120,
-  },
-} satisfies Record<string, Reserve>;
-
-/** The variables each view reads (ⓘ and the Inspector). */
-const FIELDS = {
-  age: ['ADSL.AGE', 'ADSL.CANCTYPE'],
-  stage: ['ADSL.STAGEGR', 'ADSL.CANCTYPE'],
-  ecog: ['ADSL.ECOG', 'ADSL.CANCTYPE'],
-  markers: ['ADSL.CANCTYPE', ...MARKERS.map((m) => `ADSL.${m.variable}`)],
-  rate: ['ADSL.INDEXYR', 'ADSL.CANCTYPE', 'ADSL.EGFR', 'ADSL.PDL1', 'ADSL.RECEPTOR', 'ADSL.HRR'],
-  flow: ['ADLOT.LOT', 'ADLOT.REGCLASS', 'ADSL.DTHFL', 'ADSL.LSTRECDT', 'ADSL.DCUTDT'],
-  timeline: [
-    'ADSL.INDEXDT',
-    'ADSL.DTHDT',
-    'ADSL.LSTRECDT',
-    'ADLOT.LOT',
-    'ADLOT.LOTSDT',
-    'ADLOT.LOTEDT',
-    'ADLOT.REGCLASS',
-    'visit_occurrence.visit_start_date',
-  ],
-};
-
-/** Every regimen class of a cancer, in the specification's order. */
-const CLASSES: Record<Cancer, string[]> = Object.fromEntries(
-  CANCERS.map((c) => [c, RWD_SPEC.cancers[c].regimens.map((r) => r.class)]),
-) as Record<Cancer, string[]>;
+import { exploreOf } from './models';
+import { cancerName, type RwdT } from './overviewBuild';
+import {
+  DIST_VIEW,
+  DistTile,
+  EXPLORE_RESERVE,
+  FIELDS,
+  FlowTile,
+  useExploreKit,
+  type Common,
+  type DistName,
+} from './exploreTiles';
 
 const LIVE_DELAY_MS = 600;
-
-function useKit(t: RwdT) {
-  const locale = useLocale() as Locale;
-  const tc = useTranslations('chart');
-  const mode = useMode();
-  const narrow = useNarrow();
-  const [stack, setStack] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
-    const on = () => setStack(mq.matches);
-    on();
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  const palette = useMemo(() => (mode ? readPalette() : null), [mode]);
-  const labelWidth = useMemo(() => {
-    if (!palette) return 96;
-    const widest = Math.max(
-      ...CANCERS.map((c) => textWidth(cancerName(t, c), 13, 400, palette.font)),
-    );
-    return Math.max(96, Math.ceil(widest + 20));
-  }, [palette, t]);
-  const markerWidth = useMemo(() => {
-    if (!palette) return 150;
-    const widest = Math.max(
-      ...MARKERS.map((m) => textWidth(markerName(t, m.key, m.cancer), 13, 400, palette.font)),
-    );
-    return Math.max(150, Math.ceil(widest + 20));
-  }, [palette, t]);
-  const make = useCallback(
-    (messages: Record<string, unknown>) =>
-      makeLabels(messages, (k, v) => tc(k, v), makeFormat(locale, tc('nr'))),
-    [tc, locale],
-  );
-  const labels = useMemo(() => make({}), [make]);
-  const ctx = useMemo<Ctx | null>(
-    () => (palette && mode ? { palette, labels, mode, width: 0, labelWidth, narrow, stack } : null),
-    [palette, labels, mode, labelWidth, narrow, stack],
-  );
-  return { ctx, labels, make, markerWidth };
-}
 
 export function RwdExplorePage({ expected }: { expected: RwdHashes }) {
   const tr = useTranslations('rwd');
@@ -173,6 +67,8 @@ export function RwdExplorePage({ expected }: { expected: RwdHashes }) {
     startRwdGroup();
     startRwd(expected);
   }, [expected]);
+  // "Add to dashboard" knows what the dashboard has (read only; another tab's change followed)
+  useDashboardSync(false);
   useEffect(() => RWD_UI.leave, []);
   const selection = useRwdSelection();
   return (
@@ -460,68 +356,42 @@ function Views({ t, selection }: { t: RwdT; selection: RwdSelection | null }) {
   // the data failed, or the engine refused the current group (`rwd-select.ts`)
   const failed = useRwd((s) => s.status === 'error') || !!selection?.failed;
   const names = useRwdNames();
-  const { ctx, make, markerWidth } = useKit(t);
+  const kit = useExploreKit(t);
   const terms = useMemo(() => termEntries({ term: tr.raw('term') }), [tr]);
-  const subjects = selection?.subjects ?? null;
   const model = useMemo<RwdExplore | null>(
-    () => (anl && selection && !selection.failed ? explore(anl, subjects) : null),
-    [anl, selection, subjects],
+    () => (anl && selection && !selection.failed ? exploreOf(anl, selection) : null),
+    [anl, selection],
   );
   const format = useFormatter();
-  const views = useMemo(
-    () =>
-      model && ctx
-        ? {
-            age: ageView(model, t, ctx),
-            stage: stackView('stage', model.stage, t, names, ctx),
-            ecog: stackView('ecog', model.ecog, t, names, ctx),
-            markers: markerView(model, t, names, { ...ctx, labelWidth: markerWidth }),
-            rate: rateView(model, t, ctx, INDEX_YEARS),
-          }
-        : null,
-    [model, ctx, t, names, markerWidth],
-  );
   const population = selection
     ? selection.all
       ? t('population', { n: selection.base })
       : t('populationGroup', { n: selection.count, all: selection.base })
     : null;
-  const state = (v: RwdView | null): DataTileState =>
-    failed
-      ? { state: 'error' }
-      : !v || !model
-        ? { state: 'loading' }
-        : model.n === 0
-          ? { state: 'empty', text: t('explore.empty'), table: null }
-          : { state: 'ready', table: v.table, summary: v.summary, legend: v.legend };
   const common = {
     page: 'rwdExplore' as const,
     level: 2 as const,
     population,
     group: selection?.group,
+    cohort: true,
     terms,
     switchInHead: false,
   };
-  const chart = (v: RwdView | null, height: number) =>
-    v?.option && ctx ? (
-      <>
-        <EChart
-          option={v.option}
-          mode={ctx.mode}
-          palette={ctx.palette}
-          height={height}
-          label={v.summary}
-        />
-        {v.notes?.length ? (
-          <ul className="cl-tile__notes" data-testid="tile-notes">
-            {v.notes.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ul>
-        ) : null}
-      </>
-    ) : null;
-  const rows = model?.n ?? 0;
+  const dist = (name: DistName) => (
+    <DistTile
+      name={name}
+      t={t}
+      model={model}
+      kit={kit}
+      names={names}
+      failed={failed}
+      common={{
+        ...common,
+        switchInHead: true,
+        actions: <AddCohortView spec={{ dataset: 'rwd', view: DIST_VIEW[name], params: {} }} />,
+      }}
+    />
+  );
   return (
     <>
       <h2 className="cl-rwdx__head" data-testid="rwdx-dist-head">
@@ -529,73 +399,25 @@ function Views({ t, selection }: { t: RwdT; selection: RwdSelection | null }) {
       </h2>
       <p className="cl-rwdx__note">{t('explore.views.note')}</p>
       <div className="cl-rwd__pair">
-        <DataTile
-          {...common}
-          id="rwdx-age"
-          title={t('explore.age.title')}
-          caption={t('explore.age.caption')}
-          method={t('explore.age.method')}
-          fields={FIELDS.age}
-          rows={rows}
-          reserve={EXPLORE_RESERVE.age}
-          view={state(views?.age ?? null)}
-          body={chart(views?.age ?? null, AGE_HEIGHT)}
-        />
-        <DataTile
-          {...common}
-          id="rwdx-stage"
-          title={t('explore.stage.title')}
-          caption={t('explore.stage.caption')}
-          method={t('explore.stage.method')}
-          fields={FIELDS.stage}
-          rows={rows}
-          reserve={EXPLORE_RESERVE.stack}
-          view={state(views?.stage ?? null)}
-          body={chart(views?.stage ?? null, STACK_HEIGHT)}
-        />
+        {dist('age')}
+        {dist('stage')}
       </div>
       <div className="cl-rwd__pair">
-        <DataTile
-          {...common}
-          id="rwdx-markers"
-          title={t('explore.markers.title')}
-          caption={t('explore.markers.caption')}
-          method={t('explore.markers.method')}
-          fields={FIELDS.markers}
-          rows={rows}
-          reserve={EXPLORE_RESERVE.markers}
-          view={state(views?.markers ?? null)}
-          body={chart(views?.markers ?? null, MARKER_HEIGHT)}
-        />
-        <DataTile
-          {...common}
-          id="rwdx-rate"
-          title={t('explore.rate.title')}
-          caption={t('explore.rate.caption')}
-          method={t('explore.rate.method')}
-          fields={FIELDS.rate}
-          rows={rows}
-          reserve={EXPLORE_RESERVE.rate}
-          view={state(views?.rate ?? null)}
-          body={chart(views?.rate ?? null, RATE_HEIGHT)}
-        />
+        {dist('markers')}
+        {dist('rate')}
       </div>
       <div className="cl-rwd__pair">
-        <DataTile
-          {...common}
-          id="rwdx-ecog"
-          title={t('explore.ecog.title')}
-          caption={t('explore.ecog.caption')}
-          method={t('explore.ecog.method')}
-          fields={FIELDS.ecog}
-          rows={rows}
-          reserve={EXPLORE_RESERVE.stack}
-          view={state(views?.ecog ?? null)}
-          body={chart(views?.ecog ?? null, STACK_HEIGHT)}
-        />
+        {dist('ecog')}
         <div className="cl-rwdx__spacer" aria-hidden="true" />
       </div>
-      <FlowTile t={t} selection={selection} ctx={ctx} make={make} common={common} failed={failed} />
+      <FlowTile
+        t={t}
+        selection={selection}
+        ctx={kit.ctx}
+        make={kit.make}
+        common={{ ...common, switchInHead: true }}
+        failed={failed}
+      />
       <TimelineTile
         t={t}
         selection={selection}
@@ -605,152 +427,6 @@ function Views({ t, selection }: { t: RwdT; selection: RwdSelection | null }) {
         format={(n) => format.number(n)}
       />
     </>
-  );
-}
-
-type Common = Omit<
-  Parameters<typeof DataTile>[0],
-  'id' | 'title' | 'caption' | 'method' | 'fields' | 'rows' | 'body' | 'view'
->;
-
-/** The treatment-line flow of one cancer, chosen with a switch (each cancer has its own regimen
- * classes: one flow of all four would mix them). */
-function FlowTile({
-  t,
-  selection,
-  ctx,
-  make,
-  common,
-  failed,
-}: {
-  t: RwdT;
-  selection: RwdSelection | null;
-  ctx: Ctx | null;
-  make: (m: Record<string, unknown>) => Ctx['labels'];
-  common: Common;
-  failed: boolean;
-}) {
-  const anl = useRwd((s) => s.anl);
-  // the cancer shown: the reader's choice for this group, else the group's largest cancer (in
-  // CANCERS order on a tie), so a group of one cancer opens on it
-  const largest = useMemo<Cancer>(() => {
-    if (!anl || !selection) return 'NSCLC';
-    const n = new Map<string, number>();
-    for (const r of anl.datasets.ADSL)
-      if (!selection.subjects || selection.subjects.has(String(r['USUBJID'])))
-        n.set(String(r['CANCTYPE']), (n.get(String(r['CANCTYPE'])) ?? 0) + 1);
-    return CANCERS.reduce((a, c) => ((n.get(c) ?? 0) > (n.get(a) ?? 0) ? c : a), CANCERS[0]);
-  }, [anl, selection]);
-  const [picked, setPicked] = useState<{ selection: RwdSelection | null; cancer: Cancer } | null>(
-    null,
-  );
-  const cancer = picked && picked.selection === selection ? picked.cancer : largest;
-  const setCancer = (c: Cancer) => setPicked({ selection, cancer: c });
-  const flow = useMemo(
-    () => (anl && selection ? lineFlow(anl, selection.subjects, cancer, CLASSES[cancer]) : null),
-    [anl, selection, cancer],
-  );
-  const labels = useMemo(() => make(flowLabels(t, CLASSES[cancer])), [make, t, cancer]);
-  const view = useMemo(
-    () => (flow && ctx ? flowView(flow, t, { ...ctx, labels }) : null),
-    [flow, ctx, t, labels],
-  );
-  const state: DataTileState = failed
-    ? { state: 'error' }
-    : !view || !flow
-      ? { state: 'loading' }
-      : flow.group.count === 0
-        ? {
-            state: 'empty',
-            text: t('explore.flow.none', { cancer: cancerName(t, cancer) }),
-            table: null,
-          }
-        : { state: 'ready', table: view.table, summary: view.summary, legend: [] };
-  return (
-    <DataTile
-      {...common}
-      id="rwdx-flow"
-      title={t('explore.flow.title')}
-      caption={t('explore.flow.caption')}
-      method={t('explore.flow.method', { lines: FLOW_LINES, days: RECORDS_END_DAYS })}
-      fields={FIELDS.flow}
-      rows={flow?.group.count ?? 0}
-      reserve={EXPLORE_RESERVE.flow}
-      controls={
-        <div
-          className="cl-seg"
-          role="group"
-          aria-label={t('explore.flow.choose')}
-          data-testid="rwdx-flow-cancer"
-        >
-          {CANCERS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={c === cancer}
-              onClick={() => setCancer(c)}
-              data-cancer={c}
-            >
-              {cancerName(t, c)}
-            </button>
-          ))}
-        </div>
-      }
-      view={state}
-      body={
-        view?.option && ctx && flow ? (
-          <>
-            <FlowChart flow={flow} t={t} ctx={{ ...ctx, labels }} />
-            <ul className="cl-tile__notes" data-testid="tile-notes">
-              {view.notes?.map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-              <li>{t('explore.flow.ends', { days: RECORDS_END_DAYS })}</li>
-            </ul>
-          </>
-        ) : null
-      }
-    />
-  );
-}
-
-/** The flow's smallest drawing width: below it (a phone, a narrow tablet) the chart keeps this
- * width and scrolls sideways in its tile, so it keeps its height (and the page does not move
- * when it is drawn) and its columns stay apart. */
-const FLOW_MIN_WIDTH = 720;
-
-/** The flow drawn at its box's width (the columns' headings are placed by it). */
-function FlowChart({ flow, t, ctx }: { flow: RwdFlow; t: RwdT; ctx: Ctx }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const node = box.current;
-    if (!node || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e!.contentRect.width)));
-    ro.observe(node);
-    return () => ro.disconnect();
-  }, []);
-  const view = useMemo(
-    () =>
-      width > 0
-        ? flowView(flow, t, { ...ctx, width: Math.max(width, FLOW_MIN_WIDTH), stack: false })
-        : null,
-    [flow, t, ctx, width],
-  );
-  return (
-    <ScrollBox className="cl-tile__scroll" labelledBy="rwdx-flow-title">
-      <div style={{ minWidth: FLOW_MIN_WIDTH, height: FLOW_HEIGHT }} ref={box}>
-        {view?.option ? (
-          <EChart
-            option={view.option}
-            mode={ctx.mode}
-            palette={ctx.palette}
-            height={FLOW_HEIGHT}
-            label={view.summary}
-          />
-        ) : null}
-      </div>
-    </ScrollBox>
   );
 }
 

@@ -45,8 +45,8 @@ export interface RwdView {
 }
 
 /** Heights of the charts (px). */
-export const COMPOSITION_HEIGHT = 240;
-export const ENROLMENT_HEIGHT = 320;
+import { COMPOSITION_HEIGHT, ENROLMENT_HEIGHT } from './reserves.ts';
+export { COMPOSITION_HEIGHT, ENROLMENT_HEIGHT };
 
 /** The KPI figures as text. */
 export function kpis(m: RwdOverview, t: RwdT, ctx: Pick<Ctx, 'labels'>) {

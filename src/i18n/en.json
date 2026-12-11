@@ -1998,6 +1998,8 @@
       "movedGap": "Moved to row {row}, column {col}. {n, plural, one {# column} other {# columns}} beside it {n, plural, one {is} other {are}} empty: “Wider” fills {n, plural, one {it} other {them}}."
     },
     "openInAnalysis": "Open in Analysis",
+    "openInCohort": "Open in {page}",
+    "openCohortHint": "The page opens as it always does: the cancer, split or event this chart keeps is not carried over.",
     "held": "{n, plural, one {# saved chart cannot be shown in this version of the site; it is kept as it is.} other {# saved charts cannot be shown in this version of the site; they are kept as they are.}}",
     "heldRemove": "{n, plural, one {Remove it} other {Remove them}}",
     "heldRemoved": "Removed the saved charts that could not be shown.",
@@ -2012,7 +2014,20 @@
       "label": "Pinned to the top: {title}",
       "help": "This chart is pinned to the top: it stays in its place and other charts move around it. Unpin it to move or resize it."
     },
-    "newer": "This dashboard was saved by a newer version of the site. It is shown as far as this version can, and kept as it is: changes cannot be made here."
+    "newer": "This dashboard was saved by a newer version of the site. It is shown as far as this version can, and kept as it is: changes cannot be made here.",
+    "set": {
+      "trial": "Trial",
+      "rwd": "Cohort",
+      "trialName": "ORVANTA-301 trial",
+      "rwdName": "OSKELAN-RW real-world cohort"
+    },
+    "sets": {
+      "label": "The group each chart counts",
+      "loading": "Current group: loading…",
+      "trialAll": "Current group: all {n} patients of the trial.",
+      "trialSome": "Current group: {n} of {all} patients.",
+      "change": "Change the group"
+    }
   },
   "analysis": {
     "sections": {
@@ -3735,6 +3750,7 @@
       },
       "flow": {
         "title": "Treatment lines, one cancer at a time",
+        "titleOf": "Treatment lines: {cancer}",
         "caption": "How the patients of the group with this cancer moved from their first treatment line to the second and third, and where they ended: a recorded death, records that stopped, or no next line yet.",
         "method": "The lines are derived from the drug administrations (the rules of the data specification, §8); each is named by its regimen class. Only patients with at least one line are drawn. After each line a patient goes on to the next, or to one end, in this order: a recorded death; records that stopped (the last record more than {days} days before the data cut-off, with no recorded death: a transfer, a loss to follow-up or a death that never reached the records, which look the same); still followed without a next line. After line {lines}, a fourth line is shown as an end. One cancer at a time, since each has its own regimen classes. Descriptive only: no line is compared with another.",
         "choose": "Cancer shown",
@@ -3841,7 +3857,10 @@
         "versusKm": "Why not 1 − Kaplan–Meier: it treats a patient with a competing event as if they could still have the event later, so it overstates the share. These curves count them as no longer able to.",
         "method": "Aalen–Johansen estimate of the cumulative incidence of each event, with a pointwise 95% interval on the log(−log) scale (delta-method standard error). Derived at run time from ADTTE RWTTNT: EVNTDESC NEXT LINE is the next treatment, EVNTDESC RECORDED DEATH the competing event (death before a next line), a censoring stays censored; time AVAL. When the curves are split, Gray’s test (ρ = 0, unstratified) of equal cumulative incidence across the levels. Each curve stops at the last month with at least {min} of its patients still followed, as the Kaplan–Meier curves; the table view reads the whole estimate. Descriptive: nothing is adjusted.",
         "cause": "Event shown",
-        "causes": { "nextLine": "Next treatment", "death": "Death first" },
+        "causes": {
+          "nextLine": "Next treatment",
+          "death": "Death first"
+        },
         "nextLine": "Next treatment line",
         "death": "Death before a next line",
         "y": "Cumulative incidence",

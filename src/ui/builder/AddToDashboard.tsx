@@ -2,18 +2,19 @@
 
 /**
  * "Add to dashboard" in a tile's title bar: a chart of the builder, one of the Charts page's
- * examples or a view of the Analysis page (`TileSpec`). Once it is on the dashboard (the same
- * canonical request and drawing, or the same view with the same parameters), the button gives way
- * to "On the dashboard · Open dashboard", and after an add the focus moves to that link. When it
- * cannot be added the button stays visible, is marked unavailable and says why
- * (`aria-describedby`); a failed write says so.
+ * examples, a view of the Analysis page or a view of the cohort's pages (`TileSpec`). Once it is
+ * on the dashboard (the same canonical request and drawing, or the same view with the same
+ * parameters), the button gives way to "On the dashboard · Open dashboard", and after an add the
+ * focus moves to that link. When it cannot be added the button stays visible, is marked
+ * unavailable and says why (`aria-describedby`); a failed write says so.
  */
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from '../../i18n/navigation';
 import { sameChartKey } from './config';
-import { DASHBOARD_MAX, findSpec, type TileSpec } from './dashboard';
+import { DASHBOARD_MAX, findSpec, type CohortSpec, type TileSpec } from './dashboard';
 import { useData } from '../data/store';
+import { useRwd } from '../data/rwd-state';
 import { useViews } from '../views/registry';
 import { addToDashboard, useDashboard } from './store';
 
@@ -161,4 +162,12 @@ export function AddView({ id, spec, why }: { id: string; spec: TileSpec; why?: s
   return (
     <AddToDashboard spec={spec} block={!ready ? 'loading' : edited ? 'edited' : null} why={why} />
   );
+}
+
+/** "Add to dashboard" for a view of the cohort's pages (Step 44b): the view with the parameters
+ * the page shows it with; unavailable while the cohort's data loads. The rest is the trial's
+ * button, with its messages and reasons. */
+export function AddCohortView({ spec }: { spec: CohortSpec }) {
+  const ready = useRwd((s) => s.anl !== null);
+  return <AddToDashboard spec={spec} block={ready ? null : 'loading'} />;
 }

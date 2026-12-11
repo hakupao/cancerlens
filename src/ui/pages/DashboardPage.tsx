@@ -8,12 +8,15 @@
  * one column in the grid's reading order, without handles, and nothing is written. "Start from
  * a preset" replaces the dashboard, "Reset" puts the default preset back, "Remove" takes one
  * tile off; each says so with "Undo" for 10 s. "Pin to top" (behind the handle) keeps a tile at
- * the top of the grid. Every tile is counted for the current group; titles, captions and methods
- * are written from each stored request or view in the language shown. Entries the stored value
- * has that this version cannot show are kept and said, with a way to remove them. Nothing is
- * shown before the dashboard has been read.
+ * the top of the grid. Every tile is counted for the current group of its own data: the trial's
+ * tiles for the trial's group, the cohort's tiles (Step 44b) for the cohort's; titles, captions and
+ * methods are written from each stored request or view in the language shown. With a cohort tile
+ * on the dashboard, every tile is marked with its data and a line under the head says which group
+ * each data counts; the cohort's code and worker are loaded then only (`rwd/CohortTile.tsx`).
+ * Entries the stored value has that this version cannot show are kept and said, with a way to
+ * remove them. Nothing is shown before the dashboard has been read.
  */
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
 import {
   useEffect,
@@ -33,14 +36,20 @@ import { useGroup } from '../data/group';
 import { compose } from '../views/registry';
 import {
   GRID_COLS,
+  isCohort,
   pinnedIds,
   presetDash,
   type ChartTile,
+  type CohortRef,
   type Entry,
   type Place,
   type Tile,
   type ViewRef,
 } from '../builder/dashboard.ts';
+import type { RwdHashes } from '../data/rwd-protocol';
+import { useRwd } from '../data/rwd-state';
+import { evaluate } from '../../engine/query/index.ts';
+import { Failed, loader, useCode, type Code } from '../timeline/load';
 import { DEFAULT_PRESET, PRESET_IDS, type PresetId } from '../builder/presets.ts';
 import {
   dropHeldFromDashboard,
@@ -59,7 +68,7 @@ import { useChartKit } from '../charts/useChartKit';
 import { useTablet } from '../charts/useNarrow';
 import { DashboardGrid, GAP_PX, ROW_PX } from '../dashboard/DashboardGrid';
 import { FixedTile, useViewTitle } from '../dashboard/FixedTile';
-import { viewHref } from '../dashboard/views';
+import { cohortHref, COHORT_TILE, viewHref } from '../dashboard/views';
 import { RESERVE } from '../analysis/reserve';
 import { COMPETING_RESERVE } from '../analysis/CompetingSection';
 import { GENOMICS_RESERVE } from '../analysis/GenomicsSection';
@@ -76,6 +85,9 @@ import {
 } from '../dashboard/arrange';
 import type { Body } from '../views/registry';
 import { ViewTile } from '../views/ViewTile';
+import { DataTile } from '../views/DataTile';
+import { termEntries } from '../components/Term';
+import { COHORT_RESERVE } from '../rwd/reserves';
 import { CloseIcon, DestIcon } from '../components/icons';
 import { IconButton } from '../components/IconButton';
 import { Tooltip } from '../components/Tooltip';
@@ -115,6 +127,10 @@ const LIST_RESERVE: Partial<Record<ViewRef['view'], Reserve>> = {
 const isChart = (tile: Tile) =>
   tile.view === 'chart' || tile.view === 'age' || tile.view === 'enrolment';
 
+/** The cohort's tiles (and their worker), loaded only when the dashboard has one. */
+const cohortCode = loader(() => import('../rwd/CohortTile'));
+type CohortCode = Code<typeof import('../rwd/CohortTile')>;
+
 const UNDO_MS = 10_000;
 /** A chart's height in the one column of a narrow page (at least), and the room kept there for a
  * legend of three lines. */
@@ -139,7 +155,7 @@ function chartsHref(tile: ChartTile) {
   return q ? { pathname: '/charts', query: Object.fromEntries(new URLSearchParams(q)) } : '/charts';
 }
 
-export function DashboardPage() {
+export function DashboardPage({ expected }: { expected: RwdHashes }) {
   const t = useTranslations('dashboard');
   const tb = useTranslations('builder');
   const names = useChartKit().labels.field;
@@ -185,6 +201,9 @@ export function DashboardPage() {
   const resetRef = useRef<HTMLButtonElement>(null);
   const dragged = useRef(false);
   const prepared = useData((s) => s.prepared);
+  // the cohort's code and data: only for a dashboard with a cohort tile (F1)
+  const mixed = loaded && dash.tiles.some(isCohort);
+  const cohort = useCode(cohortCode, mixed);
   // once the data is there: a stored width that would make more than 1,000 bins over the whole
   // data (the builder never adds one) is a tile that cannot be read
   useEffect(() => {
@@ -347,6 +366,9 @@ export function DashboardPage() {
       onRemove={() => remove(x)}
       onStep={(s) => arrange(x, s)}
       onPin={(on) => pin(x, on)}
+      mixed={mixed}
+      cohort={cohort}
+      expected={expected}
       onGrip={(e) => {
         // a drag ends with a click on the handle: it does not open the buttons
         if (dragged.current) {
@@ -389,6 +411,7 @@ export function DashboardPage() {
             </button>
           </p>
         ) : null}
+        {mixed ? <DataGroups cohort={cohort} expected={expected} /> : null}
         {loaded ? (
           <div className="cl-dash__bar" data-testid="dash-bar">
             <Popover.Root
@@ -547,12 +570,15 @@ function useRoom(deps: unknown) {
     // (a caption that changes when the data arrives then takes room from the chart, and the
     // page does not move)
     // `extra`: what the body holds besides the chart (a KM risk table), which does not depend on
-    // the chart's height either
-    const scroll = body.firstElementChild as HTMLElement | null;
+    // the chart's height either. The body's content is looked up at each measure: it changes
+    // with the data (a note for an empty group, then the chart again), and the observers follow
+    // it (Step 44b, review M2)
+    const content = () => body.firstElementChild as HTMLElement | null;
     const measure = () =>
       setRoom((r) => {
         const w = Math.floor(body.clientWidth);
         const h = Math.floor(body.clientHeight);
+        const scroll = content();
         const plot = body.querySelector<HTMLElement>('.cl-tile__plot');
         const extra = plot && scroll ? Math.max(0, scroll.scrollHeight - plot.offsetHeight) : 0;
         const top =
@@ -561,12 +587,30 @@ function useRoom(deps: unknown) {
             : Math.ceil(main.getBoundingClientRect().top - section.getBoundingClientRect().top);
         return r && r.w === w && r.h === h && r.extra === extra ? r : { w, h, top, extra };
       });
-    measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(body);
-    ro.observe(section);
-    if (scroll?.firstElementChild) ro.observe(scroll.firstElementChild);
-    return () => ro.disconnect();
+    const mo = new MutationObserver(() => {
+      bind();
+      measure();
+    });
+    const bind = () => {
+      ro.disconnect();
+      mo.disconnect();
+      ro.observe(body);
+      ro.observe(section);
+      mo.observe(body, { childList: true });
+      const scroll = content();
+      if (scroll) {
+        mo.observe(scroll, { childList: true });
+        ro.observe(scroll);
+        if (scroll.firstElementChild) ro.observe(scroll.firstElementChild);
+      }
+    };
+    measure();
+    bind();
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
   }, [deps]);
   return [box, room] as const;
 }
@@ -625,6 +669,9 @@ function DashTile({
   onGrip,
   onGripDown,
   labels,
+  mixed,
+  cohort,
+  expected,
 }: {
   tile: Tile;
   /** Its height in rows on the grid. */
@@ -636,6 +683,10 @@ function DashTile({
   onPin: (on: boolean) => void;
   onGrip: (e: ReactMouseEvent) => void;
   onGripDown: () => void;
+  /** The dashboard has cohort tiles: every tile says its data. */
+  mixed: boolean;
+  cohort: CohortCode;
+  expected: RwdHashes;
   labels: {
     open: string;
     remove: string;
@@ -646,6 +697,9 @@ function DashTile({
 }) {
   const t = useTranslations('dashboard');
   const tb = useTranslations('builder');
+  const tp = useTranslations('pages');
+  const tr = useTranslations('rwd');
+  const terms = useMemo(() => termEntries({ term: tr.raw('term') }), [tr]);
   const prepared = useData((s) => s.prepared);
   const group = useGroup((s) => s.group);
   // the tile runs its request first, as the builder does: a limit of the data in the current
@@ -658,7 +712,13 @@ function DashTile({
     const c = fromBody(body);
     return c ? runProblem(r.errors, c) : { control: 'd1' as const, key: 'other' as const };
   }, [prepared, group, body]);
-  const [box, room] = useRoom(problem === null);
+  // measured again when what the cell holds changes: a note instead of the chart, or a cohort
+  // tile's code or data arriving (its chart and risk table replace the placeholder)
+  // only a cohort tile follows the cohort's data
+  const rwdStatus = useRwd((s) => (isCohort(tile) ? s.status : null));
+  const [box, room] = useRoom(
+    `${problem === null}|${isCohort(tile) ? `${cohort.state}|${rwdStatus}` : ''}`,
+  );
   const viewTitle = useViewTitle();
   const [menuOpen, setMenuOpen] = useState(false);
   const [tip, setTip] = useState(false);
@@ -673,11 +733,18 @@ function DashTile({
     if (show && (menuOpen || performance.now() - closedAt.current < TIP_QUIET_MS)) return;
     setTip(show);
   };
-  const title = tile.view === 'chart' ? labels.title(tile.body) : viewTitle(tile);
+  const title =
+    tile.view === 'chart'
+      ? labels.title(tile.body)
+      : isCohort(tile)
+        ? cohortTitle(tile, tr)
+        : viewTitle(tile);
   const pinned = !!tile.pinned;
   const toCharts = tile.view === 'chart' || tile.view === 'age' || tile.view === 'enrolment';
+  const set = isCohort(tile) ? 'rwd' : 'trial';
   const actions = (
     <span className="cl-dash__actions">
+      {mixed ? <DataMark set={set} /> : null}
       {grid ? (
         <Popover.Root open={menuOpen} onOpenChange={onMenu}>
           {/* the hint above the handle: the buttons open below it; not while they are open, nor
@@ -773,11 +840,23 @@ function DashTile({
         </Popover.Root>
       ) : null}
       <Link
-        href={tile.view === 'chart' ? chartsHref(tile) : viewHref(tile)}
+        href={
+          tile.view === 'chart'
+            ? chartsHref(tile)
+            : isCohort(tile)
+              ? cohortHref(tile)
+              : viewHref(tile)
+        }
         ref={linkRef}
+        // the cohort's pages keep no choice in their address
+        title={isCohort(tile) ? t('openCohortHint') : undefined}
         data-testid="dash-open"
       >
-        {toCharts ? labels.open : t('openInAnalysis')}
+        {toCharts
+          ? labels.open
+          : isCohort(tile)
+            ? t('openInCohort', { page: tp(COHORT_TILE[tile.view].page) })
+            : t('openInAnalysis')}
         <DestIcon />
       </Link>
       <button type="button" className="cl-add__btn" onClick={onRemove} data-testid="dash-remove">
@@ -805,6 +884,48 @@ function DashTile({
           {children}
         </div>
       </div>
+    );
+  if (isCohort(tile))
+    return fill(
+      cohort.state === 'ready' ? (
+        <cohort.mod.CohortTile
+          tile={tile}
+          expected={expected}
+          actions={actions}
+          height={chartHeight(tile, room)}
+          grid={grid}
+        />
+      ) : (
+        // the tile's own frame (title, caption, reserved height) while the cohort's code is on its
+        // way, so nothing moves when it arrives
+        <DataTile
+          id={`dash-${tile.id}`}
+          page="dashboard"
+          level={2}
+          switchInHead={false}
+          cohort
+          title={title}
+          caption={cohortCaption(tile, tr)}
+          method=""
+          fields={[]}
+          rows={0}
+          population={null}
+          terms={terms}
+          actions={actions}
+          reserve={grid ? undefined : COHORT_RESERVE[tile.view]}
+          under={
+            cohort.state === 'failed' ? (
+              <Failed
+                onRetry={cohort.retry}
+                timedOut={cohort.timedOut}
+                testId="dash-cohort-failed"
+              />
+            ) : undefined
+          }
+          view={cohort.state === 'failed' ? { state: 'error' } : { state: 'loading' }}
+          body={null}
+        />
+      ),
     );
   if (tile.view !== 'chart')
     return fill(
@@ -850,5 +971,123 @@ function DashTile({
       height={chartHeight(tile, room)}
       actions={actions}
     />,
+  );
+}
+
+/** A cohort tile's title, as its page writes it (the flow's with its cancer). */
+function cohortTitle(tile: CohortRef, tr: (k: string, v?: Record<string, string>) => string) {
+  switch (tile.view) {
+    case 'rwSurvival':
+      return tr('km.title');
+    case 'rwCancers':
+      return tr('composition.title');
+    case 'rwYears':
+      return tr('enrolment.title');
+    case 'rwCompleteness':
+      return tr('completeness.title');
+    case 'rwAge':
+      return tr('explore.age.title');
+    case 'rwStage':
+      return tr('explore.stage.title');
+    case 'rwEcog':
+      return tr('explore.ecog.title');
+    case 'rwMarkers':
+      return tr('explore.markers.title');
+    case 'rwTesting':
+      return tr('explore.rate.title');
+    case 'rwFlow':
+      return tr('explore.flow.titleOf', { cancer: tr(`cancer.${tile.params.cancer}`) });
+    case 'rwKm':
+      return tr(`endpoints.${tile.params.ep}.title`);
+    case 'rwCif':
+      return tr('endpoints.cif.title');
+  }
+}
+
+/** A cohort tile's caption, as its page writes it before the data is there. */
+function cohortCaption(tile: CohortRef, tr: (k: string) => string) {
+  switch (tile.view) {
+    case 'rwSurvival':
+      return tr('km.caption');
+    case 'rwCancers':
+      return tr('composition.caption');
+    case 'rwYears':
+      return tr('enrolment.caption');
+    case 'rwCompleteness':
+      return tr('completeness.caption');
+    case 'rwAge':
+      return tr('explore.age.caption');
+    case 'rwStage':
+      return tr('explore.stage.caption');
+    case 'rwEcog':
+      return tr('explore.ecog.caption');
+    case 'rwMarkers':
+      return tr('explore.markers.caption');
+    case 'rwTesting':
+      return tr('explore.rate.caption');
+    case 'rwFlow':
+      return tr('explore.flow.caption');
+    case 'rwKm':
+      return tr(`endpoints.${tile.params.ep}.caption`);
+    case 'rwCif':
+      return tr('endpoints.cif.caption');
+  }
+}
+
+/** A tile's data, beside its actions (only on a dashboard with tiles of both). */
+function DataMark({ set }: { set: 'trial' | 'rwd' }) {
+  const t = useTranslations('dashboard');
+  return (
+    <span
+      className="cl-dash__set"
+      data-set={set}
+      title={t(`set.${set}Name`)}
+      data-testid="dash-set"
+    >
+      <span aria-hidden="true">{t(`set.${set}`)}</span>
+      <span className="cl-sr-only">{t(`set.${set}Name`)}</span>
+    </span>
+  );
+}
+
+/**
+ * Which group each data counts, under the page's head (only on a dashboard with a cohort tile):
+ * the trial's current group (its conditions are in the notice above when it is not the default)
+ * and the cohort's own (`cl-rwd-group`), each with the way to change it. A line's height each from
+ * the first paint, so nothing moves when the counts arrive.
+ */
+function DataGroups({ cohort, expected }: { cohort: CohortCode; expected: RwdHashes }) {
+  const t = useTranslations('dashboard');
+  const prepared = useData((s) => s.prepared);
+  const group = useGroup((s) => s.group);
+  const format = useFormatter();
+  const counts = useMemo(() => {
+    if (!prepared) return null;
+    const r = evaluate(prepared, group);
+    return r.ok ? { n: r.count, all: r.base } : null;
+  }, [prepared, group]);
+  const trial = !counts
+    ? t('sets.loading')
+    : counts.n === counts.all
+      ? t('sets.trialAll', { n: format.number(counts.all) })
+      : t('sets.trialSome', { n: format.number(counts.n), all: format.number(counts.all) });
+  return (
+    <section className="cl-dash__sets" aria-label={t('sets.label')} data-testid="dash-sets">
+      <p className="cl-dash__setline" data-testid="dash-sets-trial">
+        <DataMark set="trial" />
+        <span className="cl-dash__settext">{trial}</span>
+        <Link href="/explore" className="cl-rwd-group__link" data-testid="dash-sets-trial-change">
+          {t('sets.change')}
+        </Link>
+      </p>
+      <div className="cl-dash__setline" data-testid="dash-sets-rwd">
+        <DataMark set="rwd" />
+        {cohort.state === 'ready' ? (
+          <cohort.mod.CohortGroupLine expected={expected} />
+        ) : (
+          <p className="cl-rwd-group">{t('sets.loading')}</p>
+        )}
+      </div>
+    </section>
   );
 }
