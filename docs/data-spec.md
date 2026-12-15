@@ -72,41 +72,51 @@ General conventions:
 | V14 | Overview KPI cards (N, median follow-up, PFS hazard ratio, median PFS, ORR, median OS, grade ≥ 3 AE) | ADSL; ADTTE PFS; ADTTE OS (reverse KM); ADRS BOR; ADAE `TRTEMFL` `ATOXGRN` (grade ≥ 3, safety population: ADSL `SAFFL` `TRT01A`) | — | — |
 | V15 | Overview distributions (stage, primary site, biomarkers) | ADSL `STAGEDX` `PRIMSITE` `PRIMSIDE` `RASSTAT` `BRAFSTAT` | RS, MH, GF | F04 F05 F07 |
 | V16 | Data table (three layers; ADSL main tab; ADTTE / ADRS / ADTR / ADAE tabs) | all ADaM | all SDTM | all CDASH |
-| V17 | Explore (condition builder dimensions) | ADSL variables of V2 + V5 + `TRT01P` `ITTFL` `SAFFL` `DTHFL`; joined: BOR (ADRS), worst AE grade (ADAE). This is the minimum: the full list of searchable fields is `spec/fields.json`, and the joined values are its derived fields `DERIVED.BOR`, `DERIVED.CBOR`, `DERIVED.AEWORST`, `DERIVED.PFSEVFL`, `DERIVED.OSEVFL` (`request-protocol.md` §1.2). The explore page's "Common" fields are exactly this minimum | — | — |
+| V17 | Explore (condition builder dimensions) | ADSL variables of V2 + V5 + `TRT01P` `ITTFL` `SAFFL` `DTHFL`; joined: BOR (ADRS), worst AE grade (ADAE). This is the minimum: the full list of searchable fields is `spec/fields.json`, and the joined values are its derived fields `DERIVED.BOR`, `DERIVED.CBOR`, `DERIVED.AEWORST`, `DERIVED.PFSEVFL`, `DERIVED.OSEVFL` (`request-protocol.md` §1.2). The explore page's "Common" fields are exactly this minimum. The full list also has one alteration class per panel gene from ADGF, `DERIVED.GFKRAS` … `DERIVED.GFERBB2` | — | — |
 | V18 | Subject drawer (timeline + "case report" CRF view by visit) | ADSL; ADRS OVR (every response assessment on the timeline). Adverse events and tumour sizes are not drawn on the timeline | SV + all | all, grouped by `VISIT` |
 | V19 | Pipeline page (mapping spec + conformance) | all | all | all |
+| V20 | OncoPrint of the genomic panel (analysis page; descriptive) | ADGF: `PARAMCD` `AVALC` `TRTP` | GF | F07 F20 |
+| V21 | Lollipop plot of one panel gene (analysis page; descriptive) | ADGF: `PARAMCD` `AVALC` `AACHG` `AAPOS` `TRTP` | GF | F07 F20 |
+| V22 | Cumulative incidence with competing risks (CIF-A: progression vs death without documented progression; CIF-B: death by cause) and Gray's test | ADTTE: `PARAMCD` = PFS / OS, `AVAL` `CNSR` `EVNTDESC` `TRTP`; ADSL `DTHCAUS` `STRAT1R`–`STRAT3R` | as V4 | as V4 |
+| V23 | ORV-BM1 cut-point analysis (exploratory) | ADSL `ORVBM1BL` `ITTFL` `TRT01P`; ADTTE `PARAMCD` = PFS, `AVAL` `CNSR` | LB, + as V3 | F21, + as V3 |
+| V24 | Data-maturity replay (Kaplan–Meier and comparison at earlier cut-offs; study-design §5.8) | ADSL and ADTTE re-derived from the filtered data at each cut-off, read as V3 / V4 | as V3 / V4 | as V3 / V4, filtered by date |
 
 ### 2.2 Coverage matrix
 
 ● = the view reads this dataset or domain directly. ○ = it reads it only indirectly, via derived variables or provenance.
 
-| View | ADSL | ADTTE | ADRS | ADTR | ADAE | DM | SUPPDM | IE | DS | EX | AE | CM | MH | RS | TU | TR | GF | SS | DD | SV | RELREC |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| V1 CONSORT | ● | | | | | ○ | | ○ | ○ | ○ | | | | | | | | | | | |
-| V2 Table 1 | ● | | | | | ○ | ○ | | | | | ○ | ○ | ○ | ○ | ○ | ○ | | | | |
-| V3 KM | ● | ● | | | | | | | ○ | | | ○ | | ○ | | | | ○ | ○ | ○ | |
-| V4 TTE table | ● | ● | | | | | ○ | | ○ | | | ○ | | ○ | | | | ○ | ○ | | |
-| V5 Forest | ● | ● | | | | | | | | | | | | | | | | | | | |
-| V6 ORR table | ● | | ● | | | | | | | | | | | ○ | ○ | ○ | | | | | ○ |
-| V7 Response bar | ● | | ● | | | | | | | | | | | ○ | | | | | | | |
-| V8 Waterfall | | | ● | ● | | | | | | | | | | | ○ | ○ | | | | | ○ |
-| V9 Spider | ● | | | ● | | | | | | | | | | | | ○ | | | | | |
-| V10 Swimmer | ● | | ● | | | | | | ○ | ○ | | ○ | | ○ | | | | ○ | ○ | | |
-| V11 AE table | ● | | | | ● | | | | | | ○ | | | | | | | | | | |
-| V12 AE butterfly | ● | | | | ● | | | | | | ○ | | | | | | | | | | |
-| V13 Sankey | ● | | | | | | | | | | | ○ | | | | | | | | | |
-| V14 KPI | ● | ● | ● | | ● | | | | | | | | | | | | | | | | |
-| V15 Distributions | ● | | | | | | | | | | | | ○ | ○ | | | ○ | | | | |
-| V16 Data table | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| V17 Explore | ● | | ● | | ● | | | | | | | | | | | | | | | | |
-| V18 Drawer | ● | | ● | | | ● | | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| V19 Pipeline | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| View | ADSL | ADTTE | ADRS | ADTR | ADAE | ADGF | DM | SUPPDM | IE | DS | EX | AE | CM | MH | RS | TU | TR | GF | LB | SS | DD | SV | RELREC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| V1 CONSORT | ● | | | | |  | ○ | | ○ | ○ | ○ | | | | | | | |  | | | | |
+| V2 Table 1 | ● | | | | |  | ○ | ○ | | | | | ○ | ○ | ○ | ○ | ○ | ○ |  | | | | |
+| V3 KM | ● | ● | | | |  | | | | ○ | | | ○ | | ○ | | | |  | ○ | ○ | ○ | |
+| V4 TTE table | ● | ● | | | |  | | ○ | | ○ | | | ○ | | ○ | | | |  | ○ | ○ | | |
+| V5 Forest | ● | ● | | | |  | | | | | | | | | | | | |  | | | | |
+| V6 ORR table | ● | | ● | | |  | | | | | | | | | ○ | ○ | ○ | |  | | | | ○ |
+| V7 Response bar | ● | | ● | | |  | | | | | | | | | ○ | | | |  | | | | |
+| V8 Waterfall | | | ● | ● | |  | | | | | | | | | | ○ | ○ | |  | | | | ○ |
+| V9 Spider | ● | | | ● | |  | | | | | | | | | | | ○ | |  | | | | |
+| V10 Swimmer | ● | | ● | | |  | | | | ○ | ○ | | ○ | | ○ | | | |  | ○ | ○ | | |
+| V11 AE table | ● | | | | ● |  | | | | | | ○ | | | | | | |  | | | | |
+| V12 AE butterfly | ● | | | | ● |  | | | | | | ○ | | | | | | |  | | | | |
+| V13 Sankey | ● | | | | |  | | | | | | | ○ | | | | | |  | | | | |
+| V14 KPI | ● | ● | ● | | ● |  | | | | | | | | | | | | |  | | | | |
+| V15 Distributions | ● | | | | |  | | | | | | | | ○ | ○ | | | ○ |  | | | | |
+| V16 Data table | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| V17 Explore | ● | | ● | | ● | ● | | | | | | | | | | | | ○ | ○ | | | | |
+| V18 Drawer | ● | | ● | | |  | ● | | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| V19 Pipeline | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| V20 OncoPrint | | | | | | ● | | | | | | | | | | | | ○ | | | | | |
+| V21 Lollipop | | | | | | ● | | | | | | | | | | | | ○ | | | | | |
+| V22 CIF | ● | ● | | | | | | ○ | | ○ | | | ○ | | ○ | | | | | ○ | ○ | | |
+| V23 Cut-point | ● | ● | | | | | | | | ○ | | | ○ | | ○ | | | | ○ | ○ | ○ | | |
+| V24 Replay | ● | ● | | | | | | | | ○ | | | ○ | | ○ | | | | | ○ | ○ | | |
 
-**Completeness check.** Every dataset and domain column except SV has at least one entry in V1–V15, the analytical views. SV has no independent content: it is derived from the visit dates already collected on the other forms (rule M-SV). It is kept because it is the visit backbone for the subject drawer (V18) and the CRF-by-visit view. Every CDASH field in §3 lists at least one consumer in its "Used by" column.
+**Completeness check.** Every dataset and domain column except SV has at least one entry in V1–V15 and V20–V24, the analytical views. SV has no independent content: it is derived from the visit dates already collected on the other forms (rule M-SV). It is kept because it is the visit backbone for the subject drawer (V18) and the CRF-by-visit view. Every CDASH field in §3 lists at least one consumer in its "Used by" column.
 
 No trial-design domains (TA, TE, TV, TS) are generated. EPOCH is assigned by rule M-EPOCH: by date, with CRF-structure exceptions for the randomization and end-of-treatment DS records. RELREC carries only dataset-level relationships (TU – TR – RS link variables; rule M-RELREC).
 
-**Generated, not yet in an analytical view.** The central tumour genomic panel ORV-Seq9 (F20, the GF records it adds, ADGF) and the exploratory serum marker ORV-BM1 (F21, LB, ADSL `ORVBM1BL`) are part of the data (§3, §4, §5.0). The generic views show them like every other record: the data table (V16), the subject drawer (V18), the pipeline page (V19) and the Explore fields (ORV-BM1 and one alteration field per gene). No analytical view of V1–V15 reads them, so the tables above have no row or column for them; outside that matrix, the analysis page's exploratory ORV-BM1 cut-point tile (statistical-methods §9) reads ADSL `ORVBM1BL` with ADTTE PFS, and its descriptive tumour genomics tiles (an OncoPrint of the panel and a lollipop plot of one gene) read ADGF `PARAMCD`, `AVALC`, `AACHG`, `AAPOS` and `TRTP`.
+**Genomic panel and ORV-BM1.** The central tumour genomic panel ORV-Seq9 (F20, the GF records it adds, ADGF) and the exploratory serum marker ORV-BM1 (F21, LB, ADSL `ORVBM1BL`) are read by the analysis views V20, V21 and V23 and by Explore (V17: ORV-BM1 and one alteration field per gene), and shown like every other record in the data table (V16), the subject drawer (V18) and the pipeline page (V19). V20 and V21 are descriptive (the panel carries no planted effect, study-design §5.6); V23 is exploratory (statistical-methods §9).
 
 Not generated, because no view needs them:
 - vital signs (VS), ECG (EG), questionnaires (QS), and laboratory tests (LB) other than ORV-BM1;
@@ -348,10 +358,10 @@ The central panel **ORV-Seq9** (a fictional name) sequences nine genes from the 
 
 | Field | Label | Type | CT / values | Used by |
 |---|---|---|---|---|
-| GFSYM (S) | Gene | Char | KRAS, NRAS, BRAF, APC, TP53, PIK3CA, SMAD4, FBXW7, ERBB2 | V16 V18 |
-| GFTEST (S) | Test | Char | C181179: Single Nucleotide Variation (KRAS, NRAS, BRAF); Short Variation (APC, TP53, PIK3CA, SMAD4, FBXW7); Copy Number Amplification (ERBB2) | V16 V18 |
-| GFTSTDTL (S) | Test detail | Char | C181180: DETECTION; PREDICTED AMINO ACID CHANGE | V16 V18 |
-| GFORRES (S) | Result | Char | DETECTED / NOT DETECTED (detection); a protein change (S: the candidate list in `spec/sdtm.json`, codelist S-GFRES) | V16 V18 |
+| GFSYM (S) | Gene | Char | KRAS, NRAS, BRAF, APC, TP53, PIK3CA, SMAD4, FBXW7, ERBB2 | V16 V17 V18 V20 V21 |
+| GFTEST (S) | Test | Char | C181179: Single Nucleotide Variation (KRAS, NRAS, BRAF); Short Variation (APC, TP53, PIK3CA, SMAD4, FBXW7); Copy Number Amplification (ERBB2) | V16 V17 V18 V20 V21 |
+| GFTSTDTL (S) | Test detail | Char | C181180: DETECTION; PREDICTED AMINO ACID CHANGE | V16 V17 V18 V20 V21 |
+| GFORRES (S) | Result | Char | DETECTED / NOT DETECTED (detection); a protein change (S: the candidate list in `spec/sdtm.json`, codelist S-GFRES) | V16 V17 V18 V20 V21 |
 | GFDAT (S) | Result date | Date | the GFDAT of F07 | V18 |
 
 **Protein changes (sponsor convention).** A protein change is written in a one-letter short form: `p.` + reference residue + codon + new residue for a missense change (p.G12D), `*` for a stop (p.R1450*), `fs` for a frameshift (p.E1309fs). This **departs from the HGVS recommendation**, which puts a predicted consequence in parentheses and shows three-letter amino-acid codes; the short form is this demo's sponsor convention. Codons and reference residues are those of the UniProtKB canonical sequences (§6.3); `spec/sdtm.json` (`panel`) lists the protein length of each gene and the reference residue at every codon a candidate change names, and the conformance rules check F20 against it. Short Variation is used for the six new sequenced genes because the codelist defines it as a variation of up to about 50 base pairs, which covers stops and frameshifts; Single Nucleotide Variation is kept for KRAS, NRAS and BRAF as on F07.
@@ -363,9 +373,9 @@ The central panel **ORV-Seq9** (a fictional name) sequences nine genes from the 
 | Field | Label | Type | CT / values | Used by |
 |---|---|---|---|---|
 | LBTEST (S) | Lab test | Char | S: ORV-BM1 Serum Level | V16 V18 |
-| LBORRES (S) | Result | Char | a number with one decimal; null when not done | V16 V18 |
+| LBORRES (S) | Result | Char | a number with one decimal; null when not done | V16 V17 V18 V23 |
 | LBORRESU (S) | Unit | Char | C71620: U/mL; null when not done | V16 V18 |
-| LBSTAT (S) | Completion status | Char | C66789: NOT DONE; null when there is a result | V16 V18 |
+| LBSTAT (S) | Completion status | Char | C66789: NOT DONE; null when there is a result | V16 V17 V18 V23 |
 | LBDAT (S) | Sample date | Date | the screening visit date | V18 |
 
 **Screen failures** receive only F01, F02, F03, F07 (where tested) and F17.
@@ -947,6 +957,12 @@ The UI dictionary keys are `term.<key>`. One-line hover definitions are written 
 | swimmer | 泳道图 | スイマープロット | Swimmer plot |
 | sankey | 桑基图 | サンキー図 | Sankey diagram |
 | butterfly | 蝶形图 | バタフライプロット | Butterfly plot |
+| oncoprint | OncoPrint（基因改变矩阵图） | OncoPrint（遺伝子変化のマトリックス図） | OncoPrint |
+| lollipop | 棒棒糖图 | ロリポップ図 | Lollipop plot |
+| competing_risk | 竞争风险 | 競合リスク | Competing risk |
+| cif | 累积发生率（CIF） | 累積発生率（CIF） | Cumulative incidence (CIF) |
+| cut_point | 切点 | カットポイント | Cut-point |
+| data_maturity | 数据成熟度（回放） | データの成熟（リプレイ） | Data maturity (replay) |
 | ae | 不良事件（AE） | 有害事象（AE） | Adverse event (AE) |
 | teae | 治疗期间出现的不良事件（TEAE） | 治療下で発現した有害事象（TEAE） | Treatment-emergent adverse event (TEAE) |
 | sae | 严重不良事件（SAE） | 重篤な有害事象（SAE） | Serious adverse event (SAE) |

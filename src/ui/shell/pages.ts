@@ -28,6 +28,9 @@ export type Section = 'trial' | 'rwd';
 /** The study code shown in the tool strip for each section. */
 export const STUDY_CODE: Record<Section, string> = { trial: 'ORVANTA-301', rwd: 'OSKELAN-RW' };
 
+/** The trial's code (a `.ts` module: pages import it without pulling in the shell's components). */
+export const STUDY_ID = STUDY_CODE.trial;
+
 const clean = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
 
 /** The page a locale-free pathname belongs to ('/data/' -> data); null when none. */

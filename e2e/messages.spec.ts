@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { markerChecks } from '../src/i18n/markers.ts';
 import { PAGE_MESSAGES, SHELL_MESSAGES } from '../src/i18n/scopes.ts';
 import { expect, LOCALES, PAGES, RWD_PAGES, test, waitForData } from './fixtures';
 
@@ -16,46 +17,15 @@ type Dict = Record<string, unknown>;
 const dict = (l: string) =>
   JSON.parse(readFileSync(new URL(`../src/i18n/${l}.json`, import.meta.url), 'utf8')) as Dict;
 
-/** The plain strings of a part of the dictionary. */
-function strings(ns: unknown): string[] {
-  const all: string[] = [];
-  const walk = (v: unknown) => {
-    if (typeof v === 'string') all.push(v);
-    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
-  };
-  walk(ns);
-  return all;
-}
-
-/** A plain sentence of a part, found verbatim in an HTML file that carries it; `avoid`: text in
- * which it must not occur (the same words also stand in a delivered part). */
-function marker(ns: unknown, avoid = ''): string | undefined {
-  return strings(ns).find((s) => s.length > 25 && /^[^{}"'<>&\\]+$/.test(s) && !avoid.includes(s));
-}
-
 /** Each delivered part's marker is in the HTML; a part that no list delivers (nor any part
- * inside it) is not. `notFound` is left out: the server renders the 404 page's texts (all three
- * languages, `src/app/not-found.tsx`) into every page's payload as its not-found boundary. */
+ * inside it) is not (`markerChecks`, `src/i18n/markers.ts`). A part without a marker is checked by
+ * the walks' console errors only; `src/i18n/markers.test.ts` lists those parts. */
 function checkScopes(html: string, d: Dict, delivered: readonly string[], where: string) {
-  const covered = (p: string) => delivered.some((q) => p === q || p.startsWith(`${q}.`));
-  const at = (p: string) => p.split('.').reduce<unknown>((o, k) => (o as Dict)[k], d);
-  const deliveredText = delivered.flatMap((p) => strings(at(p))).join('\n');
-  for (const p of delivered) {
-    const m = marker(at(p));
-    if (m) expect(html.includes(m), `${where} carries ${p}`).toBe(true);
-  }
-  const absent = (node: Dict, path: string) => {
-    for (const [k, v] of Object.entries(node)) {
-      const p = path ? `${path}.${k}` : k;
-      if (covered(p) || p === 'notFound') continue;
-      if (delivered.some((q) => q.startsWith(`${p}.`))) absent(v as Dict, p);
-      else {
-        const m = marker(v, deliveredText);
-        if (m) expect(html.includes(m), `${where} does not carry ${p}`).toBe(false);
-      }
-    }
-  };
-  absent(d, '');
+  const { present, absent } = markerChecks(d, delivered);
+  for (const { path, marker } of present)
+    if (marker) expect(html.includes(marker), `${where} carries ${path}`).toBe(true);
+  for (const { path, marker } of absent)
+    if (marker) expect(html.includes(marker), `${where} does not carry ${path}`).toBe(false);
 }
 
 const NAV = { en: 'Modules', ja: 'モジュール', zh: '模块' } as const;

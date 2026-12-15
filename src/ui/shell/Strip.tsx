@@ -20,8 +20,6 @@ import type { ThemeChoice } from '../theme/decide';
 import { useInspector } from './inspector';
 import { sectionOf, STUDY_CODE } from './pages';
 
-export const STUDY_ID = STUDY_CODE.trial;
-
 /** True on the cohort's pages (D78): the strip shows the cohort's code, size and checks. */
 const useRwdSection = () => sectionOf(usePathname()) === 'rwd';
 

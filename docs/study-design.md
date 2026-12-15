@@ -34,7 +34,7 @@ Companion document: [`data-spec.md`](data-spec.md) covers the CDASH → SDTM →
 | Primary endpoint | Progression-free survival (PFS), investigator-assessed, RECIST 1.1 |
 | Key secondary endpoint | Overall survival (OS), tested hierarchically only if PFS is significant |
 | Other secondary endpoints | Objective response rate (ORR), duration of response (DoR), safety (TEAEs graded by CTCAE v5.0) |
-| Data cut-off | **2024-12-05** (constant `DCUTDT`; event-driven PFS analysis). **Only one cut-off is generated** (design decision); OS is shown as an immature interim look |
+| Data cut-off | **2024-12-05** (constant `DCUTDT`; event-driven PFS analysis). **Only one cut-off is generated** (design decision); OS is shown as an immature interim look. Earlier cut-offs are not generated: the data-maturity replay obtains them by filtering the published data ([§5.8](#58-data-maturity-replay)) |
 | Analysis populations | ITT (all randomized, analysed by randomized arm); Safety (all who received ≥ 1 dose of any study treatment, analysed by actual treatment); Response-evaluable (ITT with measurable disease at baseline) |
 
 ### 1.1 Key eligibility (summary)
@@ -269,6 +269,57 @@ All AE incidences are generated per event term. Grade ≥ 3 magnitudes are ancho
   Categories are generic regimen classes: switch doublet chemotherapy ± anti-VEGF; anti-EGFR-containing (RAS wild-type only, and only if no anti-EGFR in first line); oral later-line agent; other / clinical trial; best supportive care (no therapy). These feed the Sankey diagram.
 - **Line numbering.** Study treatment is line 1, so the first subsequent therapy is always line 2. Its start date equals NACTDT (assertion A31).
 
+### 5.6 Tumour genomic panel (ORV-Seq9)
+
+The central panel ORV-Seq9 (a fictional name; `data-spec.md` F20, GF, ADGF) sequences nine genes in the screening specimen of **randomized subjects only**. Each subject, and each gene within a subject, has a random stream of its own, so the panel draws do not move any other draw of the generator.
+
+- **KRAS, NRAS and BRAF** keep the status of the local test (F07); it is never redrawn. A detected KRAS or NRAS variant receives a protein change from a short candidate list; a detected BRAF variant is always p.V600E.
+- **The other six genes** are drawn with the probabilities below. Every probability is a **design choice** taken from four fictional tiers, **0.65 / 0.50 / 0.15 / 0.05**, ordered by the textbook-level ranking APC > TP53 ≫ PIK3CA ≈ SMAD4 > FBXW7, ERBB2. A qualitative textbook relation halves a tier; its size is not taken from any source. No frequency comes from a study, registry or variant database.
+
+| Gene | P(alteration) | Type | Basis |
+|---|---|---|---|
+| APC | 0.65; 0.325 with a BRAF variant | truncating 0.9 / missense 0.1 | Tier 1; halved with BRAF (textbook: fewer APC alterations in BRAF-mutant tumours) |
+| TP53 | 0.50 | missense 0.75 / truncating 0.25 | Tier 2 |
+| PIK3CA | 0.15 with a RAS variant; 0.075 otherwise | missense | Tier 3; halved without RAS (textbook: more frequent with RAS) |
+| SMAD4 | 0.15 | missense or truncating, by candidate weight | Tier 3 |
+| FBXW7 | 0.05 | missense | Tier 4 |
+| ERBB2 | 0.05 if KRAS, NRAS and BRAF are all not detected; 0 otherwise | amplification | Tier 4; textbook exclusivity with the MAPK-pathway variants |
+
+- **Candidate protein changes** have weight 2 (called the most common hotspot in textbooks) or 1 (other); there is no per-variant frequency. Their codons and reference residues were checked against the UniProtKB canonical sequences [S10] (`data-spec.md` §6.3).
+- **Documented simplifications.** At most one alteration per gene and subject; screen failures are not tested.
+- **No planted effect.** Survival is drawn without the panel, so any association between the panel and PFS or OS in the data is sampling noise.
+
+Published seed: alterations in KRAS 166, NRAS 15, BRAF 37, APC 309, TP53 235, SMAD4 82, PIK3CA 44, FBXW7 23, ERBB2 15 of the 467 randomized subjects.
+
+### 5.7 Exploratory serum marker ORV-BM1
+
+ORV-BM1 (`data-spec.md` F21, LB, ADSL `ORVBM1BL`) is a fictional serum protein measured once at screening in randomized subjects. It does not stand for any real analyte. It carries the **one planted interaction of the study**: it is predictive in the KVR-3318 arm and neither predictive nor prognostic in the control arm.
+
+Each subject has a stream of its own with three draws in a fixed order (u, ε, not done), in both arms:
+
+```text
+W = KVR-3318 arm: k · ln(P / scale)   (P = the subject's own latent progression time, §5.2; k = 1.3)
+    control arm:  ln(−ln(1 − u))      (the same distribution, unrelated to the outcome)
+z = (W + γ) / (π / √6)                (W is standard Gumbel (minimum); γ = Euler's constant)
+S = ρ · z + √(1 − ρ²) · ε,  ρ = 0.2,  ε ~ N(0, 1)
+ORV-BM1 = 100 · exp(0.5 · S) U/mL, one decimal; no result (LBSTAT = NOT DONE) with probability 0.04
+```
+
+- **What it changes.** Nothing in the survival model: P is read, never redrawn, so PFS and OS are the same as without the marker. Both arms have the same marginal distribution of ORV-BM1. In the KVR-3318 arm a higher value goes with a later latent progression; the overall hazard ratio is unchanged, so the larger benefit above a cut-point is balanced by a smaller one below it.
+- **Values (design choices).** Median 100 U/mL and log-scale spread 0.5 are round fictional values, chosen away from the usual thresholds of real serum markers; 4% not done demonstrates a missing result. ρ = 0.2 was chosen on development seeds 1–40: from P20 to P80 the median high-group HR of KVR-3318 vs control is about 0.6–0.7 and the low-group HR about 0.8–1.0. ρ = 0.4 was rejected because it made the upper-quartile HR 0.28–0.44. The results of the published seed were also seen when ρ was chosen (§6, revision 7).
+- **Published seed.** 449 subjects have a value and 18 are not done; minimum 25.4, quartiles 70.7 / 100.4 / 138.7, maximum 423.4 U/mL. The cut-point results are in §6.
+
+### 5.8 Data-maturity replay
+
+The generator writes one dataset, at DCUTDT. The analysis page shows how the survival results built up over time by **replaying** earlier cut-offs: quarterly from 2023-06-05 to 2024-09-05, plus DCUTDT itself (`spec/adam.json`, `replay.cutoffs`). For a cut-off c the published CDASH data are filtered, and the result goes through the same SDTM mapping and ADaM derivation, with only DCUTDT replaced by c:
+
+- only subjects randomized on or before c are kept;
+- records dated after c are removed;
+- adverse events and subsequent therapies that started on or before c but ended after it become ongoing; a fatal adverse event whose death falls after c loses its fatal outcome;
+- survival contacts and deaths after c are removed.
+
+Only ADSL (ITT subjects) and ADTTE are shown. A replay frame is **not** the dataset that would have been generated at c: grades and actions of adverse events can carry information from after c, which is why no safety table is replayed; a loss to follow-up declared after c is still in follow-up at c; subjects still in screening at c are left out. The frames are not checked for conformance and were not part of the seed selection. The last frame equals the published ADSL (ITT rows) and ADTTE byte for byte (a test checks this), and the ITT count and the PFS event count never decrease from one frame to the next.
+
 ---
 
 ## 6. Numeric targets for seed verification
@@ -278,6 +329,8 @@ All AE incidences are generated per event term. Grade ≥ 3 magnitudes are ancho
 **Scan result (2026-11-27).** The scan tried 16 seeds, 1001 to 1016, and stopped at **1016**, which is the published seed. The record of every seed tried, with each value and the checks it failed, is `spec/seed-scan.json`; a test repeats the scan and compares it with the record.
 
 **What the published dataset does not match.** §5.2–§5.5 and the Basis columns of the tables in §5 give the design values the generator was built around. They are not acceptance conditions: those are the rows of the table below and a clean conformance report. In the published dataset the following descriptive figures differ visibly from what §5 and §7 state. Screen failures for MSI-H / dMMR are 3.6% of screened subjects (§5.1 anchors them to ≈ 4–5%). New anticancer therapy before progression occurs in 3.6% of randomized subjects (§5.2: 6% of patients; mean over seeds 1–200: about 4.9%). Serious TEAE incidence is 44.3% in the control arm and 48.3% in the KVR-3318 arm (§5.4: 25–40% and 30–45%; means over seeds 1–200: 35.7% and 41.5%). Progressive disease accounts for 70.5% of treatment discontinuations (§5.5: 55–70%). 0.9% of randomized subjects are mis-stratified (§7, item 14: each subject with probability 2%). `node scripts/report-distribution.ts` prints these figures: it marks the serious-TEAE and progressive-disease rows as out of range, accepts the two approximate anchors within a tolerance and only reports the mis-stratification rate. Nothing was changed after the scan to bring them inside.
+
+The ORV-BM1 marker (§5.7) has no target row; its cut-point analysis (`statistical-methods.md` §9: PFS, KVR-3318 vs control, unstratified Cox, in the 449 subjects with a value) is reported here as it came out. At P20 the hazard ratio is 0.65 [95% CI 0.50, 0.85] in the high group (n 360) and 0.94 [0.56, 1.59] in the low group (n 89); at P50, 0.59 [0.42, 0.83] (n 225) and 0.82 [0.58, 1.15] (n 224); at P80, 0.41 [0.23, 0.70] (n 91) and 0.81 [0.62, 1.06] (n 358). The P80 high group is below the 0.45 that T13 and §6.1 use for subgroups (ORV-BM1 is not a T13 subgroup: the note of T13 that no interaction is planted is about its own subgroups). The medians over development seeds 1–40 are 0.63 and 0.81 at P80. At the ends of the range the smaller group holds about 90 subjects, and the extreme values there are mostly sampling noise, not the size of the planted effect. The descriptive interaction p-value is below 0.05 at 5 of the 13 cut-points (P25, P30, P55, P75, P80), without correction for multiplicity.
 
 **After the scan (2026-11-27).** No target and no acceptance rule has changed. One derivation rule was added: for duration of response, a death on the day of the first-response scan is an event (`data-spec.md` §5.2). No subject of the published dataset, of seeds 1–200 or of the scanned seeds has that pattern, so the golden hashes and the scan record are unchanged.
 
@@ -376,6 +429,11 @@ These must hold on every generated dataset, except item 14, which is a rate. The
 19. Baseline tumour measurement is the same scan in SDTM and ADaM; the PFS missed-assessment rule reproduces the worked examples in `data-spec.md` §5.2.
 20. The first subsequent therapy is line 2, and its start date equals NACTDT.
 21. The biologic received matches the rule: anti-EGFR ⇔ RAS wild-type, BRAF wild-type and left-sided, unless the subject was mis-stratified (then the rule follows the source data, not the IRT entry).
+22. The genomic panel agrees with the local test: KRAS, NRAS and BRAF are detected on the panel exactly when F07 detected them, BRAF is always p.V600E, and every other sequenced gene has a protein change exactly when it is detected (A33).
+23. Every protein change is well formed and names the reference residue of the canonical protein at its codon; an ERBB2 amplification never occurs with a KRAS, NRAS or BRAF variant (A34, A35).
+24. Every randomized subject, and no one else, has one panel record for each gene tested only by the panel (the five other sequenced genes and the ERBB2 copy number) and one ORV-BM1 record; ORV-BM1 is positive or not done (A36).
+25. ADGF has one record per ITT subject and panel gene and agrees with the RAS and BRAF status of ADSL; ADSL `ORVBM1BL` equals the LB result (A37, A38).
+26. Dosing follows the 14-day grid (each gap 8–20 days), moved only by whole skipped cycles after a dose interruption (`data-spec.md` F12, conformance rule on the cycle gap).
 
 ---
 
@@ -383,7 +441,8 @@ These must hold on every generated dataset, except item 14, which is a rate. The
 
 **Decided (closed):**
 - **Backbone.** Chemotherapy doublet + biologic by the RAS × BRAF × side rule; see §1.
-- **Cut-off.** A single data cut-off; no later "final OS" cut.
+- **Cut-off.** A single data cut-off; no later "final OS" cut. Earlier cut-offs are replayed by filtering the published data, not generated (§5.8).
+- **Planted effects.** Besides the treatment effect, exactly one: ORV-BM1 × treatment (§5.7). The genomic panel and the baseline subgroups carry none.
 - **Nodal target lesions.** None; this is a simplification (§5.3).
 - **Chemotherapy dosing.** Recorded at regimen level; see `data-spec.md` F12.
 - **Staging.** AJCC 8th edition; see `data-spec.md` F05.
@@ -410,3 +469,6 @@ All sources are public and general: registry statistics, reviews, pooled analyse
 | S5 | US prescribing information (openFDA drug label API, `https://api.fda.gov/drug/label.json?search=openfda.generic_name:<name>&limit=1`) for oxaliplatin, irinotecan, bevacizumab, cetuximab and panitumumab | Grade 3–4 AE magnitude for doublet chemotherapy. Biologic-specific events: bevacizumab grade 3–4 hypertension 5–18%, proteinuria ≈ 20%; cetuximab acneiform rash 82% (severe 10%); panitumumab dermatologic toxicity 90% (severe 15%), infusion reactions ≈ 4% |
 | S6 | Schoenfeld DA. Sample-size formula for the proportional-hazards regression model. *Biometrics* 1983;39:499–503 (PMID 6354290). Formula as restated in the Stata [PSS-2] *power logrank* manual, "Methods and formulas" | Required number of events |
 | S7 | NCI CTCAE v5.0 — https://dctd.cancer.gov/research/ctep-trials/trial-development | AE grade scale 1–5 |
+| S8 | HGNC, the HUGO Gene Nomenclature Committee — https://www.genenames.org (CC0) | The nine gene symbols of the panel (§5.6) |
+| S9 | HGVS nomenclature — https://hgvs-nomenclature.org (CC0) | The form of a protein change, written in this demo's one-letter short form (`data-spec.md` F20) |
+| S10 | UniProtKB, UniProt Consortium — https://www.uniprot.org (CC BY 4.0): canonical sequences of the nine panel genes, accessions in `data-spec.md` §6.3 | Protein lengths and the reference residue of every candidate change (§5.6). No frequency is taken from it |

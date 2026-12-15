@@ -236,7 +236,7 @@ export function compareAdam(
 // ---------------------------------------------------------------------------------------------
 // §2.1 view table and §2.2 coverage matrix
 
-export const ADAM_DATASETS = ['ADSL', 'ADTTE', 'ADRS', 'ADTR', 'ADAE'] as const;
+export const ADAM_DATASETS = ['ADSL', 'ADTTE', 'ADRS', 'ADTR', 'ADAE', 'ADGF'] as const;
 
 /** The ADaM datasets a request reads: the group (always ADSL), the analysis dataset of its type,
  * and the dataset of every field it names (`ADAE.TRTEMFL`, `ADSL.TRT01A` ...). */
@@ -280,7 +280,9 @@ export function compareViews(doc: string, rules: readonly AdamRule[], code: View
     if (same) for (const d of inputs.get(same[1]!) ?? []) datasets.add(d);
     // each `VAR` belongs to the dataset named last before it ("ADSL: `AGE` ...", "ADRS OVR (`ADT`")
     let current: string | null = null;
-    for (const m of cell.matchAll(/\b(AD(?:SL|TTE|RS|TR|AE))\b|`[^`]+`(?:\s*[–-]\s*`[^`]+`)?/g)) {
+    for (const m of cell.matchAll(
+      /\b(AD(?:SL|TTE|RS|TR|AE|GF))\b|`[^`]+`(?:\s*[–-]\s*`[^`]+`)?/g,
+    )) {
       if (m[1]) {
         current = m[1];
         datasets.add(current);

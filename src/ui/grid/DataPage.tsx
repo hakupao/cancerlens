@@ -30,7 +30,7 @@ import { GridNamesProvider, readerNames, STORED, useGridNames, type GridNames } 
 import { topConditions, withoutCondition } from '../group/edit';
 import { useData } from '../data/store';
 import { PageHead } from '../pages/PageHead';
-import { STUDY_ID } from '../shell/Strip';
+import { STUDY_ID } from '../shell/pages';
 import { CloseIcon } from '../components/icons';
 import {
   AboutVariable,

@@ -24,19 +24,22 @@ turning them into charts, and composing those charts into a dashboard.
 
 The study is **ORVANTA-301**, a fictional phase III randomized trial in metastatic colorectal cancer:
 the fictional agent KVR-3318 added to chemotherapy and a biologic, against chemotherapy and a
-biologic alone. The site is available in English, Chinese and Japanese.
+biologic alone. Next to it, **OSKELAN-RW** is a fictional real-world cohort of 2,600 patients with
+advanced lung, breast, prostate or kidney cancer, as two fictional hospital systems would record
+them. The site is available in English, Chinese and Japanese.
 
 ## What is on the site
 
-| Page      | What it shows                                                                                                                                                                            |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview  | Key results per treatment arm, baseline characteristics and safety at a glance                                                                                                           |
-| Data      | The study data as tables, from the case report forms (CDASH) to the analysis datasets (ADaM), with a timeline view per patient                                                           |
-| Explore   | Pick out a group of patients with conditions; every data page then shows only that group                                                                                                 |
-| Charts    | Charts of the study population, treatment and outcomes                                                                                                                                   |
-| Analysis  | Patient flow (CONSORT), baseline table, Kaplan–Meier survival, subgroup forest plots, response and adverse events                                                                        |
-| Dashboard | Your own charts in one place, moved and resized freely, kept in the browser                                                                                                              |
-| Pipeline  | How raw records become analysis datasets (CDASH → SDTM → ADaM), the conformance checks on each layer, and two demonstrations: injected dirty data, and the chain rerun with another seed |
+| Page              | What it shows                                                                                                                                                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview          | Key results per treatment arm, baseline characteristics and safety at a glance                                                                                                                                                                                   |
+| Data              | The study data as tables, from the case report forms (CDASH) to the analysis datasets (ADaM), with a timeline view per patient                                                                                                                                   |
+| Explore           | Pick out a group of patients with conditions; every data page then shows only that group                                                                                                                                                                         |
+| Charts            | Charts of the study population, treatment and outcomes                                                                                                                                                                                                           |
+| Analysis          | Patient flow (CONSORT), baseline table, Kaplan–Meier survival, subgroup forest plots, response and adverse events; competing risks, a cut-point analysis of a fictional marker, tumour genomics (OncoPrint, lollipop plot) and a replay of earlier data cut-offs |
+| Dashboard         | Your own charts of the trial and the cohort in one place, moved and resized freely, kept in the browser                                                                                                                                                          |
+| Pipeline          | How raw records become analysis datasets (CDASH → SDTM → ADaM), the conformance checks on each layer, and two demonstrations: injected dirty data, and the chain rerun with another seed                                                                         |
+| Real-world cohort | The OSKELAN-RW cohort: overview and record completeness, patient search with distributions and treatment lines, and real-world endpoints (overall survival, time to next treatment, competing risks)                                                             |
 
 <table>
   <tr>
@@ -65,11 +68,15 @@ re-runnable), the rows that came back, timing, and where each variable comes fro
 - **Generator** (`src/pipeline`): a seeded program writes CDASH-style collected records. All
   randomness comes from one PRNG; `Date.now` and `Math.random` are banned from the generation path.
 - **Mapping and derivation**: SDTM domains are mapped from CDASH, and ADaM datasets (ADSL, ADTTE,
-  ADRS, ADTR, ADAE) are derived from SDTM, following [`docs/data-spec.md`](docs/data-spec.md).
+  ADRS, ADTR, ADAE, ADGF) are derived from SDTM, following [`docs/data-spec.md`](docs/data-spec.md).
   Adverse events use a small demo dictionary, not MedDRA.
+- **Real-world cohort** (`src/pipeline/rwd`): a separate seeded generator writes the exports of two
+  hospital systems, mapped to an OMOP-style model and to analysis datasets, following
+  [`docs/rwd-data-spec.md`](docs/rwd-data-spec.md).
 - **Aggregation engine** (`src/engine`): a JSON request protocol
   ([`docs/request-protocol.md`](docs/request-protocol.md)) for counts, distributions, Kaplan–Meier
-  estimates, Cox and log-rank comparisons ([`docs/statistical-methods.md`](docs/statistical-methods.md)).
+  estimates, Cox and log-rank comparisons, cumulative incidence with Gray's test and cut-point
+  analysis ([`docs/statistical-methods.md`](docs/statistical-methods.md)).
 - **Site** (`src/app`, `src/ui`): Next.js static export with ECharts. There is no server: the whole
   chain runs in the browser, and saved groups and dashboards live in `localStorage`.
 
@@ -79,13 +86,16 @@ The trial design and the reasoning behind every number are in [`docs/study-desig
 
 ```text
 src/
-  pipeline/     seeded generator (CDASH), SDTM mapping, ADaM derivation, conformance checks
-  engine/       aggregation engine: request protocol, counts, Kaplan–Meier, Cox, log-rank
+  pipeline/     seeded generator (CDASH), SDTM mapping, ADaM derivation, conformance checks;
+                rwd/ the real-world cohort
+  engine/       aggregation engine: request protocol, counts, Kaplan–Meier, Cox, log-rank,
+                cumulative incidence, cut-points
   ui/           components of every page (charts, data grid, Inspector, dashboard grid, …)
   app/          Next.js routes under a language prefix (/en, /ja, /zh)
   i18n/         en / ja / zh dictionaries and language detection
 spec/           mapping specifications and field registry as JSON; golden fingerprints in spec/golden/
-docs/           study design, data specification, request protocol, statistical methods
+docs/           study design, data specifications (trial and cohort), request protocol,
+                statistical methods
 scripts/        verification and build scripts; lib/ is unit-tested, tests/ holds the tests,
                 reference/ the Python reference values for the statistics
 e2e/            Playwright tests of the built site, visual baselines, screenshot scripts

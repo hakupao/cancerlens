@@ -10,13 +10,16 @@ import { PAGE_MESSAGES, pickMessages, SHELL_MESSAGES } from './scopes';
  * collects the namespaces named in `useTranslations('…')` and `requireNamespaces(…, ['…'])`. It
  * reads source text, so it sees branches no browser test reaches (an error message, a timeout).
  * It fails closed: a `useTranslations` it cannot read, or a component that reads the dictionary
- * from its root without being listed below, is an error.
+ * from its root without being listed below, is an error. A listed component is also scanned for
+ * the namespaces its calls name, which must lie within its declaration. A page that imports a
+ * component of the shell is an error too (the layout renders those, under its own provider).
  */
 const ROOT = resolve(import.meta.dirname, '../..');
 
 /** Components that read from the root of the dictionary (`useTranslations()` with keys such as
  * `pages.${key}`, or `useMessages()` handed to a helper), with the namespaces they read. */
 const ROOT_READERS: Record<string, readonly string[]> = {
+  // (each is also scanned in `rootReads`: the namespaces its literals name must lie in its list)
   'src/ui/pages/PageHead.tsx': ['pages', 'intro'],
   'src/ui/shell/Strip.tsx': ['common', 'shell'],
   'src/ui/shell/ModuleNav.tsx': ['shell', 'pages'],
@@ -39,11 +42,36 @@ function resolveImport(from: string, spec: string): string | null {
 /** Source without comments (a comment that shows a call is not one). */
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
+/** The namespaces of the dictionary. */
+const TOP = new Set(Object.keys(en));
+
+/** The namespaces a root reader's own text names: every string literal that starts `ns.` for a
+ * namespace of the dictionary (this covers `t('ns.k')`, `` t(`ns.${k}`) `` and a ternary of keys).
+ * A `t(` whose argument starts with an interpolation or is a bare variable cannot be read: error. */
+function rootReads(rel: string, src: string): Set<string> {
+  if (/\bt\(\s*(?:`\$\{|[A-Za-z_$][\w$]*\s*[,)])/.test(src))
+    throw new Error(`${rel}: a t() whose namespace cannot be read`);
+  const found = new Set<string>();
+  // the arguments of useTranslations / requireNamespaces are read apart (their own check)
+  const calls = src.replace(/(?:useTranslations|requireNamespaces)\([^)]*\)/g, '');
+  for (const m of calls.matchAll(/(['"`])(\w+)\.[^'"`\n]*\1/g))
+    if (TOP.has(m[2]!)) found.add(m[2]!);
+  return found;
+}
+
 /**
- * The namespaces named under `entry`. `skip`: files not walked into (the page walks leave out the
- * shell's components: the layout renders them, under its own provider).
+ * The namespaces named under `entry`. `forbid`: files a walk must not reach (the page walks may
+ * not import the shell's components: the layout renders them, under its own provider).
  */
-function named(entry: string, skip: (file: string) => boolean = () => false): Set<string> {
+/**
+ * Server-only modules whose imports the page walks do not follow. `metadata.ts` builds the pages'
+ * <head> on the server and renders no client text; it imports `ALL_PAGES` through the `@/ui`
+ * barrel, which re-exports the shell. Importing `@/ui/shell/pages` directly instead made the home
+ * page's client JavaScript 1.9 KB larger (Step 46, measured), so the barrel stays.
+ */
+const SERVER_ONLY = new Set(['src/app/[locale]/metadata.ts']);
+
+function named(entry: string, forbid: (file: string) => boolean = () => false): Set<string> {
   const found = new Set<string>();
   const seen = new Set<string>();
   const stack = [resolve(ROOT, entry)];
@@ -53,6 +81,7 @@ function named(entry: string, skip: (file: string) => boolean = () => false): Se
     seen.add(file);
     if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
     const rel = relative(ROOT, file);
+    if (SERVER_ONLY.has(rel)) continue;
     const src = code(readFileSync(file, 'utf8'));
     if (/\bimport\(\s*[^'\s]/.test(src))
       throw new Error(`${rel}: an import() the walk cannot follow`);
@@ -60,7 +89,12 @@ function named(entry: string, skip: (file: string) => boolean = () => false): Se
       /^\s*(?:import|export)\s+(?!type\b)[^;]*?from\s+'([^']+)'|import\(\s*'([^']+)'\s*\)/gm,
     )) {
       const to = resolveImport(file, (m[1] ?? m[2])!);
-      if (to && !skip(relative(ROOT, to))) stack.push(to);
+      if (!to) continue;
+      if (forbid(relative(ROOT, to)))
+        throw new Error(
+          `${rel} imports ${relative(ROOT, to)}: a page must not import a shell component`,
+        );
+      stack.push(to);
     }
     // the mechanism itself (requireNamespaces' own signature)
     if (rel.startsWith('src/i18n/')) continue;
@@ -77,7 +111,15 @@ function named(entry: string, skip: (file: string) => boolean = () => false): Se
     for (const m of required) for (const n of m[1]!.matchAll(/'([\w.]+)'/g)) found.add(n[1]!);
     if (/\buseMessages\(\)/.test(src) && required.length === 0 && !ROOT_READERS[rel])
       throw new Error(`${rel}: useMessages() without requireNamespaces, not in ROOT_READERS`);
-    for (const n of ROOT_READERS[rel] ?? []) found.add(n);
+    const declared = ROOT_READERS[rel];
+    if (declared) {
+      for (const n of rootReads(rel, src))
+        if (!declared.includes(n))
+          throw new Error(
+            `${rel}: reads '${n}', not in its ROOT_READERS list (${declared.join(', ')})`,
+          );
+      for (const n of declared) found.add(n);
+    }
   }
   return found;
 }
