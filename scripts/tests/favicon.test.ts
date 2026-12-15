@@ -1,21 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import {
-  ICO_OUT,
-  ICO_SIZES,
-  iconColours,
-  iconIco,
-  iconPixels,
-  iconSvg,
-  SVG_OUT,
-} from '../lib/favicon.ts';
+import { ICO_OUT, ICO_SIZES, iconColours, iconPixels, iconSvg, SVG_OUT } from '../lib/favicon.ts';
 
 /** The site icon (scripts/lib/favicon.ts), built by scripts/build-favicon.ts. */
 describe('site icon', () => {
-  it('the committed icon.svg and favicon.ico are up to date (run node scripts/build-favicon.ts)', () => {
+  // favicon.ico is not compared byte for byte: zlib's deflate output differs between platforms
+  // (macOS arm64 and Linux x64 give different bytes for the same pixels). The next test decodes
+  // every image and compares it with the drawn pixels instead.
+  it('the committed icon.svg is up to date (run node scripts/build-favicon.ts)', () => {
     expect(readFileSync(SVG_OUT, 'utf8')).toBe(iconSvg());
-    expect(readFileSync(ICO_OUT).equals(iconIco())).toBe(true);
   });
   it('favicon.ico holds one 32-bit PNG per size, each decoding to the drawn pixels', () => {
     const ico = readFileSync(ICO_OUT);
