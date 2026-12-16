@@ -47,11 +47,12 @@ const yn = (b: boolean) => (b ? 'Y' : 'N');
 export function renderScreening(forms: Forms, c: Candidate): void {
   const id = { SITEID: c.site.SITEID, SUBJID: c.subjid };
   const visit = { ...id, VISIT: SCREENING, VISDAT: crfDate(c.screen) };
-  const { y, m } = birthYearMonth(c.birth);
+  const { y, m, d } = civilFromDays(c.birth);
   forms.F01.push({
     ...visit,
     BRTHYY: y,
     BRTHMO: m,
+    BRTHDD: d,
     SEX: c.sex,
     RACE: c.race,
     ETHNIC: c.ethnic,
@@ -161,11 +162,6 @@ export function renderBiomarker(forms: Forms, s: Randomized, bm: Biomarker): voi
     LBSTAT: bm.value === null ? 'NOT DONE' : null,
     LBDAT: crfDate(s.screen),
   });
-}
-
-function birthYearMonth(days: number): { y: number; m: number } {
-  const { y, m } = civilFromDays(days);
-  return { y, m };
 }
 
 function disposition(id: Row, scat: string, reason: string, date: number): Row {

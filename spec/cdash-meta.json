@@ -31,12 +31,17 @@
         },
         {
           "name": "BRTHYY",
-          "label": "Birth year (day is not collected)",
+          "label": "Birth year",
           "type": "Num"
         },
         {
           "name": "BRTHMO",
-          "label": "Birth month (day is not collected)",
+          "label": "Birth month",
+          "type": "Num"
+        },
+        {
+          "name": "BRTHDD",
+          "label": "Birth day",
           "type": "Num"
         },
         {

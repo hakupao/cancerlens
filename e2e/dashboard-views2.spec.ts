@@ -133,7 +133,7 @@ test('Analysis: a state the dashboard does not keep leaves the button unavailabl
 });
 
 for (const [locale, age, km, cif] of [
-  ['en', 'Age at randomization', 'Progression-free survival (PFS)', 'Cumulative incidence'],
+  ['en', 'Age at informed consent', 'Progression-free survival (PFS)', 'Cumulative incidence'],
   ['ja', null, null, null],
   ['zh', null, null, null],
 ] as const)
@@ -179,7 +179,7 @@ test('16.1: a phase 1 dashboard with the Charts page’s examples shows their ow
   await page.goto('/en/dashboard/');
   await waitForData(page);
   await expect(page.locator('[data-view=dash-g-age] .cl-panel__title')).toHaveText(
-    'Age at randomization',
+    'Age at informed consent',
   );
   await expect(page.locator('[data-view=dash-g-enrol] .cl-panel__title')).toHaveText(
     'Randomizations per month',

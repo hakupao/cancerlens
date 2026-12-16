@@ -1,4 +1,4 @@
-import { daysFromCivil, parseCrfDate } from '../../src/pipeline/generate/dates.ts';
+import { civilFromDays, parseCrfDate } from '../../src/pipeline/generate/dates.ts';
 import { bestOverallResponse } from '../../src/pipeline/conformance/index.ts';
 import type { CdashData } from '../../src/pipeline/generate/index.ts';
 
@@ -112,15 +112,14 @@ export function distribution(data: CdashData): StatRow[] {
   const treated = itt.filter((k) => ex.has(k));
   add('5.1', 'Randomized but never treated (% ITT)', pct(n - treated.length, n), '0.5–2', 0.5, 2);
 
-  // Demographics (age as data-spec M-AGE: birth day imputed to the 1st, at consent).
+  // Demographics (age as data-spec M-AGE: whole years from the full birth date to consent).
   const dm = new Map(screened.map((r) => [key(r), r]));
   const consent = new Map((F['F02'] as Row[]).map((r) => [key(r), d(r['DSSTDAT'])]));
   const ages = itt.map((k) => {
     const r = dm.get(k) as Row;
-    const b = daysFromCivil(r['BRTHYY'] as number, r['BRTHMO'] as number, 1);
-    const c = consent.get(k) as number;
-    const cy = Math.floor((c - b) / 365.2425);
-    return cy;
+    const [y, m, dd] = [r['BRTHYY'], r['BRTHMO'], r['BRTHDD']] as number[];
+    const at = civilFromDays(consent.get(k) as number);
+    return at.y - y! - (at.m < m! || (at.m === m && at.d < dd!) ? 1 : 0);
   });
   add('5.1', 'Age median', median(ages), '61–65', 61, 65);
   add(
@@ -501,7 +500,7 @@ export function distribution(data: CdashData): StatRow[] {
     '5.2',
     'New anticancer therapy before PD (% ITT)',
     pct(nactBeforePd.length, n),
-    '≈ 6 (by design)',
+    '6% drawn; mean 4.9 over seeds 1–200',
     3,
     9,
   );

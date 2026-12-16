@@ -3,7 +3,7 @@
   "title": "CancerLens seed-selection targets",
   "description": "The numeric targets T1-T18 of docs/study-design.md §6 (frozen; revision 6), T18 expanded into the rows of §5.1, in machine-readable form. The published seed is the first seed of a sequential scan from scan.start that satisfies every included check and has a clean conformance report (conformance). scripts/tests/seed-targets-spec.test.ts parses the two tables of the document and fails when this file and the document disagree. Every percentage is of the ITT population unless a check names another population or denominator.",
   "version": 2,
-  "studyDesignRevision": 7,
+  "studyDesignRevision": 8,
   "comparison": "raw",
   "comparisonModes": {
     "raw": "The unrounded value is compared with the bounds of the document. The published seed is selected in this mode (study-design §6).",

@@ -360,7 +360,7 @@ in subjects aged 65 or more or with ECOG 1.
 }
 ```
 
-Seed 1016: **119** of 460. Per node: 380 (worst grade ≥ 3), 247 (no serious AE), 294 (age ≥ 65 or
+Seed 1016: **118** of 460. Per node: 380 (worst grade ≥ 3), 247 (no serious AE), 292 (age ≥ 65 or
 ECOG 1).
 
 ## 2. Aggregation
@@ -626,7 +626,7 @@ and the group with it has 140 subjects.
 
 **3. Age histogram.** `"by": [{ "field": "ADSL.AGE", "bins": { "width": 10 } }]` in ITT.
 
-Seed 1016: bins 3 to 8, that is [30, 40) 10, [40, 50) 44, [50, 60) 140, [60, 70) 182, [70, 80) 81,
+Seed 1016: bins 3 to 8, that is [30, 40) 10, [40, 50) 44, [50, 60) 141, [60, 70) 181, [70, 80) 81,
 [80, 90) 10; missing 0.
 
 **4. Randomization by month.** `"by": [{ "field": "ADSL.RANDDT", "interval": "month" }]` in ITT.
@@ -670,7 +670,7 @@ subjects with one.
 **7. A numeric summary.** Age by planned arm in ITT:
 `"by": [{ "field": "ADSL.TRT01P", "missing": false }]`, `"metric": { "summary": "ADSL.AGE" }`.
 
-Seed 1016: KVR-3318 arm n 236, mean 60.87, SD 9.45, median 61 (q1 54, q3 68), range 34–84;
+Seed 1016: KVR-3318 arm n 236, mean 60.83, SD 9.46, median 61 (q1 54, q3 68), range 34–84;
 control n 231, median 62 (55, 69), range 36–86.
 
 ## 3. Flow

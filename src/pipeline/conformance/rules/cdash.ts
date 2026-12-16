@@ -234,17 +234,28 @@ export const CDASH_RULES: RuleDef[] = [
   rule(
     'CL-C003',
     'ERROR',
-    'The birth year and month are given, and no complete date is before them.',
+    'The birth date (year, month and day) is given and valid, and no complete date is before it.',
     ['data-spec §5.5 A27'],
     ['A27'],
     (_, ctx) =>
       perSubject(ctx.cdashSubjects(), (s, out) => {
         const dm = s.rows('F01')[0];
         if (!dm) return; // CL-C004
-        const birth = daysOf(Number(dm['BRTHYY']), Number(dm['BRTHMO']), 1);
-        if (dm['BRTHYY'] === null || dm['BRTHMO'] === null || birth === null)
+        const birth = daysOf(Number(dm['BRTHYY']), Number(dm['BRTHMO']), Number(dm['BRTHDD']));
+        // reported on the first part missing or not a whole number; for a date the calendar does
+        // not have, on the month if it is not 1-12, else on the day
+        const bad =
+          ['BRTHYY', 'BRTHMO', 'BRTHDD'].find(
+            (k) => dm[k] === null || !Number.isInteger(Number(dm[k])),
+          ) ??
+          (birth !== null
+            ? null
+            : Number(dm['BRTHMO']) >= 1 && Number(dm['BRTHMO']) <= 12
+              ? 'BRTHDD'
+              : 'BRTHMO');
+        if (bad !== null || birth === null)
           return void out.push(
-            atc(s, 'F01', dm, 'BRTHYY', 'birth year / month missing or invalid'),
+            atc(s, 'F01', dm, bad ?? 'BRTHDD', 'birth year / month / day missing or invalid'),
           );
         for (const x of dates(ctx, s))
           if (!x.v.startsWith('UN') && x.d !== null && x.d < birth)
@@ -791,7 +802,7 @@ export const CDASH_RULES: RuleDef[] = [
   rule(
     'CL-C023',
     'WARNING',
-    'At most 10% of randomized subjects start subsequent therapy before progression (about 6% by design; the same limit as the ADaM rule).',
+    'At most 10% of randomized subjects start subsequent therapy before progression (each patient is drawn with probability 6%; in the published dataset 3.6% of randomized subjects start it; the same limit as the ADaM rule).',
     ['study-design §5.2', 'data-spec §5.5 A15'],
     ['A15'],
     (_, ctx) => {

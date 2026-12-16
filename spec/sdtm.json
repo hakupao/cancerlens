@@ -2,7 +2,7 @@
   "$schema": "./sdtm.schema.json",
   "title": "ORVANTA-301 mapping specification: CDASH -> SDTM",
   "standard": "SDTM v2.0 / SDTMIG v3.4",
-  "specVersion": 4,
+  "specVersion": 5,
   "source": "docs/data-spec.md §4 (domains) and §5.1 (rules)",
   "notes": [
     "Synthetic data for a fictional trial. Every rule names the data-spec rule it implements (rule) and says in one sentence what it does (description).",
@@ -958,6 +958,11 @@
       "why": "Read together with BRTHYY for BRTHDTC and AGE (rule params.monthField)."
     },
     {
+      "form": "F01",
+      "field": "BRTHDD",
+      "why": "Read together with BRTHYY for BRTHDTC and AGE (rule params.dayField)."
+    },
+    {
       "form": "F03",
       "field": "IEYN",
       "why": "Record filter: only IEYN = Y rows become IE records."
@@ -1518,17 +1523,18 @@
       "label": "Date/Time of Birth",
       "type": "Char",
       "core": "Perm",
-      "op": "derive:birthYearMonth",
+      "op": "derive:birthDate",
       "source": {
         "form": "F01",
         "field": "BRTHYY"
       },
       "params": {
-        "monthField": "BRTHMO"
+        "monthField": "BRTHMO",
+        "dayField": "BRTHDD"
       },
       "ct": null,
       "rule": "M-AGE",
-      "description": "Birth year and month as YYYY-MM (the day is not collected)."
+      "description": "Birth date as YYYY-MM-DD, from the birth year, month and day."
     },
     {
       "domain": "DM",
@@ -1542,11 +1548,12 @@
         "field": "BRTHYY"
       },
       "params": {
-        "monthField": "BRTHMO"
+        "monthField": "BRTHMO",
+        "dayField": "BRTHDD"
       },
       "ct": null,
       "rule": "M-AGE",
-      "description": "Age in whole years at informed consent, counting the birth day as the 1st of the month (for this calculation only)."
+      "description": "Age in whole years at informed consent, from the full birth date (someone born on 29 February turns a year older on 1 March in a common year)."
     },
     {
       "domain": "DM",

@@ -3,6 +3,15 @@
  * ADaM derivation rule (spec/adam.json) -> SDTM mapping rule (spec/sdtm.json) -> CDASH form and
  * field. Every step is read from the specs; where a spec names no further source, the node says
  * so (`unrecorded`) instead of guessing. Pure: the specs are passed in.
+ *
+ * An SDTM rule has one `source`. Two kinds of further CRF fields are shown, and only these: the
+ * parameters whose name ends in `Field` (`params.monthField`, ..., read on the source's form), and
+ * the reference dates listed in DERIVE_REFERENCES (read from the spec's `reference`). Other
+ * parameters (`params.field` of derive:linkedLesion, for one) and the reference dates of other
+ * derivations (derive:lastBeforeExposure counts from the first dose or randomization) are not
+ * traced. scripts/tests/grid-lineage.test.ts checks the derivations of src/pipeline/sdtm/derive.ts
+ * that read a reference date directly as `c.subject.<key>` against this list and its own list of
+ * the ones not traced; a date read through a helper that is handed `c.subject` is not seen.
  */
 
 export interface SpecSource {
@@ -28,6 +37,7 @@ interface SdtmRule {
   op: string;
   rule?: string | null;
   source?: SpecSource | SpecSource[];
+  params?: Record<string, unknown>;
   description?: string;
 }
 export interface LineageSpecs {
@@ -46,6 +56,8 @@ export interface LineageSpecs {
   };
   sdtm: {
     rules: SdtmRule[];
+    /** Per-subject reference dates (`consent`: F02.DSSTDAT, ...), and a description string. */
+    reference?: Record<string, unknown>;
     domains: {
       domain: string;
       records?: { kind?: string; form?: string; forms?: { form: string }[] };
@@ -67,6 +79,8 @@ export interface LineageNode {
   op: string | null;
   /** The data-spec rule group (e.g. `ADSL-TRT`). */
   rule: string | null;
+  /** A CRF field read as the reference date of the derivation above: its key in the spec's `reference`. */
+  reference?: string;
   children: LineageNode[];
 }
 
@@ -81,6 +95,11 @@ const note = (kind: NoteKind, detail: string | null = null): LineageNode => ({
   rule: null,
   children: [],
 });
+
+/** Derivations that count from a reference date of the spec's `reference` (sdtm/derive.ts). */
+export const DERIVE_REFERENCES: Readonly<Record<string, readonly string[]>> = {
+  'derive:ageAtConsent': ['consent'],
+};
 
 const MAX_DEPTH = 6;
 const fieldsIn = (node: unknown, out: string[], depth = 0): string[] => {
@@ -132,47 +151,61 @@ export function lineage(fieldId: string, specs: LineageSpecs, param?: string): L
       return node;
     }
     seen.add(`s:${id}`);
+    // A source with its form is one CRF field. A field without one is read on the domain's
+    // forms: with the CDASH metadata it becomes one node per form that has the field;
+    // without it, the forms are listed as the spec gives them.
+    const pushField = (form: SpecSource['form'], field: string, reference?: string) => {
+      const ref = reference === undefined ? {} : { reference };
+      const named = form === undefined ? null : Array.isArray(form) ? form : [form];
+      const forms = named ?? domainForms.get(domain) ?? [];
+      const meta = specs.cdash?.forms;
+      const fieldOf = (f: string) =>
+        meta?.find((x) => x.form === f)?.fields.find((x) => x.name === field);
+      if (meta) {
+        const own = forms.filter((f) => fieldOf(f));
+        for (const f of own)
+          node.children.push({
+            level: 'cdash',
+            id: `${f}.${field}`,
+            label: fieldOf(f)!.label,
+            detail: null,
+            op: null,
+            rule: null,
+            ...ref,
+            children: [],
+          });
+        if (!own.length) node.children.push({ ...note('unrecorded'), detail: field });
+      } else
+        node.children.push(
+          forms.length
+            ? {
+                level: 'cdash',
+                id: named?.length === 1 ? `${named[0]}.${field}` : field,
+                label: named?.length === 1 ? null : forms.join(' | '),
+                detail: null,
+                op: null,
+                rule: null,
+                ...ref,
+                children: [],
+              }
+            : { ...note('unrecorded'), detail: field },
+        );
+    };
     const sources = r.source === undefined ? [] : Array.isArray(r.source) ? r.source : [r.source];
     for (const s of sources) {
-      if (s.field !== undefined) {
-        // A source with its form is one CRF field. A field without one is read on the domain's
-        // forms: with the CDASH metadata it becomes one node per form that has the field;
-        // without it, the forms are listed as the spec gives them.
-        const named = s.form === undefined ? null : Array.isArray(s.form) ? s.form : [s.form];
-        const forms = named ?? domainForms.get(domain) ?? [];
-        const meta = specs.cdash?.forms;
-        const fieldOf = (f: string) =>
-          meta?.find((x) => x.form === f)?.fields.find((x) => x.name === s.field);
-        if (meta) {
-          const own = forms.filter((f) => fieldOf(f));
-          for (const f of own)
-            node.children.push({
-              level: 'cdash',
-              id: `${f}.${s.field}`,
-              label: fieldOf(f)!.label,
-              detail: null,
-              op: null,
-              rule: null,
-              children: [],
-            });
-          if (!own.length) node.children.push({ ...note('unrecorded'), detail: s.field });
-        } else
-          node.children.push(
-            forms.length
-              ? {
-                  level: 'cdash',
-                  id: named?.length === 1 ? `${named[0]}.${s.field}` : s.field,
-                  label: named?.length === 1 ? null : forms.join(' | '),
-                  detail: null,
-                  op: null,
-                  rule: null,
-                  children: [],
-                }
-              : { ...note('unrecorded'), detail: s.field },
-          );
-      } else if (s.variable !== undefined) {
+      if (s.field !== undefined) pushField(s.form, s.field);
+      else if (s.variable !== undefined)
         node.children.push(sdtmNode(s.domain ?? domain, s.variable, depth + 1));
-      }
+    }
+    // the other fields the rule reads: its parameters' fields, on the form of its source field
+    const sourceForm = sources.find((s) => s.field !== undefined)?.form;
+    for (const [k, v] of Object.entries(r.params ?? {}))
+      if (/Field$/.test(k) && typeof v === 'string') pushField(sourceForm, v);
+    // and the reference date the derivation counts from
+    for (const name of DERIVE_REFERENCES[r.op] ?? []) {
+      const at = specs.sdtm.reference?.[name] as SpecSource | undefined;
+      if (at?.field !== undefined) pushField(at.form, at.field, name);
+      else node.children.push({ ...note('unrecorded'), detail: `reference.${name}` });
     }
     if (!sources.length) node.children.push(note('noSource', r.op));
     return node;

@@ -54,6 +54,11 @@ export function LineageTree({ node }: { node: LineageNode }) {
             <Link href={{ pathname: '/pipeline', query: { var: node.id } }}>{t('toPipeline')}</Link>
           </span>
         ) : null}
+        {node.reference ? (
+          <div className="cl-lin__detail">
+            <span>{t(`reference.${node.reference}`)}</span>
+          </div>
+        ) : null}
         {node.detail || node.op ? (
           <div className="cl-lin__detail">
             {node.op ? <code>{node.op}</code> : null}

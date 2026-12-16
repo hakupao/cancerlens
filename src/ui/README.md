@@ -367,7 +367,7 @@ strict (no other key at the top, in a tile or in a layout entry; `held` only whe
 
   | View          | Params                                        | From the page's                               | Min. size |
   | ------------- | --------------------------------------------- | --------------------------------------------- | --------- |
-  | `age`         | `{}`                                          | Charts: age at randomization (5-year bins)    | 3 × 11    |
+  | `age`         | `{}`                                          | Charts: age at informed consent (5-year bins) | 3 × 11    |
   | `enrolment`   | `{}`                                          | Charts: randomizations per month              | 3 × 11    |
   | `km`          | `{ "ep": "PFS" \| "OS" }`                     | KM curves by planned arm                      | 4 × 14    |
   | `tte`         | `{ "ep": "PFS" \| "OS" }`                     | comparison of the arms (stratified)           | 3 × 12    |

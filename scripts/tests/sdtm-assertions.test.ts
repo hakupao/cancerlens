@@ -137,8 +137,8 @@ const BREAK: Record<string, (d: SdtmData) => void> = {
     for (const r of of(d, 'AE', eot['USUBJID']))
       if (r['AEACN'] === 'DRUG WITHDRAWN') r['AEACN'] = 'DOSE NOT CHANGED';
   },
-  'no date before the birth year-month (compared at the precision of BRTHDTC)': (d) => {
-    first(treated(d), 'treated')['BRTHDTC'] = '2030-01';
+  'no date before the birth date (compared at the precision of BRTHDTC)': (d) => {
+    first(treated(d), 'treated')['BRTHDTC'] = '2030-01-01';
   },
   'baseline flags: all TRLOBXFL = Y records of a subject come from one scan, one per lesion and test':
     (d) => {

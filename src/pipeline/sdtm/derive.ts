@@ -114,26 +114,33 @@ export const DERIVES: Record<string, Derive> = {
   /** M-RF: "Y" when the death form exists, otherwise null. */
   deathFlag: { scope: 'record', fn: (c) => (c.inputs.length > 0 ? 'Y' : null) },
 
-  /** M-AGE: BRTHDTC as YYYY-MM (the day is not collected). */
-  birthYearMonth: {
+  /** M-AGE: BRTHDTC as YYYY-MM-DD from the birth year, month and day. */
+  birthDate: {
     scope: 'record',
     fn: (c) => {
       const y = c.input;
       const m = c.row[str(c.params, 'monthField')];
-      if (typeof y !== 'number' || typeof m !== 'number') return null;
-      return `${String(y).padStart(4, '0')}-${pad2(m)}`;
+      const d = c.row[str(c.params, 'dayField')];
+      if (typeof y !== 'number' || typeof m !== 'number' || typeof d !== 'number') return null;
+      return `${String(y).padStart(4, '0')}-${pad2(m)}-${pad2(d)}`;
     },
   },
 
-  /** M-AGE: whole years at consent, birth day taken as the 1st (calendar comparison, integers). */
+  /**
+   * M-AGE: whole years at consent from the full birth date (calendar comparison, integers). The
+   * (month, day) pairs are compared in order, so someone born on 29 February turns a year older on
+   * 1 March in a common year.
+   */
   ageAtConsent: {
     scope: 'record',
     fn: (c) => {
       const y = c.input;
       const m = c.row[str(c.params, 'monthField')];
-      if (typeof y !== 'number' || typeof m !== 'number' || c.subject.consent === null) return null;
+      const d = c.row[str(c.params, 'dayField')];
+      if (typeof y !== 'number' || typeof m !== 'number' || typeof d !== 'number') return null;
+      if (c.subject.consent === null) return null;
       const at = civilFromDays(c.subject.consent);
-      return at.y - y - (at.m < m ? 1 : 0);
+      return at.y - y - (at.m < m || (at.m === m && at.d < d) ? 1 : 0);
     },
   },
 

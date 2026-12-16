@@ -7,6 +7,7 @@
 export const FIELD_DECIMALS: Readonly<Record<string, number>> = {
   BRTHYY: 0,
   BRTHMO: 0,
+  BRTHDD: 0,
   // TRORRES is character data on the CRF; target diameters are written as whole millimetres.
   TRORRES_MM: 0,
   // LBORRES is character data on the CRF; ORV-BM1 is written in U/mL with one decimal.

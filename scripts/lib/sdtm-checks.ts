@@ -82,7 +82,7 @@ add('every dose on or before the end-of-treatment disposition date', 'A22', 'CL-
 add('cause of death ADVERSE EVENT iff an AE with AEOUT = FATAL', 'A23', 'CL-S019');
 add('DS DEATH (STUDY PARTICIPATION) iff DTHFL = Y', 'A24', 'CL-S020');
 add('treatment stopped for ADVERSE EVENT has an AE with AEACN = DRUG WITHDRAWN', 'A26', 'CL-S021');
-add('no date before the birth year-month (compared at the precision of BRTHDTC)', 'A27', 'CL-S022');
+add('no date before the birth date (compared at the precision of BRTHDTC)', 'A27', 'CL-S022');
 add(
   'baseline flags: all TRLOBXFL = Y records of a subject come from one scan, one per lesion and test',
   'A28',

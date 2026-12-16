@@ -21,7 +21,7 @@ const add = (name: string, ref: string, ...rules: string[]) => {
   CHECKS[name] = { ref, rules, check: via(...rules) };
 };
 add('dates are valid CRF dates on or before DCUTDT', 'A04', 'CL-C001', 'CL-C002');
-add('no full date before the birth year-month', 'A27', 'CL-C003');
+add('no full date before the birth date', 'A27', 'CL-C003');
 add(
   'identity: site 101-148, 4-digit subject, one F01/F02/F03 and every record has a DM',
   'A01',

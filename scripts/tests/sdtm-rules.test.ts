@@ -192,11 +192,11 @@ const RULE_TESTS: Record<string, () => void> = {
     expect([dm(C)['ARM'], dm(C)['ACTARM']]).toEqual([null, null]);
   },
   'M-AGE': () => {
-    // Consent 2023-03 vs birth 1960-07: birthday not reached yet -> 62.
+    // Consent 2023-03-01 vs birth 1960-07-15: birthday not reached yet -> 62.
     expect(rows('DM').map((r) => [r['BRTHDTC'], r['AGE'], r['AGEU']])).toEqual([
-      ['1960-07', 62, 'YEARS'],
-      ['1950-04', 73, 'YEARS'], // same month: birth day taken as the 1st, so reached
-      ['1971-05', 52, 'YEARS'],
+      ['1960-07-15', 62, 'YEARS'],
+      ['1950-04-05', 73, 'YEARS'], // consent 2023-04-05, on the birthday: reached
+      ['1971-05-01', 52, 'YEARS'], // consent 2023-05-01, on the birthday: reached
     ]);
   },
   'M-EPOCH': () => {
@@ -634,13 +634,36 @@ const DERIVE_TESTS: Record<string, () => void> = {
     expect(rows('DM').map((r) => r['RFXENDTC'])).toEqual(['2023-03-26', null, null]),
   lastSubjectDate: () => expect(dm(A)['RFPENDTC']).toBe('2023-10-20'),
   deathFlag: () => expect(rows('DM').map((r) => r['DTHFL'])).toEqual([null, 'Y', null]),
-  birthYearMonth: () => expect(dm(B)['BRTHDTC']).toBe('1950-04'),
+  birthDate: () => {
+    expect(dm(B)['BRTHDTC']).toBe('1950-04-05');
+    const s = run((c) => {
+      ((c.forms['F01'] as Row[])[1] as Row)['BRTHDD'] = null; // the day is required
+    });
+    expect(one('DM', B, {}, s)['BRTHDTC']).toBeNull();
+    const noMonth = run((c) => {
+      ((c.forms['F01'] as Row[])[1] as Row)['BRTHMO'] = null;
+    });
+    expect(one('DM', B, {}, noMonth)['BRTHDTC']).toBeNull();
+  },
   ageAtConsent: () => {
     expect(dm(A)['AGE']).toBe(62);
-    const s = run((c) => {
-      ((c.forms['F01'] as Row[])[0] as Row)['BRTHMO'] = 3; // birthday month = consent month
-    });
-    expect(one('DM', A, {}, s)['AGE']).toBe(63);
+    const birthday = (month: number, day: number) =>
+      run((c) => {
+        const f01 = (c.forms['F01'] as Row[])[0] as Row;
+        f01['BRTHMO'] = month;
+        f01['BRTHDD'] = day;
+      });
+    // Consent 2023-03-01: born 1960-03-01 has reached 63, born 1960-03-02 is one day short.
+    expect(one('DM', A, {}, birthday(3, 1))['AGE']).toBe(63);
+    expect(one('DM', A, {}, birthday(3, 2))['AGE']).toBe(62);
+    expect(one('DM', A, {}, birthday(2, 28))['AGE']).toBe(63);
+    // a missing birth day or month leaves AGE empty (data-spec M-AGE), not counted from the 1st
+    const missing = (field: string) =>
+      run((c) => {
+        ((c.forms['F01'] as Row[])[0] as Row)[field] = null;
+      });
+    expect(one('DM', A, {}, missing('BRTHDD'))['AGE']).toBeNull();
+    expect(one('DM', A, {}, missing('BRTHMO'))['AGE']).toBeNull();
   },
   actualArm: () => {
     expect(dm(A)['ACTARMCD']).toBe('KVR');
@@ -682,6 +705,26 @@ const DERIVE_TESTS: Record<string, () => void> = {
   },
   lastBeforeExposure: () => expect(col('TU', B, 'TULOBXFL')).toEqual(['Y']),
 };
+
+describe('M-AGE: born on 29 February, the birthday is 1 March in a common year', () => {
+  const ageAt = (consent: string): unknown =>
+    one(
+      'DM',
+      A,
+      {},
+      run((c) => {
+        const f01 = (c.forms['F01'] as Row[])[0] as Row;
+        f01['BRTHYY'] = 2000;
+        f01['BRTHMO'] = 2;
+        f01['BRTHDD'] = 29;
+        ((c.forms['F02'] as Row[])[0] as Row)['DSSTDAT'] = consent;
+      }),
+    )['AGE'];
+  it('2023-02-28 (common year): 22', () => expect(ageAt('28-FEB-2023')).toBe(22));
+  it('2023-03-01 (common year): 23', () => expect(ageAt('01-MAR-2023')).toBe(23));
+  it('2024-02-28 (leap year): 23', () => expect(ageAt('28-FEB-2024')).toBe(23));
+  it('2024-02-29 (leap year): 24', () => expect(ageAt('29-FEB-2024')).toBe(24));
+});
 
 describe('every derive function', () => {
   for (const [name, fn] of Object.entries(DERIVE_TESTS)) it(name, fn);

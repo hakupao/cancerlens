@@ -214,5 +214,5 @@ describe('xlsx writer', () => {
 
 /** The workbook of the committed specifications. A change to the specifications or the writer
  * changes it: update both values together, after checking the file opens. */
-const WORKBOOK_SHA256 = 'be44cc64c163212f82e179f295364999a2eab92dd532d7985c595af6fd085f20';
-const WORKBOOK_BYTES = 566_438;
+const WORKBOOK_SHA256 = '1d0aaf8a2c7124a325e60848638a343b7a0b4fb2cf47cb95de4379dd97ad8101';
+const WORKBOOK_BYTES = 567_246;

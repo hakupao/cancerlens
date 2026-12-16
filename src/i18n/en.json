@@ -140,6 +140,9 @@
       "intro": "Each variable of the request, traced back through the specifications: ADaM derivation, SDTM mapping, case report form field.",
       "toData": "Data",
       "toPipeline": "Pipeline",
+      "reference": {
+        "consent": "The reference date the rule above counts from: informed consent."
+      },
       "role": {
         "by": "By",
         "where": "Where",
@@ -503,7 +506,7 @@
       "method": "Counts of patients by planned arm and best overall response (RECIST 1.1, unconfirmed). Shares in the 100% bars use each arm as the denominator."
     },
     "age": {
-      "title": "Age at randomization",
+      "title": "Age at informed consent",
       "caption": "How old the patients were when they joined the study. Each bar covers {width} years.",
       "method": "Counts of patients in equal-width age bins, each bin closed on the left and open on the right.",
       "captionAny": "How old the patients were when they joined the study."
@@ -1351,7 +1354,7 @@
       "because": " ({reason})"
     },
     "tables": {
-      "F01": "One row per screened patient: birth year and month, sex, race and ethnicity.",
+      "F01": "One row per screened patient: date of birth, sex, race and ethnicity.",
       "F02": "One row per screened patient: the date informed consent was given.",
       "F03": "One row per screened patient: whether an eligibility criterion was not met, and if so which one.",
       "F04": "Two rows per randomized patient: when the primary cancer and its spread were diagnosed, and where the tumour started.",

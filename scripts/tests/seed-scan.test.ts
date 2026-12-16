@@ -26,7 +26,7 @@ describe('scanSeeds', () => {
     expect(r.seeds[0]!.failed).toContain('T2');
     expect(r.seeds[0]!.values).toHaveLength(r.columns.length);
     expect(r.included.every((id) => r.columns.includes(id))).toBe(true);
-    expect(r.versions.studyDesignRevision).toBe(7);
+    expect(r.versions.studyDesignRevision).toBe(8);
     expect(r.seeds[0]!.conformance).toEqual([0, 0]);
   });
   it('the formatted record is JSON, one line per seed, reproducible, without paths or dates', () => {

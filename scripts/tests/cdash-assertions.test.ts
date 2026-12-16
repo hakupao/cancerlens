@@ -25,7 +25,7 @@ const BREAK: Record<string, (d: CdashData) => void> = {
   'dates are valid CRF dates on or before DCUTDT': (d) => {
     first(rows(d, 'F12'), 'EX')['EXSTDAT'] = '03-JAN-2025';
   },
-  'no full date before the birth year-month': (d) => {
+  'no full date before the birth date': (d) => {
     const k = first(randomizedKeys(d), 'subject');
     first(of(d, 'F01', k), 'DM')['BRTHYY'] = 2023;
   },

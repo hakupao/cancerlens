@@ -141,8 +141,9 @@ Column conventions:
 |---|---|---|---|---|---|
 | SITEID | Study Site Identifier | Char | 101–148 | ✓ | V2 V16 |
 | SUBJID | Subject Identifier for the Study | Char | 4-digit | ✓ | all |
-| BRTHYY | Birth year (day is not collected) | Num | — | ✓ | V2 (AGE) |
-| BRTHMO | Birth month (day is not collected) | Num | — | ✓ | V2 (AGE) |
+| BRTHYY | Birth year | Num | — | ✓ | V2 (AGE) |
+| BRTHMO | Birth month | Num | — | ✓ | V2 (AGE) |
+| BRTHDD | Birth day | Num | — | ✓ | V2 (AGE) |
 | SEX | Sex | Char | C66731 (M, F) | ✓ | V2 V5 |
 | RACE | Race | Char | C74457 | ✓ | V2 |
 | ETHNIC | Ethnicity | Char | C66790 | ✓ | V2 |
@@ -543,7 +544,7 @@ Variables:
 | M-RFSTDTC | DM | RFSTDTC = RFXSTDTC (first dose). Null for subjects never dosed, randomized or not (SDTMIG DM assumption 9); their `--DY` values are therefore null as well. |
 | M-RF other | DM | RFXSTDTC / RFXENDTC = min / max EX dates. RFICDTC = consent date. RFENDTC = end-of-study DS date, or the last contact date ≤ cut-off if ongoing (the latest of all CDASH dates on or before the cut-off); a contact attempt with SS = UNKNOWN is not a contact. RFENDTC is null for screen failures (SDTMIG DM). RFPENDTC = max of all subject dates. DTHDTC / DTHFL from DD / F19. |
 | M-ARM | DM | ARMCD / ARM from IRT. ACTARMCD: KVR if any KVR-3318 EX record, SOC if EX contains chemotherapy + biologic records but no KVR-3318 record, null with ARMNRS = "ASSIGNED, NOT TREATED" if no EX. Screen failures: ARM and ACTARM null, ARMNRS = "SCREEN FAILURE". |
-| M-AGE | DM | AGE = floor of (consent date − birth date), with the birth day imputed to the 1st for this calculation only. BRTHDTC = `YYYY-MM`. |
+| M-AGE | DM | AGE = whole years from the birth date to the consent date: the year difference, minus 1 if the consent (month, day) comes before the birth (month, day), so someone born on 29 February turns a year older on 1 March in a common year. BRTHDTC = `YYYY-MM-DD`. If the birth year, month or day is missing, BRTHDTC and AGE are left empty (no part is imputed), and conformance rule CL-C003 reports the missing part. |
 | M-EPOCH | All with EPOCH | Based on `--DTC` (Findings) or `--STDTC` (Events / Interventions), per SDTMIG §4.1.3.1. **SCREENING**: consent ≤ date < RFXSTDTC (for not-treated subjects: < randomization). **TREATMENT**: RFXSTDTC ≤ date ≤ RFXENDTC. **FOLLOW-UP**: date > RFXENDTC (or > randomization for not treated). Screen failures: **SCREENING** for every date ≥ consent. By CRF structure (SDTMIG DS example 1): the DS RANDOMIZED record is always SCREENING and the end-of-treatment DS record (F16) is TREATMENT. Null before consent (prior CM), for a partial date, and for any record dated on the randomization day of a subject never dosed, except the two DS records fixed by CRF structure (RANDOMIZED, end of treatment). |
 | M-TESTCD | TU, TR, RS, GF, LB, SS, DD, IE | `--TESTCD` is looked up from the collected `--TEST` through the CT pair (e.g. "Longest Diameter" → LDIAM). CDASH collects `--TEST`, not `--TESTCD`. |
 | M-STRES | TR, RS, GF, LB, SS, DD | `--STRESC` = standardized value; for TR LDIAM, `--STRESN` = numeric mm; for LB, `--STRESN` = the ORV-BM1 result in U/mL. RS ECOG: RSSTRESC "0"–"4" via C179944; RSSTRESN numeric. |
@@ -696,7 +697,7 @@ Each assertion is implemented by one or more conformance rules (ids CL-<layer><n
 | A12 | Investigator = algorithm | RS OVRLRESP = RECIST(TR, TU) at every scan (CL-C019, CL-S012) |
 | A13 | CNSR domain | CNSR ∈ {0, 1}; CNSR = 0 ⇒ EVNTDESC ∈ {DISEASE PROGRESSION, DEATH}; AVAL ≥ 1 |
 | A14 | DoR scope | DOR record ⇔ BOR ∈ {CR, PR}; DOR.STARTDT ≥ RANDDT + 42 |
-| A15 | Subsequent therapy timing | NACTDT > TRTEDT (or > RANDDT if not treated); NACTDT ≥ PDDT except for the "new therapy before PD" subjects (≈ 6% by design; above 10% of ITT the conformance rules CL-C023 / CL-A014 report a WARNING, and the test suite fails) |
+| A15 | Subsequent therapy timing | NACTDT > TRTEDT (or > RANDDT if not treated); NACTDT ≥ PDDT except for the "new therapy before PD" subjects (drawn with probability 6% per patient, `study-design.md` §5.2; 3.6% of ITT in the published dataset and 4.9% on average over seeds 1–200; above 10% of ITT the conformance rules CL-C023 / CL-A014 report a WARNING, and the test suite fails) |
 | A16 | Populations | SAFFL = Y ⇒ ITTFL = Y; ITTFL = Y ⇔ RANDFL = Y; RSEVALFL = Y ⇒ ITTFL = Y |
 | A17 | Strata | STRAT1R–STRAT3R agree with RASSTAT / PRIMSIDE / ECOGBL for ≥ 97% of ITT (each subject is mis-stratified with probability 2%; when the agreement falls below 97% the conformance rules CL-C012 / CL-S014 / CL-A016 report a WARNING, and such a dataset is not accepted as the published one) |
 | A18 | Biomarker exclusivity | BRAFSTAT = MUTANT ⇒ RASSTAT = WILD-TYPE; ITT ⇒ MSISTAT = MSS |

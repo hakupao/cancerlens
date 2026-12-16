@@ -59,7 +59,7 @@ const BREAK: Record<string, (p: P) => void> = {
   // CDASH
   'CL-C001': (p) => void (one(Fs(p, 'F13', '101'), 'AE')['AESTDAT'] = '32-MAR-2023'),
   'CL-C002': (p) => void (Fs(p, 'F13', '101')[1]!['AEENDAT'] = '01-JAN-2025'),
-  // born 1960-07: a diagnosis on 15-JUN-1960 is before birth
+  // born 1960-07-15: a diagnosis on 15-JUN-1960 is before birth
   'CL-C003': (p) => void (one(Fs(p, 'F04', '101'), 'MH')['MHSTDAT'] = '15-JUN-1960'),
   'CL-C004': (p) => void F(p, 'F13').push({ ...one(F(p, 'F13'), 'AE'), SITEID: '104' }),
   'CL-C005': (p) => void F(p, 'F13').push({ ...one(F(p, 'F13'), 'AE'), SITEID: '999' }),
@@ -620,7 +620,7 @@ const AT: Record<string, string[]> = {
   'CL-C002#1': ['F13 | 101-0001 | AETERM=Diarrhoea, AESTDAT=20-MAR-2023 | AEENDAT'],
   'CL-C002#2': ['F18 | 101-0001 | VISIT=SAFETY FOLLOW-UP | SSDAT'],
   'CL-C003#1': ['F04 | 101-0001 | MHTERM=ADENOCARCINOMA OF THE COLON | MHSTDAT'],
-  'CL-C003#2': ['F01 | 101-0001 | null | BRTHYY'],
+  'CL-C003#2': ['F01 | 101-0001 | null | BRTHMO'],
   'CL-C004#1': ['F13 | 104-0001 | AETERM=Nausea, AESTDAT=20-MAR-2023 | SUBJID'],
   'CL-C004#2': ['F02 | 102-0001 | null | null'],
   'CL-C005#1': ['F13 | 999-0001 | AETERM=Nausea, AESTDAT=20-MAR-2023 | SITEID'],
@@ -1273,9 +1273,33 @@ const BRANCHES: Record<string, { name: string; brk: (p: P) => void; at: string[]
   ],
   'CL-C003': [
     {
-      name: 'a date on the 1st of the birth month passes',
-      brk: (p) => void (one(Fs(p, 'F04', '101'), 'MH')['MHSTDAT'] = '01-JUL-1960'),
+      name: 'a date on the birth day passes',
+      brk: (p) => void (one(Fs(p, 'F04', '101'), 'MH')['MHSTDAT'] = '15-JUL-1960'),
       at: [],
+    },
+    {
+      name: 'a date the day before the birth day is reported',
+      brk: (p) => void (one(Fs(p, 'F04', '101'), 'MH')['MHSTDAT'] = '14-JUL-1960'),
+      at: ['F04 | 101-0001 | MHTERM=ADENOCARCINOMA OF THE COLON | MHSTDAT'],
+    },
+    {
+      name: 'a missing birth day is reported',
+      brk: (p) => void (one(Fs(p, 'F01', '101'), 'F01')['BRTHDD'] = null),
+      at: ['F01 | 101-0001 | null | BRTHDD'],
+    },
+    {
+      name: 'a missing birth month is reported on the month',
+      brk: (p) => void (one(Fs(p, 'F01', '101'), 'F01')['BRTHMO'] = null),
+      at: ['F01 | 101-0001 | null | BRTHMO'],
+    },
+    {
+      name: 'a birth day the month does not have (30 February) is reported on the day',
+      brk: (p) => {
+        const dm = one(Fs(p, 'F01', '101'), 'F01');
+        dm['BRTHMO'] = 2;
+        dm['BRTHDD'] = 30;
+      },
+      at: ['F01 | 101-0001 | null | BRTHDD'],
     },
   ],
   'CL-C005': [
@@ -1856,8 +1880,8 @@ const BRANCHES: Record<string, { name: string; brk: (p: P) => void; at: string[]
   ],
   'CL-S022': [
     {
-      name: 'a date in the birth month passes',
-      brk: (p) => void (one(Ss(p, 'MH', A), 'MH')['MHSTDTC'] = '1960-07-01'),
+      name: 'a date on the birth day passes',
+      brk: (p) => void (one(Ss(p, 'MH', A), 'MH')['MHSTDTC'] = '1960-07-15'),
       at: [],
     },
   ],

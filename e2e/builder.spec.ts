@@ -710,7 +710,7 @@ test('add -> dashboard -> open in Charts -> remove -> undo; the same numbers on 
     'age',
   ]);
   await expect((await dashboardTiles(page)).nth(1).locator('.cl-panel__title')).toHaveText(
-    'Age at randomization',
+    'Age at informed consent',
   );
 });
 
@@ -1713,7 +1713,7 @@ test('fix 2: a navigation link opened elsewhere (a modifier, another button) lea
 test('fix 3: a width that fits a small group but not all the data cannot be added, and the dashboard drops nothing', async ({
   page,
 }) => {
-  // 8 patients: 65 or over, female, stage II
+  // 7 patients: 65 or over, female, stage II
   const small = {
     v: 1,
     population: 'ITT',
@@ -1737,10 +1737,10 @@ test('fix 3: a width that fits a small group but not all the data cannot be adde
       ).cancerlens.group.set(g),
     small,
   );
-  await expect(page.getByTestId('group-current')).toHaveText('8');
+  await expect(page.getByTestId('group-current')).toHaveText('7');
   await goClient(page, 'd1=ADSL.AGE&d1w=0.03');
   // drawn in this group, no error
-  await expect(tile(page).getByTestId('tile-summary')).toContainText('8');
+  await expect(tile(page).getByTestId('tile-summary')).toContainText('7');
   await expect(builder(page).getByTestId('x-error')).toHaveCount(0);
   // but not kept: the reason beside the button, and a note under the box
   const add = tile(page).getByTestId('add-dashboard');

@@ -137,8 +137,8 @@ describe('the examples of docs/request-protocol.md (the published seed)', () => 
     expect(r.dims[0]!.buckets.map((b) => [b.key, b.min, b.max, b.value])).toEqual([
       [3, 30, 40, 10],
       [4, 40, 50, 44],
-      [5, 50, 60, 140],
-      [6, 60, 70, 182],
+      [5, 50, 60, 141],
+      [6, 60, 70, 181],
       [7, 70, 80, 81],
       [8, 80, 90, 10],
       [null, undefined, undefined, 0],
@@ -192,8 +192,8 @@ describe('the examples of docs/request-protocol.md (the published seed)', () => 
       [236, 61, 54, 68, 34, 84],
       [231, 62, 55, 69, 36, 86],
     ]);
-    expect(s[0]!.mean).toBeCloseTo(60.87, 2);
-    expect(s[0]!.sd).toBeCloseTo(9.45, 2);
+    expect(s[0]!.mean).toBeCloseTo(60.83, 2);
+    expect(s[0]!.sd).toBeCloseTo(9.46, 2);
   });
   it('8. flow: arm -> line 2 -> line 3, both missing options', () => {
     const r = F(P(), DOC_EXAMPLES.flow);

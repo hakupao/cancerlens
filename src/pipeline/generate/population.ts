@@ -95,8 +95,9 @@ export const sourceStrata = (c: Candidate): Strata => ({
 function drawAge(rng: Rng): number {
   for (;;) {
     const a = rng.normal(62.5, 9.5);
-    // The CRF keeps only birth year and month (day imputed to the 1st when age is derived), which can
-    // add up to a month: stay a month inside the 25-86 range.
+    // Bounds kept from generator version 3, when the CRF had no birth day and AGE could come out up
+    // to a month high. Changing them would change the number of draws, and so every later baseline
+    // draw of the subjects near a bound.
     if (a >= 25.1 && a < 86.9) return a;
   }
 }
