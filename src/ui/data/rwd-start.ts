@@ -6,7 +6,7 @@
  * whether it was opened directly or reached from a trial page; every later cohort page in the
  * same page load reads the same result. The watchdog is the trial worker's (`store.ts`).
  */
-import { RUN_TIMEOUT_MS, START_TIMEOUT_MS, type DataError } from './store.ts';
+import { RUN_TIMEOUT_MS, START_TIMEOUT_MS, startWaiting, type DataError } from './store.ts';
 import { RWD_LAYERS, type RwdHashes, type RwdWorkerMessage } from './rwd-protocol.ts';
 import { useRwd, type RwdLayerCheck } from './rwd-state.ts';
 
@@ -26,8 +26,12 @@ export function compareRwdHashes(actual: RwdHashes, expected: Partial<RwdHashes>
 
 let started = false;
 
-const fail = (error: DataError, detail: string) =>
+/** The cohort's data failed: no chart will be drawn, so the trial's worker does not wait for one
+ * (store.ts `startWaiting`). */
+const fail = (error: DataError, detail: string) => {
   useRwd.setState({ status: 'error', error, detail });
+  startWaiting();
+};
 
 /** Start the cohort worker unless it was already started in this page load. `expected` are the
  * committed golden fingerprints (spec/golden/rwd-*.json). */

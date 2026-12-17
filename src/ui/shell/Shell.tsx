@@ -6,7 +6,7 @@ import { usePathname } from '../../i18n/navigation';
 import { TooltipProvider } from '../components/Tooltip';
 import { restoreGroupMark, startGroup, useGroup } from '../data/group';
 import type { Hashes } from '../data/protocol';
-import { startData } from '../data/store';
+import { startDataFor } from '../data/store';
 import { restoreTheme } from '../theme/useTheme';
 import { DataStatus } from './DataStatus';
 import { Footer } from './Footer';
@@ -93,8 +93,9 @@ function useViewportHeight() {
 
 /**
  * The frame of every page: skip link, tool strip, module navigation, the page, the footer and
- * the inspector drawer. Mounting it starts the data worker and reads the stored group, once per
- * page load (both are module-level singletons, so a page or language switch reuses them).
+ * the inspector drawer. Mounting it starts the data worker (on a cohort page, after the cohort's
+ * first chart) and reads the stored group, once per page load (both are module-level singletons,
+ * so a page or language switch reuses them).
  */
 export function Shell({
   expected,
@@ -107,9 +108,12 @@ export function Shell({
   children: ReactNode;
 }) {
   const t = useTranslations('common');
+  const pathname = usePathname();
+  const section = sectionOf(pathname);
   useEffect(() => {
     startGroup();
-    startData(expected);
+    // at once on a trial page; on a cohort page after its first chart (store.ts)
+    startDataFor(section, expected);
     // A small console API for the current group (also used by the end-to-end tests).
     const { setGroup, resetGroup } = useGroup.getState();
     // (kept beside what a page adds: the cohort's pages add `rwdGroup`, data/rwd-group.ts)
@@ -122,9 +126,8 @@ export function Shell({
         reset: resetGroup,
       },
     };
-  }, [expected]);
+  }, [section, expected]);
   const locale = useLocale();
-  const pathname = usePathname();
   const mainRef = useEnterFade(`${locale}:${pathname}`);
   useLayoutEffect(restoreTheme, [locale]);
   useLayoutEffect(restoreGroupMark, [locale]);
@@ -150,7 +153,7 @@ export function Shell({
       {/* outside <main>, so it is the page's contentinfo landmark; laid out as if inside it. The
           room of the open drawer is under it, the end of the page. */}
       <div className="cl-page cl-page--foot" style={drawer ? { paddingBottom: drawer } : undefined}>
-        <Footer section={sectionOf(pathname)} />
+        <Footer section={section} />
       </div>
       {drawer ? <InspectorDrawer height={drawer} /> : null}
     </TooltipProvider>

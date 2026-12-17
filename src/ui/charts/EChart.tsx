@@ -8,6 +8,7 @@
  * table view carries the numbers.
  */
 import { useEffect, useRef, useState } from 'react';
+import { startWaiting } from '../data/store';
 import type { ECharts } from './runtime';
 import { echartsTheme } from './theme';
 import type { Palette, ThemeMode } from './tokens';
@@ -83,6 +84,8 @@ export function EChart({
         el.current.setAttribute('data-quiet', '');
       el.current?.setAttribute('data-rendered', String(renders.current));
       drawn.current?.(chart, performance.now() - t0);
+      // a cohort page's first chart is there: the trial's worker, kept waiting, may start
+      startWaiting();
     };
     chart.on('finished', done);
     chart.setOption(option, { notMerge: true });

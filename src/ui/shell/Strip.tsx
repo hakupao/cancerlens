@@ -125,7 +125,9 @@ function RwdConformanceBadge({ rules }: { rules: number }) {
               <span>–</span>
             ) : (
               <>
-                <Pending width="9ch" />
+                {/* the cohort's own state only (its failure is the "–" above): the trial's
+                    store failing says nothing about the cohort's checks */}
+                <Pending width="9ch" failed={false} />
                 <span className="cl-sr-only">
                   {t(checking ? 'conformanceChecking' : 'loading')}
                 </span>

@@ -22,7 +22,9 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   44 px high, an icon button 44 × 44 (an invisible layer; D71 C-5); not elsewhere, where the layer
   would add to the scroll range of a box that scrolls (the explore builder). The Inspector drawer casts a shadow upwards from its top edge, so it reads as a layer over
   the page (no scrim; D71 C-4).
-- `data/`: the data layer. `store.ts` starts one Web Worker per page load (`pipeline.worker.ts`:
+- `data/`: the data layer. `store.ts` starts one Web Worker per page load (on a cohort page only
+  once that page's first chart is drawn, its data has failed, a trial page is opened or a time
+  limit has passed, Step 55b) (`pipeline.worker.ts`:
   generate → SDTM → ADaM, posted at once; then, on the same data, conformance and the SHA-256
   fingerprints of `src/pipeline/hash.ts`, posted after: shown first, checked after, Step 55a;
   `verify` in the store says whether the checks are pending, done or failed, and a failure of the
@@ -81,6 +83,9 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
     theme, without a reload.
   - `runtime.ts` registers only the chart types, components and the SVG renderer in use; it is
     imported on demand by `EChart.tsx`, so pages without charts never load it.
+  - `EChart.tsx` tells the data layer when a chart has been drawn (`startWaiting` of
+    `data/store.ts`): on a cohort page the trial's worker waits for that (Step 55b). It is the one
+    place this folder imports the data layer.
 - `views/`: a chart tile (`ViewTile.tsx`: title, caption, method popover, Inspector icon,
   destination link, legend, chart or table) and the view registry (`registry.ts`). The Inspector
   icon (a small table under a magnifying glass, "see the data behind this") shows its name in a

@@ -1,15 +1,17 @@
 'use client';
 
 /**
- * The site's one copy of the data. The first page that mounts calls `startData()`; it creates the
- * Web Worker once per page load, and every page, language and group reads the same result from
- * this store. Navigating between pages or languages keeps the JavaScript context, so nothing is
- * generated again.
+ * The site's one copy of the data. The shell calls `startDataFor()` on the first page and again
+ * whenever the visitor moves between the trial's and the cohort's pages; it creates the Web Worker
+ * once per page load (on a cohort page, after that page's first chart), and every page, language
+ * and group reads the same result from this store. Navigating between pages or languages keeps
+ * the JavaScript context, so nothing is generated again.
  */
 import { create } from 'zustand';
 import { prepare, type Prepared } from '../../engine/query/index.ts';
 import type { Issue, RuleResult } from '../../pipeline/conformance/index.ts';
 import type { PipelineResult } from '../../pipeline/index.ts';
+import type { Section } from '../shell/pages.ts';
 import {
   LAYERS,
   type Hashes,
@@ -109,6 +111,33 @@ export const RUN_TIMEOUT_MS = 120_000;
 
 const fail = (error: DataError, detail: string) =>
   useData.setState({ status: 'error', error, detail });
+
+/**
+ * On the cohort's pages the trial's worker waits (Step 55b): those pages draw the cohort first,
+ * so the trial's generation and its data message do not compete with the cohort's first chart.
+ * It starts when a chart has been drawn (`startWaiting`, called by every chart), when the
+ * cohort's data fails, when a trial page is opened, or at the latest after LATER_LIMIT_MS, which
+ * does not need animation frames (a hidden tab draws none). The limit is well above the cohort's
+ * first chart on a phone-like load (about 1.2 s at most on a 4x slower main thread, Step 55a), so
+ * normally the chart comes first. Either way the trial's data is ready by the time a visitor
+ * opens a trial page, or is started then.
+ */
+export const LATER_LIMIT_MS = 3_000;
+let waiting: Hashes | null = null;
+
+/** Start the worker at once on a trial page, or later on a cohort page (above). */
+export function startDataFor(section: Section, expected: Hashes): void {
+  if (section === 'trial') startData(expected);
+  else if (!started && !waiting) {
+    waiting = expected;
+    setTimeout(startWaiting, LATER_LIMIT_MS);
+  }
+}
+
+/** A start that waits happens now (nothing when none waits or the worker has started). */
+export function startWaiting(): void {
+  if (waiting) startData(waiting);
+}
 
 /** Start the worker unless it was already started in this page load. `expected` are the
  * committed golden fingerprints, compared with what the worker computes. */
