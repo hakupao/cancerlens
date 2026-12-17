@@ -23,9 +23,12 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   would add to the scroll range of a box that scrolls (the explore builder). The Inspector drawer casts a shadow upwards from its top edge, so it reads as a layer over
   the page (no scrim; D71 C-4).
 - `data/`: the data layer. `store.ts` starts one Web Worker per page load (`pipeline.worker.ts`:
-  generate → SDTM → ADaM → conformance, plus the SHA-256 fingerprints of `src/pipeline/hash.ts`)
-  and keeps the result for every page (the conformance totals for the strip's badge, and every
-  rule's result with its first 50 findings, `protocol.ts` `ISSUE_CAP`, for the pipeline page). The cohort's data is apart (F1): `rwd-start.ts`, imported by the
+  generate → SDTM → ADaM, posted at once; then, on the same data, conformance and the SHA-256
+  fingerprints of `src/pipeline/hash.ts`, posted after: shown first, checked after, Step 55a;
+  `verify` in the store says whether the checks are pending, done or failed, and a failure of the
+  checks keeps the data on screen) and keeps the result for every page (the conformance totals
+  for the strip's badge, and every rule's result with its first 50 findings, `protocol.ts`
+  `ISSUE_CAP`, for the pipeline page). The cohort's data is apart (F1): `rwd-start.ts`, imported by the
   cohort's pages and the dashboard's cohort tiles only (loaded with the first one), starts `rwd.worker.ts` once per page load and fills `rwd-state.ts`, a store
   of state only that the shell reads (so the trial's pages carry none of the cohort's code);
   `rwd-group.ts` is the cohort's own current group (key `cl-rwd-group`, never the trial's

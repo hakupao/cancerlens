@@ -594,6 +594,17 @@
   .cl-conformance__mark {
     fill: var(--cl-strip-good);
   }
+  /* the badge in the room of its "passed" text: the hidden copy sets the width (Step 55a) */
+  .cl-conformance__slot {
+    display: inline-grid;
+  }
+  .cl-conformance__slot > * {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+  .cl-conformance__room {
+    visibility: hidden;
+  }
   .cl-conformance__mark--bad {
     fill: var(--cl-status-critical);
   }

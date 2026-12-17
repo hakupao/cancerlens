@@ -15,14 +15,21 @@ const Provider = NextIntlClientProvider as ComponentType<{
   children?: ReactNode;
 }>;
 const H = (c: string) => c.repeat(64);
-const render = (checks: DataState['checks'], failed = false) =>
+const render = (
+  checks: DataState['checks'],
+  failed = false,
+  shown = false,
+  timing: DataState['timing'] = null,
+) =>
   renderToStaticMarkup(
     createElement(
       Provider,
       { locale: 'en', messages: en },
-      createElement(HashView, { checks, timing: null, failed }),
+      createElement(HashView, { checks, timing, failed, shown }),
     ),
   );
+/** The data's timing before its checks are done (Step 55a): no conformance or hash stage yet. */
+const DATA_TIMING = { pipeline: 200, prepare: 10, total: 500, conformance: null, hash: null };
 const cell = (html: string, layer: string) =>
   new RegExp(`data-testid="hash-${layer}"[^>]*>([0-9a-f]+)<`).exec(html)?.[1];
 const status = (html: string, layer: string) =>
@@ -50,6 +57,22 @@ describe('HashPanel', () => {
     expect(cell(html, 'adam')).toBe(H('3'));
     expect(html).not.toContain('data-testid="hash-mismatch"');
     expect(html.match(/Reproduced/g)).toHaveLength(3);
+  });
+  it('the data shown, its fingerprints being computed (Step 55a): each layer says checking, the generation time is there', () => {
+    const html = render(null, false, true, DATA_TIMING);
+    expect(
+      html.match(/data-testid="hash-checking-(cdash|sdtm|adam)"[^>]*>Checking</g),
+    ).toHaveLength(3);
+    expect(html).not.toContain('Reproduced');
+    expect(html).not.toContain('data-testid="hash-mismatch"');
+    expect(html).toContain('Generated in 0.5 s');
+    expect(html).not.toMatch(/NaN|Generated in 0\.0 s/);
+  });
+  it('the checks failed after the data was shown: dashes for the fingerprints, the generation time kept, no "checking"', () => {
+    const html = render(null, true, true, DATA_TIMING);
+    expect(html).not.toContain('hash-checking-');
+    expect(html.match(/data-pending="failed"/g)).toHaveLength(3);
+    expect(html).toContain('Generated in 0.5 s');
   });
   it('after a failure: dashes, not skeletons', () => {
     const html = render(null, true);

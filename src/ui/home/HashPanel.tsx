@@ -13,8 +13,9 @@ import { useData, type DataState } from '../data/store';
 export function HashPanel() {
   const checks = useData((s) => s.checks);
   const timing = useData((s) => s.timing);
-  const failed = useData((s) => s.status === 'error');
-  return <HashView checks={checks} timing={timing} failed={failed} />;
+  const failed = useData((s) => s.status === 'error' || s.verify === 'failed');
+  const shown = useData((s) => s.status === 'ready');
+  return <HashView checks={checks} timing={timing} failed={failed} shown={shown} />;
 }
 
 /** The panel itself, from the data it shows (tested on its own). */
@@ -22,10 +23,13 @@ export function HashView({
   checks,
   timing,
   failed,
+  shown = false,
 }: {
   checks: DataState['checks'];
   timing: DataState['timing'];
   failed: boolean;
+  /** The data is on screen and its fingerprints are being computed (Step 55a). */
+  shown?: boolean;
 }) {
   const t = useTranslations('hashes');
   const format = useFormatter();
@@ -78,6 +82,8 @@ export function HashView({
                         <StatusMark ok={c.match} />
                         {c.match ? t('reproduced') : t('mismatch')}
                       </span>
+                    ) : shown && !failed ? (
+                      <span data-testid={`hash-checking-${layer}`}>{t('checking')}</span>
                     ) : null}
                   </td>
                 </tr>

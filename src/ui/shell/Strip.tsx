@@ -64,12 +64,32 @@ function RwdGroupBadge() {
   );
 }
 
+/** How many rules each conformance badge counts (`RULES`, `RWD_RULES`; passed in by the layout so
+ * that the rules themselves stay out of the page's code). */
+export interface RuleCounts {
+  trial: number;
+  rwd: number;
+}
+
+/** The room of the badge's "passed" text, hidden: the badge keeps that width while the data
+ * loads and while it is checked, so the strip does not move when the checks finish (Step 55a;
+ * the footer's `cl-foot__room` does the same). */
+function PassedRoom({ text }: { text: string }) {
+  return (
+    <span className="cl-badge cl-conformance cl-conformance__room" aria-hidden="true">
+      <StatusMark ok className="cl-conformance__mark" />
+      <span>{text}</span>
+    </span>
+  );
+}
+
 /** The conformance badge on the cohort's pages: the cohort's own rules (RW-*), run in the
  * browser; not a link (the pipeline page shows the trial's). */
-function RwdConformanceBadge() {
+function RwdConformanceBadge({ rules }: { rules: number }) {
   const t = useTranslations('shell');
   const c = useRwd((s) => s.conformance);
-  const failed = useRwd((s) => s.status === 'error');
+  const failed = useRwd((s) => s.status === 'error' || s.verify === 'failed');
+  const checking = useRwd((s) => s.status === 'ready');
   const ok = !!c && c.errors === 0 && c.warnings === 0;
   const about = c ? t('rwdConformanceAbout', { n: c.rules }) : t('rwdConformanceTitle');
   // focusable for its hint, as the synthetic-data label; what it counts is also its description
@@ -77,38 +97,43 @@ function RwdConformanceBadge() {
   const aboutId = useId();
   return (
     <>
-      <Tooltip label={about}>
-        <span
-          className="cl-badge cl-conformance"
-          tabIndex={0}
-          role="group"
-          aria-describedby={aboutId}
-          data-testid="conformance"
-        >
-          {c ? (
-            <StatusMark
-              ok={ok}
-              className={
-                ok ? 'cl-conformance__mark' : 'cl-conformance__mark cl-conformance__mark--bad'
-              }
-            />
-          ) : null}
-          {c ? (
-            <span>
-              {ok
-                ? t('conformancePassed', { n: c.rules })
-                : t('conformance', { errors: c.errors, warnings: c.warnings })}
-            </span>
-          ) : failed ? (
-            <span>–</span>
-          ) : (
-            <>
-              <Pending width="9ch" />
-              <span className="cl-sr-only">{t('loading')}</span>
-            </>
-          )}
-        </span>
-      </Tooltip>
+      <span className="cl-conformance__slot">
+        <PassedRoom text={t('conformancePassed', { n: rules })} />
+        <Tooltip label={about}>
+          <span
+            className="cl-badge cl-conformance"
+            tabIndex={0}
+            role="group"
+            aria-describedby={aboutId}
+            data-testid="conformance"
+          >
+            {c ? (
+              <StatusMark
+                ok={ok}
+                className={
+                  ok ? 'cl-conformance__mark' : 'cl-conformance__mark cl-conformance__mark--bad'
+                }
+              />
+            ) : null}
+            {c ? (
+              <span>
+                {ok
+                  ? t('conformancePassed', { n: c.rules })
+                  : t('conformance', { errors: c.errors, warnings: c.warnings })}
+              </span>
+            ) : failed ? (
+              <span>–</span>
+            ) : (
+              <>
+                <Pending width="9ch" />
+                <span className="cl-sr-only">
+                  {t(checking ? 'conformanceChecking' : 'loading')}
+                </span>
+              </>
+            )}
+          </span>
+        </Tooltip>
+      </span>
       <span id={aboutId} className="cl-sr-only">
         {about}
       </span>
@@ -185,10 +210,11 @@ function GroupCount({ id }: { id: string }) {
   );
 }
 
-function ConformanceBadge() {
+function ConformanceBadge({ rules }: { rules: number }) {
   const t = useTranslations('shell');
   const c = useData((s) => s.conformance);
-  const failed = useData((s) => s.status === 'error');
+  const failed = useData((s) => s.status === 'error' || s.verify === 'failed');
+  const checking = useData((s) => s.status === 'ready');
   const ok = !!c && c.errors === 0 && c.warnings === 0;
   const router = useRouter();
   // the pipeline page's code is fetched on the reader's intent only, as in the module row
@@ -196,40 +222,43 @@ function ConformanceBadge() {
   // what the badge counts, on hover and focus (D58 ⑥); the rules' number once they have run
   const about = c ? t('conformanceAbout', { n: c.rules.length }) : t('conformanceTitle');
   return (
-    <Tooltip label={about}>
-      <Link
-        href="/pipeline"
-        prefetch={false}
-        onPointerEnter={intent}
-        onFocus={intent}
-        onTouchStart={intent}
-        className="cl-badge cl-conformance"
-        data-testid="conformance"
-      >
-        {c ? (
-          <StatusMark
-            ok={ok}
-            className={
-              ok ? 'cl-conformance__mark' : 'cl-conformance__mark cl-conformance__mark--bad'
-            }
-          />
-        ) : null}
-        {c ? (
-          <span>
-            {ok
-              ? t('conformancePassed', { n: c.rules.length })
-              : t('conformance', { errors: c.errors, warnings: c.warnings })}
-          </span>
-        ) : failed ? (
-          <span>–</span>
-        ) : (
-          <>
-            <Pending width="9ch" />
-            <span className="cl-sr-only">{t('loading')}</span>
-          </>
-        )}
-      </Link>
-    </Tooltip>
+    <span className="cl-conformance__slot">
+      <PassedRoom text={t('conformancePassed', { n: rules })} />
+      <Tooltip label={about}>
+        <Link
+          href="/pipeline"
+          prefetch={false}
+          onPointerEnter={intent}
+          onFocus={intent}
+          onTouchStart={intent}
+          className="cl-badge cl-conformance"
+          data-testid="conformance"
+        >
+          {c ? (
+            <StatusMark
+              ok={ok}
+              className={
+                ok ? 'cl-conformance__mark' : 'cl-conformance__mark cl-conformance__mark--bad'
+              }
+            />
+          ) : null}
+          {c ? (
+            <span>
+              {ok
+                ? t('conformancePassed', { n: c.rules.length })
+                : t('conformance', { errors: c.errors, warnings: c.warnings })}
+            </span>
+          ) : failed ? (
+            <span>–</span>
+          ) : (
+            <>
+              <Pending width="9ch" />
+              <span className="cl-sr-only">{t(checking ? 'conformanceChecking' : 'loading')}</span>
+            </>
+          )}
+        </Link>
+      </Tooltip>
+    </span>
   );
 }
 
@@ -357,12 +386,12 @@ function InspectorButton() {
   );
 }
 
-function Tools() {
+function Tools({ rules }: { rules: RuleCounts }) {
   const rwd = useRwdSection();
   return (
     <>
       {rwd ? <RwdGroupBadge /> : <GroupBadge />}
-      {rwd ? <RwdConformanceBadge /> : <ConformanceBadge />}
+      {rwd ? <RwdConformanceBadge rules={rules.rwd} /> : <ConformanceBadge rules={rules.trial} />}
       <LanguageSwitch />
       <ThemeSwitch />
       <InspectorButton />
@@ -372,7 +401,7 @@ function Tools() {
 
 /** The dark tool strip: identity on the left, tools on the right (folded into a menu on
  * narrow screens; the synthetic-data label never folds). */
-export function Strip() {
+export function Strip({ rules }: { rules: RuleCounts }) {
   const t = useTranslations();
   const countId = useId();
   const study = STUDY_CODE[useRwdSection() ? 'rwd' : 'trial'];
@@ -402,7 +431,7 @@ export function Strip() {
           <span className="cl-study">{study}</span>
         </div>
         <div className="cl-strip__tools">
-          <Tools />
+          <Tools rules={rules} />
         </div>
         <Popover.Root>
           <Popover.Trigger asChild>
@@ -427,7 +456,7 @@ export function Strip() {
             >
               <span className="cl-study">{study}</span>
               <div className="cl-popover__tools">
-                <Tools />
+                <Tools rules={rules} />
               </div>
             </Popover.Content>
           </Popover.Portal>

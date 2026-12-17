@@ -132,8 +132,10 @@ intended visual change, update them with `pnpm e2e --update-snapshots` (images t
 `pnpm e2e --update-snapshots=all` (every image), and look at every image
 before committing it.
 
-On every visit the site regenerates the dataset in a Web Worker and compares the SHA-256
-fingerprint of each layer with `spec/golden/`; the result is shown on the overview page.
+On every visit the site regenerates the dataset in a Web Worker and shows it first; then the same
+worker runs the conformance rules and compares the SHA-256 fingerprint of each layer with
+`spec/golden/`. Until that is done the footer says the fingerprints are being checked; the result
+is shown on the overview page.
 Latin text uses self-hosted IBM Plex Sans and Mono (SIL OFL 1.1, see `public/fonts/README.md`);
 Japanese and Chinese use system fonts.
 

@@ -57,6 +57,7 @@
     "conformancePassed": "{n, number} checks passed",
     "conformanceAbout": "{n, number} rules across the three layers (CDASH, SDTM, ADaM), run in your browser on this synthetic data. Notes are not problems. Click to see each layer's results.",
     "conformanceTitle": "Conformance check: open the Pipeline page",
+    "conformanceChecking": "Running the conformance checks",
     "language": "Language",
     "theme": "Theme",
     "themeSystem": "System",
@@ -201,13 +202,14 @@
   },
   "hashes": {
     "title": "Dataset fingerprint",
-    "caption": "On every visit your browser generates the synthetic dataset again from seed {seed} and compares the <nw>SHA-256</nw> fingerprint of each layer with the value committed with the source code.",
+    "caption": "On every visit your browser generates the synthetic dataset again from seed {seed} and shows it at once; then it compares the <nw>SHA-256</nw> fingerprint of each layer with the value committed with the source code. Until that is done, the status reads “Checking”.",
     "layer": "Layer",
     "computed": "Computed in this browser",
     "expected": "Committed value",
     "status": "Status",
     "reproduced": "Reproduced",
     "mismatch": "Mismatch",
+    "checking": "Checking",
     "mismatchNote": "At least one layer does not match the committed value. The data shown on this site differs from the published dataset.",
     "timing": "Generated in {seconds} s",
     "cdash": "CDASH (collection)",
@@ -3077,6 +3079,8 @@
       "title": "Conformance checks",
       "caption": "The rules run in your browser on the data this site shows, the same run as the badge at the top. Rule descriptions and findings are in English, as written in the rule catalog.",
       "failed": "The data could not be generated, so the checks did not run.",
+      "checking": "The rules are running in your browser on the data this page shows.",
+      "checkFailed": "The checks could not finish in this browser: the data is shown, but not checked.",
       "summary": "{rules, plural, one {# rule} other {# rules}} · {errors, plural, one {# error} other {# errors}} · {warnings, plural, one {# warning} other {# warnings}} · {info, plural, one {# note} other {# notes}}",
       "group": {
         "CDASH": "CDASH rules",
@@ -3267,7 +3271,7 @@
     "stack": {
       "title": "How this site is built and tested",
       "static": "The site is a static export: plain files, with no server code and no database. Your choices (the group, the dashboard, the language, the theme) stay in your browser's storage.",
-      "worker": "On every visit your browser generates the whole dataset again from seed {seed} in a Web Worker, runs the conformance rules and compares each layer's fingerprint with the committed one.",
+      "worker": "On every visit your browser generates the whole dataset again from seed {seed} in a Web Worker and shows it first; then the same worker runs the conformance rules and compares each layer's fingerprint with the committed one. Until it has, the footer says the fingerprints are being checked.",
       "engine": "Counts, survival curves, hazard ratios and the other statistics are computed in your browser by this project's own engine, written in TypeScript without a statistics library.",
       "packages": {
         "runtime": "Packages shipped to the browser",

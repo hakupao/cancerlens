@@ -173,6 +173,8 @@ function Flow({
   const data = useData((s) => s.data);
   const conformance = useData((s) => s.conformance);
   const failed = useData((s) => s.status === 'error');
+  // the conformance summary arrives with the checks, after the data (Step 55a)
+  const checkFailed = useData((s) => s.status === 'error' || s.verify === 'failed');
   const tables: Record<LayerId, Record<string, readonly unknown[]> | null> = {
     cdash: data ? data.cdash.forms : null,
     sdtm: data ? data.sdtm.domains : null,
@@ -322,7 +324,7 @@ function Flow({
                   id={`cl-pipe-tab-${l}-conf`}
                   data-testid={`flow-${l}-conformance`}
                 >
-                  {sum ? <SummaryText sum={sum} /> : <Pending width="18ch" failed={failed} />}
+                  {sum ? <SummaryText sum={sum} /> : <Pending width="18ch" failed={checkFailed} />}
                 </span>
               </div>
             </Fragment>
@@ -624,6 +626,7 @@ function ConformanceView({ layer }: { layer: LayerId }) {
   const t = useTranslations('pipeline');
   const conformance = useData((s) => s.conformance);
   const failed = useData((s) => s.status === 'error');
+  const verify = useData((s) => (s.status === 'ready' ? s.verify : null));
   const groups = conformance ? layerGroups(conformance.rules, layer) : null;
   return (
     <section
@@ -645,8 +648,20 @@ function ConformanceView({ layer }: { layer: LayerId }) {
             testid={`rules-${g.layer}`}
           />
         ))
+      ) : failed ? (
+        <p className="cl-panel__cap">{t('conf.failed')}</p>
+      ) : verify === 'failed' ? (
+        <p className="cl-panel__cap" data-testid="conf-check-failed">
+          {t('conf.checkFailed')}
+        </p>
+      ) : verify === 'pending' ? (
+        <p className="cl-panel__cap" data-testid="conf-checking">
+          {t('conf.checking')}
+        </p>
       ) : (
-        <p className="cl-panel__cap">{failed ? t('conf.failed') : <Pending width="24ch" />}</p>
+        <p className="cl-panel__cap">
+          <Pending width="24ch" />
+        </p>
       )}
     </section>
   );

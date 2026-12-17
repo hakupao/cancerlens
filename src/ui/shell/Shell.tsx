@@ -14,7 +14,7 @@ import { drawerHeight, InspectorDrawer } from './InspectorDrawer';
 import { useInspector } from './inspector';
 import { ModuleNav } from './ModuleNav';
 import { sectionOf } from './pages';
-import { Strip } from './Strip';
+import { Strip, type RuleCounts } from './Strip';
 
 /** True while the visitor is typing: in a form field, an editable element, or a custom widget
  * that takes text (role textbox / combobox / searchbox). */
@@ -96,7 +96,16 @@ function useViewportHeight() {
  * the inspector drawer. Mounting it starts the data worker and reads the stored group, once per
  * page load (both are module-level singletons, so a page or language switch reuses them).
  */
-export function Shell({ expected, children }: { expected: Hashes; children: ReactNode }) {
+export function Shell({
+  expected,
+  rules,
+  children,
+}: {
+  expected: Hashes;
+  /** The number of rules each conformance badge counts (its room while the checks run). */
+  rules: RuleCounts;
+  children: ReactNode;
+}) {
   const t = useTranslations('common');
   useEffect(() => {
     startGroup();
@@ -131,7 +140,7 @@ export function Shell({ expected, children }: { expected: Hashes; children: Reac
         {t('skipToContent')}
       </a>
       <header className="cl-shell">
-        <Strip />
+        <Strip rules={rules} />
         <ModuleNav />
       </header>
       <main id="main" ref={mainRef} tabIndex={-1} className="cl-page cl-page--main">

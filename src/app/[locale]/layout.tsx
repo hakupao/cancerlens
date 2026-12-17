@@ -7,6 +7,8 @@ import { preload } from 'react-dom';
 import { htmlLang, routing } from '@/i18n/routing';
 import { pickMessages, SHELL_MESSAGES } from '@/i18n/scopes';
 import { GROUP_BOOT_SCRIPT, Shell, THEME_BOOT_SCRIPT } from '@/ui';
+import { RULES } from '@/pipeline/conformance';
+import { RWD_RULES } from '@/pipeline/rwd/conformance';
 import cdashGolden from '../../../spec/golden/cdash.json';
 import sdtmGolden from '../../../spec/golden/sdtm.json';
 import adamGolden from '../../../spec/golden/adam.json';
@@ -19,6 +21,10 @@ export const metadata: Metadata = {
 
 /** The committed fingerprints of the published dataset; the browser compares its own with them. */
 const EXPECTED = { cdash: cdashGolden.sha256, sdtm: sdtmGolden.sha256, adam: adamGolden.sha256 };
+
+/** How many rules each conformance badge counts once they pass: the badge keeps the room of that
+ * text while the checks run, so the strip does not move when they finish. */
+const RULE_COUNTS = { trial: RULES.length, rwd: RWD_RULES.length };
 
 /** Latin faces used above the fold; every other face loads on demand by unicode-range. */
 const PRELOAD = [
@@ -61,7 +67,9 @@ export default async function LocaleLayout({
             pickMessages((await getMessages()) as Record<string, unknown>, SHELL_MESSAGES) as never
           }
         >
-          <Shell expected={EXPECTED}>{children}</Shell>
+          <Shell expected={EXPECTED} rules={RULE_COUNTS}>
+            {children}
+          </Shell>
         </NextIntlClientProvider>
       </body>
     </html>

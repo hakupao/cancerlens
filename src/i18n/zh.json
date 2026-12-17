@@ -57,6 +57,7 @@
     "conformancePassed": "{n, number} 条规则全部通过",
     "conformanceAbout": "CDASH、SDTM、ADaM 三层共 {n, number} 条规则，在你的浏览器里对这份合成数据运行；“提示”不算问题。点击查看各层结果。",
     "conformanceTitle": "合规检查：打开数据流水线页面",
+    "conformanceChecking": "正在运行合规检查",
     "language": "语言",
     "theme": "主题",
     "themeSystem": "跟随系统",
@@ -201,13 +202,14 @@
   },
   "hashes": {
     "title": "数据集指纹",
-    "caption": "每次打开页面，浏览器都会用种子 {seed} 重新生成合成数据集，并把每一层的 <nw>SHA-256</nw> 指纹与随源代码公开的值比对。",
+    "caption": "每次打开页面，浏览器都会用种子 {seed} 重新生成合成数据集并立即显示，随后把每一层的 <nw>SHA-256</nw> 指纹与随源代码公开的值比对。比对完成前，状态显示「核对中」。",
     "layer": "层",
     "computed": "本浏览器算出的值",
     "expected": "公开的值",
     "status": "状态",
     "reproduced": "已复现",
     "mismatch": "不一致",
+    "checking": "核对中",
     "mismatchNote": "至少有一层与公开的值不一致。本站显示的数据与公开的数据集不同。",
     "timing": "生成耗时 {seconds} 秒",
     "cdash": "CDASH（数据采集）",
@@ -3077,6 +3079,8 @@
       "title": "合规检查",
       "caption": "这些规则在你的浏览器里、对本站显示的数据运行，与顶部徽章是同一次运行。规则说明和检出内容与规则目录一致，为英文。",
       "failed": "数据未能生成，因此检查没有运行。",
+      "checking": "这些规则正在你的浏览器里对本页的数据运行。",
+      "checkFailed": "检查未能在本浏览器中完成：数据已显示，但未经检查。",
       "summary": "{rules, number} 条规则 · {errors, number} 个错误 · {warnings, number} 个警告 · {info, number} 条提示",
       "group": {
         "CDASH": "CDASH 规则",
@@ -3267,7 +3271,7 @@
     "stack": {
       "title": "本站如何构建与测试",
       "static": "本站是静态导出：只有文件，没有服务器端代码，也没有数据库。你的选择（组、看板、语言、主题）保存在你浏览器的存储里。",
-      "worker": "每次访问，你的浏览器都会在 Web Worker 里用种子 {seed} 重新生成整个数据集，运行合规规则，并把每一层的指纹与公开的值比对。",
+      "worker": "每次访问，你的浏览器都会在 Web Worker 里用种子 {seed} 重新生成整个数据集并先显示出来，随后同一个 Worker 运行合规规则，并把每一层的指纹与公开的值比对。完成之前，页脚显示「正在核对指纹」。",
       "engine": "计数、生存曲线、风险比等统计量由本项目自己的引擎在浏览器里计算，用 TypeScript 编写，不使用统计库。",
       "packages": {
         "runtime": "发送到浏览器的软件包",

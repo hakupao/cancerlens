@@ -48,10 +48,15 @@ export function startRwd(expected: RwdHashes): void {
     return;
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // as in store.ts: after the data (`shown`) a failure is the checks' and keeps the data
+  let shown = false;
+  let over = false;
   const stop = (error: DataError, detail: string) => {
     clearTimeout(timer);
     worker.terminate();
-    fail(error, detail);
+    over = true;
+    if (shown) useRwd.setState({ verify: 'failed', verifyDetail: detail });
+    else fail(error, detail);
   };
   const watch = (ms: number, what: string) => {
     clearTimeout(timer);
@@ -66,31 +71,50 @@ export function startRwd(expected: RwdHashes): void {
     stop('failed', 'The cohort worker sent a message that could not be read.');
   worker.onmessage = (e: MessageEvent<RwdWorkerMessage>) => {
     const m = e.data;
+    if (over) return;
     if (m.type === 'started') {
       watch(RUN_TIMEOUT_MS, 'did not finish');
-      return;
+    } else if (m.type === 'error' || m.type === 'checkFailed') {
+      stop('failed', m.message);
+    } else if (m.type === 'ready') {
+      useRwd.setState({
+        status: 'ready',
+        error: null,
+        detail: null,
+        seed: m.seed,
+        anl: m.anl,
+        visits: m.visits,
+        timing: { ...m.timing, total: performance.now() - t0, conformance: null, hash: null },
+      });
+      shown = true;
+      // the worker checks the same data now: a time limit of their own for the checks
+      watch(RUN_TIMEOUT_MS, 'did not finish its checks');
+    } else if (shown) {
+      clearTimeout(timer);
+      worker.terminate();
+      over = true;
+      try {
+        const c = m.conformance;
+        const checks = compareRwdHashes(m.hashes, expected);
+        if (![c.ERROR, c.WARNING, c.INFO].every(Number.isInteger) || !Array.isArray(m.rules))
+          throw new Error('The cohort worker sent incomplete checks.');
+        useRwd.setState((s) => ({
+          verify: 'done',
+          conformance: {
+            errors: c.ERROR,
+            warnings: c.WARNING,
+            info: c.INFO,
+            rules: m.rules.length,
+          },
+          checks,
+          timing: s.timing && { ...s.timing, ...m.timing },
+        }));
+      } catch (err) {
+        useRwd.setState({
+          verify: 'failed',
+          verifyDetail: err instanceof Error ? err.message : String(err),
+        });
+      }
     }
-    clearTimeout(timer);
-    worker.terminate();
-    if (m.type === 'error') {
-      fail('failed', m.message);
-      return;
-    }
-    useRwd.setState({
-      status: 'ready',
-      error: null,
-      detail: null,
-      seed: m.seed,
-      anl: m.anl,
-      visits: m.visits,
-      conformance: {
-        errors: m.conformance.ERROR,
-        warnings: m.conformance.WARNING,
-        info: m.conformance.INFO,
-        rules: m.rules.length,
-      },
-      checks: compareRwdHashes(m.hashes, expected),
-      timing: { ...m.timing, total: performance.now() - t0 },
-    });
   };
 }

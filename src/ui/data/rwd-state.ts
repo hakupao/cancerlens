@@ -10,7 +10,7 @@ import { create } from 'zustand';
 import type { RwdAnl } from '../../pipeline/rwd/analysis.ts';
 import type { RwdVisits } from '../../pipeline/rwd/visits.ts';
 import type { RwdLayer } from './rwd-protocol.ts';
-import type { DataError } from './store.ts';
+import type { DataError, Verify } from './store.ts';
 
 export interface RwdLayerCheck {
   layer: RwdLayer;
@@ -35,8 +35,18 @@ export interface RwdState {
   /** Totals by severity and the number of rules run. */
   conformance: { errors: number; warnings: number; info: number; rules: number } | null;
   checks: RwdLayerCheck[] | null;
-  /** Worker stages and the whole wait as the page saw it, in ms. */
-  timing: { generate: number; conformance: number; hash: number; total: number } | null;
+  /** The checks of the data shown, finished by the worker after the data (store.ts `Verify`):
+   * `conformance` and `checks` arrive with `done`. */
+  verify: Verify;
+  verifyDetail: string | null;
+  /** Worker stages and the whole wait for the data as the page saw it, in ms; the conformance
+   * and hash stages once the checks are done (null before). */
+  timing: {
+    generate: number;
+    total: number;
+    conformance: number | null;
+    hash: number | null;
+  } | null;
 }
 
 export const useRwd = create<RwdState>()(() => ({
@@ -49,5 +59,7 @@ export const useRwd = create<RwdState>()(() => ({
   groupCount: null,
   conformance: null,
   checks: null,
+  verify: 'pending',
+  verifyDetail: null,
   timing: null,
 }));

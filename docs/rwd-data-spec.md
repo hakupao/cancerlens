@@ -340,8 +340,11 @@ WARNING; INFO only for the deliberate source features.
 - **Fingerprints.** One SHA-256 per layer, with the same stable serialization as the trial, in
   `spec/golden/rwd-src.json`, `rwd-cdm.json` and `rwd-anl.json`. `pnpm verify` checks them in three
   time zones and locales; an end-to-end test checks that the browser worker
-  (`src/ui/data/rwd.worker.ts`) computes the same three values. Update them only for an intended
-  change: `pnpm golden:rwd`.
+  (`src/ui/data/rwd.worker.ts`) computes the same three values. The worker sends the analysis
+  datasets first, with each patient's visit days alongside, and computes the fingerprints and the
+  conformance results afterwards, on the same data: the cohort's pages show the data while the
+  footer still says the fingerprints are being checked. Update them only for an intended change:
+  `pnpm golden:rwd`.
 
 ## 12. Coding systems and licences
 

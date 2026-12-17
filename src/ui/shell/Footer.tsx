@@ -12,29 +12,36 @@ import { useData, type DataState } from '../data/store';
 import type { Section } from './pages';
 
 /** The fingerprints' state, from the same data as the overview's fingerprint panel: being
- * checked, n of 3 reproduced (all, or a mismatch), or not checked (the worker failed). Its box
- * keeps the width of "3 of 3 reproduced" from the first paint, so the line does not move. */
+ * checked (the data still loading, or shown and being checked), n of 3 reproduced (all, or a
+ * mismatch), or not checked (the worker or its checks failed). Its box keeps the width of
+ * "3 of 3 reproduced" from the first paint, so the line does not move. */
 function Fingerprints() {
   const checks = useData((s) => s.checks);
-  const failed = useData((s) => s.status === 'error');
-  return <FingerprintsView checks={checks} failed={failed} />;
+  const failed = useData((s) => s.status === 'error' || s.verify === 'failed');
+  const shown = useData((s) => s.status === 'ready');
+  return <FingerprintsView checks={checks} failed={failed} shown={shown} />;
 }
 
 /** The same for the cohort's three layers (SRC, CDM, ANL), on the cohort's pages (F1). */
 function RwdFingerprints() {
   const checks = useRwd((s) => s.checks);
-  const failed = useRwd((s) => s.status === 'error');
-  return <FingerprintsView checks={checks} failed={failed} />;
+  const failed = useRwd((s) => s.status === 'error' || s.verify === 'failed');
+  const shown = useRwd((s) => s.status === 'ready');
+  return <FingerprintsView checks={checks} failed={failed} shown={shown} />;
 }
 
 /** The state itself, from the data it shows (tested on its own). */
 export function FingerprintsView({
   checks,
   failed,
+  shown = false,
 }: {
   /** The trial's checks, or the cohort's (the same three-layer shape). */
   checks: DataState['checks'] | ReturnType<typeof useRwd.getState>['checks'];
   failed: boolean;
+  /** The data is on screen and its checks are running: "being checked" in words, not a skeleton
+   * (Step 55a). */
+  shown?: boolean;
 }) {
   const t = useTranslations('common.footer');
   const all = LAYERS.length;
@@ -57,6 +64,8 @@ export function FingerprintsView({
         </span>
       ) : failed ? (
         <span>{t('failed')}</span>
+      ) : shown ? (
+        <span>{t('checking')}</span>
       ) : (
         <span>
           <Skeleton width="100%" />

@@ -7,8 +7,9 @@ import { expect, test } from './fixtures';
  * The cohort worker (src/ui/data/rwd.worker.ts) in a real browser, on its own: the test bundles
  * the worker file itself, the way the site's bundler would, starts it from a Blob URL on a page
  * of the site, and requires the three layer fingerprints of spec/golden/rwd-*.json (the ones Node
- * computes), a clean conformance report, and the analysis datasets only in its message (Step
- * 44a), with the CDM's visit dates as typed arrays (Step 44c). The cohort's pages start it themselves (`e2e/rwd.spec.ts`).
+ * computes), a clean conformance report, and the analysis datasets only in its data message (Step
+ * 44a), with the CDM's visit dates as typed arrays (Step 44c). Since Step 55a the data comes first
+ * (`ready`) and the fingerprints and conformance after it (`checked`). The cohort's pages start it themselves (`e2e/rwd.spec.ts`).
  */
 const WORKER = fileURLToPath(new URL('../src/ui/data/rwd.worker.ts', import.meta.url));
 const golden = (layer: string) =>
@@ -49,10 +50,17 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
         conformance: Record<string, number>;
         records: Record<string, number>;
         keys: string[];
+        checkedKeys: string[];
         visits: { persons: number; visits: number; typed: boolean };
       }>((resolve, reject) => {
         const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
         const w = new Worker(url, { type: 'module' });
+        let ready: {
+          seed: number;
+          records: Record<string, number>;
+          keys: string[];
+          visits: { persons: number; visits: number; typed: boolean };
+        } | null = null;
         w.onmessage = (e: MessageEvent) => {
           const m = e.data as {
             type: string;
@@ -68,14 +76,20 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
               kinds: Uint8Array;
             };
           };
-          if (m.type === 'error') reject(new Error(m.message));
+          if (m.type === 'error' || m.type === 'checkFailed') reject(new Error(m.message));
+          if (m.type === 'checked' && ready) {
+            w.terminate();
+            URL.revokeObjectURL(url);
+            resolve({
+              ...ready,
+              hashes: m.hashes,
+              conformance: m.conformance,
+              checkedKeys: Object.keys(m).sort(),
+            });
+          }
           if (m.type !== 'ready') return;
-          w.terminate();
-          URL.revokeObjectURL(url);
-          resolve({
+          ready = {
             seed: m.seed,
-            hashes: m.hashes,
-            conformance: m.conformance,
             records: Object.fromEntries(
               Object.entries(m.anl.datasets).map(([k, v]) => [k, v.length]),
             ),
@@ -88,7 +102,7 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
                 m.visits.days instanceof Int32Array &&
                 m.visits.kinds instanceof Uint8Array,
             },
-          });
+          };
         };
         w.onerror = (e) => reject(new Error(e.message));
       }),
@@ -102,17 +116,8 @@ test('the cohort worker reproduces the committed fingerprints in the browser', a
   expect(r.records).toEqual(anl.records);
   expect(r.conformance).toMatchObject({ ERROR: 0, WARNING: 0 });
   // the source and CDM layers stay in the worker; only the CDM's visit dates travel, as three
-  // typed arrays (Step 44c: the patient timeline)
-  expect(r.keys).toEqual([
-    'anl',
-    'conformance',
-    'hashes',
-    'issues',
-    'rules',
-    'seed',
-    'timing',
-    'type',
-    'visits',
-  ]);
+  // typed arrays (Step 44c: the patient timeline); the checks follow in a message of their own
+  expect(r.keys).toEqual(['anl', 'seed', 'timing', 'type', 'visits']);
+  expect(r.checkedKeys).toEqual(['conformance', 'hashes', 'issues', 'rules', 'timing', 'type']);
   expect(r.visits).toEqual({ persons: anl.records['ADSL'], visits: 54525, typed: true });
 });
