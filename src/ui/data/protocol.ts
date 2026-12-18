@@ -30,12 +30,41 @@ export interface CheckTiming {
   hash: number;
 }
 
+/** What the pages need of SDTM and CDASH before those layers themselves (Step 56b): computed in
+ * the worker, sent with ADaM. The data page builds its tables' metadata and its address checks
+ * from them, the pipeline page its record counts. */
+export interface LayerSummary {
+  /** DM's USUBJID, in dataset order. */
+  subjects: string[];
+  /** Each visit name's VISITNUM (SV), in the order first met. */
+  visits: [string, number][];
+  /** Each table's columns, as the keys of its first row (none for a table with no row). */
+  columns: { cdash: Record<string, string[]>; sdtm: Record<string, string[]> };
+  /** Each table's number of records. */
+  records: { cdash: Record<string, number>; sdtm: Record<string, number> };
+  cdashMeta: PipelineResult['cdash']['meta'];
+}
+
+/** The data sent at once: ADaM and the summary of the other two layers. */
+export interface TrialData {
+  adam: PipelineResult['adam'];
+  summary: LayerSummary;
+}
+
+/** SDTM and CDASH, sent when a page asks for them (`layers`). */
+export type TrialLayers = Pick<PipelineResult, 'sdtm' | 'cdash'>;
+
+/** What the page asks the data worker for: SDTM and CDASH. */
+export type PageMessage = { type: 'layers' };
+
 /** What the data worker posts back: `started` once its code has loaded, then the data (`ready`)
  * or the reason it failed (`error`). After the data (Step 55a: shown first, checked after), the
- * checks of the same data (`checked`) or the reason they could not finish (`checkFailed`). */
+ * checks of the same data (`checked`) or the reason they could not finish (`checkFailed`). The
+ * data is ADaM and a summary of SDTM and CDASH; those two layers come when the page asks
+ * (`layers` or `layersFailed`, Step 56b). */
 export type WorkerMessage =
   | { type: 'started' }
-  | { type: 'ready'; seed: number; data: PipelineResult; timing: WorkerTiming }
+  | { type: 'ready'; seed: number; data: TrialData; timing: WorkerTiming }
   | {
       type: 'checked';
       conformance: { ERROR: number; WARNING: number; INFO: number };
@@ -49,4 +78,7 @@ export type WorkerMessage =
       timing: CheckTiming;
     }
   | { type: 'checkFailed'; message: string }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: string }
+  // on request, any time after the checks: SDTM and CDASH, or why they could not be sent
+  | ({ type: 'layers' } & TrialLayers)
+  | { type: 'layersFailed'; message: string };

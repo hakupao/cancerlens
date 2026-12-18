@@ -9,7 +9,7 @@
 import { useEffect, useMemo } from 'react';
 import { run, validateRequest, type RunResult } from '../../engine/aggregate/index.ts';
 import { useGroup } from '../data/group';
-import { useData } from '../data/store';
+import { usePrepared } from '../data/hold';
 import type { ViewKind } from '../charts/build/index.ts';
 import type { PageKey } from '../shell/pages';
 import { compose, useViews, type Body, type ViewDef, type ViewRun } from './registry';
@@ -52,7 +52,7 @@ export function useView(
   const setRun = useViews((s) => s.setRun);
   const def = useViews((s) => s.defs[id]);
   const edit = useViews((s) => s.edits[id]);
-  const prepared = useData((s) => s.prepared);
+  const prepared = usePrepared();
   const group = useGroup((s) => s.group);
 
   // Register once per mount; the original request then belongs to the registry (setOriginal).

@@ -4115,6 +4115,14 @@
     position: relative;
     transition: height var(--cl-motion-base) var(--cl-ease);
   }
+  /* the tiles before the grid's code is there (DashboardPage StaticGrid): the grid's 6 columns,
+     40px rows and 12px gaps (dashboard/arrange.ts), so nothing moves when the code arrives */
+  .cl-dash-grid--static {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: 40px;
+    gap: 12px;
+  }
   .cl-dash-grid > .react-grid-item {
     transition:
       transform var(--cl-motion-base) var(--cl-ease),
@@ -5794,7 +5802,9 @@
   .cl-foot__meta {
     padding-left: 26px;
     gap: var(--cl-space-1) 20px;
-    font-family: var(--cl-font-mono);
+    /* the system's monospace, not the site's: the footer is near the top of short pages, and a
+       web font here would be fetched before the first paint */
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
     font-size: var(--cl-text-xs);
   }
   .cl-foot__meta b {

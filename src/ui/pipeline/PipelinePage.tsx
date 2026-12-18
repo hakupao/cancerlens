@@ -175,10 +175,13 @@ function Flow({
   const failed = useData((s) => s.status === 'error');
   // the conformance summary arrives with the checks, after the data (Step 55a)
   const checkFailed = useData((s) => s.status === 'error' || s.verify === 'failed');
-  const tables: Record<LayerId, Record<string, readonly unknown[]> | null> = {
-    cdash: data ? data.cdash.forms : null,
-    sdtm: data ? data.sdtm.domains : null,
-    adam: data ? data.adam.datasets : null,
+  // each table's record count: SDTM and CDASH from the summary sent with ADaM (Step 56b)
+  const tables: Record<LayerId, Record<string, number> | null> = {
+    cdash: data ? data.summary.records.cdash : null,
+    sdtm: data ? data.summary.records.sdtm : null,
+    adam: data
+      ? Object.fromEntries(Object.entries(data.adam.datasets).map(([k, r]) => [k, r.length]))
+      : null,
   };
   const onKey = (e: KeyboardEvent, i: number) => {
     const n = LAYER_IDS.length;
@@ -200,7 +203,7 @@ function Flow({
   };
   const version: Record<LayerId, string> = {
     cdash: data
-      ? t('flow.generator', { version: data.cdash.meta.generatorVersion })
+      ? t('flow.generator', { version: data.summary.cdashMeta.generatorVersion })
       : t('flow.forms', { count: SPECS.cdash.forms.length }),
     sdtm: t('flow.spec', { standard: SPECS.sdtm.standard, version: SPECS.sdtm.specVersion }),
     adam: t('flow.spec', { standard: SPECS.adam.standard, version: SPECS.adam.specVersion }),
@@ -287,7 +290,7 @@ function Flow({
                     t('flow.records', {
                       layer: l,
                       datasets: Object.keys(sets).length,
-                      records: Object.values(sets).reduce((a, r) => a + r.length, 0),
+                      records: Object.values(sets).reduce((a, n) => a + n, 0),
                     })
                   ) : (
                     <Pending width="14ch" failed={failed} />
@@ -295,9 +298,9 @@ function Flow({
                 </span>
                 <span className="cl-flow__sets">
                   {sets
-                    ? Object.entries(sets).map(([k, rows]) => (
-                        <span key={k} className="cl-flow__set" data-set={k} data-n={rows.length}>
-                          <code>{k}</code> {format.number(rows.length)}
+                    ? Object.entries(sets).map(([k, n]) => (
+                        <span key={k} className="cl-flow__set" data-set={k} data-n={n}>
+                          <code>{k}</code> {format.number(n)}
                         </span>
                       ))
                     : // the names come from the specification: the row keeps its room while the

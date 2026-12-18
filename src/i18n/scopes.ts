@@ -40,6 +40,7 @@ export const PAGE_MESSAGES = {
     'chart.populations',
     'chart.populationsShort',
     'explore.builder',
+    'explore.count',
     'fields',
     'grid',
     'groupText',

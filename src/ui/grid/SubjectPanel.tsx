@@ -30,6 +30,7 @@ import { Failed, Loading, loader, useCode, useFocusAfterRetry } from '../timelin
 import { CloseIcon } from '../components/icons';
 import { ArmMarker } from '../components/ArmMarker';
 import { caseReport, SHOWN_EXCEPT, type FormBlock, type VisitBlock } from './caseReport';
+import { LayersWait } from './LayersWait';
 import type { Row } from './columns';
 import { tableKey, type GridData } from './dataset';
 import { cellText } from './model';
@@ -147,12 +148,14 @@ export const SubjectPanel = forwardRef<
   HTMLElement,
   {
     grid: GridData;
+    /** SDTM and CDASH could not be had (`grid.layers` says whether they are there). */
+    layersFailed: boolean;
     usubjid: string;
     narrow: boolean;
     onClose: () => void;
     onForm: (table: string) => void;
   }
->(function SubjectPanel({ grid, usubjid, narrow, onClose, onForm }, ref) {
+>(function SubjectPanel({ grid, layersFailed, usubjid, narrow, onClose, onForm }, ref) {
   const t = useTranslations('grid.panel');
   const tl = useTranslations('timeline.panel');
   const tt = useTranslations('timeline');
@@ -177,7 +180,8 @@ export const SubjectPanel = forwardRef<
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+    // the section is there once SDTM and CDASH are
+  }, [grid.layers]);
   useFocusAfterRetry(code, focusHead);
   // the canvas measures with a fallback face until the page's fonts are there: when they arrive
   // after the panel opened, render again so that the block's height is measured with them
@@ -360,57 +364,51 @@ export const SubjectPanel = forwardRef<
         </button>
       </div>
       <div className="cl-subject__body" ref={body}>
-        <section className="cl-ptl__section" data-testid="panel-timeline-section" ref={section}>
-          <h3 className="cl-crf__section" ref={timelineHead} tabIndex={-1}>
-            {tl('title')}
-          </h3>
-          {!randomized ? null : code.state === 'ready' ? (
-            <code.mod.default
-              adsl={facts!}
-              ovr={ovr}
-              sv={sv}
-              armStyle={grid.colours.armStyle}
-              onVisit={showVisit}
-            />
-          ) : code.state === 'failed' ? (
-            <Failed onRetry={code.retry} timedOut={code.timedOut} testId="panel-timeline-failed" />
-          ) : (
-            <Loading
-              className="cl-ptl cl-ptl--loading"
-              testId="panel-timeline-loading"
-              height={
-                facts
-                  ? panelHeight(facts, ovr, sv, sectionW, {
-                      t: tt as unknown as Translate,
-                      named,
-                      measure,
-                    })
-                  : undefined
-              }
-            />
-          )}
-          {randomized ? null : (
-            <p className="cl-crf__note" data-testid="panel-timeline-none">
-              {tl('notRandomized')}
-            </p>
-          )}
-        </section>
-        <h3 className="cl-crf__section">{t('visits')}</h3>
-        {report.visits.map((v) => (
-          <Visit
-            key={v.visit}
-            v={v}
-            name={visitName(named, v.visit)}
-            open={open.has(v.visit)}
-            onToggle={() => toggle(v.visit)}
-            onForm={onForm}
-          />
-        ))}
-        {report.contacts.length ? (
+        {/* the timeline and the case report read SV and the CDASH forms (Step 56b: on request) */}
+        {grid.layers ? null : <LayersWait failed={layersFailed} testId="panel-layers" />}
+        {grid.layers ? (
           <>
-            <h3 className="cl-crf__section">{t('contacts')}</h3>
-            <p className="cl-crf__note">{t('contactsNote')}</p>
-            {report.contacts.map((v) => (
+            <section className="cl-ptl__section" data-testid="panel-timeline-section" ref={section}>
+              <h3 className="cl-crf__section" ref={timelineHead} tabIndex={-1}>
+                {tl('title')}
+              </h3>
+              {!randomized ? null : code.state === 'ready' ? (
+                <code.mod.default
+                  adsl={facts!}
+                  ovr={ovr}
+                  sv={sv}
+                  armStyle={grid.colours.armStyle}
+                  onVisit={showVisit}
+                />
+              ) : code.state === 'failed' ? (
+                <Failed
+                  onRetry={code.retry}
+                  timedOut={code.timedOut}
+                  testId="panel-timeline-failed"
+                />
+              ) : (
+                <Loading
+                  className="cl-ptl cl-ptl--loading"
+                  testId="panel-timeline-loading"
+                  height={
+                    facts
+                      ? panelHeight(facts, ovr, sv, sectionW, {
+                          t: tt as unknown as Translate,
+                          named,
+                          measure,
+                        })
+                      : undefined
+                  }
+                />
+              )}
+              {randomized ? null : (
+                <p className="cl-crf__note" data-testid="panel-timeline-none">
+                  {tl('notRandomized')}
+                </p>
+              )}
+            </section>
+            <h3 className="cl-crf__section">{t('visits')}</h3>
+            {report.visits.map((v) => (
               <Visit
                 key={v.visit}
                 v={v}
@@ -420,14 +418,30 @@ export const SubjectPanel = forwardRef<
                 onForm={onForm}
               />
             ))}
-          </>
-        ) : null}
-        {report.noVisit.length ? (
-          <>
-            <h3 className="cl-crf__section">{t('noVisit')}</h3>
-            {report.noVisit.map((f) => (
-              <Form key={f.table.meta.table} f={f} onForm={onForm} />
-            ))}
+            {report.contacts.length ? (
+              <>
+                <h3 className="cl-crf__section">{t('contacts')}</h3>
+                <p className="cl-crf__note">{t('contactsNote')}</p>
+                {report.contacts.map((v) => (
+                  <Visit
+                    key={v.visit}
+                    v={v}
+                    name={visitName(named, v.visit)}
+                    open={open.has(v.visit)}
+                    onToggle={() => toggle(v.visit)}
+                    onForm={onForm}
+                  />
+                ))}
+              </>
+            ) : null}
+            {report.noVisit.length ? (
+              <>
+                <h3 className="cl-crf__section">{t('noVisit')}</h3>
+                {report.noVisit.map((f) => (
+                  <Form key={f.table.meta.table} f={f} onForm={onForm} />
+                ))}
+              </>
+            ) : null}
           </>
         ) : null}
       </div>

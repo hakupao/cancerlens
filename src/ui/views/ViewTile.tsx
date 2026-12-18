@@ -25,6 +25,7 @@ import { InspectorIcon } from '../components/icons';
 import { ScrollBox } from '../components/ScrollBox';
 import { Pending } from '../components/Skeleton';
 import { useData } from '../data/store';
+import { usePrepared } from '../data/hold';
 import { PAGES, type PageKey } from '../shell/pages';
 import { usedFields } from './fields';
 import { reserveStyle, type Reserve } from './reserve';
@@ -168,7 +169,7 @@ export function ViewTile(props: TileProps) {
   const t = useTranslations('chart');
   const kit = useChartKit();
   const status = useData((s) => s.status);
-  const prepared = useData((s) => s.prepared);
+  const prepared = usePrepared();
   const view = useView(id, page, kind, title, original, props.scope ?? null, props.related);
   // An edited request is described by the Inspector, not by texts written for the original.
   const caption = view.edited ? t('editedCaption') : resolve(props.caption, view.body);

@@ -18,10 +18,7 @@ import {
   type LayoutItem,
 } from 'react-grid-layout';
 import { GRID_COLS, GRID_MAX_H, minSize, type Entry, type Tile } from '../builder/dashboard.ts';
-import { toEntries } from './arrange.ts';
-
-export const ROW_PX = 40;
-export const GAP_PX = 12;
+import { GAP_PX, ROW_PX, toEntries } from './arrange.ts';
 
 const GRID = {
   cols: GRID_COLS,

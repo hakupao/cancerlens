@@ -66,18 +66,17 @@ import {
 import { chartCaption, chartMethod, chartTitle } from '../builder/texts.ts';
 import { useChartKit } from '../charts/useChartKit';
 import { useTablet } from '../charts/useNarrow';
-import { DashboardGrid, GAP_PX, ROW_PX } from '../dashboard/DashboardGrid';
 import { FixedTile, useViewTitle } from '../dashboard/FixedTile';
 import { cohortHref, COHORT_TILE, viewHref } from '../dashboard/views';
-import { RESERVE } from '../analysis/reserve';
-import { COMPETING_RESERVE } from '../analysis/CompetingSection';
-import { GENOMICS_RESERVE } from '../analysis/GenomicsSection';
+import { COMPETING_RESERVE, GENOMICS_RESERVE, RESERVE } from '../analysis/reserve';
 import type { Reserve } from '../views/ViewTile';
 import { KM_HEIGHT } from '../charts/layout';
 import {
   freeColumns,
+  GAP_PX,
   isMove,
   readingOrder,
+  ROW_PX,
   step,
   STEPS,
   where,
@@ -167,6 +166,9 @@ export function DashboardPage({ expected }: { expected: RwdHashes }) {
   const notice = useDashboard((s) => s.notice);
   const gen = useDashboard((s) => s.gen);
   const narrow = useTablet();
+  // the grid's code (dragging, resizing): only for the wide page, where the grid is drawn; asked
+  // for at once, so it is there before the tiles' charts are drawn (Step 56b)
+  const gridCode = useCode(grid, loaded && !narrow && dash.tiles.length > 0);
   const [undo, setUndo] = useState<Undo | null>(null);
   // a counter with the text, so the same sentence twice is read out twice
   const [status, setStatus] = useState<{ text: string; n: number } | null>(null);
@@ -522,29 +524,82 @@ export function DashboardPage({ expected }: { expected: RwdHashes }) {
             {readingOrder(dash.tiles, dash.layout).map((x) => tile(x, false))}
           </div>
         ) : (
-          <div data-testid="dash-grid" data-mode="grid" data-count={dash.tiles.length}>
-            <DashboardGrid
-              gen={gen}
-              tiles={dash.tiles}
-              layout={dash.layout}
-              render={(x) => tile(x, true)}
-              onPlace={(layout, how, id) => {
-                placed(layout, id, how);
-                // the click that ends a drag on the handle comes first; one released elsewhere
-                // has none, and the next click on a handle must open its steps
-                if (how === 'drag')
-                  window.setTimeout(() => {
-                    dragged.current = false;
-                  }, 0);
-              }}
-              onDragStart={() => {
-                dragged.current = true;
-              }}
-            />
+          <div
+            data-testid="dash-grid"
+            data-mode="grid"
+            data-count={dash.tiles.length}
+            data-grid={gridCode.state}
+            // the grid's height while its code mounts (it draws nothing until it has measured)
+            style={{ minHeight: gridHeight(dash.layout) }}
+          >
+            {gridCode.state !== 'ready' ? (
+              <StaticGrid tiles={dash.tiles} layout={dash.layout} render={(x) => tile(x, true)} />
+            ) : (
+              <gridCode.mod.DashboardGrid
+                gen={gen}
+                tiles={dash.tiles}
+                layout={dash.layout}
+                render={(x) => tile(x, true)}
+                onPlace={(layout, how, id) => {
+                  placed(layout, id, how);
+                  // the click that ends a drag on the handle comes first; one released elsewhere
+                  // has none, and the next click on a handle must open its steps
+                  if (how === 'drag')
+                    window.setTimeout(() => {
+                      dragged.current = false;
+                    }, 0);
+                }}
+                onDragStart={() => {
+                  dragged.current = true;
+                }}
+              />
+            )}
           </div>
         )}
       </div>
     </>
+  );
+}
+
+/** The grid's code (react-grid-layout), loaded for the wide page only (Step 56b). */
+const grid = loader(() => import('../dashboard/DashboardGrid'));
+
+/** The grid's height: its rows and the gaps between them. */
+const gridHeight = (layout: readonly Entry[]) => {
+  const rows = Math.max(0, ...layout.map((e) => e.y + e.h));
+  return rows ? rows * ROW_PX + (rows - 1) * GAP_PX : 0;
+};
+
+/**
+ * The tiles where the grid places them, before the grid's code is there or when it could not be
+ * loaded: the same six columns, rows and gaps (CSS grid), so nothing moves when it arrives. The
+ * handles' steps work (they write the layout); dragging and resizing wait for the code.
+ */
+function StaticGrid({
+  tiles,
+  layout,
+  render,
+}: {
+  tiles: readonly Tile[];
+  layout: readonly Entry[];
+  render: (tile: Tile) => ReactNode;
+}) {
+  return (
+    <div className="cl-dash-grid cl-dash-grid--static" data-testid="dash-static">
+      {tiles.map((t) => {
+        const e = layout.find((x) => x.id === t.id);
+        return e ? (
+          <div
+            key={t.id}
+            className="cl-dash__cell"
+            data-testid={`dash-cell-${t.id}`}
+            style={{ gridColumn: `${e.x + 1} / span ${e.w}`, gridRow: `${e.y + 1} / span ${e.h}` }}
+          >
+            {render(t)}
+          </div>
+        ) : null;
+      })}
+    </div>
   );
 }
 

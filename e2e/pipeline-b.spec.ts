@@ -184,7 +184,8 @@ test('seed demo: bad input says why and starts nothing; a running demo can be ca
   await page.waitForTimeout(6000);
   await expect(page.getByTestId('seed-result')).toHaveCount(0);
   await expect(page.getByTestId('seed-live')).toContainText('cancelled');
-  expect(page.workers()).toHaveLength(0);
+  // the demo's worker is gone; the trial's stays (it answers for SDTM and CDASH, Step 56b)
+  expect(page.workers()).toEqual(workers.slice(0, 1));
 });
 
 test('the scan record and the targets are the files', async ({ page }) => {

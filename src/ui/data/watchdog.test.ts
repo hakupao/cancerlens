@@ -7,7 +7,9 @@ import type { RwdWorkerMessage } from './rwd-protocol';
  * is put in place of the global one and the timers are fake, so the 20 s start limit and the
  * 120 s run limit can be stepped through. Since Step 55a each worker posts its data (`ready`),
  * then the checks of the same data (`checked`): the page shows the data at once, and a failure
- * of the checks keeps the data and marks the check failed, never the data error.
+ * of the checks keeps the data and marks the check failed, never the data error. Since Step 56b
+ * the trial worker stays after its checks: it sends SDTM and CDASH when the page asks
+ * (`requestLayers`, its `layers` state machine below).
  */
 vi.mock('../../engine/query/index.ts', () => ({ prepare: () => ({ fake: true }) }));
 
@@ -17,11 +19,16 @@ class FakeWorker {
   onerror: ((e: { message: string }) => void) | null = null;
   onmessageerror: (() => void) | null = null;
   terminated = 0;
+  /** What the page posted to the worker. */
+  sent: unknown[] = [];
   constructor() {
     FakeWorker.last = this;
   }
   terminate() {
     this.terminated += 1;
+  }
+  postMessage(m: unknown) {
+    this.sent.push(m);
   }
   post(m: WorkerMessage | RwdWorkerMessage | Record<string, unknown>) {
     this.onmessage?.({ data: m });
@@ -98,7 +105,8 @@ describe('startData watchdog', () => {
     w.post(READY);
     w.post(CHECKED);
     expect(store.useData.getState().status).toBe('ready');
-    expect(w.terminated).toBe(1);
+    // Step 56b: the worker stays after its checks (it sends SDTM and CDASH on request)
+    expect(w.terminated).toBe(0);
     vi.advanceTimersByTime(store.RUN_TIMEOUT_MS * 3);
     expect(store.useData.getState().status).toBe('ready');
     expect(store.useData.getState().verify).toBe('done');
@@ -117,7 +125,7 @@ describe('startData watchdog', () => {
 });
 
 describe('startData: the data first, the checks after (Step 55a)', () => {
-  it('`ready` shows the data and keeps the worker; `checked` brings the checks and ends it', async () => {
+  it('`ready` shows the data and keeps the worker; `checked` brings the checks, the worker stays', async () => {
     const { w, get } = await boot();
     w.post({ type: 'started' });
     w.post(READY);
@@ -142,7 +150,8 @@ describe('startData: the data first, the checks after (Step 55a)', () => {
     expect(get().checks?.every((c) => c.match)).toBe(true);
     expect(get().conformance).toMatchObject({ errors: 0, warnings: 0, info: 6 });
     expect(get().timing).toMatchObject({ pipeline: 1, conformance: 2, hash: 3 });
-    expect(w.terminated).toBe(1);
+    // Step 56b: kept for SDTM and CDASH; no timer left
+    expect(w.terminated).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -235,7 +244,8 @@ describe('startData: the data first, the checks after (Step 55a)', () => {
       b.w.post(READY);
       b.w.post(broken as never);
       expect(b.get()).toMatchObject({ status: 'ready', verify: 'failed', checks: null });
-      expect(b.w.terminated).toBe(1);
+      // Step 56b: the checks are over either way; the worker stays for SDTM and CDASH
+      expect(b.w.terminated).toBe(0);
     }
   });
 
@@ -246,6 +256,145 @@ describe('startData: the data first, the checks after (Step 55a)', () => {
     w.post({ type: 'checkFailed', message: 'x' });
     w.post(CHECKED);
     expect(get()).toMatchObject({ verify: 'failed', checks: null });
+  });
+});
+
+// ---------------------------------------------------------------- SDTM and CDASH on request
+describe('requestLayers: SDTM and CDASH on request (Step 56b)', () => {
+  const LAYERS = { type: 'layers', sdtm: { domains: { DM: [] } }, cdash: { forms: {} } };
+  const ready = async () => {
+    const b = await boot();
+    b.w.post({ type: 'started' });
+    b.w.post(READY);
+    b.w.post(CHECKED);
+    return b;
+  };
+  const asked = (w: FakeWorker) => w.sent.filter((m) => (m as { type?: string }).type === 'layers');
+
+  it('idle until asked; one request, then the layers arrive and stay', async () => {
+    const { store, w, get } = await ready();
+    expect(get().layers).toEqual({ status: 'idle', data: null });
+    expect(asked(w)).toHaveLength(0);
+    store.requestLayers();
+    expect(get().layers.status).toBe('loading');
+    expect(asked(w)).toHaveLength(1);
+    w.post(LAYERS);
+    expect(get().layers).toEqual({
+      status: 'ready',
+      data: { sdtm: LAYERS.sdtm, cdash: LAYERS.cdash },
+    });
+    expect(vi.getTimerCount()).toBe(0);
+    // there: asking again sends nothing
+    store.requestLayers();
+    expect(asked(w)).toHaveLength(1);
+    expect(w.terminated).toBe(0);
+  });
+
+  it('repeated requests while on their way: one message, one result for all', async () => {
+    const { store, w, get } = await ready();
+    store.requestLayers();
+    store.requestLayers();
+    store.requestLayers();
+    expect(asked(w)).toHaveLength(1);
+    w.post(LAYERS);
+    expect(get().layers.status).toBe('ready');
+  });
+
+  it('a request before the checks: answered after them, the checks unaffected', async () => {
+    const { store, w, get } = await boot();
+    w.post({ type: 'started' });
+    w.post(READY);
+    store.requestLayers();
+    expect(asked(w)).toHaveLength(1);
+    w.post(CHECKED);
+    expect(get()).toMatchObject({ verify: 'done', layers: { status: 'loading' } });
+    w.post(LAYERS);
+    expect(get().layers.status).toBe('ready');
+  });
+
+  it('`layersFailed`: an error, the data and checks kept; asking again sends again and can succeed', async () => {
+    const { store, w, get } = await ready();
+    store.requestLayers();
+    w.post({ type: 'layersFailed', message: 'no' });
+    expect(get()).toMatchObject({
+      status: 'ready',
+      verify: 'done',
+      layers: { status: 'error', data: null },
+    });
+    expect(w.terminated).toBe(0);
+    store.requestLayers();
+    expect(asked(w)).toHaveLength(2);
+    expect(get().layers.status).toBe('loading');
+    w.post(LAYERS);
+    expect(get().layers.status).toBe('ready');
+  });
+
+  it('no answer: an error at RUN_TIMEOUT_MS, apart from the data watchdog', async () => {
+    const { store, w, get } = await ready();
+    store.requestLayers();
+    vi.advanceTimersByTime(store.RUN_TIMEOUT_MS - 1);
+    expect(get().layers.status).toBe('loading');
+    vi.advanceTimersByTime(1);
+    expect(get()).toMatchObject({ status: 'ready', verify: 'done', layers: { status: 'error' } });
+    expect(w.terminated).toBe(0);
+    // a late answer is still taken
+    w.post(LAYERS);
+    expect(get().layers.status).toBe('ready');
+  });
+
+  it('the layers timer does not stop the checks timer, nor the other way round', async () => {
+    const { store, w, get } = await boot();
+    w.post({ type: 'started' });
+    w.post(READY);
+    vi.advanceTimersByTime(store.RUN_TIMEOUT_MS / 2);
+    store.requestLayers();
+    // the checks' limit (from the data's arrival) comes first: the check fails, the worker is
+    // ended, so the request fails for good (`gone`: only a reload helps)
+    vi.advanceTimersByTime(store.RUN_TIMEOUT_MS / 2);
+    expect(get()).toMatchObject({ verify: 'failed', layers: { status: 'gone' } });
+    expect(w.terminated).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('an unreadable layers message after the checks: an error, the worker kept', async () => {
+    const { store, w, get } = await ready();
+    store.requestLayers();
+    w.onmessageerror?.();
+    expect(get()).toMatchObject({ verify: 'done', layers: { status: 'error' } });
+    expect(w.terminated).toBe(0);
+  });
+
+  it('the worker ended (a failure): a request fails at once for good, nothing is sent', async () => {
+    const { store, w, get } = await boot();
+    w.post({ type: 'started' });
+    w.post(READY);
+    w.post({ type: 'checkFailed', message: 'x' });
+    expect(w.terminated).toBe(1);
+    store.requestLayers();
+    expect(asked(w)).toHaveLength(0);
+    expect(get().layers.status).toBe('gone');
+    // asking again changes nothing
+    store.requestLayers();
+    expect(asked(w)).toHaveLength(0);
+    expect(get().layers.status).toBe('gone');
+  });
+
+  it('a failed request, then the worker ends: `gone` (asking again could not work)', async () => {
+    const { store, w, get } = await ready();
+    store.requestLayers();
+    w.post({ type: 'layersFailed', message: 'no' });
+    expect(get().layers.status).toBe('error');
+    w.onerror?.({ message: 'x' });
+    expect(w.terminated).toBe(1);
+    expect(get()).toMatchObject({ status: 'ready', layers: { status: 'gone' } });
+  });
+
+  it('before the worker exists: nothing happens', async () => {
+    vi.resetModules();
+    const store = await import('./store');
+    store.requestLayers();
+    expect(store.useData.getState().layers.status).toBe('idle');
+    expect(FakeWorker.last).toBeNull();
   });
 });
 
@@ -386,19 +535,24 @@ describe('the workers post `started`, the data, then the checks', () => {
     const calls: string[] = [];
     vi.doMock(path, () => mocks);
     const posted: { type: string }[] = [];
-    vi.stubGlobal('self', {
+    const scope: { postMessage: (m: { type: string }) => void; onmessage?: () => void } = {
       postMessage: (m: { type: string }) => {
         calls.push(m.type);
         posted.push(m);
       },
-    });
+    };
+    vi.stubGlobal('self', scope);
     await (worker === 'trial' ? import('./pipeline.worker') : import('./rwd.worker'));
     vi.doUnmock(path);
-    return { calls, posted };
+    return { calls, posted, ask: () => scope.onmessage?.() };
   };
   const trial = (
     conformance: () => unknown,
-    pipeline: () => unknown = () => ({ cdash: {}, sdtm: {}, adam: {} }),
+    pipeline: () => unknown = () => ({
+      cdash: { forms: { F01: [{ SITEID: '1' }] }, meta: { generatorVersion: 3 } },
+      sdtm: { domains: { DM: [{ USUBJID: 'S1' }], SV: [{ VISIT: 'V1', VISITNUM: 1 }] } },
+      adam: { datasets: {} },
+    }),
   ) => ({
     PUBLISHED_SEED: 1016,
     runPipeline: pipeline,
@@ -413,6 +567,33 @@ describe('the workers post `started`, the data, then the checks', () => {
     const { calls, posted } = await run('trial', trial(clean), '../../pipeline/index.ts');
     expect(calls).toEqual(['started', 'ready', 'checked']);
     expect(Object.keys(posted[1]!).sort()).toEqual(['data', 'seed', 'timing', 'type']);
+  });
+  it('trial (Step 56b): `ready` carries ADaM and the summary only; SDTM and CDASH on request', async () => {
+    const { calls, posted, ask } = await run('trial', trial(clean), '../../pipeline/index.ts');
+    const data = (posted[1] as unknown as { data: Record<string, unknown> }).data;
+    expect(Object.keys(data).sort()).toEqual(['adam', 'summary']);
+    expect(data['summary']).toEqual({
+      subjects: ['S1'],
+      visits: [['V1', 1]],
+      columns: { cdash: { F01: ['SITEID'] }, sdtm: { DM: ['USUBJID'], SV: ['VISIT', 'VISITNUM'] } },
+      records: { cdash: { F01: 1 }, sdtm: { DM: 1, SV: 1 } },
+      cdashMeta: { generatorVersion: 3 },
+    });
+    ask();
+    ask();
+    expect(calls).toEqual(['started', 'ready', 'checked', 'layers', 'layers']);
+    expect(Object.keys(posted[3]!).sort()).toEqual(['cdash', 'sdtm', 'type']);
+  });
+  it('trial (Step 56b): asked without the data (the chain failed), `layersFailed`', async () => {
+    const { calls, ask } = await run(
+      'trial',
+      trial(clean, () => {
+        throw new Error('x');
+      }),
+      '../../pipeline/index.ts',
+    );
+    ask();
+    expect(calls).toEqual(['started', 'error', 'layersFailed']);
   });
   it('trial: a failure after the data is `checkFailed`, not `error`', async () => {
     const { calls } = await run(

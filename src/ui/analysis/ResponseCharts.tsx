@@ -42,10 +42,10 @@ import { ARM_STYLE, BOR_MARK } from '../charts/tokens';
 import { useChartKit } from '../charts/useChartKit';
 import { useNarrow } from '../charts/useNarrow';
 import { useGroup } from '../data/group';
-import { useData } from '../data/store';
+import { useHeldData } from '../data/hold';
+import { RESPONSE_RESERVE } from './reserve';
 import { Failed, Loading, loader, useCode } from '../timeline/load';
 import { DAYS_PER_MONTH } from '../timeline/scale';
-import type { Reserve } from '../views/ViewTile';
 import { DataTile, type DataTileState } from '../views/DataTile';
 import {
   absence,
@@ -59,13 +59,6 @@ import {
 
 const timelineCode = loader(() => import('../timeline/TimelineView'));
 
-/** Reserved heights (measured: the tallest drawn default view in the three languages at the
- * bounds of each width, BOR and CBOR). */
-export const RESPONSE_RESERVE = {
-  waterfall: { wide: 649, mid: 649, tablet: 698, narrow: 736 },
-  spider: { wide: 441, mid: 441, tablet: 466, narrow: 525 },
-  swimmer: { wide: 602, mid: 627, tablet: 677, narrow: 776 },
-} satisfies Record<string, Reserve>;
 /** The swimmer list's height (whole pixels). */
 const SWIM_H = 440;
 const WF_FIELDS = ['ADTR.PCHG', 'ADTR.DTYPE', 'ADRS.AVALC', 'ADSL.TRT01P'];
@@ -104,9 +97,8 @@ export function ResponseCharts({ param, subj, onSelect, announce, howTo }: Respo
   const t = useTranslations('analysis.resp');
   const kit = useChartKit();
   const narrow = useNarrow();
-  const status = useData((s) => s.status);
-  const data = useData((s) => s.data);
-  const prepared = useData((s) => s.prepared);
+  // held (the Analysis page draws its sections one after another): as while the data loads
+  const { status, data, prepared } = useHeldData();
   const group = useGroup((s) => s.group);
   const evaluated = useMemo(() => (prepared ? evaluate(prepared, group) : null), [prepared, group]);
   const sets = useMemo(() => {

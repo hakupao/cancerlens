@@ -20,3 +20,34 @@ export const RESERVE = {
   aetable: { wide: 552, mid: 552, tablet: 678, narrow: 867 },
   aebutterfly: { wide: 638, mid: 638, tablet: 1059, narrow: 1080 },
 } satisfies Record<string, Reserve>;
+
+/** Reserved heights (measured: the tallest drawn default view in the three languages at the
+ * bounds of each width, BOR and CBOR). */
+export const RESPONSE_RESERVE = {
+  waterfall: { wide: 649, mid: 649, tablet: 698, narrow: 736 },
+  spider: { wide: 441, mid: 441, tablet: 466, narrow: 525 },
+  swimmer: { wide: 602, mid: 627, tablet: 677, narrow: 776 },
+} satisfies Record<string, Reserve>;
+
+/** Reserved heights (measured: the tallest drawn default view in the three languages at the
+ * bounds of each width). */
+export const COMPETING_RESERVE = {
+  cif: { wide: 492, mid: 492, tablet: 534, narrow: 576 },
+  cutpoint: { wide: 452, mid: 452, tablet: 536, narrow: 557 },
+} satisfies Record<string, Reserve>;
+
+/** Reserved heights (measured: the tallest drawn default view in the three languages at the
+ * bounds of each width). */
+export const GENOMICS_RESERVE = {
+  oncoprint: { wide: 300, mid: 300, tablet: 375, narrow: 421 },
+  lollipop: { wide: 389, mid: 389, tablet: 413, narrow: 437 },
+} satisfies Record<string, Reserve>;
+
+/** Reserved height (measured: the tallest drawn default view in the three languages at the
+ * bounds of each width, PFS and OS, every cut-off). */
+export const REPLAY_RESERVE = {
+  wide: 715,
+  mid: 715,
+  tablet: 757,
+  narrow: 841,
+} satisfies Reserve;

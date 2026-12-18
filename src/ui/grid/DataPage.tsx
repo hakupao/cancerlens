@@ -28,7 +28,7 @@ import { describeCondition, describeParts, type Translate } from '../group/descr
 import { useFieldNames } from '../components/useFieldNames';
 import { GridNamesProvider, readerNames, STORED, useGridNames, type GridNames } from './names';
 import { topConditions, withoutCondition } from '../group/edit';
-import { useData } from '../data/store';
+import { requestLayers, useData } from '../data/store';
 import { PageHead } from '../pages/PageHead';
 import { STUDY_ID } from '../shell/pages';
 import { CloseIcon } from '../components/icons';
@@ -73,7 +73,6 @@ import {
   selectRows,
   sortRows,
   toCsv,
-  visitOrder,
   whoseRows,
   type Extent,
   type TableIndex,
@@ -84,6 +83,7 @@ import { Failed, Loading, loader, useCode, useFocusAfterRetry } from '../timelin
 import type { LaneSort } from '../timeline/model';
 import { clampWidth, useColumnJoined, useColumnState, WIDTH_STEP } from './columnState';
 import { prefsOf, useGridPrefs } from './prefs';
+import { LayersWait } from './LayersWait';
 import { SubjectPanel } from './SubjectPanel';
 import { useGridData } from './useGridData';
 
@@ -243,20 +243,30 @@ export function DataPage() {
 }
 
 function DataTables() {
-  const { grid, lineage, failed } = useGridData();
+  const { grid, lineage, failed, layers } = useGridData();
   const params = useSearchParams();
   if (!grid) return failed ? null : <Skeleton />;
-  return <Tables grid={grid} lineage={lineage} query={params.toString()} />;
+  return (
+    <Tables
+      grid={grid}
+      lineage={lineage}
+      query={params.toString()}
+      layersFailed={layers === 'error' || layers === 'gone'}
+    />
+  );
 }
 
 function Tables({
   grid,
   lineage,
   query,
+  layersFailed,
 }: {
   grid: GridData;
   lineage: import('../inspector/lineage').LineageSpecs | null;
   query: string;
+  /** SDTM and CDASH could not be had (asking again may bring them). */
+  layersFailed: boolean;
 }) {
   const t = useTranslations('grid');
   const format = useFormatter();
@@ -275,7 +285,7 @@ function Tables({
         table: x.meta.table,
         columns: x.meta.columns.map((c) => c.name),
       })),
-      subjects: new Set(grid.byKey.get(tableKey('sdtm', 'DM'))!.index.bySubject.keys()),
+      subjects: grid.subjects,
       derived: lineage?.registry.derived ?? [],
     }),
     [grid, lineage],
@@ -285,6 +295,13 @@ function Tables({
     return readState((k) => q.get(k), known);
   }, [query, known]);
   const state = read.state;
+  // SDTM and CDASH come on request (Step 56b): asked for when the page shows one of their tables
+  // or a subject's case report; until they are there, such a table is a block of its height
+  const needLayers = state.layer !== 'adam' || state.subject !== null;
+  useEffect(() => {
+    if (needLayers) requestLayers();
+  }, [needLayers]);
+  const wait = state.layer !== 'adam' && !grid.layers;
   const timeline = state.view === 'timeline';
   const code = useCode(timelineCode, timeline);
   const TimelineView = code.state === 'ready' ? code.mod.default : null;
@@ -460,6 +477,24 @@ function Tables({
   );
   const subjectOut =
     state.subject !== null && groupSet !== null && !groupSet.has(state.subject) ? 'yes' : 'no';
+  /** The count line's sentence for these counts. */
+  const countLine = (c: { rows: number; subjects: number; total: number }) =>
+    state.subject
+      ? t('countSubject', {
+          rows: c.rows,
+          id: shortId(state.subject),
+          total: c.total,
+          table: meta.table,
+          whose,
+          out: subjectOut,
+        })
+      : t(state.scope === 'all' ? 'countAll' : 'countGroup', {
+          rows: c.rows,
+          subjects: c.subjects,
+          total: c.total,
+          table: meta.table,
+          whose,
+        });
   const byName = useMemo(
     () => new Map([...meta.columns, ...joined].map((c) => [c.name, c])),
     [meta, joined],
@@ -516,8 +551,7 @@ function Tables({
   const rows = useMemo(() => selectRows(ix, scope, state.subject), [ix, scope, state.subject]);
   const sortCol = prefs.sort ? (byName.get(prefs.sort.column) ?? null) : null;
   // visit names sort by their visit number (CYCLE 2 before CYCLE 10), in every layer
-  const sv = grid.byKey.get(tableKey('sdtm', 'SV'))!;
-  const visits = useMemo(() => visitOrder(sv.index.rows), [sv]);
+  const visits = grid.visits;
   const ordered = useMemo(
     () => (sortCol ? sortRows(ix, rows, sortCol, prefs.sort!.dir, visits) : rows),
     [ix, rows, sortCol, prefs.sort, visits],
@@ -913,7 +947,7 @@ function Tables({
           data-testid="table-tabs"
         >
           {layerTables.map((x, i) => {
-            const n = failed ? null : countFor(x.index, scope, state.subject);
+            const n = failed || wait ? null : countFor(x.index, scope, state.subject);
             const on = x.meta.table === state.table;
             return (
               <button
@@ -955,7 +989,7 @@ function Tables({
             <p className="cl-dt__shape" data-testid="table-shape">
               {t('shape', {
                 keys: meta.keys.join(', ') || '—',
-                rows: counts.total,
+                rows: wait ? (grid.records.get(key) ?? 0) : counts.total,
                 cols: meta.columns.length,
               })}
             </p>
@@ -1090,7 +1124,7 @@ function Tables({
                   type="button"
                   className="cl-tbtn"
                   onClick={exportCsv}
-                  disabled={!view.exportable}
+                  disabled={wait || !view.exportable}
                   data-testid="export-csv"
                 >
                   {t('toolbar.export')}
@@ -1127,7 +1161,20 @@ function Tables({
               {tl('intro')}
             </p>
           ) : null}
-          {failed ? (
+          {wait ? (
+            <>
+              {/* the count line's room: the same sentence with the table's record count, hidden, so
+                  the table comes where the block is at every width */}
+              <p className="cl-dt__count" aria-hidden="true" style={{ visibility: 'hidden' }}>
+                {countLine({
+                  rows: grid.records.get(key) ?? 0,
+                  subjects: grid.subjects.size,
+                  total: grid.records.get(key) ?? 0,
+                })}
+              </p>
+              <LayersWait failed={layersFailed} testId="layers" />
+            </>
+          ) : failed ? (
             <p className="cl-dt__empty" role="alert" data-testid="group-error">
               {t('groupError')}
             </p>
@@ -1163,22 +1210,7 @@ function Tables({
                 data-total={counts.total}
                 aria-live="polite"
               >
-                {state.subject
-                  ? t('countSubject', {
-                      rows: counts.rows,
-                      id: shortId(state.subject),
-                      total: counts.total,
-                      table: meta.table,
-                      whose,
-                      out: subjectOut,
-                    })
-                  : t(state.scope === 'all' ? 'countAll' : 'countGroup', {
-                      rows: counts.rows,
-                      subjects: counts.subjects,
-                      total: counts.total,
-                      table: meta.table,
-                      whose,
-                    })}
+                {countLine(counts)}
               </p>
               {empty ? (
                 <div className="cl-dt__empty" data-testid="empty-state">
@@ -1207,7 +1239,7 @@ function Tables({
               ) : null}
             </>
           )}
-          {timeline ? null : (
+          {timeline || wait ? null : (
             <Grid
               ref={gridRef}
               id={`cl-grid-${meta.table}`}
@@ -1265,6 +1297,7 @@ function Tables({
         <SubjectPanel
           ref={panelRef}
           grid={grid}
+          layersFailed={layersFailed}
           usubjid={state.subject!}
           narrow={narrow}
           onClose={closePanel}

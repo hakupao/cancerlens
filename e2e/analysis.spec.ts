@@ -329,3 +329,62 @@ test.describe('reserved heights', () => {
       }
     });
 });
+
+// Step 56b: the sections are drawn one task after another only the first time the data is there
+// in a page load; back on the page by a link, every tile is drawn at once, as before. (The five
+// tiles drawn with code of their own - competing risks, cut-point, OncoPrint, lollipop, replay -
+// show their loading state for a moment on every mount, as before Step 56b.)
+const OWN_CODE = [
+  'view-analysis-cif',
+  'view-analysis-cutpoint',
+  'view-analysis-oncoprint',
+  'view-analysis-lollipop',
+  'view-analysis-replay',
+];
+test('back on the page by a link: the tiles are drawn at once, no loading placeholder', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.goto('/en/analysis/');
+  await waitForData(page);
+  await expect(tile(page, 'analysis-cutpoint').locator('.cl-chart')).toHaveAttribute(
+    'data-rendered',
+    /.*/,
+    { timeout: 30_000 },
+  );
+  const nav = page.getByRole('navigation', { name: 'Modules' });
+  await nav.getByRole('link', { name: 'Charts' }).click();
+  await page.waitForURL('**/en/charts/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Charts');
+  await page.waitForTimeout(1000);
+  // from here on: the tile of every loading placeholder put on the page
+  await page.evaluate(() => {
+    const w = window as unknown as { __placeholders: string[] };
+    w.__placeholders = [];
+    new MutationObserver((list) => {
+      for (const m of list)
+        for (const n of m.addedNodes) {
+          if (!(n instanceof Element)) continue;
+          const found = n.matches('.cl-tile__skeleton')
+            ? [n]
+            : [...n.querySelectorAll('.cl-tile__skeleton')];
+          for (const k of found)
+            w.__placeholders.push(
+              k.closest('[data-testid^=view-]')?.getAttribute('data-testid') ?? '?',
+            );
+        }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await nav.getByRole('link', { name: 'Analysis' }).click();
+  await page.waitForURL('**/en/analysis/');
+  await expect(tile(page, 'analysis-cutpoint').locator('.cl-chart')).toHaveAttribute(
+    'data-rendered',
+    /.*/,
+    { timeout: 30_000 },
+  );
+  await page.waitForTimeout(500);
+  const seen = await page.evaluate(
+    () => (window as unknown as { __placeholders: string[] }).__placeholders,
+  );
+  expect(seen.filter((id) => !OWN_CODE.includes(id))).toEqual([]);
+});

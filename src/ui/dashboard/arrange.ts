@@ -26,6 +26,10 @@ import {
   type Tile,
 } from '../builder/dashboard.ts';
 
+/** The grid's row height and gaps (px): every tile's height is a whole number of pixels. */
+export const ROW_PX = 40;
+export const GAP_PX = 12;
+
 export const STEPS = [
   'left',
   'right',

@@ -6,17 +6,23 @@
  * once per page load (on a cohort page, after that page's first chart), and every page, language
  * and group reads the same result from this store. Navigating between pages or languages keeps
  * the JavaScript context, so nothing is generated again.
+ *
+ * Step 56b: the data is ADaM and a summary of SDTM and CDASH; those two layers stay in the worker
+ * until a page asks for them (`requestLayers`, the data page). The worker therefore lives on after
+ * its checks, until the page is closed or a failure ends it (`stop`); there is still one worker
+ * per page load.
  */
 import { create } from 'zustand';
 import { prepare, type Prepared } from '../../engine/query/index.ts';
 import type { Issue, RuleResult } from '../../pipeline/conformance/index.ts';
-import type { PipelineResult } from '../../pipeline/index.ts';
 import type { Section } from '../shell/pages.ts';
 import {
   LAYERS,
   type Hashes,
   type Layer,
   type SpecHashes,
+  type TrialData,
+  type TrialLayers,
   type WorkerMessage,
 } from './protocol.ts';
 
@@ -54,7 +60,7 @@ export interface DataState {
   /** Technical detail of a failure, shown under the readable message. */
   detail: string | null;
   seed: number | null;
-  data: PipelineResult | null;
+  data: TrialData | null;
   prepared: Prepared | null;
   /** The conformance check of this data: totals by severity, every rule's result and the first
    * findings of each rule (protocol.ts ISSUE_CAP). */
@@ -80,6 +86,10 @@ export interface DataState {
     conformance: number | null;
     hash: number | null;
   } | null;
+  /** SDTM and CDASH, asked for with `requestLayers`: `idle` until then; `error` when the worker
+   * could not send them, or did not within RUN_TIMEOUT_MS (asking again tries again); `gone` when
+   * the worker has ended, so they can no longer come (only reloading the page helps). */
+  layers: { status: 'idle' | 'loading' | 'ready' | 'error' | 'gone'; data: TrialLayers | null };
 }
 
 export const useData = create<DataState>()(() => ({
@@ -95,9 +105,19 @@ export const useData = create<DataState>()(() => ({
   verify: 'pending',
   verifyDetail: null,
   timing: null,
+  layers: { status: 'idle', data: null },
 }));
 
 let started = false;
+/** Asks the worker for SDTM and CDASH; set once the worker exists. */
+let ask: (() => void) | null = null;
+
+/** Ask for SDTM and CDASH once (again after a failure); nothing while they are on their way or
+ * there, or before the worker exists. */
+export function requestLayers(): void {
+  const { status } = useData.getState().layers;
+  if (ask && (status === 'idle' || status === 'error')) ask();
+}
 
 /**
  * Watchdog limits. The worker says `started` as soon as its code has loaded; a script that never
@@ -157,13 +177,30 @@ export function startData(expected: Hashes): void {
     return;
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let layersTimer: ReturnType<typeof setTimeout> | undefined;
   // `shown`: the data is on screen, so a failure from now on is the checks' and keeps the data;
-  // `over`: the worker is done (checked, or failed), later messages are ignored
+  // `over`: the checks are done (or failed), later check messages are ignored; `dead`: the
+  // worker was ended, so SDTM and CDASH can no longer come
   let shown = false;
   let over = false;
+  let dead = false;
+  const layers = (data: TrialLayers | null) => {
+    clearTimeout(layersTimer);
+    useData.setState({ layers: { status: data ? 'ready' : dead ? 'gone' : 'error', data } });
+  };
+  ask = () => {
+    if (dead) return layers(null);
+    useData.setState({ layers: { status: 'loading', data: null } });
+    worker.postMessage({ type: 'layers' });
+    layersTimer = setTimeout(() => layers(null), RUN_TIMEOUT_MS);
+  };
   const stop = (error: DataError, detail: string) => {
     clearTimeout(timer);
     worker.terminate();
+    dead = true;
+    const { status } = useData.getState().layers;
+    if (status === 'loading' || status === 'error') layers(null);
+    if (over) return;
     over = true;
     if (shown) useData.setState({ verify: 'failed', verifyDetail: detail });
     else fail(error, detail);
@@ -175,10 +212,13 @@ export function startData(expected: Hashes): void {
   const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
   watch(START_TIMEOUT_MS, 'did not start');
   worker.onerror = (e) => stop('failed', e.message || 'The data worker could not be loaded.');
+  // after the checks, the only message left to read is SDTM and CDASH
   worker.onmessageerror = () =>
-    stop('failed', 'The data worker sent a message that could not be read.');
+    over ? layers(null) : stop('failed', 'The data worker sent a message that could not be read.');
   worker.onmessage = (e: MessageEvent<WorkerMessage>) => {
     const m = e.data;
+    if (m.type === 'layers') return layers({ sdtm: m.sdtm, cdash: m.cdash });
+    if (m.type === 'layersFailed') return layers(null);
     if (over) return;
     if (m.type === 'started') {
       watch(RUN_TIMEOUT_MS, 'did not finish');
@@ -205,8 +245,8 @@ export function startData(expected: Hashes): void {
         stop('failed', reason(err));
       }
     } else if (shown) {
+      // the worker stays: it sends SDTM and CDASH on request
       clearTimeout(timer);
-      worker.terminate();
       over = true;
       try {
         const c = m.conformance;

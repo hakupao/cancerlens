@@ -41,7 +41,8 @@ import {
   stopReplay,
   useReplay,
 } from '../data/replay';
-import { useData } from '../data/store';
+import { useHeldData } from '../data/hold';
+import { REPLAY_RESERVE } from './reserve';
 import { loader, useCode } from '../timeline/load';
 import { DataTile, type DataTileState } from '../views/DataTile';
 import type { Reserve } from '../views/ViewTile';
@@ -60,14 +61,6 @@ import type { FrameRun } from './replay';
 
 const code = loader(() => import('./replayBuild'));
 
-/** Reserved height (measured: the tallest drawn default view in the three languages at the
- * bounds of each width, PFS and OS, every cut-off). */
-export const REPLAY_RESERVE = {
-  wide: 715,
-  mid: 715,
-  tablet: 757,
-  narrow: 841,
-} satisfies Reserve;
 const NO_RESERVE: Reserve = { wide: 0, mid: 0, tablet: 0, narrow: 0 };
 
 /** The time a frame stays on screen while playing. */
@@ -126,9 +119,8 @@ export function ReplaySection({ ep, cutoff, onEp, onCutoff, announce, howTo }: R
   const kit = useChartKit();
   const narrow = useNarrow();
   const reduced = useReducedMotion();
-  const status = useData((s) => s.status);
-  const data = useData((s) => s.data);
-  const prepared = useData((s) => s.prepared);
+  // held (the Analysis page draws its sections one after another): as while the data loads
+  const { status, data, prepared } = useHeldData();
   const group = useGroup((s) => s.group);
   const tr = t as unknown as T;
   const f = kit.labels.fmt;

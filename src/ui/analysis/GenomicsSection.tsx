@@ -27,7 +27,8 @@ import type { T } from '../charts/labels';
 import { useChartKit } from '../charts/useChartKit';
 import { useNarrow } from '../charts/useNarrow';
 import { useGroup } from '../data/group';
-import { useData } from '../data/store';
+import { useHeldData } from '../data/hold';
+import { GENOMICS_RESERVE } from './reserve';
 import { loader, useCode } from '../timeline/load';
 import { DataTile, type DataTileState } from '../views/DataTile';
 import type { Reserve } from '../views/ViewTile';
@@ -35,13 +36,6 @@ import { CLASS_TOKEN, LOLLIPOP_GENES, type Gene, type LolliRun, type OncoRun } f
 import { Oncoprint } from './Oncoprint';
 
 const code = loader(() => import('./genomicsBuild'));
-
-/** Reserved heights (measured: the tallest drawn default view in the three languages at the
- * bounds of each width). */
-export const GENOMICS_RESERVE = {
-  oncoprint: { wide: 300, mid: 300, tablet: 375, narrow: 421 },
-  lollipop: { wide: 389, mid: 389, tablet: 413, narrow: 437 },
-} satisfies Record<string, Reserve>;
 
 /** What the tiles read: ADGF's own arm (TRTP, the planned arm) and the alteration fields. */
 const ONCO_FIELDS = ['ADGF.USUBJID', 'ADGF.TRTP', 'ADGF.PARAMCD', 'ADGF.AVALC', 'ADGF.AACHG'];
@@ -81,9 +75,8 @@ export function GenomicsSection({
   const tc = useTranslations('chart');
   const kit = useChartKit();
   const narrow = useNarrow();
-  const status = useData((s) => s.status);
-  const data = useData((s) => s.data);
-  const prepared = useData((s) => s.prepared);
+  // held (the Analysis page draws its sections one after another): as while the data loads
+  const { status, data, prepared } = useHeldData();
   const group = useGroup((s) => s.group);
   const [byArm, setByArm] = useState(false);
   const evaluated = useMemo(() => (prepared ? evaluate(prepared, group) : null), [prepared, group]);

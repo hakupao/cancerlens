@@ -240,6 +240,8 @@ export const pipelineDeterminismConfig: Linter.Config = {
     'src/ui/data/protocol.ts',
     // the same for the cohort worker (rwd.worker.ts)
     'src/ui/data/rwd-protocol.ts',
+    // the summary of SDTM and CDASH the trial worker sends with ADaM (Step 56b)
+    'src/ui/data/summary.ts',
   ],
   // An eslint-disable comment must not be able to switch these rules off.
   linterOptions: { noInlineConfig: true },

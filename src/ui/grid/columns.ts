@@ -2,7 +2,7 @@
  * Column metadata of the data table, generated from the specifications: for every table of the
  * three layers and every column, its name, label, type, Core, layer and table, how it is drawn,
  * its controlled terminology and whether the field registry lists it. Pure: the specifications
- * and the data are passed in, nothing is read from anywhere else.
+ * and the data's column names are passed in, nothing is read from anywhere else.
  *
  * Render kinds (one rule per layer, so every column gets exactly one):
  * - `subject`: the subject key (USUBJID; on CDASH forms SITEID and SUBJID). Pinned on the left.
@@ -173,8 +173,9 @@ const NO_YES = 'C66742';
  * meaningless; it is a code. */
 export const SDTM_UNIT: Record<string, string> = { AGE: 'AGEU', TRSTRESN: 'TRSTRESU' };
 
-/** Columns of a table in the data's own order (every row has the same keys). */
-const dataColumns = (rows: Row[] | undefined): string[] => (rows?.[0] ? Object.keys(rows[0]) : []);
+/** The columns of each table in the data's own order (the keys of its first row; every row has
+ * the same keys), by layer and name. */
+export type LayerColumns = Record<LayerId, Record<string, string[]>>;
 
 /** Subject key first, then the rest in dataset order. */
 function pinFirst(columns: ColumnMeta[], key: string[]): ColumnMeta[] {
@@ -184,7 +185,7 @@ function pinFirst(columns: ColumnMeta[], key: string[]): ColumnMeta[] {
 
 export class MetadataError extends Error {}
 
-export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
+export function buildTables(specs: ColumnSpecs, data: LayerColumns): TableMeta[] {
   const out: TableMeta[] = [];
   const missing = (what: string) => {
     throw new MetadataError(`no metadata for ${what}`);
@@ -192,7 +193,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
 
   // CDASH
   for (const f of specs.cdash.forms) {
-    const names = dataColumns(data.cdash[f.form]);
+    const names = data.cdash[f.form] ?? [];
     const columns = names.map((n): ColumnMeta => {
       const x = f.fields.find((y) => y.name === n) ?? missing(`${f.form}.${n}`);
       const id = `${f.form}.${n}`;
@@ -244,7 +245,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
   const sdtmRule = new Map(specs.sdtm.rules.map((r) => [`${r.domain}.${r.variable}`, r]));
   for (const domain of specs.sdtmig.domainOrder) {
     const d = specs.sdtm.domains.find((x) => x.domain === domain) ?? missing(domain);
-    const names = dataColumns(data.sdtm[domain]);
+    const names = data.sdtm[domain] ?? [];
     const columns = names.map((n): ColumnMeta => {
       const id = `${domain}.${n}`;
       const v = igVar.get(id) ?? missing(id);
@@ -312,7 +313,7 @@ export function buildTables(specs: ColumnSpecs, data: LayerData): TableMeta[] {
   const registered = new Map(specs.registry.fields.map((f) => [f.id, f]));
   for (const ds of specs.adamMeta.datasetOrder) {
     const d = specs.adam.datasets.find((x) => x.dataset === ds) ?? missing(ds);
-    const names = dataColumns(data.adam[ds]);
+    const names = data.adam[ds] ?? [];
     const columns = names.map((n): ColumnMeta => {
       const id = `${ds}.${n}`;
       const v = adamVar.get(id) ?? missing(id);

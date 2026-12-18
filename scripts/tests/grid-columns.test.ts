@@ -3,7 +3,7 @@ import { FIELDS } from '../../src/engine/fields.ts';
 import { fixedToken } from '../../src/ui/charts/tokens.ts';
 import { PUBLISHED_SEED, runPipeline } from '../../src/pipeline/index.ts';
 import { buildTables, MetadataError, SDTM_UNIT } from '../../src/ui/grid/columns.ts';
-import { buildGridData, layerData, tableKey } from '../../src/ui/grid/dataset.ts';
+import { buildGridData, layerColumns, layerData, tableKey } from '../../src/ui/grid/dataset.ts';
 import { groupRows, selectRows, sortRows } from '../../src/ui/grid/model.ts';
 import { COLUMN_SPECS } from '../../src/ui/grid/specs.ts';
 
@@ -11,7 +11,7 @@ import { COLUMN_SPECS } from '../../src/ui/grid/specs.ts';
  * largest table. */
 const data = runPipeline(PUBLISHED_SEED);
 const layers = layerData(data);
-const tables = buildTables(COLUMN_SPECS, layers);
+const tables = buildTables(COLUMN_SPECS, layerColumns(layers));
 
 describe('column metadata', () => {
   it('44 tables: 21 forms, 17 domains, 6 datasets, in the specifications order', () => {
@@ -53,7 +53,7 @@ describe('column metadata', () => {
   it('a column without metadata is an error, not a guess', () => {
     const broken = structuredClone(layers);
     broken.adam['ADSL'] = broken.adam['ADSL']!.map((r) => ({ ...r, NOPE: 1 }));
-    expect(() => buildTables(COLUMN_SPECS, broken)).toThrow(MetadataError);
+    expect(() => buildTables(COLUMN_SPECS, layerColumns(broken))).toThrow(MetadataError);
   });
 
   it('every CDASH date is a date stored as CRF text (so it sorts in time order)', () => {

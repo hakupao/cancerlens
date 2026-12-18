@@ -31,7 +31,8 @@ import { useChartKit } from '../charts/useChartKit';
 import { useNarrow } from '../charts/useNarrow';
 import { ArmMarker } from '../components/ArmMarker';
 import { useGroup } from '../data/group';
-import { useData } from '../data/store';
+import { useHeldData } from '../data/hold';
+import { COMPETING_RESERVE } from './reserve';
 import { loader, useCode } from '../timeline/load';
 import { DataTile, type DataTileState } from '../views/DataTile';
 import type { Reserve } from '../views/ViewTile';
@@ -40,13 +41,6 @@ import type { CutRow, CutSide } from '../../engine/analysis/competing.ts';
 import type { CifRun, CutRun } from './competing';
 
 const code = loader(() => import('./competingBuild'));
-
-/** Reserved heights (measured: the tallest drawn default view in the three languages at the
- * bounds of each width). */
-export const COMPETING_RESERVE = {
-  cif: { wide: 492, mid: 492, tablet: 534, narrow: 576 },
-  cutpoint: { wide: 452, mid: 452, tablet: 536, narrow: 557 },
-} satisfies Record<string, Reserve>;
 
 const NO_RESERVE: Reserve = { wide: 0, mid: 0, tablet: 0, narrow: 0 };
 
@@ -110,9 +104,8 @@ export function CompetingSection({
   const tc = useTranslations('chart');
   const kit = useChartKit();
   const narrow = useNarrow();
-  const status = useData((s) => s.status);
-  const data = useData((s) => s.data);
-  const prepared = useData((s) => s.prepared);
+  // held (the Analysis page draws its sections one after another): as while the data loads
+  const { status, data, prepared } = useHeldData();
   const group = useGroup((s) => s.group);
   const [band, setBand] = useState(true);
   const evaluated = useMemo(() => (prepared ? evaluate(prepared, group) : null), [prepared, group]);

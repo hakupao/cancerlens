@@ -67,16 +67,16 @@ import {
   type Subgroup,
 } from '../analysis/address';
 import { AeTable } from '../analysis/AeTable';
-import { COMPETING_RESERVE, CompetingSection } from '../analysis/CompetingSection';
-import { GENOMICS_RESERVE, GenomicsSection } from '../analysis/GenomicsSection';
-import { REPLAY_RESERVE, ReplaySection } from '../analysis/ReplaySection';
+import { CompetingSection } from '../analysis/CompetingSection';
+import { GenomicsSection } from '../analysis/GenomicsSection';
+import { ReplaySection } from '../analysis/ReplaySection';
+import { ResponseCharts } from '../analysis/ResponseCharts';
 import { plainMessages, storedPlain, storePlain } from '../analysis/plain';
 import { Consort } from '../analysis/Consort';
 import { CONSORT_FLOW, CONSORT_RELATED, STUDY } from '../analysis/consortModel';
 import { Crosshair, XHAIR_SLOT } from '../analysis/Crosshair';
 import { ForestRows } from '../analysis/ForestRows';
 import { OrrTable } from '../analysis/OrrTable';
-import { RESPONSE_RESERVE, ResponseCharts } from '../analysis/ResponseCharts';
 import { subgroupGroup } from '../analysis/subgroup';
 import { Table1View } from '../analysis/Table1View';
 import { aeChoice, type AeExtra } from '../charts/build/ae';
@@ -86,14 +86,21 @@ import { useNarrow } from '../charts/useNarrow';
 import { FieldPicker } from '../components/FieldPicker';
 import { useGroup } from '../data/group';
 import { useData } from '../data/store';
+import { Held } from '../data/hold';
 import { fieldSections, pickField } from '../explore/fields.ts';
 import { compose, useViews, type Body, type ViewDef } from '../views/registry';
 import { reserveStyle, ViewTile } from '../views/ViewTile';
 import type { TileSpec } from '../builder/dashboard';
-import { RESERVE } from '../analysis/reserve';
-import { GroupNotice, useCustomGroup } from '../group/GroupNotice';
 import { AddView } from '../builder/AddToDashboard';
 import { useDashboardSync } from '../builder/store';
+import {
+  COMPETING_RESERVE,
+  GENOMICS_RESERVE,
+  REPLAY_RESERVE,
+  RESERVE,
+  RESPONSE_RESERVE,
+} from '../analysis/reserve';
+import { GroupNotice, useCustomGroup } from '../group/GroupNotice';
 import { PageHead } from './PageHead';
 import {
   aeBody,
@@ -136,6 +143,24 @@ function navigate(s: AnalysisState, replace = false): boolean {
   if (replace) window.history.replaceState(null, '', url);
   else window.history.pushState(null, '', url);
   return true;
+}
+
+/**
+ * Step 56b: when the data arrives while the page is open (its first arrival in the page load), the
+ * sections are drawn one task after another (`Held` keeps a section as it is while the data loads
+ * until its turn), so no single task draws the whole page. With the data already there when the
+ * page mounts (back on it by a link, or from another page), every section is drawn at once.
+ */
+const TURNS = 9;
+function useTurn(on: boolean): number {
+  const [turn, setTurn] = useState(() => (useData.getState().prepared === null ? 0 : TURNS));
+  useEffect(() => {
+    if (!on || turn >= TURNS) return;
+    // a timer, not an animation frame: a hidden tab draws no frames
+    const id = setTimeout(() => setTurn((n) => n + 1), 0);
+    return () => clearTimeout(id);
+  }, [on, turn]);
+  return turn;
 }
 
 export function AnalysisPage() {
@@ -366,10 +391,14 @@ function Analysis({ query }: { query: string }) {
   const aeBfly = useMemo(() => aeBody('term', state.aeG3, state.aeRel), [state.aeG3, state.aeRel]);
   const aeBflyRelated = useMemo(() => (state.aeG3 ? [aeTable] : undefined), [state.aeG3, aeTable]);
   const prepared = useData((s) => s.prepared);
+  const turn = useTurn(prepared !== null);
+  /** A section waits for its turn once the data is there (`useTurn`). */
+  const held = (k: number) => prepared !== null && turn < k;
+  const safetyHeld = held(5);
   // below 600 px the AE table shows one grade at a time (the butterfly plot's grade switch)
   const narrow = useNarrow();
   const aeRuns = useMemo(() => {
-    if (!prepared) return null;
+    if (!prepared || safetyHeld) return null;
     const one = (b: Body) => {
       const r = run(prepared, compose(b, safetyGroup));
       return r.ok && r.type === 'aggregate' ? (r as AggregateResult) : null;
@@ -381,7 +410,7 @@ function Analysis({ query }: { query: string }) {
       extra[k as keyof AeExtra] = r;
     }
     return { extra: extra as AeExtra, terms: one(aeTable) };
-  }, [prepared, safetyGroup, aeFurther, aeTable]);
+  }, [prepared, safetyHeld, safetyGroup, aeFurther, aeTable]);
   const aeDraw = useMemo(
     () => ({ ae: aeRuns ? { body: aeTable, extra: aeRuns.extra } : null }),
     [aeRuns, aeTable],
@@ -608,214 +637,218 @@ function Analysis({ query }: { query: string }) {
         <h2 className="cl-section__title" id="analysis-tte">
           {ta('sections.tte')}
         </h2>
-        <div className="cl-deck">
-          <ViewTile
-            id="analysis-km"
-            howTo={howTo('km')}
-            page="analysis"
-            kind="km"
-            dest="analysis"
-            level={3}
-            title={(b) => t(`km.${epKey(b)}.title`, { param: pname(b) })}
-            caption={(b) =>
-              byOther(b)
-                ? ta('km.byCaption', {
-                    field: L.field(String(b['by']), undefined, 'text'),
-                    param: epName(b),
+        <Held.Provider value={held(1)}>
+          <div className="cl-deck">
+            <ViewTile
+              id="analysis-km"
+              howTo={howTo('km')}
+              page="analysis"
+              kind="km"
+              dest="analysis"
+              level={3}
+              title={(b) => t(`km.${epKey(b)}.title`, { param: pname(b) })}
+              caption={(b) =>
+                byOther(b)
+                  ? ta('km.byCaption', {
+                      field: L.field(String(b['by']), undefined, 'text'),
+                      param: epName(b),
+                    })
+                  : t(`km.${epKey(b)}.caption`, { param: pname(b) })
+              }
+              method={(b) =>
+                byOther(b)
+                  ? ta('km.byMethod', { field: L.field(String(b['by']), undefined, 'text') })
+                  : t(`km.${epKey(b)}.method`, { param: pname(b) })
+              }
+              original={km}
+              scope={subScope}
+              draw={{ band }}
+              actions={add('analysis-km', { view: 'km', params: { ep: kept } }, whyKm)}
+              switchInHead
+              height={KM_HEIGHT}
+              reserve={RESERVE.km}
+              limitText={ta('km.tooMany')}
+              riskMark={mark}
+              after={
+                // the reading on a narrow screen, in the page's flow under the risk table
+                // (Crosshair.tsx); before a time is chosen, one line says how
+                <div className="cl-xhair__area" data-testid="xhair-area">
+                  <p className="cl-xhair__prompt">{ta('crosshair.prompt')}</p>
+                  <div id={XHAIR_SLOT} />
+                </div>
+              }
+              overlay={({ result, ctx, chart, gen }) =>
+                result.type === 'km' ? (
+                  <Crosshair
+                    result={result as KmResult}
+                    ctx={ctx}
+                    chart={chart}
+                    gen={gen}
+                    onMark={onMark}
+                  />
+                ) : null
+              }
+              under={
+                <>
+                  {sub ? (
+                    <div className="cl-subtag" data-testid="km-subgroup">
+                      <span>{ta('subgroup.tag', { sub: subText! })}</span>
+                      <button
+                        type="button"
+                        className="cl-icon-btn cl-subtag__x"
+                        aria-label={ta('subgroup.remove', { sub: subText! })}
+                        onClick={clearSub}
+                        data-testid="km-subgroup-x"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ) : null}
+                  {state.sub && subResult && !subResult.ok ? (
+                    <p className="cl-tile__note" role="alert" data-testid="km-subgroup-error">
+                      {ta('subgroup.tooComplex')}
+                    </p>
+                  ) : null}
+                  {noRecord !== null ? (
+                    <p className="cl-tile__note" data-testid="km-dor-note">
+                      {ta('km.dorNote', { n: L.fmt.int(noRecord) })}
+                    </p>
+                  ) : null}
+                </>
+              }
+              controls={
+                <>
+                  {endpoint}
+                  {grouping}
+                  <label className="cl-check">
+                    <input
+                      type="checkbox"
+                      checked={band}
+                      onChange={(e) => setBand(e.target.checked)}
+                    />
+                    {tc('km.band')}
+                  </label>
+                </>
+              }
+            />
+            <div className="cl-deck__col">
+              <ViewTile
+                id="analysis-tte"
+                howTo={howTo('tte')}
+                page="analysis"
+                kind="tte"
+                dest="analysis"
+                level={3}
+                title={(b) => t(`tte.${epKey(b)}.title`, { param: pname(b) })}
+                caption={(b) =>
+                  sub && subText
+                    ? ta('tte.subCaption', { sub: subText })
+                    : state.km !== ARM
+                      ? tc('twoSentences', {
+                          a: t(`tte.${epKey(b)}.caption`, { param: pname(b) }),
+                          b: ta('tte.armsNote'),
+                        })
+                      : t(`tte.${epKey(b)}.caption`, { param: pname(b) })
+                }
+                method={(b) =>
+                  tc('twoSentences', {
+                    a: t(`tte.${epKey(b)}.method`, { param: pname(b) }),
+                    b: strat(b),
                   })
-                : t(`km.${epKey(b)}.caption`, { param: pname(b) })
-            }
-            method={(b) =>
-              byOther(b)
-                ? ta('km.byMethod', { field: L.field(String(b['by']), undefined, 'text') })
-                : t(`km.${epKey(b)}.method`, { param: pname(b) })
-            }
-            original={km}
-            scope={subScope}
-            draw={{ band }}
-            actions={add('analysis-km', { view: 'km', params: { ep: kept } }, whyKm)}
-            switchInHead
-            height={KM_HEIGHT}
-            reserve={RESERVE.km}
-            limitText={ta('km.tooMany')}
-            riskMark={mark}
-            after={
-              // the reading on a narrow screen, in the page's flow under the risk table
-              // (Crosshair.tsx); before a time is chosen, one line says how
-              <div className="cl-xhair__area" data-testid="xhair-area">
-                <p className="cl-xhair__prompt">{ta('crosshair.prompt')}</p>
-                <div id={XHAIR_SLOT} />
-              </div>
-            }
-            overlay={({ result, ctx, chart, gen }) =>
-              result.type === 'km' ? (
-                <Crosshair
-                  result={result as KmResult}
-                  ctx={ctx}
-                  chart={chart}
-                  gen={gen}
-                  onMark={onMark}
-                />
-              ) : null
-            }
-            under={
-              <>
-                {sub ? (
-                  <div className="cl-subtag" data-testid="km-subgroup">
-                    <span>{ta('subgroup.tag', { sub: subText! })}</span>
-                    <button
-                      type="button"
-                      className="cl-icon-btn cl-subtag__x"
-                      aria-label={ta('subgroup.remove', { sub: subText! })}
-                      onClick={clearSub}
-                      data-testid="km-subgroup-x"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ) : null}
-                {state.sub && subResult && !subResult.ok ? (
-                  <p className="cl-tile__note" role="alert" data-testid="km-subgroup-error">
-                    {ta('subgroup.tooComplex')}
-                  </p>
-                ) : null}
-                {noRecord !== null ? (
-                  <p className="cl-tile__note" data-testid="km-dor-note">
-                    {ta('km.dorNote', { n: L.fmt.int(noRecord) })}
-                  </p>
-                ) : null}
-              </>
-            }
-            controls={
-              <>
-                {endpoint}
-                {grouping}
+                }
+                original={tte}
+                scope={subScope}
+                actions={add(
+                  'analysis-tte',
+                  { view: 'tte', params: { ep: kept } },
+                  whyDor ?? (sub ? tb('whyView.subgroup') : null),
+                )}
+                switchInHead
+                height={300}
+                reserve={RESERVE.tte}
+              />
+              {exploratory}
+            </div>
+          </div>
+        </Held.Provider>
+        <Held.Provider value={held(2)}>
+          <div className="cl-deck">
+            <ViewTile
+              id="analysis-forest"
+              howTo={howTo('forest')}
+              page="analysis"
+              kind="forest"
+              dest="analysis"
+              level={3}
+              title={(b) => t('forest.title', { param: epName(b) })}
+              caption={(b) =>
+                tc('twoSentences', {
+                  a: tc('twoSentences', {
+                    a: t(`forest.caption.${epKey(b) === 'other' ? 'pfs' : epKey(b)}`),
+                    // what the other rows are, beside the stratified comparison of a subgroup made
+                    // the current group (U2; the page's own: the dashboard's forest tile has no
+                    // curves and no rows that pick a subgroup)
+                    b: tc('twoSentences', {
+                      a: t('forest.unstratified', { param: epName(b) }),
+                      b: t('forest.subgroupRows'),
+                    }),
+                  }),
+                  b: ta('forest.linkHint'),
+                })
+              }
+              method={(b) =>
+                t('forest.method', {
+                  n: Array.isArray(b['subgroups']) ? b['subgroups'].length : 0,
+                  param: pname(b),
+                })
+              }
+              original={forest}
+              draw={{ hideEmpty: !allLevels }}
+              actions={add('analysis-forest', { view: 'forest', params: { ep: kept } }, whyDor)}
+              switchInHead
+              reserve={RESERVE.forest}
+              overlay={({ result, ctx, chart, gen }) =>
+                result.type === 'forest' ? (
+                  <ForestRows
+                    result={result as ForestResult}
+                    ctx={ctx}
+                    chart={chart}
+                    gen={gen}
+                    hideEmpty={!allLevels}
+                    selected={sub}
+                    onPick={pick}
+                  />
+                ) : null
+              }
+              controls={
                 <label className="cl-check">
                   <input
                     type="checkbox"
-                    checked={band}
-                    onChange={(e) => setBand(e.target.checked)}
+                    checked={allLevels}
+                    onChange={(e) => setAllLevels(e.target.checked)}
                   />
-                  {tc('km.band')}
+                  {tc('forest.showEmpty')}
                 </label>
-              </>
-            }
-          />
-          <div className="cl-deck__col">
+              }
+            />
             <ViewTile
-              id="analysis-tte"
-              howTo={howTo('tte')}
+              id="analysis-response"
+              howTo={howTo('response')}
               page="analysis"
-              kind="tte"
+              kind="response"
               dest="analysis"
               level={3}
-              title={(b) => t(`tte.${epKey(b)}.title`, { param: pname(b) })}
-              caption={(b) =>
-                sub && subText
-                  ? ta('tte.subCaption', { sub: subText })
-                  : state.km !== ARM
-                    ? tc('twoSentences', {
-                        a: t(`tte.${epKey(b)}.caption`, { param: pname(b) }),
-                        b: ta('tte.armsNote'),
-                      })
-                    : t(`tte.${epKey(b)}.caption`, { param: pname(b) })
-              }
-              method={(b) =>
-                tc('twoSentences', {
-                  a: t(`tte.${epKey(b)}.method`, { param: pname(b) }),
-                  b: strat(b),
-                })
-              }
-              original={tte}
-              scope={subScope}
-              actions={add(
-                'analysis-tte',
-                { view: 'tte', params: { ep: kept } },
-                whyDor ?? (sub ? tb('whyView.subgroup') : null),
-              )}
+              title={t('response.title')}
+              caption={t('response.caption')}
+              method={t('response.method')}
+              original={RESPONSE}
+              actions={add('analysis-response', { view: 'response', params: {} })}
               switchInHead
-              height={300}
-              reserve={RESERVE.tte}
+              height={140}
+              reserve={RESERVE.response}
             />
-            {exploratory}
           </div>
-        </div>
-        <div className="cl-deck">
-          <ViewTile
-            id="analysis-forest"
-            howTo={howTo('forest')}
-            page="analysis"
-            kind="forest"
-            dest="analysis"
-            level={3}
-            title={(b) => t('forest.title', { param: epName(b) })}
-            caption={(b) =>
-              tc('twoSentences', {
-                a: tc('twoSentences', {
-                  a: t(`forest.caption.${epKey(b) === 'other' ? 'pfs' : epKey(b)}`),
-                  // what the other rows are, beside the stratified comparison of a subgroup made
-                  // the current group (U2; the page's own: the dashboard's forest tile has no
-                  // curves and no rows that pick a subgroup)
-                  b: tc('twoSentences', {
-                    a: t('forest.unstratified', { param: epName(b) }),
-                    b: t('forest.subgroupRows'),
-                  }),
-                }),
-                b: ta('forest.linkHint'),
-              })
-            }
-            method={(b) =>
-              t('forest.method', {
-                n: Array.isArray(b['subgroups']) ? b['subgroups'].length : 0,
-                param: pname(b),
-              })
-            }
-            original={forest}
-            draw={{ hideEmpty: !allLevels }}
-            actions={add('analysis-forest', { view: 'forest', params: { ep: kept } }, whyDor)}
-            switchInHead
-            reserve={RESERVE.forest}
-            overlay={({ result, ctx, chart, gen }) =>
-              result.type === 'forest' ? (
-                <ForestRows
-                  result={result as ForestResult}
-                  ctx={ctx}
-                  chart={chart}
-                  gen={gen}
-                  hideEmpty={!allLevels}
-                  selected={sub}
-                  onPick={pick}
-                />
-              ) : null
-            }
-            controls={
-              <label className="cl-check">
-                <input
-                  type="checkbox"
-                  checked={allLevels}
-                  onChange={(e) => setAllLevels(e.target.checked)}
-                />
-                {tc('forest.showEmpty')}
-              </label>
-            }
-          />
-          <ViewTile
-            id="analysis-response"
-            howTo={howTo('response')}
-            page="analysis"
-            kind="response"
-            dest="analysis"
-            level={3}
-            title={t('response.title')}
-            caption={t('response.caption')}
-            method={t('response.method')}
-            original={RESPONSE}
-            actions={add('analysis-response', { view: 'response', params: {} })}
-            switchInHead
-            height={140}
-            reserve={RESERVE.response}
-          />
-        </div>
+        </Held.Provider>
       </section>
       <section className="cl-section" aria-labelledby="analysis-resp">
         <h2 className="cl-section__title" id="analysis-resp">
@@ -836,73 +869,79 @@ function Analysis({ query }: { query: string }) {
           </label>
           <span className="cl-section__hint">{ta('orr.confirmedHint')}</span>
         </div>
-        <div className="cl-deck">
-          <div className="cl-deck__col">
+        <Held.Provider value={held(3)}>
+          <div className="cl-deck">
+            <div className="cl-deck__col">
+              <ViewTile
+                id="analysis-orr"
+                howTo={howTo('orr')}
+                page="analysis"
+                kind="orr"
+                dest="analysis"
+                level={3}
+                title={(b) => ta(`orr.title.${respKey(b)}`)}
+                caption={ta('orr.caption')}
+                method={(b) => ta(`orr.method.${respKey(b)}`)}
+                original={resp}
+                viewAs={{ chart: ta('table1.viewTable'), table: ta('table1.viewData') }}
+                reserve={RESERVE.orr}
+                render={(r, ctx, body) =>
+                  r.type === 'response' ? (
+                    <OrrTable
+                      result={r as ResponseResult}
+                      ctx={ctx}
+                      caption={ta(`orr.title.${respKey(body)}`)}
+                    />
+                  ) : null
+                }
+              />
+              {exploratory}
+            </div>
             <ViewTile
-              id="analysis-orr"
-              howTo={howTo('orr')}
+              id="analysis-borbar"
+              howTo={howTo('borbar')}
               page="analysis"
-              kind="orr"
+              kind="borbar"
               dest="analysis"
               level={3}
-              title={(b) => ta(`orr.title.${respKey(b)}`)}
-              caption={ta('orr.caption')}
+              title={(b) => ta(`borbar.title.${respKey(b)}`)}
+              caption={ta('borbar.caption')}
               method={(b) => ta(`orr.method.${respKey(b)}`)}
               original={resp}
-              viewAs={{ chart: ta('table1.viewTable'), table: ta('table1.viewData') }}
-              reserve={RESERVE.orr}
-              render={(r, ctx, body) =>
-                r.type === 'response' ? (
-                  <OrrTable
-                    result={r as ResponseResult}
-                    ctx={ctx}
-                    caption={ta(`orr.title.${respKey(body)}`)}
-                  />
-                ) : null
-              }
+              actions={add('analysis-borbar', { view: 'borbar', params: { cbor: state.cbor } })}
+              switchInHead
+              height={140}
+              reserve={RESERVE.borbar}
             />
-            {exploratory}
           </div>
+        </Held.Provider>
+        <Held.Provider value={held(6)}>
+          <ResponseCharts
+            param={state.cbor ? 'CBOR' : 'BOR'}
+            subj={state.subj}
+            onSelect={(u, step) => update({ subj: u }, step)}
+            announce={announce}
+            howTo={howTo}
+          />
+        </Held.Provider>
+        <Held.Provider value={held(4)}>
           <ViewTile
-            id="analysis-borbar"
-            howTo={howTo('borbar')}
+            id="analysis-flow"
+            howTo={howTo('flow')}
             page="analysis"
-            kind="borbar"
+            kind="flow"
             dest="analysis"
             level={3}
-            title={(b) => ta(`borbar.title.${respKey(b)}`)}
-            caption={ta('borbar.caption')}
-            method={(b) => ta(`orr.method.${respKey(b)}`)}
-            original={resp}
-            actions={add('analysis-borbar', { view: 'borbar', params: { cbor: state.cbor } })}
+            title={t('flow.title')}
+            caption={t('flow.caption')}
+            method={t('flow.method')}
+            original={SUBSEQUENT}
+            actions={add('analysis-flow', { view: 'flow', params: {} })}
             switchInHead
-            height={140}
-            reserve={RESERVE.borbar}
+            height={420}
+            reserve={RESERVE.flow}
           />
-        </div>
-        <ResponseCharts
-          param={state.cbor ? 'CBOR' : 'BOR'}
-          subj={state.subj}
-          onSelect={(u, step) => update({ subj: u }, step)}
-          announce={announce}
-          howTo={howTo}
-        />
-        <ViewTile
-          id="analysis-flow"
-          howTo={howTo('flow')}
-          page="analysis"
-          kind="flow"
-          dest="analysis"
-          level={3}
-          title={t('flow.title')}
-          caption={t('flow.caption')}
-          method={t('flow.method')}
-          original={SUBSEQUENT}
-          actions={add('analysis-flow', { view: 'flow', params: {} })}
-          switchInHead
-          height={420}
-          reserve={RESERVE.flow}
-        />
+        </Held.Provider>
       </section>
       <section className="cl-section" aria-labelledby="analysis-safety">
         <h2 className="cl-section__title" id="analysis-safety">
@@ -923,129 +962,143 @@ function Analysis({ query }: { query: string }) {
           </label>
           <span className="cl-section__hint">{ta('ae.relatedHint')}</span>
         </div>
-        <ViewTile
-          id="analysis-aetable"
-          howTo={howTo('aetable')}
-          page="analysis"
-          kind="aetable"
-          dest="analysis"
-          level={3}
-          title={(b) => ta(aeRelOf(b) ? 'ae.table.titleRelated' : 'ae.table.title')}
-          caption={ta('ae.table.caption')}
-          method={(b) =>
-            tc('twoSentences', {
-              a: ta('ae.table.method'),
-              b: ta(aeRelOf(b) ? 'ae.relatedMethod' : 'ae.allMethod'),
-            })
-          }
-          original={aeTable}
-          scope={safetyScope}
-          related={aeRelated}
-          draw={aeDraw}
-          viewAs={{ chart: ta('table1.viewTable'), table: ta('table1.viewData') }}
-          reserve={RESERVE.aetable}
-          controls={narrow ? gradeSeg('ae-table-grade') : undefined}
-          render={(r, ctx, body) =>
-            r.type === 'aggregate' && aeRuns && keyOf(body) === keyOf(aeTable) ? (
-              <AeTable
-                result={r as AggregateResult}
-                extra={aeRuns.extra}
-                ctx={ctx}
-                caption={ta(aeRelOf(body) ? 'ae.table.titleRelated' : 'ae.table.title')}
-                grades={narrow ? (state.aeG3 ? 'g3' : 'all') : 'both'}
-              />
-            ) : null
-          }
-        />
-        <ViewTile
-          id="analysis-aebutterfly"
-          howTo={howTo('aebutterfly')}
-          page="analysis"
-          kind="aebutterfly"
-          dest="analysis"
-          level={3}
-          title={(b) => ta(`ae.bfly.title.${aeRelOf(b) ? 'rel' : 'all'}${aeG3Of(b) ? 'G3' : ''}`)}
-          caption={ta('ae.bfly.caption')}
-          method={(b) =>
-            tc('twoSentences', {
-              a: ta('ae.bfly.method'),
-              b: ta(aeRelOf(b) ? 'ae.relatedMethod' : 'ae.allMethod'),
-            })
-          }
-          original={aeBfly}
-          scope={safetyScope}
-          related={aeBflyRelated}
-          draw={bflyDraw}
-          actions={add(
-            'analysis-aebutterfly',
-            { view: 'aebutterfly', params: { g3: state.aeG3 } },
-            whyBfly,
-          )}
-          switchInHead
-          // the default rows only: "treatment-related" (fewer rows) or "every term" (more) draws
-          // the plot at its own height (the further analyses below it move with it)
-          reserve={state.aeRel || state.aeAll ? undefined : RESERVE.aebutterfly}
-          controls={
-            <>
-              {gradeSeg('ae-grade')}
-              <label className="cl-check">
-                <input
-                  type="checkbox"
-                  checked={state.aeAll}
-                  onChange={(e) => update({ aeAll: e.target.checked })}
-                  data-testid="ae-all-terms"
+        <Held.Provider value={held(5)}>
+          <ViewTile
+            id="analysis-aetable"
+            howTo={howTo('aetable')}
+            page="analysis"
+            kind="aetable"
+            dest="analysis"
+            level={3}
+            title={(b) => ta(aeRelOf(b) ? 'ae.table.titleRelated' : 'ae.table.title')}
+            caption={ta('ae.table.caption')}
+            method={(b) =>
+              tc('twoSentences', {
+                a: ta('ae.table.method'),
+                b: ta(aeRelOf(b) ? 'ae.relatedMethod' : 'ae.allMethod'),
+              })
+            }
+            original={aeTable}
+            scope={safetyScope}
+            related={aeRelated}
+            draw={aeDraw}
+            viewAs={{ chart: ta('table1.viewTable'), table: ta('table1.viewData') }}
+            reserve={RESERVE.aetable}
+            controls={narrow ? gradeSeg('ae-table-grade') : undefined}
+            render={(r, ctx, body) =>
+              r.type === 'aggregate' && aeRuns && keyOf(body) === keyOf(aeTable) ? (
+                <AeTable
+                  result={r as AggregateResult}
+                  extra={aeRuns.extra}
+                  ctx={ctx}
+                  caption={ta(aeRelOf(body) ? 'ae.table.titleRelated' : 'ae.table.title')}
+                  grades={narrow ? (state.aeG3 ? 'g3' : 'all') : 'both'}
                 />
-                {ta('ae.bfly.allTerms')}
-              </label>
-            </>
-          }
-        />
+              ) : null
+            }
+          />
+          <ViewTile
+            id="analysis-aebutterfly"
+            howTo={howTo('aebutterfly')}
+            page="analysis"
+            kind="aebutterfly"
+            dest="analysis"
+            level={3}
+            title={(b) => ta(`ae.bfly.title.${aeRelOf(b) ? 'rel' : 'all'}${aeG3Of(b) ? 'G3' : ''}`)}
+            caption={ta('ae.bfly.caption')}
+            method={(b) =>
+              tc('twoSentences', {
+                a: ta('ae.bfly.method'),
+                b: ta(aeRelOf(b) ? 'ae.relatedMethod' : 'ae.allMethod'),
+              })
+            }
+            original={aeBfly}
+            scope={safetyScope}
+            related={aeBflyRelated}
+            draw={bflyDraw}
+            actions={add(
+              'analysis-aebutterfly',
+              { view: 'aebutterfly', params: { g3: state.aeG3 } },
+              whyBfly,
+            )}
+            switchInHead
+            // the default rows only: "treatment-related" (fewer rows) or "every term" (more) draws
+            // the plot at its own height (the further analyses below it move with it)
+            reserve={state.aeRel || state.aeAll ? undefined : RESERVE.aebutterfly}
+            controls={
+              <>
+                {gradeSeg('ae-grade')}
+                <label className="cl-check">
+                  <input
+                    type="checkbox"
+                    checked={state.aeAll}
+                    onChange={(e) => update({ aeAll: e.target.checked })}
+                    data-testid="ae-all-terms"
+                  />
+                  {ta('ae.bfly.allTerms')}
+                </label>
+              </>
+            }
+          />
+        </Held.Provider>
       </section>
       <section className="cl-section" aria-labelledby="analysis-further">
         <h2 className="cl-section__title" id="analysis-further">
           {tco('section.title')}
         </h2>
         <p className="cl-section__hint">{tco('section.hint')}</p>
-        <CompetingSection
-          cif={state.cif}
-          cut={state.cut}
-          onCif={(c) => update({ cif: c })}
-          onCut={(p) => update({ cut: p }, true)}
-          howTo={howTo}
-          actions={{
-            cif: add('analysis-cif', { view: 'cif', params: { cif: state.cif } }),
-            cutpoint: add('analysis-cutpoint', { view: 'cutpoint', params: { cut: state.cut } }),
-          }}
-        />
+        <Held.Provider value={held(7)}>
+          <CompetingSection
+            cif={state.cif}
+            cut={state.cut}
+            onCif={(c) => update({ cif: c })}
+            onCut={(p) => update({ cut: p }, true)}
+            howTo={howTo}
+            actions={{
+              cif: add('analysis-cif', { view: 'cif', params: { cif: state.cif } }),
+              cutpoint: add('analysis-cutpoint', {
+                view: 'cutpoint',
+                params: { cut: state.cut },
+              }),
+            }}
+          />
+        </Held.Provider>
       </section>
       <section className="cl-section" aria-labelledby="analysis-genomics">
         <h2 className="cl-section__title" id="analysis-genomics">
           {tgn('section.title')}
         </h2>
         <p className="cl-section__hint">{tgn('section.hint')}</p>
-        <GenomicsSection
-          gene={state.gene}
-          onGene={(g) => update({ gene: g })}
-          howTo={howTo}
-          actions={{
-            oncoprint: add('analysis-oncoprint', { view: 'oncoprint', params: {} }),
-            lollipop: add('analysis-lollipop', { view: 'lollipop', params: { gene: state.gene } }),
-          }}
-        />
+        <Held.Provider value={held(8)}>
+          <GenomicsSection
+            gene={state.gene}
+            onGene={(g) => update({ gene: g })}
+            howTo={howTo}
+            actions={{
+              oncoprint: add('analysis-oncoprint', { view: 'oncoprint', params: {} }),
+              lollipop: add('analysis-lollipop', {
+                view: 'lollipop',
+                params: { gene: state.gene },
+              }),
+            }}
+          />
+        </Held.Provider>
       </section>
       <section className="cl-section" aria-labelledby="analysis-maturity">
         <h2 className="cl-section__title" id="analysis-maturity">
           {trp('section.title')}
         </h2>
         <p className="cl-section__hint">{trp('section.hint')}</p>
-        <ReplaySection
-          ep={state.rep}
-          cutoff={state.rcut}
-          onEp={(e) => update({ rep: e })}
-          onCutoff={(c) => update({ rcut: c }, true)}
-          announce={announce}
-          howTo={howTo}
-        />
+        <Held.Provider value={held(9)}>
+          <ReplaySection
+            ep={state.rep}
+            cutoff={state.rcut}
+            onEp={(e) => update({ rep: e })}
+            onCutoff={(c) => update({ rcut: c }, true)}
+            announce={announce}
+            howTo={howTo}
+          />
+        </Held.Provider>
       </section>
     </div>
   );

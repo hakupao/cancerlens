@@ -114,11 +114,14 @@ export function Loading({
   className,
   testId,
   height,
+  text,
 }: {
   className: string;
   testId: string;
   /** The content's height when known in advance (the panel's estimate). */
   height?: number;
+  /** What is loading, when it is not the timeline. */
+  text?: string;
 }) {
   const t = useTranslations('timeline');
   return (
@@ -130,7 +133,7 @@ export function Loading({
         style={height ? { height } : undefined}
       />
       <p className="cl-tl-wait__text" role="status" data-testid={`${testId}-status`}>
-        {t('loading')}
+        {text ?? t('loading')}
       </p>
     </div>
   );
@@ -142,10 +145,13 @@ export function Failed({
   onRetry,
   timedOut,
   testId,
+  message,
 }: {
   onRetry: () => void;
   timedOut: boolean;
   testId: string;
+  /** What could not be loaded, when it is not the timeline. */
+  message?: string;
 }) {
   const t = useTranslations('timeline');
   return (
@@ -155,7 +161,7 @@ export function Failed({
       data-testid={testId}
       data-timed-out={timedOut ? 'true' : 'false'}
     >
-      <p>{t(timedOut ? 'loadTimedOut' : 'loadFailed')}</p>
+      <p>{message ?? t(timedOut ? 'loadTimedOut' : 'loadFailed')}</p>
       {timedOut ? (
         <button
           type="button"
