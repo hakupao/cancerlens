@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test, waitForData } from './fixtures';
+import { expect, openPick, switchLanguage, test, waitForData } from './fixtures';
 
 const DARK_BG = 'rgb(25, 25, 24)'; // --cl-surface-page, dark
 const LIGHT_BG = 'rgb(230, 230, 227)'; // --cl-surface-page, light
@@ -79,11 +79,11 @@ test.describe('system dark, nothing saved', () => {
     await page.goto('/en/data/');
     await waitForData(page);
     await page.evaluate(() => ((window as unknown as { __frames: unknown[] }).__frames.length = 0));
-    await page.getByRole('link', { name: '日本語' }).click();
+    await switchLanguage(page, '日本語');
     await page.waitForURL('**/ja/data/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
     await expect(page.locator('h1')).toHaveText('データ');
-    await page.getByRole('link', { name: '中文' }).click();
+    await switchLanguage(page, '中文');
     await page.waitForURL('**/zh/data/');
     await expect(page.locator('h1')).toHaveText('数据');
     await page.waitForTimeout(300);
@@ -121,14 +121,18 @@ test.describe('the theme switch', () => {
     const html = page.locator('html');
     const group = page.getByRole('group', { name: '主题' });
     await expect(html).toHaveAttribute('data-theme', 'light');
+    await openPick(page, 'theme');
     await expect(group.getByRole('button', { name: '跟随系统' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     await group.getByRole('button', { name: '深色' }).click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
+    // a choice closes the popover
+    await expect(group).toBeHidden();
     await page.reload();
     await expect(html).toHaveAttribute('data-theme', 'dark');
+    await openPick(page, 'theme');
     await expect(group.getByRole('button', { name: '深色' })).toHaveAttribute(
       'aria-pressed',
       'true',

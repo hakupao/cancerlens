@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, switchLanguage, test } from './fixtures';
 
 /** Only `/` picks a language: the saved choice, then the browser languages, then English. */
 const cases = [
@@ -72,7 +72,7 @@ test.describe('an invalid saved language', () => {
 
 test('choosing a language is remembered for the root page', async ({ page }) => {
   await page.goto('/en/');
-  await page.getByRole('link', { name: '中文' }).click();
+  await switchLanguage(page, '中文');
   await page.waitForURL('**/zh/');
   await page.goto('/');
   await page.waitForURL('**/zh/');

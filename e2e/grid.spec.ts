@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { expect, int, RAS_WILD, test, waitForData } from './fixtures';
+import { expect, int, RAS_WILD, switchLanguage, test, waitForData } from './fixtures';
 import { shownAs } from './shown';
 import {
   allTables,
@@ -1119,7 +1119,7 @@ test.describe('headers, address and languages', () => {
     const s = rowsOf('sdtm', 'DM')[5]!['USUBJID'] as string;
     await open(page, `layer=cdash&table=F04&scope=all&subject=${s}`);
     await page.getByTestId('panel-close').click();
-    await page.getByRole('link', { name: '日本語' }).click();
+    await switchLanguage(page, '日本語');
     await page.waitForURL('**/ja/data/**');
     await expect(page.locator('h1')).toHaveText('データ');
     expect(new URL(page.url()).searchParams.get('subject')).toBe(s);
@@ -1131,7 +1131,7 @@ test.describe('headers, address and languages', () => {
       'F04',
     );
     await expect(page.getByTestId('subject-marker')).toBeVisible();
-    await page.getByRole('link', { name: '中文' }).click();
+    await switchLanguage(page, '中文');
     await page.waitForURL('**/zh/data/**');
     await expect(page.locator('[role=tab][aria-selected=true]')).toHaveAttribute(
       'data-table',

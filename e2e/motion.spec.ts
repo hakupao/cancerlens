@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, test, waitForData } from './fixtures';
+import { expect, openPick, switchLanguage, test, waitForData } from './fixtures';
 
 /** Escape on the focused element; true when the layer's exit animation (cl-fade-out) ran. */
 const escapeFades = (layer: Locator) =>
@@ -78,10 +78,10 @@ test('the Inspector drawer slides in and closes; the page under it is pushed at 
 test('a theme switch ends with transitions working again', async ({ page }) => {
   await page.goto('/en/');
   await waitForData(page);
-  await page.locator('[data-theme-option=dark]').click();
+  await (await openPick(page, 'theme')).locator('[data-theme-option=dark]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme-switching', /.*/);
-  await page.locator('[data-theme-option=light]').click();
+  await (await openPick(page, 'theme')).locator('[data-theme-option=light]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme-switching', /.*/);
 });
@@ -113,10 +113,7 @@ test('a language switch is no change: nothing is highlighted', async ({ page }) 
   await page.goto('/en/');
   await waitForData(page);
   await expect(page.getByTestId('group-current')).toHaveText('467');
-  await page
-    .getByRole('navigation', { name: 'Language' })
-    .getByRole('link', { name: '日本語' })
-    .click();
+  await switchLanguage(page, '日本語');
   await expect(page).toHaveURL(/\/ja\/$/);
   await waitForData(page);
   await expect(page.getByTestId('group-current')).toHaveText('467');

@@ -5,7 +5,7 @@ import { PUBLISHED_SEED, runConformance, runPipeline } from '../src/pipeline/ind
 import { specDatasets } from '../src/ui/pipeline/spec.ts';
 import { workbookName, workbookSheets } from '../src/ui/pipeline/workbook.ts';
 import { xlsx } from '../src/ui/pipeline/xlsx.ts';
-import { expect, GOLDEN, test, waitForData } from './fixtures';
+import { expect, GOLDEN, switchLanguage, test, waitForData } from './fixtures';
 
 /**
  * The pipeline page (Step 19b part A): the layer flow and its address, the specification tables
@@ -80,7 +80,7 @@ test('layers: a click is one history entry, a key step replaces it, Back returns
   await expect(page.getByTestId('layer-panel')).toHaveAttribute('data-layer', 'adam');
   await expect(selected(page)).toHaveAttribute('data-testid', 'flow-adam');
   // the choice survives a language switch and a reload
-  await page.getByRole('link', { name: '日本語' }).click();
+  await switchLanguage(page, '日本語');
   await page.waitForURL('**/ja/pipeline/?layer=adam');
   await expect(page.getByTestId('layer-panel')).toHaveAttribute('data-layer', 'adam');
   await page.reload();

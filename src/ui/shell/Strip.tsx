@@ -2,12 +2,11 @@
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
-import { Suspense, useId, useState } from 'react';
+import { Suspense, useId, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { LOCALE_STORAGE_KEY } from '../../i18n/detect';
 import { Link, usePathname, useRouter } from '../../i18n/navigation';
 import { routing, htmlLang } from '../../i18n/routing';
-import { Segmented } from '../components/Segmented';
 import { Changed } from '../components/Changed';
 import { Pending } from '../components/Skeleton';
 import { Tooltip } from '../components/Tooltip';
@@ -267,49 +266,128 @@ function ConformanceBadge({ rules }: { rules: number }) {
 /** The language links keep the page's query (the data page's state), so switching language
  * shows the same table. The query is read on the client only: the exported HTML has the plain
  * links, the Suspense fallback. */
-function LanguageSwitch() {
+function LanguageSwitch({ compact }: { compact?: boolean }) {
   return (
-    <Suspense fallback={<LanguageLinks query={null} />}>
-      <LanguageWithQuery />
+    <Suspense fallback={<LanguageLinks query={null} compact={compact} />}>
+      <LanguageWithQuery compact={compact} />
     </Suspense>
   );
 }
 
-function LanguageWithQuery() {
+function LanguageWithQuery({ compact }: { compact?: boolean }) {
   const q = useSearchParams();
-  return <LanguageLinks query={q.size ? Object.fromEntries(q.entries()) : null} />;
-}
-
-function LanguageLinks({ query }: { query: Record<string, string> | null }) {
-  const t = useTranslations('shell');
-  const locale = useLocale();
-  const pathname = usePathname();
   return (
-    <Segmented label={t('language')} as="nav">
-      {routing.locales.map((l) => (
-        <Link
-          key={l}
-          href={query ? { pathname, query } : pathname}
-          locale={l}
-          lang={htmlLang[l]}
-          hrefLang={htmlLang[l]}
-          aria-current={l === locale ? 'true' : undefined}
-          onClick={() => {
-            try {
-              localStorage.setItem(LOCALE_STORAGE_KEY, l);
-            } catch {
-              // storage unavailable: the root page falls back to the browser languages
-            }
-          }}
-        >
-          {LANGUAGE_NAMES[l]}
-        </Link>
-      ))}
-    </Segmented>
+    <LanguageLinks query={q.size ? Object.fromEntries(q.entries()) : null} compact={compact} />
   );
 }
 
-function ThemeSwitch() {
+/** A compact control of the strip (Step 57): a native popover (the HTML `popover` attribute).
+ * The browser opens and closes it (the trigger, Escape, a click outside), returns the focus to
+ * the trigger and keeps its options in the HTML, usable without JavaScript; CSS anchors it under
+ * the trigger. */
+function Pick({
+  id,
+  kind,
+  inline,
+  summary,
+  children,
+}: {
+  id: string;
+  kind: 'lang' | 'theme';
+  inline?: boolean;
+  summary: ReactNode;
+  children: ReactNode;
+}) {
+  // in the phone's menu (itself a popover) the options are shown as they are, in a row
+  if (inline) return <div className={`cl-pick cl-pick--${kind} cl-pick--inline`}>{children}</div>;
+  return (
+    <div className={`cl-pick cl-pick--${kind}`}>
+      <button
+        type="button"
+        className="cl-pick__btn"
+        popoverTarget={id}
+        data-testid={`${kind}-trigger`}
+      >
+        {summary}
+        <span className="cl-ico cl-ico--chev" aria-hidden="true" />
+      </button>
+      <div
+        id={id}
+        popover="auto"
+        className="cl-pick__panel"
+        // the focus tabbed out of the options (not back to the trigger): the panel closes, so it
+        // does not stay over the page (the browser only closes it on a click outside or Escape)
+        onBlur={(e) => {
+          if (!e.currentTarget.parentElement!.contains(e.relatedTarget))
+            e.currentTarget.hidePopover();
+        }}
+        // a press on the panel itself (its padding, not an option) keeps the focus where it is,
+        // so the blur above does not close it
+        onMouseDown={(e) => {
+          if (!(e.target as Element).closest('a,button')) e.preventDefault();
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function LanguageLinks({
+  query,
+  compact,
+}: {
+  query: Record<string, string> | null;
+  compact?: boolean;
+}) {
+  const t = useTranslations('shell');
+  const locale = useLocale();
+  const pathname = usePathname();
+  const links = routing.locales.map((l) => (
+    <Link
+      key={l}
+      href={query ? { pathname, query } : pathname}
+      locale={l}
+      lang={htmlLang[l]}
+      hrefLang={htmlLang[l]}
+      aria-current={l === locale ? 'true' : undefined}
+      className="cl-pick__item"
+      onClick={(e) => {
+        try {
+          localStorage.setItem(LOCALE_STORAGE_KEY, l);
+        } catch {
+          // storage unavailable: the root page falls back to the browser languages
+        }
+        // a client-side navigation keeps the strip: its popover closes here (`:is()` forgives
+        // the selector where the browser has no popovers)
+        e.currentTarget.closest<HTMLElement>(':is(:popover-open)')?.hidePopover();
+      }}
+    >
+      {LANGUAGE_NAMES[l]}
+    </Link>
+  ));
+  return (
+    <Pick
+      id="cl-pick-lang"
+      kind="lang"
+      inline={!compact}
+      summary={
+        <>
+          <span className="cl-sr-only">{t('language')}</span>
+          <span lang={htmlLang[locale as keyof typeof htmlLang]}>
+            {LANGUAGE_NAMES[locale as keyof typeof LANGUAGE_NAMES]}
+          </span>
+        </>
+      }
+    >
+      <nav aria-label={t('language')}>{links}</nav>
+    </Pick>
+  );
+}
+
+const THEMES = ['system', 'light', 'dark'] as const;
+
+function ThemeSwitch({ compact }: { compact?: boolean }) {
   const t = useTranslations('shell');
   const { choice, setChoice } = useTheme();
   const label: Record<ThemeChoice, string> = {
@@ -317,20 +395,46 @@ function ThemeSwitch() {
     light: t('themeLight'),
     dark: t('themeDark'),
   };
+  const buttons = THEMES.map((c) => (
+    <button
+      key={c}
+      type="button"
+      aria-pressed={choice === null ? undefined : choice === c}
+      data-theme-option={c}
+      className="cl-pick__item"
+      // in the strip a choice closes the popover (the browser does it); not in the phone's menu,
+      // where the options are inline: a screen reader would call them collapsed
+      popoverTarget={compact ? 'cl-pick-theme' : undefined}
+      popoverTargetAction={compact ? 'hide' : undefined}
+      onClick={() => setChoice(c)}
+    >
+      <span className={`cl-ico cl-ico--${c}`} aria-hidden="true" />
+      {label[c]}
+    </button>
+  ));
+  // The trigger shows the choice from <html data-theme-choice>, set before the first paint by
+  // the inline script: the same icon and width before and after hydration (choice is null
+  // until then). The icon is drawn by CSS; only the current choice's name is read.
   return (
-    <Segmented label={t('theme')}>
-      {(['system', 'light', 'dark'] as const).map((c) => (
-        <button
-          key={c}
-          type="button"
-          aria-pressed={choice === null ? undefined : choice === c}
-          data-theme-option={c}
-          onClick={() => setChoice(c)}
-        >
-          {label[c]}
-        </button>
-      ))}
-    </Segmented>
+    <Pick
+      id="cl-pick-theme"
+      kind="theme"
+      inline={!compact}
+      summary={
+        <>
+          <span className="cl-sr-only">{t('theme')}</span>
+          {THEMES.map((c) => (
+            <span key={c} className="cl-pick__now cl-sr-only" data-choice={c}>
+              {label[c]}
+            </span>
+          ))}
+        </>
+      }
+    >
+      <div role="group" aria-label={t('theme')}>
+        {buttons}
+      </div>
+    </Pick>
   );
 }
 
@@ -388,14 +492,14 @@ function InspectorButton() {
   );
 }
 
-function Tools({ rules }: { rules: RuleCounts }) {
+function Tools({ rules, compact }: { rules: RuleCounts; compact?: boolean }) {
   const rwd = useRwdSection();
   return (
     <>
       {rwd ? <RwdGroupBadge /> : <GroupBadge />}
       {rwd ? <RwdConformanceBadge rules={rules.rwd} /> : <ConformanceBadge rules={rules.trial} />}
-      <LanguageSwitch />
-      <ThemeSwitch />
+      <LanguageSwitch compact={compact} />
+      <ThemeSwitch compact={compact} />
       <InspectorButton />
     </>
   );
@@ -433,7 +537,7 @@ export function Strip({ rules }: { rules: RuleCounts }) {
           <span className="cl-study">{study}</span>
         </div>
         <div className="cl-strip__tools">
-          <Tools rules={rules} />
+          <Tools rules={rules} compact />
         </div>
         <Popover.Root>
           <Popover.Trigger asChild>

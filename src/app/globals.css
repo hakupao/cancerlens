@@ -659,30 +659,6 @@
     font-weight: var(--cl-weight-medium);
     box-shadow: var(--cl-shadow-thumb);
   }
-  /* on the strip: an outlined trough, the pressed item filled */
-  .cl-strip .cl-seg {
-    border-radius: var(--cl-radius-control);
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--cl-strip-raised);
-  }
-  .cl-strip .cl-seg > a,
-  .cl-strip .cl-seg > button {
-    height: 24px;
-    padding: 0 9px;
-    border-radius: 3px;
-    color: var(--cl-strip-ink-2);
-    font-size: 13.5px;
-  }
-  .cl-strip .cl-seg > a:hover,
-  .cl-strip .cl-seg > button:hover {
-    color: var(--cl-strip-ink-1);
-  }
-  .cl-strip .cl-seg > [aria-current='true'],
-  .cl-strip .cl-seg > [aria-pressed='true'] {
-    background: var(--cl-strip-raised);
-    color: var(--cl-strip-ink-1);
-    box-shadow: none;
-  }
 
   /* Tool button on the strip (Inspector, Tools) */
   .cl-tool-btn {
@@ -721,12 +697,12 @@
   /* the strip's tools in three groups, a hairline between them: the data's status (group,
      checks), the reader's settings (language, theme), the Inspector. In the row only: the
      phone's menu lays the same tools out as a wrapping list */
-  .cl-strip__row > .cl-strip__tools > nav.cl-seg,
+  .cl-strip__row > .cl-strip__tools > .cl-pick--lang,
   .cl-strip__row > .cl-strip__tools > .cl-tool-btn {
     position: relative;
     margin-left: 10px;
   }
-  .cl-strip__row > .cl-strip__tools > nav.cl-seg::before,
+  .cl-strip__row > .cl-strip__tools > .cl-pick--lang::before,
   .cl-strip__row > .cl-strip__tools > .cl-tool-btn::before {
     content: '';
     position: absolute;
@@ -738,6 +714,278 @@
   }
   .cl-tools-toggle {
     display: none;
+  }
+
+  /* The strip's compact controls (language, theme): a button and a native popover each. Icons
+     are CSS masks, drawn in the text's colour: they cost no JavaScript, and the theme's shows the
+     choice on <html> from the first paint */
+  :root {
+    --cl-ico-system: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.5' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M8 2.5a5.5 5.5 0 0 1 0 11z'/%3E%3C/svg%3E");
+    --cl-ico-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='2.75'/%3E%3Cpath d='M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06'/%3E%3C/svg%3E");
+    --cl-ico-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M13.2 9.6A5.5 5.5 0 1 1 6.4 2.8a4.4 4.4 0 0 0 6.8 6.8z'/%3E%3C/svg%3E");
+    --cl-ico-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4 6.6 11.4 12.5 4.8'/%3E%3C/svg%3E");
+  }
+  .cl-ico {
+    display: inline-block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: center / 16px 16px no-repeat;
+  }
+  .cl-ico--system {
+    mask-image: var(--cl-ico-system);
+  }
+  .cl-ico--light {
+    mask-image: var(--cl-ico-light);
+  }
+  .cl-ico--dark {
+    mask-image: var(--cl-ico-dark);
+  }
+  .cl-ico--chev {
+    width: 10px;
+    height: 10px;
+    mask-size: 10px 10px;
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.75 5 6.75l3-3'/%3E%3C/svg%3E");
+    transition: transform var(--cl-motion-fast) var(--cl-ease);
+  }
+
+  .cl-pick {
+    position: relative;
+    flex: none;
+  }
+  .cl-pick__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 7px 0 var(--cl-space-2);
+    border: 0;
+    border-radius: var(--cl-radius-control);
+    background: transparent;
+    color: var(--cl-strip-ink-2);
+    font: inherit;
+    font-size: 13.5px;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--cl-motion-fast) var(--cl-ease),
+      color var(--cl-motion-fast) var(--cl-ease);
+  }
+  .cl-pick__btn:hover,
+  .cl-pick:has(> :popover-open) > .cl-pick__btn {
+    background: var(--cl-strip-inset);
+    color: var(--cl-strip-ink-1);
+  }
+  .cl-pick__btn:active {
+    background: var(--cl-strip-raised);
+    color: var(--cl-strip-ink-1);
+  }
+  .cl-pick__btn:focus-visible {
+    outline: 2px solid var(--cl-strip-ink-1);
+    outline-offset: 1px;
+  }
+  .cl-pick:has(> :popover-open) > .cl-pick__btn .cl-ico--chev {
+    transform: rotate(180deg);
+  }
+  /* the theme's trigger: the current choice's icon, from <html data-theme-choice>; only its
+     name is read */
+  .cl-pick--theme > .cl-pick__btn::before {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: var(--cl-strip-ink-1);
+    mask: var(--cl-ico-system) center / 16px 16px no-repeat;
+  }
+  [data-theme-choice='light'] .cl-pick--theme > .cl-pick__btn::before {
+    mask-image: var(--cl-ico-light);
+  }
+  [data-theme-choice='dark'] .cl-pick--theme > .cl-pick__btn::before {
+    mask-image: var(--cl-ico-dark);
+  }
+  .cl-pick__now {
+    display: none;
+  }
+  :root:not([data-theme-choice]) .cl-pick__now[data-choice='system'],
+  [data-theme-choice='system'] .cl-pick__now[data-choice='system'],
+  [data-theme-choice='light'] .cl-pick__now[data-choice='light'],
+  [data-theme-choice='dark'] .cl-pick__now[data-choice='dark'] {
+    display: inline;
+  }
+
+  /* the panel: the strip's own surface, one option a row, the current one ticked */
+  .cl-pick__panel {
+    display: grid;
+    gap: 2px;
+    min-width: 168px;
+    padding: 6px;
+    border-radius: var(--cl-radius-control);
+    background: var(--cl-surface-strip);
+    color: var(--cl-strip-ink-1);
+    box-shadow:
+      inset 0 0 0 1px var(--cl-strip-raised),
+      var(--cl-shadow-float);
+    animation: cl-fade var(--cl-motion-fast) var(--cl-ease);
+  }
+  .cl-pick__panel > :is(nav, [role='group']) {
+    display: grid;
+    gap: 2px;
+  }
+  .cl-pick__item {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) 16px;
+    align-items: center;
+    gap: 10px;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--cl-strip-ink-2);
+    font: inherit;
+    font-size: 14px;
+    text-align: start;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+  }
+  /* an option without an icon (the languages) starts in the icon's column all the same */
+  .cl-pick__item:not(:has(> .cl-ico)) {
+    grid-template-columns: minmax(0, 1fr) 16px;
+  }
+  .cl-pick__item::after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: var(--cl-ico-check) center / 16px 16px no-repeat;
+    visibility: hidden;
+  }
+  .cl-pick__item:hover {
+    background: var(--cl-strip-inset);
+    color: var(--cl-strip-ink-1);
+  }
+  .cl-pick__item:focus-visible {
+    background: var(--cl-strip-inset);
+    color: var(--cl-strip-ink-1);
+    box-shadow: inset 0 0 0 2px var(--cl-strip-ink-1);
+  }
+  .cl-pick__item[aria-current='true'],
+  [data-theme-choice='system'] .cl-pick__item[data-theme-option='system'],
+  [data-theme-choice='light'] .cl-pick__item[data-theme-option='light'],
+  [data-theme-choice='dark'] .cl-pick__item[data-theme-option='dark'] {
+    color: var(--cl-strip-ink-1);
+    font-weight: var(--cl-weight-medium);
+  }
+  .cl-pick__item[aria-current='true']::after,
+  [data-theme-choice='system'] .cl-pick__item[data-theme-option='system']::after,
+  [data-theme-choice='light'] .cl-pick__item[data-theme-option='light']::after,
+  [data-theme-choice='dark'] .cl-pick__item[data-theme-option='dark']::after {
+    visibility: visible;
+  }
+  /* in the phone's menu: the same options in a row, as the segmented control was (an outlined
+     trough, the current option filled; no icons, no ticks) */
+  .cl-pick--inline > :is(nav, [role='group']) {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--cl-radius-control);
+    box-shadow: inset 0 0 0 1px var(--cl-strip-raised);
+  }
+  .cl-pick--inline .cl-pick__item {
+    display: inline-flex;
+    height: 24px;
+    padding: 0 9px;
+    font-size: 13.5px;
+  }
+  .cl-pick--inline .cl-pick__item::after,
+  .cl-pick--inline .cl-ico {
+    display: none;
+  }
+  .cl-pick--inline .cl-pick__item[aria-current='true'],
+  [data-theme-choice='system'] .cl-pick--inline [data-theme-option='system'],
+  [data-theme-choice='light'] .cl-pick--inline [data-theme-option='light'],
+  [data-theme-choice='dark'] .cl-pick--inline [data-theme-option='dark'] {
+    background: var(--cl-strip-raised);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cl-ico--chev {
+      transition: none;
+    }
+  }
+  /* the popover, in the top layer: under the strip at its right end, or anchored under its
+     trigger where the browser has anchor positioning */
+  .cl-pick__panel[popover] {
+    position: fixed;
+    inset: 48px var(--cl-space-5) auto auto;
+    margin: 0;
+    border: 0;
+    overflow: visible;
+  }
+  /* shown only while open: a browser without popovers drops the second rule, so the panels
+     stay hidden rather than over the page (and the rules below lay them out in the strip) */
+  .cl-pick__panel[popover] {
+    display: none;
+  }
+  .cl-pick__panel[popover]:popover-open {
+    display: grid;
+  }
+  /* no popovers: the options in the strip's row, as in the phone's menu, without the buttons */
+  @supports not selector(:popover-open) {
+    .cl-pick__btn {
+      display: none;
+    }
+    .cl-pick__panel[popover] {
+      display: block;
+      position: static;
+      min-width: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      animation: none;
+    }
+    .cl-pick__panel > :is(nav, [role='group']) {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: var(--cl-radius-control);
+      box-shadow: inset 0 0 0 1px var(--cl-strip-raised);
+    }
+    .cl-pick__panel .cl-pick__item {
+      display: inline-flex;
+      height: 24px;
+      padding: 0 9px;
+      font-size: 13.5px;
+    }
+    .cl-pick__panel .cl-pick__item::after,
+    .cl-pick__panel .cl-ico {
+      display: none;
+    }
+    .cl-pick__panel .cl-pick__item[aria-current='true'],
+    [data-theme-choice='system'] .cl-pick__panel [data-theme-option='system'],
+    [data-theme-choice='light'] .cl-pick__panel [data-theme-option='light'],
+    [data-theme-choice='dark'] .cl-pick__panel [data-theme-option='dark'] {
+      background: var(--cl-strip-raised);
+    }
+  }
+  .cl-pick--lang > .cl-pick__btn {
+    anchor-name: --cl-pick-lang;
+  }
+  .cl-pick--theme > .cl-pick__btn {
+    anchor-name: --cl-pick-theme;
+  }
+  @supports (position-anchor: --a) {
+    .cl-pick__panel[popover] {
+      top: calc(anchor(bottom) + 9px);
+      right: anchor(right);
+    }
+    .cl-pick--lang > .cl-pick__panel {
+      position-anchor: --cl-pick-lang;
+    }
+    .cl-pick--theme > .cl-pick__panel {
+      position-anchor: --cl-pick-theme;
+    }
   }
   /* the current group's size on the menu button, phones only (D71 B-2): its box keeps the width
      of "nnn / nnn" from the first paint, so nothing moves when the numbers come */
@@ -1395,7 +1643,7 @@
     background: var(--cl-ink-3);
   }
   .cl-strip .cl-tool-btn:active,
-  .cl-strip .cl-seg > :is(a, button):not([aria-current='true']):not([aria-pressed='true']):active {
+  .cl-pick__item:not([aria-current='true']):not([aria-pressed='true']):active {
     background: var(--cl-strip-raised);
     color: var(--cl-strip-ink-1);
   }
@@ -6693,22 +6941,16 @@
     }
   }
   /* the Inspector's name fits: below 1360px the tools sit closer. The study code stays from
-     1280 px in English and Chinese, and from 1295 px in Japanese, the widest: with a group of the
-     reader's own and a classic 15 px scroll bar its strip is 12.6 px short at 1280 px and fits
-     from 1295 px (overlay scroll bars: from 1280 px; measured with this Mac's Japanese system
-     font, Step 32), so below that it leaves the strip (it is in the footer's note) */
+     1280 px in every language: with the compact language and theme controls even Japanese, the
+     widest, with a group of the reader's own and a classic 15 px scroll bar, has some 210 px to
+     spare there (measured with this Mac's Japanese system font, Step 57) */
   @media (max-width: 1359px) {
     .cl-strip__tools {
       gap: var(--cl-space-1);
     }
-    .cl-strip__row > .cl-strip__tools > nav.cl-seg::before,
+    .cl-strip__row > .cl-strip__tools > .cl-pick--lang::before,
     .cl-strip__row > .cl-strip__tools > .cl-tool-btn::before {
       left: -8px;
-    }
-  }
-  @media (min-width: 1280px) and (max-width: 1294px) {
-    :lang(ja) .cl-strip__id .cl-study {
-      display: none;
     }
   }
   @media (max-width: 1279px) {

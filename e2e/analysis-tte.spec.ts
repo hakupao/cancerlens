@@ -7,7 +7,7 @@ import { subgroupGroup } from '../src/ui/analysis/subgroup.ts';
 import { makeFormat } from '../src/ui/charts/format.ts';
 import { forestBody, kmBody, tteBody } from '../src/ui/pages/requests.ts';
 import { engine, ITT } from './engine';
-import { chartOf, expect, test, tile, waitForData } from './fixtures';
+import { chartOf, expect, switchLanguage, test, tile, waitForData } from './fixtures';
 
 /**
  * The analysis page, time-to-event section (Step 17a part B): every number shown equals the
@@ -398,7 +398,7 @@ test.describe('address', () => {
     await expect(km.getByRole('heading')).toHaveText('Overall survival (OS)');
     await page.goForward();
     await expect(km.getByRole('heading')).toHaveText('Duration of response (DoR)');
-    await page.getByRole('link', { name: '日本語' }).click();
+    await switchLanguage(page, '日本語');
     await expect(page).toHaveURL(/\/ja\/analysis\/\?.*ep=DOR/);
     await expect(tile(page, 'analysis-km').getByRole('heading')).toHaveText('奏効期間（DoR）');
     await expect(tile(page, 'analysis-km').getByTestId('km-by').getByTestId('x-field')).toHaveText(

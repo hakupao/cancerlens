@@ -35,7 +35,9 @@ function useInspectorKeys() {
       if (e.key === 'i' || e.key === 'I') {
         e.preventDefault();
         s.toggle(document.activeElement instanceof HTMLElement ? document.activeElement : null);
-      } else if (e.key === 'Escape' && s.open) {
+      } else if (e.key === 'Escape' && s.open && !document.querySelector(':is(:popover-open)')) {
+        // an open popover of the strip (language, theme) is above the drawer: this Escape is
+        // its own. `:is()` forgives a selector the browser does not know (no popover support)
         s.close();
       }
     };

@@ -3,7 +3,7 @@ import { canonicalize, evaluate, prepare, type Prepared } from '../src/engine/qu
 import { PUBLISHED_SEED, runPipeline } from '../src/pipeline/index.ts';
 import { opsFor } from '../src/ui/explore/draft.ts';
 import { PICK_FIELDS, pickField as fieldOf } from '../src/ui/explore/fields.ts';
-import { expect, int, test, waitForData } from './fixtures';
+import { expect, int, switchLanguage, test, waitForData } from './fixtures';
 
 /**
  * The explore page (src/ui/README.md "Explore page"): groups built with the interface give the
@@ -499,7 +499,7 @@ test.describe('groups built with the interface give the engine numbers on every 
       await page.goto('/en/explore/');
       await ready(page);
       await expectCounts(page, g);
-      await page.getByRole('link', { name: '日本語' }).first().click();
+      await switchLanguage(page, '日本語');
       await expect(page).toHaveURL(/\/ja\/explore\/$/);
       await ready(page);
       await expectCounts(page, g);
@@ -706,7 +706,7 @@ test.describe('transitions of the current group, the draft and the saved groups'
     await openExplore(page, RAS_LEFT);
     await node(page, 'where.and[1]').locator('input[data-value="RIGHT"]').check();
     await expect(page.getByTestId('x-unapplied')).toBeVisible();
-    await page.getByRole('link', { name: '中文' }).first().click();
+    await switchLanguage(page, '中文');
     await expect(page).toHaveURL(/\/zh\/explore\/$/);
     await ready(page);
     await expect(page.getByTestId('x-unapplied')).toContainText(

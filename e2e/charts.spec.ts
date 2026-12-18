@@ -17,7 +17,16 @@ import {
   tteRequest,
 } from '../src/ui/pages/requests.ts';
 import { engine, ITT, RAS_WILD_LEFT } from './engine';
-import { chartOf, expect, int, test, tile, waitForData } from './fixtures';
+import {
+  chartOf,
+  expect,
+  int,
+  openPick,
+  switchLanguage,
+  test,
+  tile,
+  waitForData,
+} from './fixtures';
 
 /** Charts, tiles and the Inspector on the Charts and Analysis pages. */
 
@@ -297,7 +306,7 @@ test.describe('languages', () => {
     } as const;
     for (const l of ['en', 'ja', 'zh', 'en'] as const) {
       if (l !== 'en' || page.url().includes('/ja/') || page.url().includes('/zh/')) {
-        await page.getByRole('link', { name: want[l].link, exact: true }).click();
+        await switchLanguage(page, want[l].link);
         await page.waitForURL(`**/${l}/charts/`);
       }
       const t = tile(page, 'charts-arm-bor');
@@ -639,7 +648,8 @@ test.describe('theme', () => {
     const light = await fill();
     expect(light.has).toBe(true);
     const n = await renders(page, id);
-    await page.getByRole('button', { name: 'Dark', exact: true }).click();
+    const themes = await openPick(page, 'theme');
+    await themes.getByRole('button', { name: 'Dark', exact: true }).click();
     await drawn(page, id, n);
     const dark = await fill();
     expect(dark.want).not.toBe(light.want);

@@ -31,7 +31,7 @@ import { makeLabels } from '../src/ui/charts/labels.ts';
 import { namePalette } from '../src/ui/charts/tokens.ts';
 import { Rng } from '../src/pipeline/generate/rng.ts';
 import { ITT, preparedData, RAS_WILD_LEFT } from './engine';
-import { expect, int, LOCALES, test, waitForData } from './fixtures';
+import { expect, int, LOCALES, switchLanguage, test, waitForData } from './fixtures';
 
 /**
  * The chart builder (Charts page) and the dashboard: configurations made by clicking and by
@@ -407,7 +407,7 @@ test('reload, Back / Forward and a language switch keep the chart', async ({ pag
     'Histogram',
   );
   // another language: the same address, the same numbers
-  await page.getByRole('link', { name: '中文' }).click();
+  await switchLanguage(page, '中文');
   await page.waitForURL('**/zh/charts/**');
   expect(new URL(page.url()).search).toBe(q);
   await expect(tile(page).getByTestId('form-switch').locator('[aria-pressed=true]')).toHaveText(

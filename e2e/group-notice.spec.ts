@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test, waitForData } from './fixtures';
+import { expect, switchLanguage, test, waitForData } from './fixtures';
 
 /**
  * The current group under the title of the Charts, Analysis and Dashboard pages (D58 ①), and the
@@ -227,17 +227,17 @@ test.describe('a stored group: the notice has its room from the first paint (D59
     await page.goto('/en/charts/');
     await expect(page.getByTestId('group-notice')).toBeVisible({ timeout: 30_000 });
     await expect(html).toHaveAttribute('data-group', 'custom');
-    await page.getByRole('link', { name: '日本語' }).click();
+    await switchLanguage(page, '日本語');
     await expect(page.locator('h1')).toHaveText('チャート');
     await expect(html).toHaveAttribute('lang', 'ja');
     await expect(html).toHaveAttribute('data-group', 'custom');
-    await page.getByRole('link', { name: '中文' }).click();
+    await switchLanguage(page, '中文');
     await expect(page.locator('h1')).toHaveText('图表');
     await expect(html).toHaveAttribute('data-group', 'custom');
     // the default group: no mark after a switch either
     await page.getByTestId('group-notice-reset').click();
     await expect(html).not.toHaveAttribute('data-group', /./);
-    await page.getByRole('link', { name: 'EN', exact: true }).click();
+    await switchLanguage(page, 'EN');
     await expect(page.locator('h1')).toHaveText('Charts');
     await expect(html).not.toHaveAttribute('data-group', /./);
   });

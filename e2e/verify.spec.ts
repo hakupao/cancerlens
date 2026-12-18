@@ -235,7 +235,7 @@ test.describe('cohort: the data first, the checks after', () => {
  * so the group's counts, shown with the data, do not move when the checks finish.
  */
 test.describe('the strip does not move when the checks finish', () => {
-  /** The group counts' left edge, and the room between the group badge and the language switch
+  /** The group counts' left edge, and the room between the group badge and the language control
    * (where the conformance badge is). */
   const layout = (page: Page) =>
     page.evaluate(() => {
@@ -244,7 +244,7 @@ test.describe('the strip does not move when the checks finish', () => {
       const group = x('.cl-badge--group');
       return {
         count: Math.round(x('[data-testid=group-current]').left * 10) / 10,
-        room: Math.round((x('nav.cl-seg').left - group.right) * 10) / 10,
+        room: Math.round((x('.cl-pick--lang').left - group.right) * 10) / 10,
       };
     });
   for (const path of ['/en/', '/ja/', '/en/rwd/'])

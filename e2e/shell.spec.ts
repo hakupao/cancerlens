@@ -1,4 +1,5 @@
-import { expect, LOCALES, test, waitForData } from './fixtures';
+import type { Page } from '@playwright/test';
+import { expect, LOCALES, openPick, switchLanguage, test, waitForData } from './fixtures';
 
 test('the inspector opens with its button or I, closes with Escape or I, focus returns', async ({
   page,
@@ -122,8 +123,193 @@ test('every strip control has a readable name', async ({ page }) => {
     const name = (await el.getAttribute('aria-label')) ?? (await el.innerText()).trim();
     expect(name.length, await el.evaluate((e) => e.outerHTML)).toBeGreaterThan(0);
   }
+  // language and theme: a button each, named with the current choice, over a popover
+  await expect(page.getByTestId('lang-trigger')).toHaveAccessibleName('Language EN');
+  await expect(page.getByTestId('theme-trigger')).toHaveAccessibleName('Theme System');
+  await openPick(page, 'lang');
   await expect(page.getByRole('navigation', { name: 'Language' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await openPick(page, 'theme');
   await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible();
+});
+
+test.describe('the language and theme controls', () => {
+  test('keyboard: Enter opens, Tab walks the options, Escape closes back on the button', async ({
+    page,
+  }) => {
+    await page.goto('/en/');
+    await waitForData(page);
+    const lang = page.getByTestId('lang-trigger');
+    const langPanel = page.locator('#cl-pick-lang');
+    await page.getByTestId('conformance').focus();
+    await page.keyboard.press('Tab');
+    await expect(lang).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(langPanel).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(langPanel.getByRole('link', { name: 'EN', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(langPanel.getByRole('link', { name: '日本語' })).toBeFocused();
+    // Escape from an option: closed, the focus back on the button
+    await page.keyboard.press('Escape');
+    await expect(langPanel).toBeHidden();
+    await expect(lang).toBeFocused();
+    // Shift+Tab from the options back to the button: the panel stays
+    await page.keyboard.press('Enter');
+    await expect(langPanel).toBeVisible();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(lang).toBeFocused();
+    await expect(langPanel).toBeVisible();
+    // Tab out of the last language: the panel closes, the theme's button is next
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+    await expect(langPanel).toBeHidden();
+    await expect(page.getByTestId('theme-trigger')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(lang).toBeFocused();
+
+    // Space opens too; tabbing out of the last option closes the panel
+    const theme = page.getByTestId('theme-trigger');
+    const themePanel = page.locator('#cl-pick-theme');
+    await page.keyboard.press('Tab');
+    await expect(theme).toBeFocused();
+    await page.keyboard.press(' ');
+    await expect(themePanel).toBeVisible();
+    for (const name of ['System', 'Light', 'Dark']) {
+      await page.keyboard.press('Tab');
+      await expect(themePanel.getByRole('button', { name })).toBeFocused();
+    }
+    await page.keyboard.press('Tab');
+    await expect(themePanel).toBeHidden();
+    await expect(page.getByTestId('inspector-toggle')).toBeFocused();
+  });
+
+  test('a press on the panel itself keeps it open; the focus leaving the page closes it', async ({
+    page,
+  }) => {
+    await page.goto('/en/');
+    await waitForData(page);
+    const panel = page.locator('#cl-pick-lang');
+    const en = panel.getByRole('link', { name: 'EN', exact: true });
+    await page.getByTestId('lang-trigger').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(en).toBeFocused();
+    // the panel's padding, top left: not an option
+    const box = (await panel.boundingBox())!;
+    await page.mouse.click(box.x + 3, box.y + 3);
+    await expect(panel).toBeVisible();
+    await expect(en).toBeFocused();
+    // the focus leaves the document (the end of the page, the address bar): the panel closes
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await expect(panel).toBeHidden();
+  });
+
+  test('with the Inspector open, one Escape closes the panel, the next the drawer', async ({
+    page,
+  }) => {
+    await page.goto('/en/');
+    await waitForData(page);
+    const drawer = page.locator('#cl-inspector');
+    await page.getByTestId('inspector-toggle').click();
+    await expect(drawer).toBeVisible();
+    for (const kind of ['lang', 'theme'] as const) {
+      // opened with the mouse: the focus is on the button, not in the panel
+      const panel = await openPick(page, kind);
+      await expect(page.getByTestId(`${kind}-trigger`)).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(drawer).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect(drawer).toHaveCount(0);
+  });
+
+  test('zh: the buttons are named with the current choice', async ({ page }) => {
+    await page.goto('/zh/');
+    await waitForData(page);
+    await expect(page.getByTestId('lang-trigger')).toHaveAccessibleName('语言 中文');
+    await expect(page.getByTestId('theme-trigger')).toHaveAccessibleName('主题 跟随系统');
+  });
+
+  test.describe('in the phone menu', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+    test('the theme options are plain toggle buttons, not popover triggers', async ({ page }) => {
+      await page.goto('/en/');
+      await waitForData(page);
+      await page.getByTestId('tools-toggle').click();
+      const group = page.locator('.cl-popover__tools').getByRole('group', { name: 'Theme' });
+      await expect(group.getByRole('button')).toHaveCount(3);
+      for (const b of await group.getByRole('button').all()) {
+        await expect(b).not.toHaveAttribute('popovertarget', /.*/);
+        await expect(b).not.toHaveAttribute('aria-expanded', /.*/);
+      }
+      const snap = await group.ariaSnapshot();
+      expect(snap).toContain('[pressed]');
+    });
+  });
+
+  test('a click outside closes; a language chosen closes the panel and is remembered', async ({
+    page,
+  }) => {
+    await page.goto('/en/');
+    await waitForData(page);
+    const panel = await openPick(page, 'lang');
+    await page.mouse.click(400, 400);
+    await expect(panel).toBeHidden();
+    await switchLanguage(page, '日本語');
+    await expect(page).toHaveURL(/\/ja\/$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+    await expect(panel).toBeHidden();
+    await expect(page.getByTestId('lang-trigger')).toHaveAccessibleName('言語 日本語');
+    expect(await page.evaluate(() => localStorage.getItem('cl-lang'))).toBe('ja');
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+    test('the language links are in the HTML and the button still opens them', async ({ page }) => {
+      await page.goto('/en/');
+      const links = page.locator('#cl-pick-lang a[hreflang]');
+      await expect(links).toHaveCount(3);
+      const panel = await openPick(page, 'lang');
+      await panel.getByRole('link', { name: '日本語' }).click();
+      await expect(page).toHaveURL(/\/ja\/$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+    });
+  });
+
+  test.describe('before hydration', () => {
+    // the page's code (not its stylesheet) is held back: its requests fail on the console
+    test.use({ allowConsoleErrors: true });
+    /** Each trigger's width, icon and name. */
+    const triggers = (page: Page) =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        return ['lang', 'theme'].map((k) => {
+          const b = document.querySelector<HTMLElement>(`[data-testid=${k}-trigger]`)!;
+          return {
+            width: b.getBoundingClientRect().width,
+            icon: getComputedStyle(b, '::before').maskImage,
+            text: b.innerText,
+          };
+        });
+      });
+    for (const choice of ['system', 'dark'] as const)
+      test(`the triggers keep their width, icon and name (${choice})`, async ({ page }) => {
+        await page.addInitScript((c) => localStorage.setItem('cl-theme', c), choice);
+        await page.route('**/_next/static/chunks/*.js', (r) => r.abort());
+        const trigger = page.getByTestId('theme-trigger');
+        const name = choice === 'dark' ? 'テーマ ダーク' : 'テーマ システム';
+        await page.goto('/ja/');
+        const before = await triggers(page);
+        await expect(trigger).toHaveAccessibleName(name);
+        await page.unroute('**/_next/static/chunks/*.js');
+        await page.goto('/ja/');
+        await waitForData(page);
+        expect(await triggers(page)).toEqual(before);
+        await expect(trigger).toHaveAccessibleName(name);
+      });
+  });
 });
 
 test.describe('1280 wide', () => {

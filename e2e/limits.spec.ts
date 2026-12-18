@@ -7,7 +7,7 @@ import { homeReady, setGroup } from './home';
  * 404; the footer is the page's contentinfo landmark; no sideways scroll on the overview at
  * 320 px; the overview's Tab order follows its columns; arrow keys in the dashboard's preset
  * list; the phone's module row and the Explore count card do not move after the first paint;
- * the study code in the Japanese header from 1295 px; the Inspector icon of a Charts tile is
+ * the study code in the header from 1280 px in every language (Step 57); the Inspector icon of a Charts tile is
  * never alone on a line it keeps empty.
  */
 
@@ -228,9 +228,8 @@ test.describe('the Explore count card keeps its height when the counts arrive', 
       });
 });
 
-test.describe('the study code is in the header from 1280 px (Japanese: 1295 px)', () => {
-  /** Where the code is shown: from 1280 px, in Japanese from 1295 px (globals.css). */
-  const from = { en: 1280, ja: 1295, zh: 1280 } as const;
+test.describe('the study code is in the header from 1280 px', () => {
+  // in every language, Japanese too: the compact language and theme controls leave it room
   for (const l of LOCALES)
     for (const bar of [0, 15])
       test(`${l}: 1280 to 1440 px, with a group of the reader's own, ${bar ? 'a classic 15 px scroll bar' : 'overlay scroll bars'}`, async ({
@@ -270,7 +269,7 @@ test.describe('the study code is in the header from 1280 px (Japanese: 1295 px)'
               rowH: row.getBoundingClientRect().height,
             };
           });
-          if (r.shown !== width >= from[l] || r.gap < 12 || r.over > 0.5 || r.rowH !== 48)
+          if (!r.shown || r.gap < 12 || r.over > 0.5 || r.rowH !== 48)
             off.push(`${width}: ${JSON.stringify(r)}`);
         }
         expect(off).toEqual([]);

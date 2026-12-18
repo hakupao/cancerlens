@@ -1,4 +1,13 @@
-import { expect, GOLDEN, int, LOCALES, RAS_WILD, test, waitForData } from './fixtures';
+import {
+  expect,
+  GOLDEN,
+  int,
+  LOCALES,
+  RAS_WILD,
+  switchLanguage,
+  test,
+  waitForData,
+} from './fixtures';
 
 /** The data layer: one generation per page load, fingerprints equal to spec/golden/. */
 async function expectReproduced(page: import('@playwright/test').Page) {
@@ -50,9 +59,9 @@ test('one worker per page load: switching pages and languages does not generate 
     await nav.getByRole('link', { name }).click();
     await expect(page.locator('h1')).toHaveText(name);
   }
-  await page.getByRole('link', { name: '日本語' }).click();
+  await switchLanguage(page, '日本語');
   await expect(page.locator('h1')).toHaveText('パイプライン');
-  await page.getByRole('link', { name: '中文' }).click();
+  await switchLanguage(page, '中文');
   await expect(page.locator('h1')).toHaveText('数据流水线');
   await page.getByRole('navigation', { name: '模块' }).getByRole('link', { name: '概览' }).click();
   await expect(page.getByTestId('hash-adam')).toHaveText(GOLDEN.adam);
@@ -90,7 +99,7 @@ test.describe('the current group', () => {
     await page.waitForURL('**/en/charts/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Charts');
     await expect(page.getByTestId('group-current')).toHaveText(String(n));
-    await page.getByRole('link', { name: '日本語' }).click();
+    await switchLanguage(page, '日本語');
     await page.waitForURL('**/ja/charts/');
     await expect(page.getByTestId('group-current')).toHaveText(String(n));
     // the Charts page counts the current group: its first chart summarises n patients

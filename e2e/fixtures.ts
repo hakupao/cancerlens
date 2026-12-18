@@ -89,6 +89,21 @@ export async function waitForData(page: Page) {
   await expect(page.getByTestId('group-current')).toHaveText(/\d/, { timeout: 30_000 });
 }
 
+/** The strip's language or theme control (Step 57): a button over a native popover. Opens the
+ * popover and returns it. */
+export async function openPick(page: Page, kind: 'lang' | 'theme') {
+  await page.getByTestId(`${kind}-trigger`).click();
+  const panel = page.locator(`#cl-pick-${kind}`);
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+/** Switch language with the strip's control: open it, follow the language's link. */
+export async function switchLanguage(page: Page, name: 'EN' | '日本語' | '中文') {
+  const panel = await openPick(page, 'lang');
+  await panel.getByRole('link', { name, exact: true }).click();
+}
+
 /** A data table column header, and the filter popover it opens. */
 export const head = (page: Page, col: string) =>
   page.locator(`[role=columnheader][data-col="${col}"]`);
