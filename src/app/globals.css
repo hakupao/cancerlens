@@ -6041,7 +6041,12 @@
   }
   .cl-foot__links {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--cl-space-2);
+  }
+  /* each item stays whole; a narrow screen wraps between them */
+  .cl-foot__links > * {
+    white-space: nowrap;
   }
   .cl-foot a {
     color: var(--cl-ink-1);

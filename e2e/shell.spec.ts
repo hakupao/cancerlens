@@ -567,13 +567,27 @@ test.describe('375 wide: the header of a phone (D71 B-2)', () => {
   });
 });
 
-// D74: the footer of every page, in three languages: what the data is and is not, the source and
-// its licence, the seed, the fingerprints' state (the overview's checks) and the fixed cut-off
+// D74: the footer of every page, in three languages: what the data is and is not, its author, the
+// source and its licence, the seed, the fingerprints' state (the overview's checks) and the fixed cut-off
 test('the footer: notice, links, seed and the fingerprints reproduced', async ({ page }) => {
   const text = {
-    en: ['not for clinical use', 'Source code', 'MIT licence', 'Seed 1016', '3 of 3 reproduced'],
-    ja: ['臨床には使えません', 'ソースコード', 'MIT ライセンス', 'シード 1016', '3 / 3 再現'],
-    zh: ['不用于临床', '源代码', 'MIT 许可', '种子 1016', '3 / 3 已复现'],
+    en: [
+      'not for clinical use',
+      'Built by Bojiang Zhang',
+      'Source code',
+      'MIT licence',
+      'Seed 1016',
+      '3 of 3 reproduced',
+    ],
+    ja: [
+      '臨床には使えません',
+      '制作：Bojiang Zhang',
+      'ソースコード',
+      'MIT ライセンス',
+      'シード 1016',
+      '3 / 3 再現',
+    ],
+    zh: ['不用于临床', '制作：Bojiang Zhang', '源代码', 'MIT 许可', '种子 1016', '3 / 3 已复现'],
   } as const;
   for (const locale of LOCALES) {
     await page.goto(`/${locale}/explore/`);
@@ -585,8 +599,9 @@ test('the footer: notice, links, seed and the fingerprints reproduced', async ({
     await waitForData(page);
     await expect(fp).toHaveAttribute('data-state', 'reproduced');
     expect((await fp.boundingBox())!.width, locale).toBeCloseTo(before!.width, 0);
-    const [demo, source, licence, seed, ok] = text[locale];
+    const [demo, author, source, licence, seed, ok] = text[locale];
     await expect(foot).toContainText(demo);
+    await expect(foot.locator('.cl-foot__links')).toContainText(author);
     await expect(foot.getByRole('link', { name: source })).toHaveAttribute(
       'href',
       'https://github.com/hakupao/cancerlens',

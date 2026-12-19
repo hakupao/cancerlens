@@ -8,6 +8,7 @@
       "note": "合成数据。ORVANTA-301、KVR-3318 以及所有患者均为虚构。",
       "rwdNote": "合成数据。OSKELAN-RW、它的两家医院系统以及所有患者均为虚构。",
       "demo": "作品集演示，不用于临床。",
+      "builtBy": "制作：{name}",
       "source": "源代码",
       "licence": "MIT 许可",
       "seed": "种子 <b>{seed}</b>",

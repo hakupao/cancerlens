@@ -8,6 +8,7 @@
       "note": "Synthetic data. ORVANTA-301, KVR-3318 and every patient are fictional.",
       "rwdNote": "Synthetic data. OSKELAN-RW, its two hospital systems and every patient are fictional.",
       "demo": "A portfolio demonstration, not for clinical use.",
+      "builtBy": "Built by {name}",
       "source": "Source code",
       "licence": "MIT licence",
       "seed": "Seed <b>{seed}</b>",

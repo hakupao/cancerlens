@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { LICENSE_URL, SOURCE_URL } from '../../i18n/site';
+import { AUTHOR, LICENSE_URL, SOURCE_URL } from '../../i18n/site';
 import { PUBLISHED_SEED } from '../../pipeline/published.ts';
 import { RWD_PUBLISHED_SEED } from '../../pipeline/rwd/published.ts';
 import { Skeleton } from '../components/Skeleton';
@@ -90,6 +90,8 @@ export function Footer({ section }: { section: Section }) {
           {t(rwd ? 'rwdNote' : 'note')} {t('demo')}
         </p>
         <p className="cl-foot__links">
+          <span>{t('builtBy', { name: AUTHOR })}</span>
+          <span aria-hidden="true">·</span>
           <a href={SOURCE_URL}>{t('source')}</a>
           <span aria-hidden="true">·</span>
           <a href={LICENSE_URL}>{t('licence')}</a>
