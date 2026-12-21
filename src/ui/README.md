@@ -5,7 +5,7 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 - `shell/`: the frame of every page (tool strip, module navigation, footer, inspector drawer;
   their look is in "Visual system (D74)" below). The site has two sections (`pages.ts`, D78): the
   trial's seven modules and the real-world cohort's pages under `/rwd/` (below). The module row
-  starts with the two studies as a segmented pair ("Trial / Real-world", a group named "Studies";
+  starts with the two studies as a segmented pair ("Trial / Real-world", a role="group" labelled "Studies";
   the current study raised and `aria-current="true"`, the page tabs keep `"page"`; below 600 px
   only the way to the other study), then after a hairline the section's pages, which scroll on
   their own beside the pair (Step 58); on the cohort's
@@ -815,6 +815,27 @@ response rate table beside the stacked response bar, then subsequent therapy), *
 adverse event table, then the butterfly plot), **Further analyses (exploratory)** (competing
 risks, then the ORV-BM1 cut-point), **Tumour genomics (descriptive)** (the OncoPrint, then the
 lollipop plot) and **Data maturity (replay)** (one tile). The tiles of a section have `h3` titles.
+
+**Contents strip** (`analysis/AnalysisToc.tsx`, Step 59). Under the page's head, a 40 px strip held
+under the shell while the page scrolls: a `nav` ("On this page") with a plain link to each
+section's heading, outside the page's Suspense, so it is in the exported HTML and works before the
+page's code (the page scrolls to the address's anchor once its sections are there). Its rule is
+in one part per section: the section in view in ink, the ones before it grey, the ones after it a
+hairline; the browser marks the section in view (`scroll-target-group`, `:target-current`), and a
+browser without that mark shows the links unmarked. Below 1024 px the links scroll sideways in the
+strip and the marked one is brought to its middle when the page's scroll ends. On this page
+`scroll-padding-top` adds the strip's height (an inline style of the strip: an `html:has(…)` rule
+in the style sheet made the mobile Lighthouse LCP 26 ms later).
+
+**Boxes that scroll once chosen** (Step 59). With a mouse or a trackpad, a table box that scrolls
+inside (`.cl-tile__table`, 560 px) and the swimmer plot's lane list leave the wheel to the page
+until they are clicked or reached by Tab; then the wheel and the arrow keys scroll them, and a
+click elsewhere gives the wheel back. A table box says so in a line over its foot ("Click to scroll
+inside", no room taken) while there is more below; the lane list does not (a click there also
+picks a patient). A browser without scroll timelines (`animation-timeline`) cannot show that line,
+so there a table box scrolls inside at once, as before; only the lane list still waits to be
+chosen. Touch screens scroll inside at once. Only on this page (`.cl-analysis`): the
+dashboard's cells, the Charts page and the cohort's pages keep their boxes as they were.
 
 **Add to dashboard** (Step 43, D44 ③). A view can be added when it is one chart (not a table read
 at its own length, not one mark per patient, not a sequence of frames), whatever it shows is fixed

@@ -2043,6 +2043,13 @@
       "response": "Response and subsequent therapy",
       "safety": "Safety"
     },
+    "toc": {
+      "label": "On this page",
+      "further": "Further analyses",
+      "genomics": "Tumour genomics",
+      "maturity": "Data maturity"
+    },
+    "scrollHint": "Click to scroll inside",
     "consort": {
       "title": "Patient flow (CONSORT)",
       "caption": "How the whole study's patients moved from screening to the analyses: who was randomized, which treatment each arm received, who stopped and why. Select a box to see who is in it.",

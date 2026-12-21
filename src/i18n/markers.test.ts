@@ -15,9 +15,9 @@ const at = (d: Dict, p: string) => p.split('.').reduce<unknown>((o, k) => (o as 
  * new one fail here instead of being skipped silently: give the part a plain sentence, or add it.
  */
 const UNMARKED: Record<string, string> = {
-  en: 'analysis.ep chart.forms chart.orientation chart.periods chart.populationScope chart.populationsShort chart.response chart.spider chart.stats chart.statusShort chart.summary chart.table1 chart.waterfall grid.cell grid.group grid.head groupText pages',
-  ja: 'analysis.ep analysis.sections chart.forms chart.orientation chart.periods chart.populationScope chart.populationsShort chart.stats chart.statusShort chart.summary chart.waterfall grid.cell grid.group grid.groupBar grid.head groupText',
-  zh: 'analysis.ep analysis.sections chart.forest chart.forms chart.orientation chart.periods chart.populationScope chart.populationsShort chart.response chart.spider chart.stats chart.statusShort chart.summary chart.waterfall grid.cell grid.group grid.groupBar grid.head groupText pages',
+  en: 'analysis.ep analysis.toc chart.forms chart.orientation chart.periods chart.populationScope chart.populationsShort chart.response chart.spider chart.stats chart.statusShort chart.summary chart.table1 chart.waterfall grid.cell grid.group grid.head groupText pages',
+  ja: 'analysis.ep analysis.sections analysis.toc chart.forms chart.orientation chart.periods chart.populationScope chart.populationsShort chart.stats chart.statusShort chart.summary chart.waterfall grid.cell grid.group grid.groupBar grid.head groupText',
+  zh: 'analysis.ep analysis.sections analysis.toc chart.forest chart.forms chart.orientation chart.periods chart.populationScope chart.populationsShort chart.response chart.spider chart.stats chart.statusShort chart.summary chart.waterfall grid.cell grid.group grid.groupBar grid.head groupText pages',
 };
 
 describe('markers', () => {

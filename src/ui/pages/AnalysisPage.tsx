@@ -44,6 +44,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
 } from 'react';
 import {
   canonicalizeRequest,
@@ -67,6 +68,7 @@ import {
   type Subgroup,
 } from '../analysis/address';
 import { AeTable } from '../analysis/AeTable';
+import { AnalysisToc } from '../analysis/AnalysisToc';
 import { CompetingSection } from '../analysis/CompetingSection';
 import { GenomicsSection } from '../analysis/GenomicsSection';
 import { ReplaySection } from '../analysis/ReplaySection';
@@ -169,6 +171,7 @@ export function AnalysisPage() {
     <>
       <PageHead pageKey="analysis" />
       <GroupNotice />
+      <AnalysisToc />
       <Suspense fallback={<AnalysisPlaceholder />}>
         <AnalysisFromAddress />
       </Suspense>
@@ -281,7 +284,9 @@ function Analysis({ query }: { query: string }) {
       const el = document.getElementById(id);
       if (!el) return;
       const shell = document.querySelector<HTMLElement>('.cl-shell')?.offsetHeight ?? 0;
-      const top = el.getBoundingClientRect().top + window.scrollY - shell - 12;
+      // and the contents strip held under it
+      const toc = document.querySelector<HTMLElement>('.cl-toc')?.offsetHeight ?? 0;
+      const top = el.getBoundingClientRect().top + window.scrollY - shell - toc - 12;
       window.scrollTo({ top: Math.max(0, Math.round(top)) });
     });
     return () => cancelAnimationFrame(frame);
@@ -551,7 +556,11 @@ function Analysis({ query }: { query: string }) {
   );
 
   return (
-    <div className="cl-stack">
+    <div
+      className="cl-stack cl-analysis"
+      // the line on a box that scrolls only once chosen (globals.css, Step 59 U2)
+      style={{ '--cl-scroll-hint': JSON.stringify(ta('scrollHint')) } as CSSProperties}
+    >
       <p className="cl-sr-only" aria-live="polite" data-testid="analysis-live">
         {live}
       </p>

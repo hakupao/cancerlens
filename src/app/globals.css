@@ -8013,4 +8013,162 @@
     vertical-align: top;
     white-space: normal;
   }
+
+  /* ---------- Analysis page contents (src/ui/analysis/AnalysisToc.tsx, Step 59) ----------
+     A strip held under the shell while the page scrolls, on the page's own colour so what
+     scrolls under it is hidden. Its rule is in one part per section: the section in view (the
+     browser's own mark, scroll-target-group) in ink, the ones before it in grey, the ones after
+     it a hairline. Below 1024 px the links scroll sideways inside the strip. */
+  .cl-toc {
+    position: sticky;
+    top: var(--cl-shell-h);
+    z-index: 40;
+    display: flex;
+    align-items: stretch;
+    gap: var(--cl-space-4);
+    height: 40px;
+    /* a grid item: its links scroll inside it instead of widening the page */
+    min-width: 0;
+    margin: 0 calc(-1 * var(--cl-space-5));
+    padding: 0 var(--cl-space-5);
+    background: var(--cl-surface-page);
+  }
+  .cl-toc__label {
+    align-self: center;
+    color: var(--cl-ink-3);
+    font-size: var(--cl-text-sm);
+    white-space: nowrap;
+  }
+  .cl-toc__list {
+    display: flex;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+    scroll-target-group: auto;
+  }
+  .cl-toc__list li {
+    position: relative;
+    display: flex;
+    flex: 1 0 auto;
+  }
+  .cl-toc__list a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    padding: 0 var(--cl-space-2);
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .cl-toc__list a:hover,
+  .cl-toc__list a:target-current {
+    color: var(--cl-ink-1);
+  }
+  .cl-toc__list a:focus-visible {
+    outline-offset: -2px;
+  }
+  .cl-toc__list li::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: var(--cl-line-rule);
+  }
+  .cl-toc__list li:has(~ li > a:target-current)::after {
+    background: var(--cl-ink-3);
+  }
+  .cl-toc__list li:has(> a:target-current)::after {
+    background: var(--cl-ink-1);
+  }
+  @supports (animation-timeline: scroll()) {
+    .cl-toc__list:not(:focus-within) {
+      animation: cl-edge-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+  @media (max-width: 1023px) {
+    .cl-toc {
+      margin: 0 calc(-1 * var(--cl-space-4));
+      padding: 0 var(--cl-space-4);
+    }
+    .cl-toc__label {
+      display: none;
+    }
+  }
+
+  /* ---------- Analysis page: boxes that scroll only once chosen (Step 59, U2) ----------
+     With a mouse or a trackpad, a table that scrolls inside its box (.cl-tile__table, 560 px)
+     and the swimmer plot's list of lanes leave the wheel to the page until the reader chooses
+     them: a click inside (it focuses the box, a named region with a tab stop) or Tab. Then the
+     wheel and the arrow keys scroll the box; a click elsewhere gives the wheel back to the page.
+     Sideways scrolling is never held back. Touch screens keep scrolling inside at once (a finger
+     on a box is a choice). Nothing changes size: the box keeps its height, the hint takes no room
+     (it sits over the box's last 32 px) and is shown only while there is more below, read from
+     the box's own scroll range (a box that fits has none: no hint). Screen readers skip it. */
+  @media (hover: hover) and (pointer: fine) {
+    .cl-analysis .cl-tl__list:not(:focus-within) {
+      overflow-y: hidden;
+      /* the lane list keeps the wheel at its ends once chosen (contain), not before */
+      overscroll-behavior: auto;
+    }
+    .cl-analysis .cl-tile__table:focus:not(:focus-visible) {
+      outline: 1px solid var(--cl-line-axis);
+      outline-offset: 2px;
+    }
+    /* a table box holds the wheel back only where it can say so: without scroll timelines it
+       scrolls inside at once, as before */
+    @supports (animation-timeline: scroll()) {
+      /* the hint on the tables only: a click on the lane list also picks a patient (it writes the
+         address), so the list is not offered as "click to scroll"; a lane picked, it scrolls.
+         The box's own scroll range, named for its hint (a pseudo-element's scroll(self) would be
+         its own, empty). The scrollbar's room is kept in both states, so choosing a box does
+         not narrow the table where scrollbars take room */
+      .cl-analysis .cl-tile__table {
+        scroll-timeline: --cl-box block;
+        scrollbar-gutter: stable;
+      }
+      .cl-analysis .cl-tile__table:not(:focus-within) {
+        overflow-y: hidden;
+      }
+      .cl-analysis .cl-tile__table::after {
+        content: var(--cl-scroll-hint) / '';
+        position: sticky;
+        bottom: 0;
+        left: 0;
+        z-index: 4;
+        display: block;
+        height: 32px;
+        margin-top: -32px;
+        padding-top: 10px;
+        background: linear-gradient(to bottom, transparent, var(--cl-surface-panel) 55%);
+        color: var(--cl-ink-2);
+        font-size: var(--cl-text-xs);
+        text-align: center;
+        pointer-events: none;
+        opacity: 0;
+        animation: cl-scroll-hint linear both;
+        animation-timeline: --cl-box;
+      }
+      .cl-analysis .cl-tile__table:focus-within::after {
+        visibility: hidden;
+      }
+    }
+  }
+  @keyframes cl-scroll-hint {
+    0%,
+    96% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
 }
