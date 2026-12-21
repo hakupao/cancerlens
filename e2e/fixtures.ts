@@ -64,7 +64,7 @@ export const RWD_PAGES = [
   {
     key: 'rwdEndpoints',
     path: 'rwd/endpoints/',
-    nav: { en: 'Real-world endpoints', ja: 'リアルワールドエンドポイント', zh: '真实世界终点' },
+    nav: { en: 'Real-world endpoints', ja: 'エンドポイント', zh: '真实世界终点' },
     h1: { en: 'Real-world endpoints', ja: 'リアルワールドエンドポイント', zh: '真实世界终点' },
   },
 ] as const;

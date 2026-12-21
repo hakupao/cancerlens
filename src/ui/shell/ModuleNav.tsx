@@ -27,17 +27,18 @@ function centreRow(el: Element | null) {
 }
 const CENTRE_SCRIPT = `(${centreRow.toString()})(document.currentScript.previousElementSibling)`;
 
-/** The section's pages as a horizontal tab row (the trial's seven modules, or the cohort's pages,
- * D78); the current one carries aria-current="page". A click on another page marks it at once
- * (data-pending) until that page is there. At the row's end, the way to the other section: the
- * real-world cohort from the trial's pages, the trial from the cohort's. */
+/** The site's two studies as a segmented pair, the trial and the real-world cohort (Step 58), then
+ * the section's pages as a horizontal tab row (the trial's seven modules, or the cohort's pages,
+ * D78); the current page carries aria-current="page", the current study aria-current="true". The
+ * pages scroll on their own beside the pair, so a phone keeps it on screen (below 600 px it shows
+ * only the way to the other study). A click on another page marks it at once (data-pending) until
+ * that page is there. */
 export function ModuleNav() {
   const t = useTranslations();
   const pathname = usePathname();
   const current = pageOf(pathname);
   const section = sectionOf(pathname);
   const pages = section === 'rwd' ? RWD_PAGES : PAGES;
-  const other = section === 'rwd' ? PAGES[0] : RWD_PAGES[0];
   const router = useRouter();
   const [pending, setPending] = useState<{ key: PageKey; from: PageKey | null } | null>(null);
   // the page changed (to the one asked for, or another): no longer pending
@@ -80,41 +81,64 @@ export function ModuleNav() {
       window.removeEventListener('orientationchange', later);
     };
   }, [current]);
+  // one link of the row or of the pair of studies: `mark` is its aria-current
+  const link = (
+    p: { key: PageKey; path: string },
+    name: string,
+    mark?: 'page' | 'true',
+    testId?: string,
+  ) => {
+    const later = ON_INTENT.test(p.key);
+    const intent = later ? () => router.prefetch(p.path) : undefined;
+    return (
+      <Link
+        key={p.key}
+        href={p.path}
+        aria-current={mark}
+        prefetch={later ? false : undefined}
+        onPointerEnter={intent}
+        onFocus={intent}
+        onTouchStart={intent}
+        onClick={(e) => {
+          // a new tab or window (a modifier, another button) leaves this page where it is
+          const elsewhere = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+          if (p.key !== current && !elsewhere && !e.defaultPrevented)
+            setPending({ key: p.key, from: current });
+        }}
+        data-pending={pending?.key === p.key ? 'true' : undefined}
+        data-testid={testId}
+      >
+        {name}
+      </Link>
+    );
+  };
   return (
     <nav className="cl-modules" aria-label={t('shell.navLabel')}>
-      <div className="cl-modules__row" ref={row} data-testid="module-row">
-        {[...pages, other].map((p) => {
-          const later = ON_INTENT.test(p.key);
-          const switches = p === other;
-          const intent = later ? () => router.prefetch(p.path) : undefined;
-          return (
-            <Link
-              key={p.key}
-              href={p.path}
-              aria-current={p.key === current ? 'page' : undefined}
-              prefetch={later ? false : undefined}
-              onPointerEnter={intent}
-              onFocus={intent}
-              onTouchStart={intent}
-              onClick={(e) => {
-                // a new tab or window (a modifier, another button) leaves this page where it is
-                const elsewhere =
-                  e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
-                if (p.key !== current && !elsewhere && !e.defaultPrevented)
-                  setPending({ key: p.key, from: current });
-              }}
-              data-pending={pending?.key === p.key ? 'true' : undefined}
-              className={switches ? 'cl-modules__switch' : undefined}
-              data-testid={switches ? 'section-switch' : undefined}
-            >
-              {switches
-                ? t(section === 'rwd' ? 'shell.toTrial' : 'shell.toRwd')
-                : t(section === 'rwd' ? `pages.${p.key}Nav` : `pages.${p.key}`)}
-            </Link>
-          );
-        })}
+      <div className="cl-modules__bar">
+        {/* the site's two studies first (Step 58): the one this page belongs to marked
+            aria-current="true" (the row's own mark is "page"), the other the way there */}
+        <div className="cl-seg cl-sections" role="group" aria-label={t('shell.sections')}>
+          {[PAGES[0], RWD_PAGES[0]].map((p, i) => {
+            const here = (i === 1) === (section === 'rwd');
+            return link(
+              p,
+              t(i ? 'shell.sectionRwd' : 'shell.sectionTrial'),
+              here ? 'true' : undefined,
+              here ? undefined : 'section-switch',
+            );
+          })}
+        </div>
+        <div className="cl-modules__row" ref={row} data-testid="module-row">
+          {pages.map((p) =>
+            link(
+              p,
+              t(section === 'rwd' ? `pages.${p.key}Nav` : `pages.${p.key}`),
+              p.key === current ? 'page' : undefined,
+            ),
+          )}
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: CENTRE_SCRIPT }} />
       </div>
-      <script dangerouslySetInnerHTML={{ __html: CENTRE_SCRIPT }} />
     </nav>
   );
 }

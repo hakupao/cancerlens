@@ -4,7 +4,7 @@ import { expect, switchLanguage, test, waitForData } from './fixtures';
 /**
  * The current group under the title of the Charts, Analysis and Dashboard pages (D58 ①), and the
  * line under the Analysis page's readouts (D56 ②): shown for a group the reader chose only, at
- * every width (the top bar's count is in the menu below 1280 px), in three languages, with
+ * every width (the top bar's count is in the menu below 1200 px), in three languages, with
  * "Restore the default group" (10 s to undo) and a link to the Explore page.
  */
 const RAS_WILD_LEFT = {

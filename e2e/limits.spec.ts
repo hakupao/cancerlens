@@ -7,8 +7,8 @@ import { homeReady, setGroup } from './home';
  * 404; the footer is the page's contentinfo landmark; no sideways scroll on the overview at
  * 320 px; the overview's Tab order follows its columns; arrow keys in the dashboard's preset
  * list; the phone's module row and the Explore count card do not move after the first paint;
- * the study code in the header from 1280 px in every language (Step 57); the Inspector icon of a Charts tile is
- * never alone on a line it keeps empty.
+ * the study code in the header beside the tools from 1200 px in every language (Steps 57, 58);
+ * the Inspector icon of a Charts tile is never alone on a line it keeps empty.
  */
 
 /** What `perFrame` reads: the left edge of the phone's current module link, or the height of the
@@ -228,14 +228,15 @@ test.describe('the Explore count card keeps its height when the counts arrive', 
       });
 });
 
-test.describe('the study code is in the header from 1280 px', () => {
-  // in every language, Japanese too: the compact language and theme controls leave it room
+test.describe('the study code is in the header beside the tools from 1200 px', () => {
+  // in every language, Japanese too: the compact language and theme controls leave it room (the
+  // tools are on the row from 1200 px, Step 58)
   for (const l of LOCALES)
     for (const bar of [0, 15])
-      test(`${l}: 1280 to 1440 px, with a group of the reader's own, ${bar ? 'a classic 15 px scroll bar' : 'overlay scroll bars'}`, async ({
+      test(`${l}: 1200 to 1440 px, with a group of the reader's own, ${bar ? 'a classic 15 px scroll bar' : 'overlay scroll bars'}`, async ({
         page,
       }) => {
-        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.setViewportSize({ width: 1200, height: 800 });
         await page.goto(`/${l}/`);
         await waitForData(page);
         // a classic scroll bar takes 15 px of the layout while the media queries see the window
@@ -252,7 +253,8 @@ test.describe('the study code is in the header from 1280 px', () => {
         await page.evaluate(() => document.fonts.ready);
         const off: string[] = [];
         for (const width of [
-          1280, 1287, 1294, 1295, 1300, 1310, 1320, 1359, 1360, 1400, 1439, 1440,
+          1200, 1210, 1240, 1279, 1280, 1287, 1294, 1295, 1300, 1310, 1320, 1359, 1360, 1400, 1439,
+          1440,
         ]) {
           await page.setViewportSize({ width, height: 800 });
           const r = await page.evaluate(() => {

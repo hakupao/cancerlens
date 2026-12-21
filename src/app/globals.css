@@ -1017,14 +1017,24 @@
     background: var(--cl-surface-panel);
     box-shadow: inset 0 -1px 0 var(--cl-line-rule);
   }
-  .cl-modules__row {
-    position: relative;
+  /* the pair of studies, then the section's pages (Step 58); the pages scroll on their own
+     beside the pair, so a phone keeps it on screen */
+  .cl-modules__bar {
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 17px;
     max-width: 1648px;
     height: 42px;
     margin: 0 auto;
     padding: 0 var(--cl-space-5);
+  }
+  .cl-modules__row {
+    position: relative;
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+    height: 42px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -1078,6 +1088,80 @@
   }
   .cl-modules__row > a[data-pending]::after {
     background: var(--cl-line-axis);
+  }
+  /* the two studies, a segmented pair (the current one raised), a hairline before the pages.
+     Fixed widths per language (the IBM Plex widths, rounded up): the pages beside it do not move
+     when the web font replaces the fallback, nor when the current study's name turns medium */
+  .cl-sections {
+    position: relative;
+    --cl-sec-a: 54px;
+    --cl-sec-b: 95px;
+  }
+  :lang(ja) .cl-sections {
+    --cl-sec-a: 82px;
+    --cl-sec-b: 123px;
+  }
+  :lang(zh) .cl-sections {
+    --cl-sec-a: 82px;
+    --cl-sec-b: 82px;
+  }
+  .cl-sections::after {
+    content: '';
+    position: absolute;
+    right: -9px;
+    top: 6px;
+    bottom: 6px;
+    width: 1px;
+    background: var(--cl-line-rule);
+  }
+  .cl-sections > a {
+    flex: none;
+    justify-content: center;
+    width: var(--cl-sec-a);
+    height: 26px;
+    font-size: 14px;
+  }
+  .cl-sections > a + a {
+    width: var(--cl-sec-b);
+  }
+  .cl-sections > a[data-pending] {
+    cursor: progress;
+  }
+  @media (max-width: 599px) {
+    .cl-modules__bar {
+      gap: 13px;
+    }
+    .cl-sections {
+      --cl-sec-a: 46px;
+      --cl-sec-b: 85px;
+    }
+    :lang(ja) .cl-sections {
+      --cl-sec-a: 72px;
+      --cl-sec-b: 112px;
+    }
+    :lang(zh) .cl-sections {
+      --cl-sec-a: 72px;
+      --cl-sec-b: 72px;
+    }
+    .cl-sections::after {
+      right: -7px;
+    }
+    /* a phone keeps only the way to the other study: the section's own page names (the
+       cohort's are long) keep their room beside it */
+    .cl-sections > [aria-current='true'] {
+      display: none;
+    }
+    /* a finger-sized target: the row's height, as the strip's small controls */
+    .cl-sections > a {
+      position: relative;
+      padding: 0 var(--cl-space-2);
+      font-size: 13.5px;
+    }
+    .cl-sections > a::before {
+      content: '';
+      position: absolute;
+      inset: -8px 0;
+    }
   }
 
   /* Page */
@@ -3208,6 +3292,97 @@
   }
   .cl-page-head:has(+ .cl-home) .cl-lede {
     line-height: 22px;
+  }
+  /* The overview's way to the cohort (Step 58): a card beside the introduction from 1280 px (in
+     the head's empty right side, so the tiles below do not move), under it below. Its edge is
+     the cohort's four cancers in their chart colours; the whole card follows its link. */
+  .cl-entry {
+    position: relative;
+    display: flex;
+    gap: var(--cl-space-3);
+    max-width: 560px;
+    padding: 9px var(--cl-space-4) 9px var(--cl-space-3);
+    background: var(--cl-surface-panel);
+    border-radius: var(--cl-radius-panel);
+    box-shadow: var(--cl-shadow-panel);
+    transition: box-shadow var(--cl-motion-fast) var(--cl-ease);
+  }
+  .cl-entry:hover {
+    box-shadow: var(--cl-shadow-raised);
+  }
+  .cl-entry__edge {
+    flex: none;
+    width: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+      var(--cl-cat-1) 0 25%,
+      var(--cl-cat-2) 25% 50%,
+      var(--cl-cat-3) 50% 75%,
+      var(--cl-cat-4) 75%
+    );
+  }
+  .cl-entry__body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .cl-entry__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--cl-ink-1);
+    font-weight: var(--cl-weight-strong);
+    line-height: 22px;
+    text-decoration: none;
+  }
+  /* the whole card is the link's target; the focus ring goes round the card */
+  .cl-entry__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--cl-radius-panel);
+  }
+  .cl-entry__link:focus-visible {
+    outline: none;
+  }
+  .cl-entry__link:focus-visible::after {
+    outline: 2px solid var(--cl-line-focus);
+    outline-offset: 2px;
+  }
+  .cl-entry:hover .cl-entry__link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .cl-entry__link svg {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+  .cl-entry__text {
+    margin: 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+    line-height: 21px;
+    text-wrap: pretty;
+  }
+  @media (min-width: 1280px) {
+    .cl-page-head:has(> .cl-entry) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+      column-gap: var(--cl-space-6);
+    }
+    .cl-page-head > .cl-entry {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: end;
+    }
+  }
+  @media (max-width: 1279px) {
+    .cl-page-head > .cl-entry {
+      margin-top: var(--cl-space-2);
+    }
   }
   /* a sentence in place of a view (no patients, ...) keeps whole-pixel lines */
   .cl-home .cl-tile__main .cl-tile__note {
@@ -6945,10 +7120,10 @@
       display: none;
     }
   }
-  /* the Inspector's name fits: below 1360px the tools sit closer. The study code stays from
-     1280 px in every language: with the compact language and theme controls even Japanese, the
-     widest, with a group of the reader's own and a classic 15 px scroll bar, has some 210 px to
-     spare there (measured with this Mac's Japanese system font, Step 57) */
+  /* the Inspector's name fits: below 1360px the tools sit closer. The study code stays beside
+     the tools from 1200 px in every language: with the compact language and theme controls even
+     Japanese, the widest, with a group of the reader's own and a classic 15 px scroll bar, has
+     some 130 px to spare there (measured with this Mac's Japanese system font, Steps 57, 58) */
   @media (max-width: 1359px) {
     .cl-strip__tools {
       gap: var(--cl-space-1);
@@ -6963,8 +7138,9 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  /* Below the 1280px desktop minimum the tools fold into a menu; the synthetic-data label stays */
-  @media (max-width: 1279px) {
+  /* Below 1200 px the tools fold into a menu (Step 58: from 1279, the header having the room);
+     the synthetic-data label stays */
+  @media (max-width: 1199px) {
     .cl-strip__row > .cl-strip__tools {
       display: none;
     }
@@ -6976,7 +7152,7 @@
     .cl-strip__row {
       padding: 0 var(--cl-space-4);
     }
-    .cl-modules__row,
+    .cl-modules__bar,
     .cl-page,
     .cl-drawer__bar,
     .cl-drawer__body {
@@ -7487,23 +7663,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--cl-space-3);
     align-content: start;
-  }
-  /* the way to the other section, at the module row's end, apart from the pages by a hairline */
-  .cl-modules__row > a.cl-modules__switch {
-    margin-left: auto;
-    padding-left: 16px;
-  }
-  .cl-modules__row > a.cl-modules__switch::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 12px;
-    bottom: 12px;
-    width: 1px;
-    background: var(--cl-line-rule);
-  }
-  .cl-modules__row > a.cl-modules__switch::after {
-    left: 16px;
   }
   /* observational, synthetic: a quiet inset band with the synthetic-data hatch */
   .cl-rwd-banner {

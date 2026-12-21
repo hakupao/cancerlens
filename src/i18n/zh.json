@@ -70,8 +70,9 @@
     "tools": "工具",
     "loading": "正在加载数据",
     "inspectorAbout": "显示本页每张图是怎么来的：向数据发出的请求、得到的结果，以及每个数字的来源。",
-    "toRwd": "真实世界队列",
-    "toTrial": "ORVANTA-301 试验",
+    "sections": "研究",
+    "sectionTrial": "临床试验",
+    "sectionRwd": "真实世界",
     "rwdGroupTitle": "整个队列和当前组的患者数",
     "rwdConformanceAbout": "队列三层（医院导出、通用数据模型、分析数据集）共 {n, number} 条规则，在你的浏览器里对这份合成数据运行；“提示”不算问题。",
     "rwdConformanceTitle": "队列数据的合规检查"
@@ -2948,6 +2949,10 @@
     }
   },
   "home": {
+    "rwdEntry": {
+      "title": "OSKELAN-RW 真实世界队列",
+      "text": "本站另一项虚构研究：2,600 名晚期肺癌、乳腺癌、前列腺癌或肾癌患者的日常诊疗记录，而非临床试验。"
+    },
     "readout": {
       "title": "主要结果",
       "caption": "当前组的主要数字，按治疗组列出。",

@@ -5,7 +5,7 @@
  * when it is not the default one: its conditions in words (without the variable names, D58 ⑧),
  * how many patients it holds out of its population, "Restore the default group" and a link to
  * the Explore page. After a restore, one line says so with "Undo" for 10 s. The top bar has a
- * count too, but below 1280 px it is in the menu; this line is in the page itself, at every
+ * count too, but below 1200 px it is in the menu; this line is in the page itself, at every
  * width.
  *
  * The group is read from the store of this page load: a change made in another tab shows after a

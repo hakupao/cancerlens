@@ -75,7 +75,7 @@ for (const locale of LOCALES) {
         await expect(page.getByTestId('seed-result')).toBeVisible({ timeout: 60_000 });
       }
     }
-    // the cohort's section, by its link at the module row's end, and back
+    // the cohort's section, by the pair of studies at the module row's start, and back
     await page.getByTestId('section-switch').click();
     await page.waitForURL(`**/${locale}/${RWD_PAGES[0].path}`);
     await waitForData(page);

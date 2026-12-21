@@ -20,16 +20,9 @@ import {
 const O = 'https://cancerlens.bojiang.org';
 const P = RWD_PAGES[0];
 const NAV = { en: 'Modules', ja: 'モジュール', zh: '模块' } as const;
-const TO_RWD = {
-  en: 'Real-world cohort',
-  ja: 'リアルワールドコホート',
-  zh: '真实世界队列',
-} as const;
-const TO_TRIAL = {
-  en: 'ORVANTA-301 trial',
-  ja: 'ORVANTA-301 試験',
-  zh: 'ORVANTA-301 试验',
-} as const;
+/** The pair of studies at the module row's start (Step 58): the way to the other study. */
+const TO_RWD = { en: 'Real-world', ja: 'リアルワールド', zh: '真实世界' } as const;
+const TO_TRIAL = { en: 'Trial', ja: '臨床試験', zh: '临床试验' } as const;
 const SEED = { en: 'Seed 1', ja: 'シード 1', zh: '种子 1' } as const;
 const TRIAL_SEED = { en: 'Seed 1016', ja: 'シード 1016', zh: '种子 1016' } as const;
 /** A string of the cohort's generator and conformance code only (a rule id). */
@@ -60,9 +53,10 @@ for (const locale of LOCALES) {
       await expect(page.locator('html')).toHaveAttribute('lang', HTML_LANG[locale]);
       await expect(page.locator('h1')).toHaveText(P.h1[locale]);
       const nav = page.getByRole('navigation', { name: NAV[locale] });
-      // the section's pages only (the trial's seven modules are not in its row), and the way back
+      // the section's pages only (the trial's seven modules are not in its row), and the pair of
+      // studies (this one and the way back)
       await expect(nav.locator('[aria-current="page"]')).toHaveText(P.nav[locale]);
-      await expect(nav.getByRole('link')).toHaveCount(4);
+      await expect(nav.getByRole('link')).toHaveCount(5);
       await expect(nav.getByTestId('section-switch')).toHaveText(TO_TRIAL[locale]);
       await expect(nav.getByTestId('section-switch')).toHaveAttribute('href', `/${locale}/`);
       await expect(page.locator('.cl-strip__id .cl-study')).toHaveText('OSKELAN-RW');
@@ -100,7 +94,7 @@ test('the trial pages link to the cohort and keep their own seven modules', asyn
   for (const locale of LOCALES) {
     await page.goto(`/${locale}/analysis/`);
     const nav = page.getByRole('navigation', { name: NAV[locale] });
-    await expect(nav.getByRole('link')).toHaveCount(8);
+    await expect(nav.getByRole('link')).toHaveCount(9);
     const to = nav.getByTestId('section-switch');
     await expect(to).toHaveText(TO_RWD[locale]);
     await expect(to).toHaveAttribute('href', `/${locale}/rwd/`);

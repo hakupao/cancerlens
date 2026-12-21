@@ -5,8 +5,10 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
 - `shell/`: the frame of every page (tool strip, module navigation, footer, inspector drawer;
   their look is in "Visual system (D74)" below). The site has two sections (`pages.ts`, D78): the
   trial's seven modules and the real-world cohort's pages under `/rwd/` (below). The module row
-  shows the section's pages and, at its end after a hairline, the way to the other section
-  ("Real-world cohort" on the trial's pages, "ORVANTA-301 trial" on the cohort's); on the cohort's
+  starts with the two studies as a segmented pair ("Trial / Real-world", a group named "Studies";
+  the current study raised and `aria-current="true"`, the page tabs keep `"page"`; below 600 px
+  only the way to the other study), then after a hairline the section's pages, which scroll on
+  their own beside the pair (Step 58); on the cohort's
   pages the strip shows the cohort's code (OSKELAN-RW), its size and current group (a link to the
   cohort's search page) and its own conformance rules (not a link: the cohort has no pipeline
   page), and the footer and the data status the cohort's data. On a
@@ -579,6 +581,13 @@ The study at a glance for the current group (`HomePage.tsx`):
   not crowd as the screen grows;
   one column below, in the same order (key results first). The dataset fingerprints
   (`home/HashPanel.tsx`) close the page.
+- Beside the introduction, a card for the site's other study, the real-world cohort (Step 58,
+  `src/app/[locale]/rwd-entry.tsx`): rendered on the server and passed in as `HomePage`'s
+  `entry`, so it is in the exported HTML and adds no code; its link is a plain `<a>` (not
+  prefetched: the cohort's code is fetched on its own pages only), stretched over the card. From
+  1280 px it sits in the head's empty right side, no taller than the title and introduction, so
+  the tiles below do not move; below 1280 px it follows the introduction. Its left edge carries
+  the cohort's four cancers in their chart colours (`--cl-cat-1..4`).
 
 **Links with the tile's state** (`links.ts`). Each tile has one destination link
 (`components/DestLink.tsx`, fetched on intent only, as the module row): the KM tile opens the

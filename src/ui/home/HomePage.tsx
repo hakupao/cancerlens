@@ -75,7 +75,7 @@ function useAfterFirstPaint(): boolean {
   return painted;
 }
 
-export function HomePage() {
+export function HomePage({ entry }: { entry?: ReactNode }) {
   const t = useTranslations('views');
   const ta = useTranslations('analysis.ep');
   const tc = useTranslations('chart');
@@ -163,7 +163,7 @@ export function HomePage() {
 
   return (
     <>
-      <PageHead pageKey="home" />
+      <PageHead pageKey="home" aside={entry} />
       <div className="cl-home">
         {/* two columns from 1280 px, bottoms lined up (the shorter column's last tile grows):
             the key results and best overall response at the side, the curves, subsequent

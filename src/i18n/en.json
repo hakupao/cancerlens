@@ -70,8 +70,9 @@
     "tools": "Tools",
     "loading": "Loading data",
     "inspectorAbout": "Shows how each chart on the page is made: the request sent to the data, the result that came back, and where each number comes from.",
-    "toRwd": "Real-world cohort",
-    "toTrial": "ORVANTA-301 trial",
+    "sections": "Studies",
+    "sectionTrial": "Trial",
+    "sectionRwd": "Real-world",
     "rwdGroupTitle": "Patients in the whole cohort and in its current group",
     "rwdConformanceAbout": "{n, number} rules across the cohort’s three layers (the hospital exports, the common data model, the analysis datasets), run in your browser on this synthetic data. Notes are not problems.",
     "rwdConformanceTitle": "Conformance check of the cohort’s data"
@@ -2948,6 +2949,10 @@
     }
   },
   "home": {
+    "rwdEntry": {
+      "title": "OSKELAN-RW real-world cohort",
+      "text": "The site’s other study, also fictional: 2,600 patients with advanced lung, breast, prostate or kidney cancer, followed in routine hospital records rather than in a trial."
+    },
     "readout": {
       "title": "Key results",
       "caption": "The main numbers of the current group, per treatment arm.",

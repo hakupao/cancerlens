@@ -40,7 +40,8 @@ for (const locale of LOCALES) {
     await expect(page.locator('html')).toHaveAttribute('lang', HTML_LANG[locale]);
     await expect(page.locator('h1')).toHaveText(P.h1[locale]);
     const nav = page.getByRole('navigation', { name: NAV[locale] });
-    await expect(nav.getByRole('link')).toHaveCount(4);
+    // the cohort's three pages and the pair of studies (Step 58)
+    await expect(nav.getByRole('link')).toHaveCount(5);
     await expect(nav.locator('[aria-current="page"]')).toHaveText(P.nav[locale]);
     await expect(page.locator('.cl-strip__id .cl-study')).toHaveText('OSKELAN-RW');
     await expect(page.getByTestId('rwde-banner')).toBeVisible();
