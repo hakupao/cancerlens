@@ -12,7 +12,10 @@ restricted to one. (A **cohort** is something else: a patient group of the study
 the two arms.)
 Saved groups live in this browser only, under the localStorage key `cl-saved-groups`, at most 50;
 when they are read back each one is validated as in §1.8, and an entry that is not valid is
-dropped.
+dropped. The real-world cohort's search page keeps its own list by the same rules, at most 50 under
+`cl-rwd-saved-groups`; a group there is `{ "v": 1, "where": ... }`, without `population` (it is
+always every patient of the cohort), on the cohort's own fields (`spec/rwd-fields.json`). The two
+lists are never mixed: a group of one is not valid in the other.
 
 ### 1.1 Shape
 

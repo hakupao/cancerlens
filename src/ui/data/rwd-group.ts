@@ -11,8 +11,8 @@
  * is read strictly: anything else (not JSON, another envelope or version, a group with any other
  * key, such as a trial group with its `population`, or one the engine rejects) is ignored and the
  * group is every patient. An ignored value is left in storage as it is: the store writes only
- * when the reader applies or restores a group (Step 44c), never when it reads. Applying or
- * restoring replaces such a value: the reader chose a new group.
+ * when the reader applies, uses (a saved one) or restores a group, never when it reads. Each of
+ * them replaces such a value: the reader chose a new group.
  */
 import { create } from 'zustand';
 import { validate, type Condition } from '../../engine/query/index.ts';

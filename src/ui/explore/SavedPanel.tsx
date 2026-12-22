@@ -5,33 +5,44 @@
  * it is the current group, and Use / Update / Rename / Delete. Delete asks first (a modal dialog);
  * the focus then goes to the next saved group (or the previous one, or the name box when none is
  * left). Every failure is one sentence on the page; nothing throws.
+ *
+ * One panel for the trial's explore page and the cohort's search page: what is theirs (the list
+ * and its actions, how a group is counted, the words of a count) comes in as a `SavedHost`, as
+ * the builder's `BuilderHost`. The cohort's is folded (`fold`): one row of a fixed height from the
+ * first paint, so the charts below start at the same place whatever is saved; a click opens it.
  */
 import { useTranslations } from 'next-intl';
 import { AlertDialog } from 'radix-ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { evaluate, type Prepared } from '../../engine/query/index.ts';
+import type { Prepared } from '../../engine/query/index.ts';
 import { ErrorLine } from './Inputs';
-import { keyOf, NAME_MAX, SAVED_MAX, type NameProblem, type Saved } from './saved.ts';
-import {
-  applySaved,
-  readSaved,
-  saveNew,
-  saveRemove,
-  saveRename,
-  saveUpdate,
-  useExplore,
-  type Notice,
-} from './store';
-import { SAVED_KEY } from './saved.ts';
+import { NAME_MAX, SAVED_MAX, type NameProblem, type SavedGroup } from './savedList.ts';
+import type { Notice, SavedUi } from './savedUi.ts';
+
+/** What a page gives its panel of saved groups. Kept the same object between renders: the counts
+ * are worked out again when `count` changes. */
+export interface SavedHost<G> {
+  /** The list, the last notice and the actions (the page's own store). */
+  ui: SavedUi<G>;
+  /** The patients of a saved group; null when the engine refuses it. */
+  count: (prepared: Prepared, group: G) => number | null;
+  /** A number of patients in words. */
+  patients: (n: number) => string;
+  /** Folded to one row until the reader opens it (never stored: each visit starts folded);
+   * `savedAs`: the row's words for the saved group the draft is. */
+  fold?: { savedAs: (name: string) => string };
+}
 
 const NAME_PROBLEMS = new Set<string>(['nameEmpty', 'nameLong', 'nameTaken']);
 
-export function SavedPanel({
+export function SavedPanel<G>({
+  host,
   draftGroup,
   draftKey,
   currentKey,
   prepared,
 }: {
+  host: SavedHost<G>;
   /** The draft as JSON (valid or not). */
   draftGroup: unknown;
   /** Canonical form of the draft, or null when it is not valid. */
@@ -40,13 +51,16 @@ export function SavedPanel({
   prepared: Prepared | null;
 }) {
   const t = useTranslations('explore.saved');
-  const saved = useExplore((s) => s.saved);
-  const unavailable = useExplore((s) => s.unavailable);
-  const notice = useExplore((s) => s.notice);
+  const { ui, count, fold } = host;
+  const saved = ui.use((s) => s.saved);
+  const loaded = ui.use((s) => s.loaded);
+  const unavailable = ui.use((s) => s.unavailable);
+  const notice = ui.use((s) => s.notice);
+  const [open, setOpen] = useState(!fold);
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<NameProblem | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<Saved | null>(null);
+  const [confirm, setConfirm] = useState<SavedGroup<G> | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const buttons = useRef(new Map<string, HTMLElement>());
   const focusAfter = useRef<string | null>(null);
@@ -57,13 +71,13 @@ export function SavedPanel({
 
   // read on mount; read again when another tab writes the list
   useEffect(() => {
-    readSaved();
+    ui.read();
     const on = (e: StorageEvent) => {
-      if (e.key === SAVED_KEY || e.key === null) readSaved();
+      if (e.key === ui.key || e.key === null) ui.read();
     };
     window.addEventListener('storage', on);
     return () => window.removeEventListener('storage', on);
-  }, []);
+  }, [ui]);
 
   useEffect(() => {
     const id = focusAfter.current;
@@ -77,91 +91,85 @@ export function SavedPanel({
   const ready = prepared !== null;
   const canSave = ready && draftKey !== null && !full && !unavailable;
   const save = () => {
-    const r = saveNew(name, draftGroup);
+    const r = ui.create(name, draftGroup);
     if (r.ok) {
       setName('');
       setNameError(null);
     } else setNameError(NAME_PROBLEMS.has(r.error) ? (r.error as NameProblem) : null);
   };
   const nameErrId = `${uid}-name-err`;
-  // the saved groups' sizes change only with the list or the data, not with every edit
+  // the saved groups' forms and sizes change only with the list or the data, not with every edit
+  const keys = useMemo(() => new Map(saved.map((s) => [s.id, ui.keyOf(s.group)])), [saved, ui]);
+  const draftName = draftKey ? saved.find((s) => keys.get(s.id) === draftKey)?.name : undefined;
   const counts = useMemo(() => {
     const m = new Map<string, number>();
-    if (prepared)
+    if (prepared && open)
       for (const s of saved) {
-        const r = evaluate(prepared, s.group);
-        if (r.ok) m.set(s.id, r.count);
+        const n = count(prepared, s.group);
+        if (n !== null) m.set(s.id, n);
       }
     return m;
-  }, [saved, prepared]);
+  }, [saved, prepared, open, count]);
 
-  return (
-    <section
-      className="cl-panel cl-explore__saved"
-      aria-labelledby={`${uid}-title`}
-      data-testid="x-saved"
-    >
-      <header className="cl-panel__head">
-        <h2 className="cl-panel__title" id={`${uid}-title`}>
-          {t('title')}
-        </h2>
-        <span className="cl-xnote" data-testid="x-saved-count">
-          {t('count', { n: saved.length })}
-        </span>
-      </header>
-      <p className="cl-panel__cap">{t('caption')}</p>
-      <form
-        className="cl-xsave"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (canSave) save();
-        }}
-      >
-        <label htmlFor={`${uid}-name`} className="cl-xsave__label">
-          {t('name')}
-        </label>
-        <div className="cl-xsave__row">
-          <input
-            ref={nameRef}
-            id={`${uid}-name`}
-            type="text"
-            className="cl-xin"
-            value={name}
-            maxLength={NAME_MAX * 2}
-            autoComplete="off"
-            onChange={(e) => {
-              setName(e.target.value);
-              setNameError(null);
-            }}
-            aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? nameErrId : undefined}
-            disabled={unavailable}
-            data-testid="x-save-name"
-          />
-          <button type="submit" className="cl-button" disabled={!canSave} data-testid="x-save">
-            {t('saveNew')}
-          </button>
-        </div>
-        {nameError ? (
-          <ErrorLine id={nameErrId} text={t(`problem.${nameError}`)} slot="name" />
-        ) : null}
-        {full ? (
-          <p className="cl-xnote" data-testid="x-saved-full">
-            {t('full')}
-          </p>
-        ) : null}
-      </form>
-      <NoticeLine notice={notice} unavailable={unavailable} />
-      {saved.length === 0 ? (
+  const body = (
+    <>
+      {open ? <p className="cl-panel__cap">{t('caption')}</p> : null}
+      {open ? (
+        <form
+          className="cl-xsave"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (canSave) save();
+          }}
+        >
+          <label htmlFor={`${uid}-name`} className="cl-xsave__label">
+            {t('name')}
+          </label>
+          <div className="cl-xsave__row">
+            <input
+              ref={nameRef}
+              id={`${uid}-name`}
+              type="text"
+              className="cl-xin"
+              value={name}
+              maxLength={NAME_MAX * 2}
+              autoComplete="off"
+              onChange={(e) => {
+                setName(e.target.value);
+                setNameError(null);
+              }}
+              aria-invalid={nameError ? true : undefined}
+              aria-describedby={nameError ? nameErrId : undefined}
+              disabled={unavailable}
+              data-testid="x-save-name"
+            />
+            <button type="submit" className="cl-button" disabled={!canSave} data-testid="x-save">
+              {t('saveNew')}
+            </button>
+          </div>
+          {nameError ? (
+            <ErrorLine id={nameErrId} text={t(`problem.${nameError}`)} slot="name" />
+          ) : null}
+          {full ? (
+            <p className="cl-xnote" data-testid="x-saved-full">
+              {t('full')}
+            </p>
+          ) : null}
+        </form>
+      ) : null}
+      {/* always there, folded too (then for screen readers only, with what the row shows) */}
+      <NoticeLine notice={notice} unavailable={unavailable} folded={!open} />
+      {!open ? null : saved.length === 0 ? (
         <p className="cl-xnote" data-testid="x-saved-empty">
           {t('empty')}
         </p>
       ) : (
         <ul className="cl-xsaved" aria-label={t('list')}>
           {saved.map((s) => {
-            const k = keyOf(s.group);
+            const k = keys.get(s.id);
             return (
               <SavedItem
+                host={host}
                 key={s.id}
                 item={s}
                 count={counts.get(s.id)}
@@ -178,11 +186,11 @@ export function SavedPanel({
                 // hears which group changed
                 onUpdate={() => {
                   focusAfter.current = `name:${s.id}`;
-                  saveUpdate(s, draftGroup);
+                  ui.update(s, draftGroup);
                 }}
                 onUse={() => {
                   focusAfter.current = `name:${s.id}`;
-                  applySaved(s);
+                  ui.apply(s);
                 }}
                 onDelete={() => setConfirm(s)}
                 buttons={buttons}
@@ -190,6 +198,44 @@ export function SavedPanel({
             );
           })}
         </ul>
+      )}
+    </>
+  );
+  return (
+    <section
+      className={`cl-panel cl-explore__saved${fold ? ' cl-xfold' : ''}`}
+      aria-labelledby={`${uid}-title`}
+      data-testid="x-saved"
+    >
+      {fold ? (
+        <>
+          <FoldRow
+            open={open}
+            onToggle={() => {
+              setOpen(!open);
+              setEditing(null);
+            }}
+            uid={uid}
+            n={loaded && !unavailable ? saved.length : null}
+            as={draftName === undefined ? '' : fold.savedAs(draftName)}
+            problem={readProblem(t, notice, unavailable)}
+          />
+          <div className={open ? 'cl-xfold__body is-open' : 'cl-xfold__body'} id={`${uid}-body`}>
+            {body}
+          </div>
+        </>
+      ) : (
+        <>
+          <header className="cl-panel__head">
+            <h2 className="cl-panel__title" id={`${uid}-title`}>
+              {t('title')}
+            </h2>
+            <span className="cl-xnote" data-testid="x-saved-count">
+              {t('count', { n: saved.length })}
+            </span>
+          </header>
+          {body}
+        </>
       )}
       <AlertDialog.Root
         open={confirm !== null}
@@ -228,7 +274,7 @@ export function SavedPanel({
                 onClick={() => {
                   if (!confirm) return;
                   const at = saved.findIndex((x) => x.id === confirm.id);
-                  if (saveRemove(confirm)) {
+                  if (ui.remove(confirm).ok) {
                     const rest = saved.filter((x) => x.id !== confirm.id);
                     const next = rest[Math.min(at, rest.length - 1)];
                     afterDialog.current = next ? `use:${next.id}` : '';
@@ -246,38 +292,113 @@ export function SavedPanel({
   );
 }
 
-function NoticeLine({ notice, unavailable }: { notice: Notice | null; unavailable: boolean }) {
+type T = ReturnType<typeof useTranslations<'explore.saved'>>;
+
+/** What was wrong when the list was read, in one sentence ('' when nothing was). The only problem
+ * a folded panel shows: a refused change is told where it was made. */
+function readProblem(t: T, notice: Notice | null, unavailable: boolean): string {
+  if (unavailable) return t('problem.unavailable');
+  if (notice?.kind === 'read')
+    return notice.problem.kind === 'discarded'
+      ? t('problem.discarded')
+      : t('problem.dropped', { count: notice.problem.count });
+  return '';
+}
+
+/** The same, or why a change was refused (a problem of the name is shown at its input). */
+function problemText(t: T, notice: Notice | null, unavailable: boolean): string {
+  const read = readProblem(t, notice, unavailable);
+  if (read) return read;
+  if (notice?.kind === 'failed' && !NAME_PROBLEMS.has(notice.error))
+    return t(`problem.${notice.error}`, { name: notice.name ?? '' });
+  return '';
+}
+
+function NoticeLine({
+  notice,
+  unavailable,
+  folded,
+}: {
+  notice: Notice | null;
+  unavailable: boolean;
+  folded: boolean;
+}) {
   const t = useTranslations('explore.saved');
-  let text = '';
-  let bad = false;
-  if (unavailable) {
-    text = t('problem.unavailable');
-    bad = true;
-  } else if (notice?.kind === 'done') text = t(`done.${notice.what}`, { name: notice.name });
-  else if (notice?.kind === 'read') {
-    bad = true;
-    text =
-      notice.problem.kind === 'discarded'
-        ? t('problem.discarded')
-        : t('problem.dropped', { count: notice.problem.count });
-  } else if (notice?.kind === 'failed' && !NAME_PROBLEMS.has(notice.error)) {
-    bad = true;
-    text = t(`problem.${notice.error}`, { name: notice.name ?? '' });
-  }
+  const problem = (folded ? readProblem : problemText)(t, notice, unavailable);
+  const done =
+    !folded && notice?.kind === 'done' ? t(`done.${notice.what}`, { name: notice.name }) : '';
+  const text = problem || done;
   return (
     <p
-      className={bad ? 'cl-xnotice cl-xnotice--bad' : 'cl-xnotice'}
+      className={folded ? 'cl-sr-only' : problem ? 'cl-xnotice cl-xnotice--bad' : 'cl-xnotice'}
       role="status"
       data-testid="x-notice"
-      data-bad={bad || undefined}
+      data-bad={problem ? true : undefined}
     >
-      {bad && text ? <span aria-hidden="true">⚠ </span> : null}
+      {problem ? <span aria-hidden="true">⚠ </span> : null}
       {text}
     </p>
   );
 }
 
-function SavedItem({
+/** The row of a folded panel: its title, the saved group the draft is, a problem, how many are
+ * saved; one line of a fixed height whatever it says (the middle is cut with an ellipsis). */
+function FoldRow({
+  open,
+  onToggle,
+  uid,
+  n,
+  as,
+  problem,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  uid: string;
+  /** null: not read yet, or it cannot be read. */
+  n: number | null;
+  /** The saved group the draft is, in words ('' when it is none). */
+  as: string;
+  problem: string;
+}) {
+  const t = useTranslations('explore.saved');
+  // open, the sentence is in the panel
+  const bad = open ? '' : problem;
+  return (
+    <h2 className="cl-xfold__head">
+      <button
+        type="button"
+        className="cl-xfold__btn"
+        aria-expanded={open}
+        aria-controls={`${uid}-body`}
+        onClick={onToggle}
+        data-testid="x-saved-toggle"
+      >
+        <span className="cl-panel__title" id={`${uid}-title`}>
+          {t('title')}
+        </span>
+        <span className="cl-xfold__mid">
+          {bad ? (
+            <span className="cl-xfold__bad" title={bad} data-testid="x-saved-problem">
+              <span aria-hidden="true">⚠ </span>
+              <span className={as ? 'cl-sr-only' : undefined}>{bad}</span>
+            </span>
+          ) : null}
+          {as ? (
+            <span className="cl-xfold__as" title={as} data-testid="x-saved-as">
+              {as}
+            </span>
+          ) : null}
+        </span>
+        <span className="cl-xfold__n" data-testid="x-saved-count">
+          {t('count', { n: n ?? '–' })}
+        </span>
+      </button>
+    </h2>
+  );
+}
+
+function SavedItem<G>({
+  host,
   item,
   count,
   inUse,
@@ -291,7 +412,8 @@ function SavedItem({
   onDelete,
   buttons,
 }: {
-  item: Saved;
+  host: SavedHost<G>;
+  item: SavedGroup<G>;
   count: number | undefined;
   inUse: boolean;
   isDraft: boolean;
@@ -339,7 +461,7 @@ function SavedItem({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  const r = saveRename(item, draftName);
+                  const r = host.ui.rename(item, draftName);
                   if (r.ok) onEdit(false);
                   else if (NAME_PROBLEMS.has(r.error)) setErr(r.error as NameProblem);
                 } else if (e.key === 'Escape') {
@@ -368,7 +490,7 @@ function SavedItem({
           </span>
         )}
         <span className="cl-xsaved__n" data-testid="x-saved-n" data-count={count ?? ''}>
-          {count !== undefined ? t('patients', { n: count }) : null}
+          {count !== undefined ? host.patients(count) : null}
         </span>
       </div>
       <div className="cl-xsaved__marks">

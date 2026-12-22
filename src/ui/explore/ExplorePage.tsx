@@ -16,6 +16,8 @@ import {
   POPULATIONS,
   validate,
   type EvaluateResult,
+  type Group,
+  type Prepared,
 } from '../../engine/query/index.ts';
 import { InfoIcon } from '../components/icons';
 import { Changed } from '../components/Changed';
@@ -29,10 +31,11 @@ import { indexDraft, toGroup } from './draft.ts';
 import { placeErrors } from './errors.ts';
 import { PICK_FIELDS, pickField, TRIAL_FIELD_SET } from './fields.ts';
 import { keyOf } from './saved.ts';
-import { SavedPanel } from './SavedPanel';
+import { SavedPanel, type SavedHost } from './SavedPanel';
 import {
   applyDraft,
   discardDraft,
+  EXPLORE_SAVED,
   EXPLORE_UI,
   leaveExplore,
   resetAll,
@@ -143,6 +146,7 @@ function Explore() {
   const currentKey = useMemo(() => canon(group), [group]);
   const suggest = useSuggest();
   const host = useHost();
+  const savedHost = useSavedHost();
   const uid = useId();
   useOtherTabGroup();
   useEffect(() => leaveExplore, []);
@@ -189,6 +193,7 @@ function Explore() {
         dirty={stored !== null && draftKey !== currentKey}
       />
       <SavedPanel
+        host={savedHost}
         draftGroup={json}
         draftKey={draftKey}
         currentKey={currentKey}
@@ -212,6 +217,20 @@ function useHost(): BuilderHost {
       example: { hint: tb('emptyHint'), start: startFromExample },
     }),
     [names, pops, tb],
+  );
+}
+
+const countGroup = (prepared: Prepared, group: Group) => {
+  const r = evaluate(prepared, group);
+  return r.ok ? r.count : null;
+};
+
+/** The trial's saved groups: its list, store and words, always open. */
+function useSavedHost(): SavedHost<Group> {
+  const t = useTranslations('explore.saved');
+  return useMemo(
+    () => ({ ui: EXPLORE_SAVED, count: countGroup, patients: (n) => t('patients', { n }) }),
+    [t],
   );
 }
 

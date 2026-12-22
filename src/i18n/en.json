@@ -3688,6 +3688,10 @@
         "resetLive": "The group is every patient of the cohort again.",
         "exampleNote": "Example: lung cancer with a positive EGFR test. Not applied until you press Apply."
       },
+      "saved": {
+        "as": "Saved as “{name}”",
+        "patients": "{n, plural, one {# patient} other {# patients}}"
+      },
       "views": {
         "title": "The current group",
         "note": "These views show the current group, the one applied: edit the conditions above and press Apply to change them."

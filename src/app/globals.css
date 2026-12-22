@@ -6937,6 +6937,86 @@
     flex-wrap: wrap;
     gap: var(--cl-space-2);
   }
+  /* folded to one row (the cohort's search page): the row is as high whatever it says, so nothing
+     below it moves when the list is read; its middle is cut, never wrapped. The cut is on the
+     texts, not on the button, whose focus ring is drawn inside the panel */
+  .cl-xfold {
+    padding: 0;
+  }
+  .cl-xfold__head {
+    margin: 0;
+    font: inherit;
+  }
+  .cl-xfold__btn {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-space-2);
+    width: 100%;
+    height: 44px;
+    padding: 0 var(--cl-space-5);
+    border: 0;
+    border-radius: var(--cl-radius-panel);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .cl-xfold__btn:focus-visible {
+    outline-offset: -2px;
+  }
+  .cl-xfold__btn::before {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 3px 0 1px;
+    border: solid var(--cl-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+  }
+  .cl-xfold__btn[aria-expanded='true']::before {
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .cl-xfold__mid {
+    display: flex;
+    flex: 1 1 0;
+    gap: var(--cl-space-1);
+    min-width: 0;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+  }
+  .cl-xfold__as,
+  .cl-xfold__bad {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cl-xfold__bad {
+    position: relative;
+    color: var(--cl-status-critical);
+  }
+  .cl-xfold__bad:not(:last-child) {
+    flex: none;
+  }
+  .cl-xfold__n {
+    flex: none;
+    color: var(--cl-ink-2);
+    font-size: var(--cl-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-xfold__body.is-open {
+    padding: 0 var(--cl-space-5) var(--cl-space-5);
+  }
+  @media (max-width: 599px) {
+    .cl-xfold__btn {
+      padding: 0 var(--cl-space-4);
+    }
+    .cl-xfold__body.is-open {
+      padding: 0 var(--cl-space-4) var(--cl-space-4);
+    }
+  }
   /* the delete dialog: the site's one modal (DESIGN §6E) */
   .cl-scrim {
     position: fixed;
@@ -7913,6 +7993,28 @@
   @media (max-width: 1279px) {
     .cl-rwdx__spacer {
       display: none;
+    }
+  }
+  /* narrow screens: nothing moves when the numbers come, whatever the current group's size. A
+     condition's count is as wide as "2,600", every patient (4.46ch), and the count bar keeps two
+     lines where every patient's words need them, both before and after the data (kept while
+     loading only, a small group's bar and heading would then shrink) */
+  .cl-rwdx__search .cl-xn {
+    min-width: 4.46ch;
+  }
+  @media (max-width: 413px) {
+    :lang(en) .cl-rwdx__search .cl-explore__count .cl-xcount {
+      min-height: 44.5px;
+    }
+  }
+  @media (max-width: 421px) {
+    :lang(ja) .cl-rwdx__search .cl-explore__count .cl-xcount {
+      min-height: 44.5px;
+    }
+  }
+  @media (max-width: 351px) {
+    :lang(zh) .cl-rwdx__search .cl-explore__count .cl-xcount {
+      min-height: 44.5px;
     }
   }
   .cl-rwdx__pick {

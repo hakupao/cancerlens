@@ -36,7 +36,8 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   cohort's pages and the dashboard's cohort tiles only (loaded with the first one), starts `rwd.worker.ts` once per page load and fills `rwd-state.ts`, a store
   of state only that the shell reads (so the trial's pages carry none of the cohort's code);
   `rwd-group.ts` is the cohort's own current group (key `cl-rwd-group`, never the trial's
-  `cl-group`; `{ v: 1, where }` on the cohort's registry, written only on Apply and Restore,
+  `cl-group`; `{ v: 1, where }` on the cohort's registry, written only on Apply, Use (a saved
+  group) and Restore,
   `cancerlens.rwdGroup` in the console); `rwd-select.ts` evaluates it on the cohort's pages and
   gives its size to `rwd-state.ts` for the strip. `group.ts` is the trial's one current group, kept in localStorage
   and checked with the engine's `validate` when read back. The store reads it after mount; before
@@ -111,7 +112,8 @@ Shared components. May import engine, pipeline and i18n; never `src/app`.
   every field, generated from `spec/fields.json`, `spec/adam.json` and `spec/sdtm.json`.
 - `pages/`: the Charts, Analysis and Dashboard pages and the default requests.
 - `builder/`: the chart builder of the Charts page and the dashboard (below).
-- `storage/`: a versioned list in one localStorage key (the saved groups, the dashboard).
+- `storage/`: a versioned list in one localStorage key (the saved groups of the trial and of the
+  cohort, the dashboard).
 - `group/`: the current group as conditions, for the data page and the explore page, and the
   current-group notice of the Charts, Analysis and Dashboard pages (`GroupNotice.tsx`, D58 ①;
   `boot.ts`: the head script's mark that keeps its room before the first paint, D59 ①). `edit.ts`
@@ -663,11 +665,21 @@ ellipsis), and count it.
   (`exploreStore.ts`, `explore/draftUi.ts`), no population choice and no `exists` (the cohort
   registers no record dataset), its example (lung cancer, EGFR positive). The count card is the
   trial's markup: all of the cohort → this group, Apply, Discard, Back to every patient, the
-  example. No saved groups in this version. Treatment lines, metastasis sites and outcomes are not
+  example. Treatment lines, metastasis sites and outcomes are not
   conditions (`spec/rwd-fields.json` `notRegistered`): with the overview's rwOS following the
   group they would give survival by lines received (immortal time) or by sites; a sentence under
   the builder's caption says so in plain words. A group the engine refuses (it is checked when
   read, so this should not happen) shows an error on both pages, never every patient.
+- **Saved groups**: the explore page's panel (`SavedPanel` with a `SavedHost`) and rules (names,
+  limit, versions, failures, tabs: "Storage failures" below) over the cohort's own list,
+  `cl-rwd-saved-groups`: `{ "version": 1, "groups": [{ "id", "name", "group" }] }`, at most 50, a
+  group being `{ "v": 1, "where" }` as in `cl-rwd-group` (`exploreStore.ts`). Never the trial's
+  key: each page drops, and writes back without, the entries it cannot read. A list of another
+  version is discarded and its key removed, unlike `cl-rwd-group`, which is ignored and left. The
+  panel is where the explore page has it but folded (D109): one row of 44 px, in the exported
+  HTML too, with the title, "Saved as …" when the draft is a saved group, ⚠ and what went wrong
+  when the list could not be read, and how many are saved; so the charts start at the same place
+  whatever is saved. Opened (never stored), it pushes them down; the groups are counted only then.
 - **Views** of the current (applied) group, each with its table view: age at the advanced
   diagnosis in five-year bands stacked by cancer (the first band open below, ≤ 34, the last open
   above, ≥ 90: an age from a birth year alone can be one year off); stage and ECOG as each cancer's shares, "not
@@ -1325,7 +1337,8 @@ the builder, the codes only a stored or hand-made group can carry: `UNREADABLE`,
 `EXISTS_DATASET`, `EXISTS_NESTED`, `FIELD_DATASET`, `RECORD_FIELD`, `TOO_DEEP`, and any of the
 first list whose path names no input (`TOO_LARGE` for 500 conditions, say).
 
-**Storage failures** (`saved.ts`; nothing throws, the page always renders):
+**Storage failures** (`savedList.ts`, the cohort's list too; nothing throws, the page always
+renders):
 
 - a stored value that is not JSON, of another version or shape: removed, the list is empty, "The
   saved groups could not be read and were cleared";

@@ -1,7 +1,7 @@
 /**
  * A versioned list kept in one localStorage key, `{ "version": n, "<items>": [...] }`: the
- * reading, checking and writing shared by the saved groups (`explore/saved.ts`) and the dashboard
- * (`builder/dashboard.ts`). Pure but for the storage passed in; nothing here throws.
+ * reading, checking and writing shared by the saved groups (`explore/savedList.ts`) and the
+ * dashboard (`builder/dashboard.ts`). Pure but for the storage passed in; nothing here throws.
  *
  * - Reading: a value that is not JSON, has another version or another shape (other top-level
  *   keys) is discarded as a whole (the key is removed); an entry that is not valid on its own

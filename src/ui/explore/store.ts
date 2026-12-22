@@ -9,8 +9,8 @@
  *   old current group (same canonical form) is dropped, so the page follows the new one; a draft
  *   with changes of its own is kept. The draft is not stored: a reload starts from the current
  *   group.
- * - **Saved groups**: the list read from localStorage (`saved.ts`), read again on every change
- *   and when another tab writes it (`storage` event), and the last notice about it.
+ * - **Saved groups**: the list read from localStorage (`saved.ts`, `savedUi.ts`), read again on
+ *   every change and when another tab writes it (`storage` event), and the last notice about it.
  */
 import { create } from 'zustand';
 import { canonicalize, type Group } from '../../engine/query/index.ts';
@@ -23,18 +23,8 @@ import {
   type DraftUiState,
   type Removed,
 } from './draftUi.ts';
-import {
-  createSaved,
-  loadSaved,
-  LOCAL_STORE,
-  removeSaved,
-  renameSaved,
-  updateSaved,
-  type OpError,
-  type OpResult,
-  type Problem,
-  type Saved,
-} from './saved.ts';
+import { TRIAL_SAVED } from './saved.ts';
+import { emptySavedUi, savedUi, type SavedUi, type SavedUiState } from './savedUi.ts';
 
 const keyOf = (g: unknown) => {
   const r = canonicalize(g);
@@ -53,27 +43,14 @@ export const EXAMPLE_GROUP: Group = {
   },
 };
 
-/** A message about the saved groups: a done action, a problem of reading, or a failed change. */
-export type Notice =
-  | { kind: 'done'; what: 'created' | 'updated' | 'renamed' | 'removed' | 'used'; name: string }
-  | { kind: 'read'; problem: Exclude<Problem, null> }
-  | { kind: 'failed'; error: OpError; name?: string };
-
-interface ExploreState extends DraftUiState {
-  saved: Saved[];
-  /** Storage could not be read at all. */
-  unavailable: boolean;
-  notice: Notice | null;
-}
+type ExploreState = DraftUiState & SavedUiState<Group>;
 
 export type { Removed };
 
 export const useExplore = create<ExploreState>()(() => ({
   ...EMPTY_DRAFT_UI,
   fresh: new Set<string>(),
-  saved: [],
-  unavailable: false,
-  notice: null,
+  ...emptySavedUi<Group>(),
 }));
 
 /** The builder's editing state and actions over this page's store (`draftUi.ts`). */
@@ -139,75 +116,9 @@ useGroup.subscribe((s, prev) => {
     useExplore.setState({ draft: null, removed: null });
 });
 
-// ---------- saved groups ----------
-
-function noticeOf(problem: Problem): Notice | null {
-  return problem ? { kind: 'read', problem } : null;
-}
-
-/** Read the saved list (on mount, and when another tab writes it). */
-export function readSaved(): void {
-  const r = loadSaved(LOCAL_STORE);
-  useExplore.setState((s) => ({
-    saved: r.list,
-    unavailable: r.failure !== null,
-    // a problem of reading replaces the last notice; otherwise the last notice stays
-    notice: noticeOf(r.problem) ?? (s.notice?.kind === 'read' ? null : s.notice),
-  }));
-}
-
-function after(r: OpResult, done: Notice | null): boolean {
-  useExplore.setState({
-    saved: r.list,
-    notice: r.ok ? done : { kind: 'failed', error: r.error, name: r.name },
-  });
-  return r.ok;
-}
-
-/** A new random id (`crypto.randomUUID` where it exists). */
-function newId(): string {
-  const c = globalThis.crypto;
-  if (typeof c?.randomUUID === 'function') return c.randomUUID();
-  const b = new Uint8Array(16);
-  c.getRandomValues(b);
-  return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
-
-export function saveNew(name: string, group: unknown): OpResult {
-  const r = createSaved(LOCAL_STORE, newId(), name, group);
-  after(r, { kind: 'done', what: 'created', name: name.trim() });
-  return r;
-}
-
-export function saveUpdate(item: Saved, group: unknown): boolean {
-  return after(updateSaved(LOCAL_STORE, item.id, group), {
-    kind: 'done',
-    what: 'updated',
-    name: item.name,
-  });
-}
-
-export function saveRename(item: Saved, name: string): OpResult {
-  const r = renameSaved(LOCAL_STORE, item.id, name);
-  after(r, { kind: 'done', what: 'renamed', name: name.trim() });
-  return r;
-}
-
-export function saveRemove(item: Saved): boolean {
-  return after(removeSaved(LOCAL_STORE, item.id), {
-    kind: 'done',
-    what: 'removed',
-    name: item.name,
-  });
-}
-
-/** Use a saved group: it becomes the current group and the draft follows it. */
-export function applySaved(item: Saved): boolean {
-  if (!useGroup.getState().setGroup(item.group)) return false;
-  useExplore.setState({
-    draft: null,
-    removed: null,
-    notice: { kind: 'done', what: 'used', name: item.name },
-  });
-  return true;
-}
+/** The saved groups and their actions over this page's store (`savedUi.ts`). */
+export const EXPLORE_SAVED: SavedUi<Group> = savedUi(
+  TRIAL_SAVED,
+  { use: (select) => useExplore(select), set: (p) => useExplore.setState(p) },
+  (g) => useGroup.getState().setGroup(g),
+);

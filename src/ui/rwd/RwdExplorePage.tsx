@@ -3,7 +3,8 @@
 /**
  * The cohort's search page (`/{lang}/rwd/explore/`, Step 44c; design §5.1): build the cohort's
  * group with the trial's condition builder (the cohort's fields, `rwd/fields.ts`), see its size as
- * it changes and apply it to the cohort's pages (`cl-rwd-group`, `data/rwd-group.ts`); then, for
+ * it changes, apply it to the cohort's pages (`cl-rwd-group`, `data/rwd-group.ts`) and save it
+ * under a name (`cl-rwd-saved-groups`, `exploreStore.ts`; folded to one row); then, for
  * the current group, the distributions (age by cancer, stage, marker status, testing by year,
  * ECOG), the treatment-line flow of one cancer and one patient's time line. Every number is
  * computed in the browser from the cohort's analysis datasets (`engine/analysis/rwd-explore.ts`).
@@ -16,10 +17,15 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { Changed } from '../components/Changed';
 import { termEntries } from '../components/Term';
 import { RWD_FIELDS } from '../../engine/rwd-fields.ts';
-import { validate, evaluate, type EvaluateResult } from '../../engine/query/index.ts';
+import {
+  validate,
+  evaluate,
+  type EvaluateResult,
+  type Prepared,
+} from '../../engine/query/index.ts';
 import type { RwdExplore } from '../../engine/analysis/rwd-explore.ts';
 import { type Cancer } from '../../engine/analysis/rwd-overview.ts';
-import { engineGroup, startRwdGroup, useRwdGroup } from '../data/rwd-group';
+import { engineGroup, startRwdGroup, useRwdGroup, type RwdGroup } from '../data/rwd-group';
 import type { RwdHashes } from '../data/rwd-protocol';
 import { preparedOf, useRwdSelection, type RwdSelection } from '../data/rwd-select';
 import { startRwd } from '../data/rwd-start';
@@ -28,6 +34,7 @@ import { useRwd } from '../data/rwd-state';
 import { Builder, type BuilderHost } from '../explore/Builder';
 import { indexDraft } from '../explore/draft.ts';
 import { placeErrors } from '../explore/errors.ts';
+import { SavedPanel, type SavedHost } from '../explore/SavedPanel';
 import { PageHead } from '../pages/PageHead';
 import { AddCohortView } from '../builder/AddToDashboard';
 import { DataTile, type DataTileState } from '../views/DataTile';
@@ -36,6 +43,7 @@ import {
   applyRwdDraft,
   groupOf,
   resetRwd,
+  RWD_SAVED,
   RWD_UI,
   rwdKey,
   shownRwdDraft,
@@ -101,6 +109,27 @@ function useHost(t: RwdT): BuilderHost {
   );
 }
 
+const countGroup = (prepared: Prepared, group: RwdGroup) => {
+  const r = evaluate(prepared, engineGroup(group));
+  return r.ok ? r.count : null;
+};
+
+/** The cohort's saved groups: its own list and store, and "patients" as the cohort's pages say it
+ * (the trial counts cases in Japanese and Chinese). Folded: the charts start at the same place
+ * whatever is saved. */
+function useSavedHost(t: RwdT): SavedHost<RwdGroup> {
+  return useMemo(
+    () => ({
+      ui: RWD_SAVED,
+      count: countGroup,
+      patients: (n) => t('explore.saved.patients', { n }),
+      // the name last: it is what a narrow row cuts
+      fold: { savedAs: (name) => t('explore.saved.as', { name }) },
+    }),
+    [t],
+  );
+}
+
 function Search({ t }: { t: RwdT }) {
   const tx = useTranslations('explore');
   const group = useRwdGroup((s) => s.group);
@@ -133,6 +162,7 @@ function Search({ t }: { t: RwdT }) {
     return (field: string): readonly string[] => (field === 'ADSL.USUBJID' ? ids : []);
   }, [prepared]);
   const host = useHost(t);
+  const savedHost = useSavedHost(t);
   const draftKey = errors.length ? null : rwdKey(json);
   const currentKey = useMemo(() => rwdKey(group), [group]);
   const uid = useId();
@@ -182,12 +212,19 @@ function Search({ t }: { t: RwdT }) {
         isAll={currentKey === rwdKey({ v: 1, where: { and: [] } })}
         failed={status === 'error'}
       />
+      <SavedPanel
+        host={savedHost}
+        draftGroup={json}
+        draftKey={draftKey}
+        currentKey={currentKey}
+        prepared={prepared}
+      />
     </div>
   );
 }
 
 /** The count card: the patients of the draft of all the cohort, Apply, and the other actions
- * (as the trial's explore page, without saved groups). */
+ * (as the trial's explore page; the saved group the draft is, is said in the saved groups' row). */
 function CountCard({
   t,
   result,

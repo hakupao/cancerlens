@@ -1,7 +1,7 @@
 /**
  * The editing state of a condition builder and its actions, over any store that holds it: the
- * trial's explore page (`store.ts`, with its saved groups) and the cohort's search page
- * (`rwd/explore.ts`). Each page keeps its own store, so the two drafts never mix.
+ * trial's explore page (`store.ts`) and the cohort's search page (`rwd/exploreStore.ts`), each
+ * with its saved groups (`savedUi.ts`). Each page keeps its own store, so the two drafts never mix.
  *
  * - `draft`: the group being edited; null means "the current group, not edited".
  * - `focusKey`: a node whose first input takes the focus after the next render.
