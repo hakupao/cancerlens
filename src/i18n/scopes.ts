@@ -8,10 +8,11 @@
  *
  * An entry is a namespace or a part of one (`grid.groupBar`): what a component names in
  * `useTranslations('…')`, or in `requireNamespaces` when it reads the message object itself. Kept
- * honest twice: `scopes.test.ts` walks each page's imports and requires each list to be exactly
- * the parts its components name (nothing missing, nothing extra); and next-intl reports a key
- * that is not in its provider's messages as a console error, which fails every e2e test
- * (`e2e/messages.spec.ts` walks every page, language and panel for that).
+ * honest twice: `scopes.test.ts` follows each page's imports on the syntax tree and requires each
+ * list to be exactly the parts its components name or read (nothing missing, nothing extra; code
+ * it cannot read is an error); and next-intl reports a key that is not in its provider's messages
+ * as a console error, which fails every e2e test (`e2e/messages.spec.ts` walks every page,
+ * language and panel for that).
  */
 export const SHELL_MESSAGES = [
   'chart.populations',

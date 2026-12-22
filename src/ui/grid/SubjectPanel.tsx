@@ -247,7 +247,7 @@ export const SubjectPanel = forwardRef<
   // an ADSL value by its name in the dictionary, else as stored
   const messages = useMessages() as Record<string, unknown>;
   requireNamespaces(messages, ['fields', 'values']);
-  const dict = (ns: string, k: string): Record<string, unknown> => {
+  const dict = (ns: 'values', k: string): Record<string, unknown> => {
     const own = (messages[ns] as Record<string, unknown> | undefined)?.[`ADSL_${k}`];
     return typeof own === 'object' && own !== null ? (own as Record<string, unknown>) : {};
   };

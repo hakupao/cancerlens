@@ -202,8 +202,8 @@ describe('the page state', () => {
   });
 });
 
-/** The modules a source names in its imports (types left out, as `i18n/scopes.test.ts`). Fails
- * closed: an `import()` of anything but one plain '…' cannot be followed, so it is an error. */
+/** The modules a source names in its imports (types left out). Fails closed: an
+ * `import()` of anything but one plain '…' cannot be followed, so it is an error. */
 function specs(source: string, file: string): string[] {
   const src = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   if (/\bimport\s*\((?!\s*'[^']+'\s*,?\s*\))/.test(src))
