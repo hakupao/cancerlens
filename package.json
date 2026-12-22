@@ -16,6 +16,7 @@
     "e2e": "pnpm build && playwright test",
     "deploy:cf": "pnpm build && cf deploy ./out",
     "e2e:analysis": "pnpm build && playwright test --config e2e/combo.config.ts",
+    "e2e:ci": "node e2e/ci-check.ts && playwright test --config e2e/ci.config.ts",
     "e2e:shots": "node e2e/screenshots.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",

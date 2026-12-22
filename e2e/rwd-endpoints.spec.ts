@@ -31,7 +31,7 @@ const split = (page: Page, field: string) =>
   page.getByTestId('rwde-split-select').selectOption(field);
 
 for (const locale of LOCALES) {
-  test(`${locale}: the endpoints page opens in the cohort's section with every part`, async ({
+  test(`${locale}: the endpoints page opens in the cohort's section with every part @smoke`, async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -88,7 +88,7 @@ for (const locale of LOCALES) {
   });
 }
 
-test('the views follow the current group: one level, an empty group, the table views', async ({
+test('the views follow the current group: one level, an empty group, the table views @smoke', async ({
   page,
 }) => {
   test.setTimeout(90_000);

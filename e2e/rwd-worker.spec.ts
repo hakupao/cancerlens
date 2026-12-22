@@ -38,7 +38,9 @@ async function bundle(): Promise<string> {
   return entry.code;
 }
 
-test('the cohort worker reproduces the committed fingerprints in the browser', async ({ page }) => {
+test('the cohort worker reproduces the committed fingerprints in the browser @hash', async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   const code = await bundle();
   await page.goto('/en/');

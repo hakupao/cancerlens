@@ -45,7 +45,7 @@ async function ready(page: Page) {
 }
 const selected = (page: Page) => page.locator('[data-testid=flow] [role=tab][aria-selected=true]');
 
-test('layers: a click is one history entry, a key step replaces it, Back returns; the panel follows', async ({
+test('layers: a click is one history entry, a key step replaces it, Back returns; the panel follows @smoke', async ({
   page,
 }) => {
   await page.goto('/en/pipeline/');
@@ -205,7 +205,7 @@ test('the workbook: the download is the file Node writes, byte for byte; the wri
   expect(await carries(await scripts())).toBe(1);
 });
 
-test('conformance: every rule count is the one the rules give here; INFO findings listed', async ({
+test('conformance: every rule count is the one the rules give here; INFO findings listed @smoke', async ({
   page,
 }) => {
   const result = liveResult();
@@ -262,7 +262,7 @@ test('conformance: every rule count is the one the rules give here; INFO finding
   await expect(page.getByTestId('conformance')).toHaveText('99 checks passed');
 });
 
-test('inject dirty data: every kind found, in its own worker; the rest of the site unchanged', async ({
+test('inject dirty data: every kind found, in its own worker; the rest of the site unchanged @smoke', async ({
   page,
 }) => {
   test.setTimeout(90_000);

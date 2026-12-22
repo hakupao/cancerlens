@@ -174,7 +174,9 @@ const ANALYSIS_VIEWS = [
 ] as const;
 
 test.describe('numbers: every table view equals the engine', () => {
-  test('all patients, then a smaller group (RAS wild-type, left-sided)', async ({ page }) => {
+  test('all patients, then a smaller group (RAS wild-type, left-sided) @smoke', async ({
+    page,
+  }) => {
     let compared = 0;
     for (const [group, label] of [
       [ITT, 'all'],
@@ -339,7 +341,7 @@ async function runText(drawer: Locator, text: string) {
 }
 
 test.describe('Inspector: edit the request and run it again', () => {
-  test('second dimension BOR -> SEX: legend, totals and the Modified mark; restore', async ({
+  test('second dimension BOR -> SEX: legend, totals and the Modified mark; restore @smoke', async ({
     page,
   }) => {
     await page.goto('/en/charts/');
@@ -382,7 +384,9 @@ test.describe('Inspector: edit the request and run it again', () => {
     expect(JSON.parse(await drawer.getByTestId('request-editor').inputValue())).toEqual(ARM_BY_BOR);
   });
 
-  test('an invalid request: the engine code and path, the chart unchanged', async ({ page }) => {
+  test('an invalid request: the engine code and path, the chart unchanged @smoke', async ({
+    page,
+  }) => {
     await page.goto('/en/charts/');
     await waitForData(page);
     const id = 'charts-arm-bor';

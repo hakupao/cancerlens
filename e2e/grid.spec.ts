@@ -102,7 +102,7 @@ async function menu(page: Page, col: string, action: string) {
 }
 
 test.describe('default view and scope', () => {
-  test('ADaM / ADSL, current group: 467 rows; all records 591; follows the current group', async ({
+  test('ADaM / ADSL, current group: 467 rows; all records 591; follows the current group @smoke', async ({
     page,
   }) => {
     await open(page);
@@ -191,7 +191,7 @@ test('every table: no console error, total rows and columns equal the data', asy
 });
 
 test.describe('CSV equals the data, byte for byte', () => {
-  test('ADSL in the current group and with all records', async ({ page }) => {
+  test('ADSL in the current group and with all records @smoke', async ({ page }) => {
     await open(page);
     const itt = ittSubjects();
     const adsl = rowsOf('adam', 'ADSL');

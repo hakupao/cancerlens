@@ -11,7 +11,7 @@ const cases = [
 for (const c of cases) {
   test.describe(c.name, () => {
     test.use({ locale: c.locale });
-    test(`/ -> ${c.want}`, async ({ page }) => {
+    test(`/ -> ${c.want} @smoke`, async ({ page }) => {
       if (c.saved) await page.addInitScript((l) => localStorage.setItem('cl-lang', l), c.saved);
       await page.goto('/');
       await page.waitForURL(`**${c.want}`);
@@ -70,7 +70,7 @@ test.describe('an invalid saved language', () => {
   });
 });
 
-test('choosing a language is remembered for the root page', async ({ page }) => {
+test('choosing a language is remembered for the root page @smoke', async ({ page }) => {
   await page.goto('/en/');
   await switchLanguage(page, '中文');
   await page.waitForURL('**/zh/');

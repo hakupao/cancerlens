@@ -70,7 +70,7 @@ const countWorkers = (page: Page) => {
   return c;
 };
 
-test('the overview: the button on its four views, the same feedback as the trial’s', async ({
+test('the overview: the button on its four views, the same feedback as the trial’s @smoke', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -173,7 +173,7 @@ test('the endpoints: rwOS, rwTTNT and the CIF with the split and the event; not 
   );
 });
 
-test('on the dashboard: each tile’s data marked, each data’s group said, links to the pages', async ({
+test('on the dashboard: each tile’s data marked, each data’s group said, links to the pages @smoke', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -341,7 +341,7 @@ test('no cohort tile: no cohort worker, no mark, no group line; one added in ano
   expect(workers.n).toBe(3);
 });
 
-test('reloads, another tab’s change, pinning a cohort tile, removing and undoing it', async ({
+test('reloads, another tab’s change, pinning a cohort tile, removing and undoing it @smoke', async ({
   page,
   context,
 }) => {

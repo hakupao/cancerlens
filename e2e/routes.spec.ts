@@ -7,7 +7,7 @@ const O = 'https://cancerlens.bojiang.org';
 for (const locale of LOCALES) {
   for (const p of PAGES) {
     const url = `/${locale}/${p.path}`;
-    test(`${url} opens directly and after a reload`, async ({ page }) => {
+    test(`${url} opens directly and after a reload @smoke`, async ({ page }) => {
       for (const step of ['open', 'reload'] as const) {
         const res = step === 'open' ? await page.goto(url) : await page.reload();
         expect(res?.status(), step).toBe(200);
@@ -37,7 +37,7 @@ for (const locale of LOCALES) {
   }
 }
 
-test('the language chooser at / lists the same hreflang set', async ({ request }) => {
+test('the language chooser at / lists the same hreflang set @smoke', async ({ request }) => {
   const html = await (await request.get('/')).text();
   const alternates = [
     ...html.matchAll(/<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"/g),
@@ -50,7 +50,7 @@ test('the language chooser at / lists the same hreflang set', async ({ request }
 test.describe('unknown paths', () => {
   // the browser reports the 404 of the page itself as a console error; nothing else may appear
   test.use({ allowConsoleErrors: true });
-  test('get the static 404 page with status 404', async ({ page, consoleErrors }) => {
+  test('get the static 404 page with status 404 @smoke', async ({ page, consoleErrors }) => {
     const res = await page.goto('/en/no-such-page/');
     expect(res?.status()).toBe(404);
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();

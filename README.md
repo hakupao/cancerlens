@@ -122,6 +122,19 @@ pnpm deploy:cf # build, then upload out/ as an assets-only Cloudflare Worker (cl
 of `pnpm verify`. It serves `out/` with `e2e/static-server.ts`, a static server without fallbacks
 that, as Cloudflare does, applies the rewrites of `public/_redirects` (the not-found page's own
 addresses, such as `/404/`, answer 404).
+
+CI runs two jobs on every push, and a push to `main` also deploys the site. One checks types, runs
+the unit tests and the golden tests, and builds the site. The other (`pnpm e2e:ci`,
+`e2e/ci.config.ts`) opens the built site in browsers: the tests marked `@hash` compare the
+fingerprints of both datasets with `spec/golden/` in Chromium, Firefox and WebKit, and the tests
+marked `@smoke`, a part of `pnpm e2e`, run in Chromium. Neither job compares images. To run the
+browser tests on your machine:
+
+```sh
+pnpm exec playwright install chromium firefox webkit   # once, and after a Playwright update
+pnpm build && pnpm e2e:ci
+```
+
 `node e2e/screenshots.ts <dir>` writes screenshots of the built site; `node e2e/readme-images.ts <dir>`
 writes the images used in this README (converted to WebP for `docs/images/`).
 

@@ -534,7 +534,7 @@ test.describe('transitions of the current group, the draft and the saved groups'
     await expect(page.getByTestId('x-apply-note')).toContainText('Apply: every page then shows');
   });
 
-  test('apply, discard, restore the default', async ({ page }) => {
+  test('apply, discard, restore the default @smoke', async ({ page }) => {
     await openExplore(page);
     await expect(page.getByTestId('x-reset')).toBeDisabled();
     await page.getByTestId('x-example').click();
@@ -586,7 +586,7 @@ test.describe('transitions of the current group, the draft and the saved groups'
     await expect(page.getByTestId('group-current')).toHaveText('0');
   });
 
-  test('save, update with the draft, use, rename, delete', async ({ page }) => {
+  test('save, update with the draft, use, rename, delete @smoke', async ({ page }) => {
     await openExplore(page);
     await expect(page.getByTestId('x-saved-empty')).toBeVisible();
     // save as a new group: the draft now carries its name, the current group is unchanged
@@ -812,7 +812,7 @@ test('another tab writes the current group: other pages follow only after a relo
 });
 
 test.describe('saved groups', () => {
-  test('three saved groups: switch between them, rename, delete the middle one, reload', async ({
+  test('three saved groups: switch between them, rename, delete the middle one, reload @smoke', async ({
     page,
   }) => {
     await page.addInitScript(
@@ -867,7 +867,9 @@ test.describe('saved groups', () => {
     await expect(items.nth(1).getByTestId('x-saved-inuse')).toBeVisible();
   });
 
-  test('a stored list that cannot be read is cleared, with one sentence', async ({ page }) => {
+  test('a stored list that cannot be read is cleared, with one sentence @smoke', async ({
+    page,
+  }) => {
     await page.addInitScript(() =>
       localStorage.setItem('cl-saved-groups', '{"version":1,"groups":'),
     );
@@ -923,7 +925,7 @@ test.describe('saved groups', () => {
     expect(name!.x + name!.width).toBeLessThanOrEqual(panel!.x + panel!.width);
   });
 
-  test('full storage: the change fails, the list stays, one sentence', async ({ page }) => {
+  test('full storage: the change fails, the list stays, one sentence @smoke', async ({ page }) => {
     await page.addInitScript(() => {
       const set = Storage.prototype.setItem;
       Storage.prototype.setItem = function (k: string, v: string) {

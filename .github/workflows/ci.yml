@@ -1,5 +1,9 @@
-# Every push: install, typecheck, unit tests, golden reproduction, build.
-# A push to main also deploys out/ to Cloudflare. Other branches only build.
+# Every push, two jobs side by side:
+# - build: install, typecheck, unit tests, golden reproduction, build;
+# - browsers: build, then the committed fingerprints in Chromium, Firefox and WebKit, and a smoke
+#   part of the end-to-end tests in Chromium (e2e/ci.config.ts). No image comparison: the
+#   baselines belong to one machine.
+# A push to main also deploys out/ to Cloudflare, after the build job. Other branches do not deploy.
 # The content scanner runs in the local pre-commit and commit-msg hooks, not here.
 name: CI
 
@@ -44,6 +48,38 @@ jobs:
           name: site
           path: out/
           if-no-files-found: error
+          retention-days: 7
+
+  # On its own, not after "build": when a fingerprint is wrong, the golden tests stop that job, and
+  # this one still has to say what each browser computes.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26.13.0
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm build
+      # its own limit, below the job's: a step that runs out of time fails, and the traces are kept
+      - run: pnpm e2e:ci
+        timeout-minutes: 20
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          if-no-files-found: ignore
           retention-days: 7
 
   # The Cloudflare secrets live in the "production" environment, which only main may use.

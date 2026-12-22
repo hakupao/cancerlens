@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Request } from '@playwright/test';
 import { expect, test, waitForData } from './fixtures';
 import { iso, rowsOf } from './grid-oracle';
 
@@ -1525,17 +1525,41 @@ for (const locale of ['en', 'zh', 'ja'] as const)
     }) => {
       test.setTimeout(240_000);
       await page.setViewportSize({ width, height: 900 });
+      // every script of the page without a panel, the data worker's included (the page's resource
+      // timing does not list those); what comes on top of them is the timeline's code
+      const known = new Set<string>();
+      const note = (r: Request) => known.add(new URL(r.url()).pathname);
+      page.on('request', note);
       await page.goto(`/${locale}/data/?layer=adam&table=ADSL`);
       await expect(page.getByTestId('grid')).toBeVisible({ timeout: 30_000 });
       await page.waitForLoadState('networkidle');
-      await delayNewScripts(page, 1500);
+      page.off('request', note);
+      // the timeline's code waits until the block is measured, not for a time: a time also runs
+      // while the data is on its way, and the block may be gone before the test sees it
+      let release = () => {};
+      let held = Promise.resolve();
+      await page.route('**/_next/static/chunks/**', async (route) => {
+        if (!known.has(new URL(route.request().url()).pathname)) await held;
+        return route.continue();
+      });
       for (const u of [...FOUR, ...WORDY]) {
-        await page.goto(`/${locale}/data/?layer=adam&table=ADSL&subject=${u}`);
+        held = new Promise<void>((r) => (release = r));
+        // not "load": the code held back may be asked for before it
+        await page.goto(`/${locale}/data/?layer=adam&table=ADSL&subject=${u}`, {
+          waitUntil: 'commit',
+        });
         const wait = page.getByTestId('panel-timeline-loading');
         await expect(wait).toBeVisible({ timeout: 30_000 });
         await expect(wait).toHaveAttribute('aria-busy', 'true');
+        // the fonts in place and the block measured with them (the tests below: fonts that are late)
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise((r) => setTimeout(r, 300));
+        });
+        await expect(wait).toBeVisible();
         const visit = page.locator('.cl-crf__visit').first();
         const before = (await visit.boundingBox())!.y;
+        release();
         await expect(
           page.locator('[data-testid=panel-timeline] [data-testid=lane-svg]'),
         ).toBeVisible({

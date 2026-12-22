@@ -18,7 +18,7 @@ async function expectReproduced(page: import('@playwright/test').Page) {
   await expect(page.getByTestId('hash-mismatch')).toHaveCount(0);
 }
 
-test('the overview shows the three fingerprints, equal to the committed ones; N = 467', async ({
+test('the overview shows the three fingerprints, equal to the committed ones; N = 467 @hash', async ({
   page,
 }) => {
   await page.goto('/en/');
@@ -35,19 +35,23 @@ for (const ctx of [
 ]) {
   test.describe(`${ctx.timezoneId} + ${ctx.locale}`, () => {
     test.use({ timezoneId: ctx.timezoneId, locale: ctx.locale });
-    test('the same fingerprints', async ({ page }) => {
+    test('the same fingerprints @hash', async ({ page, browserName }) => {
       await page.goto(ctx.path);
       expect(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe(
         ctx.timezoneId,
       );
       expect(await page.evaluate(() => new Date(0).getTimezoneOffset())).not.toBe(0);
-      expect(await page.evaluate(() => navigator.language)).toBe(ctx.locale);
+      const language = await page.evaluate(() => navigator.language);
+      // WebKit may report the language alone ("ja" for ja-JP)
+      if (browserName === 'webkit')
+        expect([ctx.locale, ctx.locale.split('-')[0]]).toContain(language);
+      else expect(language).toBe(ctx.locale);
       await expectReproduced(page);
     });
   });
 }
 
-test('one worker per page load: switching pages and languages does not generate again', async ({
+test('one worker per page load: switching pages and languages does not generate again @smoke', async ({
   page,
 }) => {
   let workers = 0;
@@ -72,7 +76,7 @@ test('one worker per page load: switching pages and languages does not generate 
 });
 
 test.describe('the current group', () => {
-  test('setting a condition shrinks n; it survives page and language switches and a reload', async ({
+  test('setting a condition shrinks n; it survives page and language switches and a reload @smoke', async ({
     page,
   }) => {
     await page.goto('/en/');
@@ -134,7 +138,7 @@ test.describe('the current group', () => {
     ],
   ];
   for (const [name, raw] of bad) {
-    test(`a stored group with ${name} is discarded: default group, key removed`, async ({
+    test(`a stored group with ${name} is discarded: default group, key removed @smoke`, async ({
       page,
     }) => {
       await page.goto('/en/');
@@ -174,7 +178,7 @@ test.describe('without Web Workers', () => {
     await expect(page.getByTestId('ro-n-0')).toHaveText('–');
     await expect(page.getByTestId('ro-hr')).toHaveText('–');
   });
-  test('a clear error panel, and the shell still works', async ({ page }) => {
+  test('a clear error panel, and the shell still works @smoke', async ({ page }) => {
     await page.addInitScript(() => {
       delete (window as unknown as { Worker?: unknown }).Worker;
     });
@@ -197,7 +201,7 @@ test.describe('without Web Workers', () => {
  * watchdog (START_TIMEOUT_MS = 20 s). */
 test.describe('when the worker script does not arrive', () => {
   test.use({ allowConsoleErrors: true });
-  test('aborted request: the error panel appears at once', async ({ page }) => {
+  test('aborted request: the error panel appears at once @smoke', async ({ page }) => {
     await page.route('**/turbopack-worker-*.js', (r) => r.abort());
     await page.goto('/en/');
     await expect(page.getByTestId('data-error')).toBeVisible({ timeout: 5_000 });

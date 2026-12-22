@@ -85,7 +85,7 @@ test('every reference link of every dataset points at a table on the page', asyn
   await expect(page.locator('[id^="ref-sdtm-ct--"]:focus')).toHaveCount(1);
 });
 
-test('seed demo, published seed: the committed fingerprints, every target met; the site unchanged', async ({
+test('seed demo, published seed: the committed fingerprints, every target met; the site unchanged @smoke', async ({
   page,
 }) => {
   test.setTimeout(90_000);

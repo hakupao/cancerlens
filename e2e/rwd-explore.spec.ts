@@ -51,7 +51,7 @@ async function asTable(page: Page, id: string): Promise<Locator> {
 }
 
 for (const locale of LOCALES) {
-  test(`${locale}: the search page opens directly, in the cohort's section, with every view`, async ({
+  test(`${locale}: the search page opens directly, in the cohort's section, with every view @smoke`, async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -95,7 +95,7 @@ for (const locale of LOCALES) {
   });
 }
 
-test('build a group, apply it: the strip, the overview and the views follow; the trial group does not', async ({
+test('build a group, apply it: the strip, the overview and the views follow; the trial group does not @smoke', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -176,7 +176,9 @@ test('build a group, apply it: the strip, the overview and the views follow; the
   );
 });
 
-test('a stored cohort group the engine rejects is ignored and left as it is', async ({ page }) => {
+test('a stored cohort group the engine rejects is ignored and left as it is @smoke', async ({
+  page,
+}) => {
   const bad = stored({ v: 1, where: { field: 'ADSL.NLOT', op: 'gt', value: 1 } });
   await page.addInitScript((b) => localStorage.setItem('cl-rwd-group', b), bad);
   await page.goto('/en/rwd/explore/');

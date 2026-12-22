@@ -92,7 +92,7 @@ for (const locale of LOCALES) {
     await expect(page.locator('h1')).toBeVisible();
   });
 
-  test(`${locale}: every page loaded directly, no missing message; each page carries only its parts`, async ({
+  test(`${locale}: every page loaded directly, no missing message; each page carries only its parts @smoke`, async ({
     page,
   }) => {
     test.setTimeout(90_000);

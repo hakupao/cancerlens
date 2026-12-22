@@ -46,7 +46,7 @@ const ADDABLE = [
 ];
 const NOT = ['consort', 'table1', 'orr', 'aetable', 'waterfall', 'spider', 'swimmer', 'replay'];
 
-test('Analysis: the button on the charts the dashboard keeps, none elsewhere; adding as on Charts', async ({
+test('Analysis: the button on the charts the dashboard keeps, none elsewhere; adding as on Charts @smoke', async ({
   page,
 }) => {
   test.setTimeout(120_000);

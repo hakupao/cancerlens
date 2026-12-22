@@ -49,7 +49,7 @@ async function open(page: Page, values: Record<string, string> = {}, locale = 'e
   await waitForRwd(page);
 }
 
-test('folded: the row is in the exported page; it opens from the keyboard, each visit folded', async ({
+test('folded: the row is in the exported page; it opens from the keyboard, each visit folded @smoke', async ({
   page,
 }) => {
   const html = await (await page.request.get('/en/rwd/explore/')).text();
@@ -77,7 +77,7 @@ test('folded: the row is in the exported page; it opens from the keyboard, each 
   await expect(row).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('save, refuse the same conditions, update, use, rename, delete; the trial keys stay as they are', async ({
+test('save, refuse the same conditions, update, use, rename, delete; the trial keys stay as they are @smoke', async ({
   page,
 }) => {
   const trial = {
@@ -171,7 +171,7 @@ test('folded, a refused change is not on the row: its sentence is only true wher
   await expect(page.getByTestId('x-saved-problem')).toHaveCount(0);
 });
 
-test('Use: the charts below count the saved group', async ({ page }) => {
+test('Use: the charts below count the saved group @smoke', async ({ page }) => {
   await open(page, { [KEY]: AB });
   const stage = tile(page, 'rwdx-stage');
   await stage.getByTestId('as-table').click();
@@ -189,7 +189,9 @@ test('Use: the charts below count the saved group', async ({ page }) => {
   await expect.poll(patients).toEqual([910, 0, 0, 0]);
 });
 
-test('a change on the trial explore page leaves the cohort list as it is', async ({ page }) => {
+test('a change on the trial explore page leaves the cohort list as it is @smoke', async ({
+  page,
+}) => {
   await seed(page, { [KEY]: AB });
   await page.goto('/en/explore/');
   await expect(page.getByTestId('x-group-count')).toHaveText('467', { timeout: 30_000 });
@@ -326,7 +328,7 @@ test.describe('what cannot be read or written is said, folded too', () => {
       [KEY, method, name] as const,
     );
 
-  test('storage that cannot be read: saving is off from the start, the page works', async ({
+  test('storage that cannot be read: saving is off from the start, the page works @smoke', async ({
     page,
   }) => {
     await refuse(page, 'getItem', 'SecurityError');
@@ -350,7 +352,7 @@ test.describe('what cannot be read or written is said, folded too', () => {
       'This browser does not let the site store data, so groups cannot be saved here.',
     ],
   ] as const)
-    test(`a write refused (${name}): the list stays, the name typed stays, one sentence`, async ({
+    test(`a write refused (${name}): the list stays, the name typed stays, one sentence @smoke`, async ({
       page,
     }) => {
       // the seed goes in before the refusal is set up

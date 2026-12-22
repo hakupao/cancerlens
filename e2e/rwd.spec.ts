@@ -42,7 +42,7 @@ async function scripts(page: Page): Promise<{ url: string; text: string }[]> {
 }
 
 for (const locale of LOCALES) {
-  test(`${locale}: the cohort overview opens directly and after a reload, in its own section`, async ({
+  test(`${locale}: the cohort overview opens directly and after a reload, in its own section @smoke`, async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -102,7 +102,7 @@ test('the trial pages link to the cohort and keep their own seven modules', asyn
   }
 });
 
-test('F1: only the cohort pages generate the cohort; the footer follows the section both ways', async ({
+test('F1: only the cohort pages generate the cohort; the footer follows the section both ways @smoke', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -142,7 +142,40 @@ test('the cohort fingerprints are the committed ones, and the box keeps its widt
   await expect(fp.locator('.cl-status--good')).toContainText('3 of 3 reproduced');
 });
 
-test('the groups are apart: the trial group never reaches the cohort, nor the reverse', async ({
+test("the cohort page's own worker computes the three committed fingerprints @hash", async ({
+  page,
+}) => {
+  // the page shows only "3 of 3": keep every layer's fingerprint its workers send (the trial's
+  // worker may start on this page too; its layers have other names)
+  await page.addInitScript(() => {
+    const seen: Record<string, string> = {};
+    (window as unknown as { seenHashes: typeof seen }).seenHashes = seen;
+    window.Worker = class extends Worker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        this.addEventListener('message', (e: MessageEvent) => {
+          const m = e.data as { type?: string; hashes?: Record<string, string> };
+          if (m.type === 'checked') Object.assign(seen, m.hashes);
+        });
+      }
+    };
+  });
+  await page.goto('/en/rwd/');
+  const layers = () =>
+    page.evaluate(() => {
+      const { src, cdm, anl } = (window as unknown as { seenHashes: Record<string, string> })
+        .seenHashes;
+      return { src, cdm, anl };
+    });
+  await expect.poll(async () => (await layers()).anl, { timeout: 45_000 }).toBeTruthy();
+  expect(await layers()).toEqual(RWD_GOLDEN);
+  await waitForRwd(page);
+  await expect(
+    page.locator('footer [data-testid=foot-fingerprints] .cl-status--good'),
+  ).toContainText('3 of 3 reproduced');
+});
+
+test('the groups are apart: the trial group never reaches the cohort, nor the reverse @smoke', async ({
   page,
 }) => {
   test.setTimeout(90_000);
