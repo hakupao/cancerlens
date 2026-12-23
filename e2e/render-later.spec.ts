@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, fetched, test } from './fixtures';
 
 /**
  * Step 56b: code that the first screen does not need comes later.
@@ -15,11 +15,7 @@ async function chunks(page: Page, re: RegExp, how: 'hold' | 404) {
   let open = false;
   const hits: string[] = [];
   await page.route('**/_next/static/chunks/*.js', async (route) => {
-    // the page may close while a script is on its way (the test is over): nothing to answer
-    const got = await route
-      .fetch()
-      .then(async (res) => ({ res, body: await res.text() }))
-      .catch(() => null);
+    const got = await fetched(route);
     if (got === null) return;
     const { res, body } = got;
     if (!open && re.test(body)) {

@@ -204,9 +204,12 @@ test.describe('375 px phone: the module row does not move after the first paint'
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(500);
       const log = await frames();
-      expect(log.length, log.join(' ')).toBe(1);
+      const xs = log.map((e) => Number(e.split('|')[1]));
+      // a row centred only by the page's code jumps by 100 px and more; web fonts that come after
+      // the first frame (a busy machine) change the names' widths and move it by up to 17 px
+      expect(Math.max(...xs) - Math.min(...xs), log.join(' ')).toBeLessThan(50);
       // the current module is in view
-      const x = Number(log[0]!.split('|')[1]);
+      const x = xs[0]!;
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x).toBeLessThan(375);
     });

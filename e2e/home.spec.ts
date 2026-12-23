@@ -2,7 +2,7 @@ import type { Page, Route } from '@playwright/test';
 import { aeChoice } from '../src/ui/charts/build/ae.ts';
 import { aeBody, FOLLOW_UP, TABLE1 } from '../src/ui/pages/requests.ts';
 import { engine } from './engine';
-import { expect, test, waitForData } from './fixtures';
+import { expect, fetched, test, waitForData } from './fixtures';
 import {
   aeGeometry,
   aeShapes,
@@ -235,8 +235,9 @@ async function holdChartCode(page: Page) {
   const held: Route[] = [];
   let open = false;
   await page.route('**/_next/static/chunks/*.js', async (route) => {
-    const res = await route.fetch();
-    const body = await res.text();
+    const got = await fetched(route);
+    if (got === null) return;
+    const { res, body } = got;
     if (!open && CHART_CODE.test(body)) {
       held.push(route);
       return;
@@ -335,8 +336,9 @@ test.describe('when the chart code does not arrive', () => {
   test('each frame says so, a retry loads it', async ({ page }) => {
     let fail = true;
     await page.route('**/_next/static/chunks/*.js', async (route) => {
-      const res = await route.fetch();
-      const body = await res.text();
+      const got = await fetched(route);
+      if (got === null) return;
+      const { res, body } = got;
       if (fail && /home-baseline/.test(body)) return route.abort();
       await route.fulfill({ response: res, body });
     });

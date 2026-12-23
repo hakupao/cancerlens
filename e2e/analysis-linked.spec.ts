@@ -8,7 +8,7 @@ import { responseRows, type ResponseRows } from '../src/ui/analysis/responseRows
 import { ARM_CTL } from '../src/ui/charts/tokens.ts';
 import { responseBody } from '../src/ui/pages/requests.ts';
 import { engine, ITT, preparedData, RAS_WILD_LEFT } from './engine';
-import { expect, RAS_WILD, test, tile, waitForData } from './fixtures';
+import { expect, fetched, RAS_WILD, test, tile, waitForData } from './fixtures';
 
 /**
  * The analysis page, response section (Step 17b part B): the waterfall, spider and swimmer plots
@@ -576,8 +576,9 @@ test.describe('the swimmer code fails to load', () => {
     let fail = true;
     let failed = 0;
     await page.route('**/_next/static/chunks/**', async (route) => {
-      const res = await route.fetch();
-      const body = await res.text();
+      const got = await fetched(route);
+      if (got === null) return;
+      const { res, body } = got;
       if (fail && body.includes('timeline-list')) {
         failed++;
         return route.abort('connectionreset');

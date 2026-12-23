@@ -1,4 +1,4 @@
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page, type Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 /** Every test fails on a console error or an uncaught exception, unless it opts out. */
@@ -18,6 +18,18 @@ export const test = base.extend<{ consoleErrors: string[]; allowConsoleErrors: b
   ],
 });
 export { expect };
+
+/** For a route handler: what the server answers and its text, or null when the test is over (its
+ * pages are closing). A handler that throws then fails the worker's next test; any other error is
+ * thrown, so the test at work says what went wrong. */
+export const fetched = (route: Route) =>
+  route
+    .fetch()
+    .then(async (res) => ({ res, body: await res.text() }))
+    .catch((e: unknown) => {
+      if (route.request().frame().page().context().isClosed()) return null;
+      throw e;
+    });
 
 /** Focuses it while the page's clock reads 100 ms, as on a page that is ready that early. */
 export const focusEarly = (target: Locator) =>
