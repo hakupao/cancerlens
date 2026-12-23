@@ -14,7 +14,7 @@ interface InspectorState {
   height: number | null;
   /** The element focus returns to when the drawer closes. */
   opener: HTMLElement | null;
-  /** performance.now() of the last close (0 = never). */
+  /** performance.now() of the last close (-Infinity = never; 0 would be the page's start). */
   closedAt: number;
   toggle: (opener?: HTMLElement | null) => void;
   close: () => void;
@@ -38,7 +38,7 @@ export const useInspector = create<InspectorState>()((set, get) => ({
   open: false,
   height: null,
   opener: null,
-  closedAt: 0,
+  closedAt: -Infinity,
   focusTick: 0,
   focusTabs: () => set({ focusTick: get().focusTick + 1 }),
   toggle: (opener) => {

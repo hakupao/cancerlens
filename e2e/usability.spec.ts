@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test, waitForData, tagTexts } from './fixtures';
+import { expect, focusEarly, test, waitForData, tagTexts } from './fixtures';
 
 /**
  * Step 21, the first reader test: the defects (B1 the dashboard's move buttons, B2 removing a
@@ -128,6 +128,13 @@ test.describe('B1: the move buttons of a dashboard tile stay with it', () => {
     await expect(g).toBeFocused();
     await page.waitForTimeout(700);
     await expect(page.getByRole('tooltip')).toHaveCount(0);
+  });
+
+  test('U8: the hint comes in the first half second of the page too', async ({ page }) => {
+    await page.goto('/zh/dashboard/');
+    await waitForData(page);
+    await focusEarly(page.getByTestId('dash-grip').first());
+    await expect(page.getByRole('tooltip')).toContainText('移动或调整大小');
   });
 
   test('D53 ①: a wider tile is said for a gap a move leaves, in zh too', async ({ page }) => {

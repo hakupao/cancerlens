@@ -1,5 +1,13 @@
 import type { Page } from '@playwright/test';
-import { expect, LOCALES, openPick, switchLanguage, test, waitForData } from './fixtures';
+import {
+  expect,
+  focusEarly,
+  LOCALES,
+  openPick,
+  switchLanguage,
+  test,
+  waitForData,
+} from './fixtures';
 
 test('the inspector opens with its button or I, closes with Escape or I, focus returns', async ({
   page,
@@ -48,6 +56,15 @@ test('keyboard: Enter opens the inspector, one Escape closes it, focus returns w
   await page.waitForTimeout(800);
   await expect(page.getByRole('tooltip')).toHaveCount(0);
   await expect(toggle).not.toHaveAttribute('aria-controls');
+});
+
+test('the hint of the inspector button comes in the first half second of the page too', async ({
+  page,
+}) => {
+  await page.goto('/en/data/');
+  await waitForData(page);
+  await focusEarly(page.getByTestId('inspector-toggle'));
+  await expect(page.getByRole('tooltip')).toBeVisible();
 });
 
 test('the I shortcut does nothing while typing', async ({ page }) => {

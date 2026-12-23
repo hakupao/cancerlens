@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 /** Every test fails on a console error or an uncaught exception, unless it opts out. */
@@ -18,6 +18,15 @@ export const test = base.extend<{ consoleErrors: string[]; allowConsoleErrors: b
   ],
 });
 export { expect };
+
+/** Focuses it while the page's clock reads 100 ms, as on a page that is ready that early. */
+export const focusEarly = (target: Locator) =>
+  target.evaluate((el: HTMLElement) => {
+    const now = performance.now.bind(performance);
+    performance.now = () => 100;
+    el.focus();
+    performance.now = now;
+  });
 
 const golden = (layer: string) =>
   (

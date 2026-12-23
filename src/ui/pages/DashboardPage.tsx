@@ -777,7 +777,8 @@ function DashTile({
   const viewTitle = useViewTitle();
   const [menuOpen, setMenuOpen] = useState(false);
   const [tip, setTip] = useState(false);
-  const closedAt = useRef(0);
+  // never closed so far: 0 would be the page's start, and a fast page is ready within the 500 ms
+  const closedAt = useRef(-Infinity);
   const firstStep = useRef<HTMLButtonElement>(null);
   const onMenu = (open: boolean) => {
     setMenuOpen(open);
